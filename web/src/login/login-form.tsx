@@ -18,7 +18,7 @@ export function LoginForm({ next }: { next: string }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     login.mutate({
-      parent: `users/${textOf(form, "name")}`,
+      parent: `users/${textOf(form, "name").trim()}`,
       session: { password: textOf(form, "password") },
     });
   };

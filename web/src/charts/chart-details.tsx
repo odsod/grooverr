@@ -21,6 +21,8 @@ import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 type ChartDetailsProps = {
   path: string;
+  /** The song that it is open for. Not set until it is known. */
+  ofSong: string | undefined;
   isPlaying: boolean;
   onPlay: () => void;
   heart: boolean;
@@ -31,11 +33,10 @@ type ChartDetailsProps = {
 };
 
 /** Reads the open chart, its song, and the other charts of the song. */
-export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
+export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDetailsProps) {
   // Here and not in the card, so that it stays when a person compares the levels of a song.
   const [isWhole, setIsWhole] = useState(false);
   const chart = useQuery(ChartService.method.getChart, { path });
-  const song = chart.data?.steps[0]?.song;
   const enabled = song !== undefined;
   const { data: songData } = useQuery(SongService.method.getSong, { path: song ?? "" }, { enabled });
   // A level means something else in doubles, so the other charts are of the same kind.
@@ -90,7 +91,7 @@ function FoundIn({ song }: { song: Song }) {
   );
 }
 
-type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
+type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong"> & {
   chart: Chart;
   /** Not there while it is read. */
   song: Song | undefined;
@@ -105,6 +106,8 @@ type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
 export function ChartCard(props: ChartCardProps) {
   const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
   const { stats } = chart;
+  // The chart says only how its first song is called.
+  const { displayName, artist } = song ?? chart;
   const levels = others.flatMap((other) => {
     const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
     return steps ? [{ chart: other.path, difficulty: steps.difficulty, level: steps.level }] : [];
@@ -121,7 +124,7 @@ export function ChartCard(props: ChartCardProps) {
     ["Peak notes per second", stats?.peakNotesPerSecond.toFixed(1)],
   ] as const;
   return (
-    <section aria-label={chart.displayName} className="grid gap-3 rounded-lg border bg-card p-3 text-card-foreground">
+    <section aria-label={displayName} className="grid gap-3 rounded-lg border bg-card p-3 text-card-foreground">
       <div
         className={cn(
           "grid h-24 place-items-center overflow-hidden rounded-md bg-muted md:aspect-[418/164] md:h-auto",
@@ -131,13 +134,13 @@ export function ChartCard(props: ChartCardProps) {
         {song?.bannerUrl ? (
           <img src={song.bannerUrl} alt="" className="size-full object-cover" />
         ) : (
-          <span className="px-4 text-center font-title text-lg">{chart.displayName}</span>
+          <span className="px-4 text-center font-title text-lg">{displayName}</span>
         )}
       </div>
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl wrap-anywhere">{chart.displayName}</h2>
-          <p className="text-muted-foreground">{chart.artist}</p>
+          <h2 className="font-display text-xl wrap-anywhere">{displayName}</h2>
+          <p className="text-muted-foreground">{artist}</p>
         </div>
         <Button size="icon" aria-label={isPlaying ? "Pause this chart" : "Play this chart"} onClick={onPlay}>
           {isPlaying ? <PauseIcon /> : <PlayIcon />}

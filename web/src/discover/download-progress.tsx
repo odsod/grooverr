@@ -1,5 +1,6 @@
 import { ChevronDownIcon, CircleAlertIcon } from "lucide-react";
 
+import { describeError } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +14,7 @@ import { useRetry, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import type { Site } from "@/gen/api/grooverr/v1/site_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { isInTrouble } from "@/settings/site-words";
 import { useSites } from "@/settings/use-sites";
 
@@ -36,7 +37,7 @@ type DownloadProgressProps = {
 /** How much has come, or a way to try again. */
 export function DownloadProgress({ download, releases = [], onGet }: DownloadProgressProps) {
   const retry = useRetry();
-  const canGet = useCanChange()("");
+  const canGet = useIsEditor();
   const { path, displayName, state, problems, downloadedBytes, sizeBytes } = download;
   const release = download.content.case === "release" ? download.content.value : "";
   const site = useSites().data?.find((each) => each.path === siteOf(release));
@@ -44,21 +45,33 @@ export function DownloadProgress({ download, releases = [], onGet }: DownloadPro
   // Later the site can answer again, and then it is worth another try.
   if (state === Download_State.FAILED && isBlocked && site && isInTrouble(site))
     return <OtherWays download={download} site={site} releases={releases} onGet={canGet ? onGet : undefined} />;
-  if (state === Download_State.FAILED) {
-    return (
+  if (state === Download_State.FAILED && canGet) {
+    const button = (
       <Button
         variant="outline"
         className="w-32 shrink-0 border-destructive px-2"
         title={problems.map(({ message }) => message).join(" ")}
         aria-label={`Try ${displayName} again`}
-        disabled={!canGet || retry.isPending}
+        disabled={retry.isPending}
         onClick={() => retry.mutate(path)}
       >
         <CircleAlertIcon className="text-destructive" />
         Try again
       </Button>
     );
+    if (!retry.error) return button;
+    return (
+      <span className="grid w-32 shrink-0 gap-1">
+        {button}
+        <span role="alert" className="text-xs wrap-anywhere text-destructive">
+          {describeError(retry.error).detail}
+        </span>
+      </span>
+    );
   }
+  // Who cannot try it again only sees how it went.
+  if (state === Download_State.FAILED)
+    return <span className="w-32 shrink-0 text-center font-display text-destructive">{WORDS[state]}</span>;
   // Some sites do not say how large a file is.
   const percent = sizeBytes > 0n ? Math.floor((Number(downloadedBytes) / Number(sizeBytes)) * 100) : undefined;
   const isComing = state === Download_State.DOWNLOADING;

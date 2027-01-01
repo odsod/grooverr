@@ -35,8 +35,8 @@ function PeopleOf({ me }: { me: string }) {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="grid max-w-3xl gap-6">
         <p className="text-muted-foreground">
-          A Member changes their own lists and the lists for everybody. An Editor changes all lists too, and gets and
-          deletes songs. An Admin also changes the settings.
+          A Member changes their own lists and the lists for everybody. An Editor also changes the lists of others and
+          the courses, and gets and corrects songs. An Admin also deletes songs and changes the settings.
         </p>
         {failed && <ErrorNotice error={failed} />}
         {isPending && <Loading />}

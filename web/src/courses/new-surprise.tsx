@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { useState } from "react";
 
-import { Field } from "@/components/field";
+import { NumberField } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
@@ -27,26 +27,17 @@ export function NewSurprise({ onAdd }: { onAdd: (entry: Course_Entry) => void })
       >
         <p className="text-muted-foreground">The game picks a song at random, another one each time.</p>
         <div className="grid grid-cols-2 gap-4">
-          <Field
+          <NumberField
             label="From level"
             name="min"
-            type="number"
             min={1}
             value={min}
-            onChange={({ target }) => {
-              const next = target.valueAsNumber || 1;
+            onChange={(next) => {
               setMin(next);
               setMax(Math.max(next, max));
             }}
           />
-          <Field
-            label="To level"
-            name="max"
-            type="number"
-            min={min}
-            value={max}
-            onChange={({ target }) => setMax(target.valueAsNumber || min)}
-          />
+          <NumberField label="To level" name="max" min={min} value={max} onChange={setMax} />
         </div>
         <label className="grid gap-1.5">
           From

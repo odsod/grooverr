@@ -102,7 +102,10 @@ flowchart LR
 
 - **Do it, and offer an undo.** A question comes only before what cannot be taken back.
 - **A change shows at once,** before the server has answered. If it fails, the old state comes back with the reason.
-- **A button that a role does not allow stays,** cannot be pressed, and the page says who can.
+- **The main thing of a page stays for a role that cannot do it,** such as "Get" in Discover. It cannot be pressed, and the page says who can. People come for it, so they
+  must know whom to ask.
+- **Tools to edit are not there for a role that cannot use them,** such as "Edit" on a course, and "Order series". They would only be in the way, and a phone does not show why
+  a button is closed. Who opens such a page by its link reads there who can.
 - **The button is the progress.** "Get" becomes how much has come, then the way to it in the library, or "Try again".
 - A pack that is downloaded can go on a playlist at once, because people play from their lists.
 

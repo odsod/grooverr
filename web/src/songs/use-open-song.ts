@@ -1,11 +1,12 @@
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { Opened, OpenSearch } from "@/songs/open-search";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
 import { useOpenDifficulty } from "@/songs/use-open-difficulty";
 
 export type SongLine = SongWithCharts & {
-  /** The path of the open chart, also if it is not of these songs. */
-  open: string | undefined;
-  onOpen: (chart: string) => void;
+  /** What is open, also if it is not of these songs. */
+  open: OpenSearch;
+  onOpen: (next: Opened) => void;
   /** Levels outside these are pale. */
   levels?: { min?: number | undefined; max?: number | undefined };
 };
@@ -19,7 +20,7 @@ export function useOpenSong(line: SongLine): (() => void) | undefined {
   return () => {
     const difficulty = openDifficulty();
     const same = charts.find((chart) => fits(line, chart) && stepsIn(song, chart)?.difficulty === difficulty);
-    onOpen((same ?? first).path);
+    onOpen({ chart: (same ?? first).path, song: song.path });
   };
 }
 

@@ -73,7 +73,13 @@ export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne
                     size="icon"
                     aria-label={`Remove ${item.name}`}
                     disabled={keepsOne && items.length === 1}
-                    onClick={() => onRemove(item)}
+                    onClick={({ currentTarget }) => {
+                      const line = currentTarget.closest("li");
+                      onRemove(item);
+                      // This button goes away, and the focus with it.
+                      const next = line?.nextElementSibling ?? line?.previousElementSibling;
+                      next?.querySelector<HTMLButtonElement>(":scope > button:last-child")?.focus();
+                    }}
                   >
                     <XIcon />
                   </Button>
@@ -101,7 +107,7 @@ function SortableLine({ item: { id, name, isHeading }, isFixed, remove, children
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "flex items-center bg-card",
+        "flex items-center bg-card first:rounded-t-lg last:rounded-b-lg",
         isHeading && "border-b bg-secondary text-secondary-foreground",
         isDragging && "relative z-10 shadow-glow",
       )}

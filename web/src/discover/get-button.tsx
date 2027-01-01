@@ -14,7 +14,7 @@ import { useSiteNames } from "@/discover/use-catalogue";
 import { downloadOf, type PackOrSong, useDownloads, type Wanted } from "@/discover/use-downloads";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { AddManyButton } from "@/playlists/add-many";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 
 type GetButtonProps = PackOrSong & {
   onGet: (wanted: Wanted) => void;
@@ -31,7 +31,7 @@ type GetButtonProps = PackOrSong & {
 export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wanted }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
   const nameOf = useSiteNames();
-  const canGet = useCanChange()("");
+  const canGet = useIsEditor();
   const { song, publication } = wanted;
   const name = (song ?? publication)?.displayName ?? "";
   // The library can have the pack of a song, and not the song.
@@ -63,7 +63,6 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
         aria-label={
           song && !isInPack ? `Get the pack of ${name}` : isIncomplete ? `Get all songs of ${name}` : `Get ${name}`
         }
-        title={canGet ? undefined : "Only an Editor can get something"}
         disabled={!canGet}
         onClick={() => onGet({ release: first })}
       >

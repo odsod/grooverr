@@ -18,6 +18,8 @@ export function readPlayStyle(value: unknown): PlayStyle | undefined {
   return value === "singles" || value === "doubles" ? value : undefined;
 }
 
+import { CLOSED } from "@/songs/open-search";
+
 /** One pad or two, for all songs that show. The address says it, or else the last choice in this browser. */
 export function usePlayStyle() {
   const { style } = useSearch({ from: "/_app" });
@@ -33,7 +35,7 @@ export function PlayStyleSwitch() {
   const choose = (style: PlayStyle) => {
     localStorage.setItem(KEY, style);
     // The open chart is of the other style, and doubles have no "Plays like".
-    const cleared = { chart: undefined, likeMin: undefined, likeMax: undefined };
+    const cleared = { ...CLOSED, likeMin: undefined, likeMax: undefined };
     void navigate({ to: ".", search: (old) => ({ ...old, style, ...cleared }), replace: true });
   };
   return <Segments label="Style" options={OPTIONS} value={chosen} onChange={choose} />;

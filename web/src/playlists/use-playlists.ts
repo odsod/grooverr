@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { change } from "@/api/message";
+import { useKeptError } from "@/api/use-kept-error";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { type Playlist, type Playlist_Section, PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlaylistService } from "@/gen/api/grooverr/v1/playlist_service_pb";
@@ -134,6 +135,7 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
       return new Set(all.map(({ path }) => path));
     },
   });
+  const { error, onFailed, onWorked } = useKeptError();
   const mark = useMutation({
     mutationKey: PLAYLISTS,
     // One after the other, so that two quick presses end as the last one says.
@@ -156,13 +158,15 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
         return next;
       });
     },
+    onError: (failure, { playlist }) => onFailed(playlist, failure),
+    onSuccess: (_, { playlist }) => onWorked(playlist),
     // Nothing waits for these reads, or a slow one would hold back the next change.
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: PLAYLISTS }) === 1)
         void queryClient.invalidateQueries({ queryKey: PLAYLISTS });
     },
   });
-  return { paths: query.data, error: mark.error ?? query.error, change: mark.mutate };
+  return { paths: query.data, error: error ?? query.error, change: mark.mutate };
 }
 
 /** The songs of a playlist. A line can name a copy of a song, so the copies are here too. */

@@ -7,14 +7,14 @@ import { stageAt } from "@/courses/plan";
 import { hasStage, useChangeStage, useCourses } from "@/courses/use-courses";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { stepsIn } from "@/songs/songs";
 
 /** Shows which courses have the open level of a song. A press adds it at the end, or takes it off. */
 export function CourseChoices({ song, chart }: { song: Song; chart: Chart }) {
   const courses = useCourses();
   const change = useChangeStage();
-  const canChange = useCanChange()("");
+  const canChange = useIsEditor();
   const level = stepsIn(song, chart)?.level;
   const stage = level === undefined ? undefined : stageAt({ song, charts: [chart] }, level);
   const error = change.error ?? courses.error;

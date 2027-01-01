@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { counted } from "@/components/counted";
 import { Few } from "@/components/few";
 import { FilterLabels } from "@/components/filters";
@@ -51,6 +53,7 @@ type ResultsProps = {
 /** What fits the words and the filters, with a tab for each kind. The tabs, the filters and the order are three controls. */
 export function Results({ search, off, opened, hasFilterArea, onChange }: ResultsProps) {
   const names = useNames();
+  const box = useRef<HTMLDivElement>(null);
   const { lists, totals, unreachable } = useKindLists({ search, off });
   const { reading, down } = useCatalogue();
   const kinds = kindsOf(search);
@@ -92,8 +95,8 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
       )}
       {show === "songs" && (event ?? tag) !== undefined && <SongsKnown search={{ event, tag }} />}
       {show === "all" && !isNarrowed(search) && <TagLinks />}
-      {/* Another list starts at its top. */}
-      <ListBox key={JSON.stringify({ ...search, pack: undefined, song: undefined })}>
+      {/* Another list starts at its top. The order is a control in it, and must keep the focus. */}
+      <ListBox ref={box} key={JSON.stringify({ ...search, pack: undefined, song: undefined, order: undefined })}>
         {show !== "all" && (
           <>
             <ListHead
@@ -101,7 +104,10 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
               name={KINDS[show].one}
               orders={ordersOf(show, search, off)}
               order={orderOf(show, search, off).value}
-              onOrder={(order) => onChange({ order })}
+              onOrder={(order) => {
+                box.current?.scrollTo({ top: 0 });
+                onChange({ order });
+              }}
             />
             <KindList kind={show} isShort={false} {...list} />
           </>
@@ -127,7 +133,7 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
                 )
               );
             // Most homes watch nobody.
-            if (kind === "players" && !totals.players) return null;
+            if (kind === "players" && !totals.players && !lists.players.error) return null;
             return (
               // Until it is known how many there are, the place is there.
               <Few key={kind} name={KINDS[kind].name} total={totals[kind] ?? 1} onAll={onAll}>
@@ -178,7 +184,7 @@ function ListHead({ total, name, orders, order, onOrder }: ListHeadProps) {
 function SongsKnown({ search }: { search: DiscoverSearch }) {
   const filter = filterOf("packs", search);
   const [all, known] = useCounts("packs", [filter, `${filter} && songs_known`]);
-  if (all === undefined || known === undefined || known >= all) return null;
+  if (typeof all !== "number" || typeof known !== "number" || known >= all) return null;
   return (
     <p className="text-muted-foreground">
       Songs known for {known.toLocaleString("en")} of {counted(all, "pack")}. Open a pack to see its songs.{" "}

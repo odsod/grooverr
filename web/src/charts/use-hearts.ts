@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
 import { quote } from "@/api/filter";
+import { useKeptError } from "@/api/use-kept-error";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
 
 /** All that is about hearts starts with this, so that a change asks for all of it again. */
@@ -33,6 +34,7 @@ export function useHearts() {
     },
   });
 
+  const { error, onFailed, onWorked } = useKeptError();
   const change = useMutation({
     // One after the other, so that two quick presses end as the last one says.
     scope: { id: "hearts" },
@@ -51,11 +53,13 @@ export function useHearts() {
         return next;
       });
     },
+    onError: (failure, { chart }) => onFailed(chart, failure),
+    onSuccess: (_, { chart }) => onWorked(chart),
     // Nothing waits for these reads, or a slow one would hold back the next change.
     onSettled: () => {
       if (queryClient.isMutating() === 1) void queryClient.invalidateQueries({ queryKey: HEARTS });
     },
   });
 
-  return { hearts: hearts.data, error: change.error ?? hearts.error, change: change.mutate };
+  return { hearts: hearts.data, error: error ?? hearts.error, change: change.mutate };
 }

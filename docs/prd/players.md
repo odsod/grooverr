@@ -47,7 +47,8 @@ design:
 - Choose a level → its line stands out, and the list has only its plays.
 - Pass a level that is higher than all passed before in that style → the play and the line say so. The first pass of
   all in a style does not count, and neither does slower music.
-- Pass a chart that failed before, or beat the best score on it → the play says so.
+- Pass a chart that failed before, or beat the best score on it → the play says so. Another speed of the music is another task. Where a site does not say the
+  speed, or if a play was passed, Grooverr does not know if a later play is better. Then it says nothing, because a missed win is better than a false one.
 
 ### A play of somebody else
 

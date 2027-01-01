@@ -21,7 +21,7 @@ import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useCanChange, useIsEditor } from "@/playlists/use-can-change";
 import { useHeartCount, usePlaylists } from "@/playlists/use-playlists";
 
 export const Route = createFileRoute("/_app/picks/")({ component: Picks });
@@ -34,6 +34,7 @@ function Picks() {
   const error = playlistError ?? courses.error;
   const hearts = useHeartCount(player);
   const canChange = useCanChange();
+  const isEditor = useIsEditor();
   const navigate = Route.useNavigate();
   const [making, setMaking] = useState<"playlist" | "course">();
   const [first, ...others] = playlists ? [...playlists.own, ...playlists.shared] : [];
@@ -60,8 +61,8 @@ function Picks() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setMaking("playlist")}>Playlist</DropdownMenuItem>
-                <DropdownMenuItem disabled={!canChange("") || !first} onSelect={() => setMaking("course")}>
-                  Course {canChange("") ? "from a playlist" : "(only an Editor can)"}
+                <DropdownMenuItem disabled={!isEditor || !first} onSelect={() => setMaking("course")}>
+                  Course {isEditor ? "from a playlist" : "(only an Editor can)"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

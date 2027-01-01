@@ -15,7 +15,7 @@ import { LevelChart } from "@/scores/level-chart";
 import { PlayTable } from "@/scores/play-table";
 import { findWins } from "@/scores/progress";
 import { useAllPlays } from "@/scores/use-all-plays";
-import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
+import { type Opened, type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
 /** How many rows show at first. */
 const ROWS = 200;
@@ -38,7 +38,7 @@ function ScoresPage() {
   return (
     <Page title="Scores" tools={<PlayerMenu />}>
       <Notice title="Whose scores?">
-        <NoPlayer /> To see the scores of another player, choose one above.
+        <NoPlayer />
       </Notice>
     </Page>
   );
@@ -46,10 +46,10 @@ function ScoresPage() {
 
 /** The plays of a player, the last first, and how many were passed at each level. */
 function Scores({ player }: { player: string }) {
-  const { chart, level, doubles } = Route.useSearch();
+  const { chart, song, level, doubles } = Route.useSearch();
   const navigate = Route.useNavigate();
   const change = (next: ScoresSearch) => void navigate({ search: (old) => ({ ...old, ...next }), replace: true });
-  const open = (next: string | undefined) => change({ chart: next });
+  const open = (next: Opened) => change(next);
 
   const stats = useQuery(PlayerService.method.getPlayerStats, { path: `${player}/stats` });
   const stepsType = doubles ? StepsType.DANCE_DOUBLE : StepsType.DANCE_SINGLE;
@@ -65,7 +65,7 @@ function Scores({ player }: { player: string }) {
       title="Scores"
       note={list.data && counted(plays.length, "play")}
       tools={<PlayerMenu />}
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={chart && <OpenChart path={chart} song={song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {/* The charts scroll away with the list, because both need much room. */}
@@ -81,7 +81,17 @@ function Scores({ player }: { player: string }) {
           />
         )}
         {list.isPending && <Loading />}
-        {list.data && plays.length === 0 && (
+        {list.data && all.length > 0 && plays.length === 0 && (
+          <Notice
+            title={`No plays at level ${level}`}
+            action={
+              <Button variant="outline" onClick={() => change({ level: undefined, doubles: undefined })}>
+                All levels
+              </Button>
+            }
+          />
+        )}
+        {list.data && all.length === 0 && (
           <Notice title="No plays yet">
             A play shows here soon after the game has saved it. Plays on ArrowCloud show too, if you link your player
             there in{" "}
@@ -93,7 +103,7 @@ function Scores({ player }: { player: string }) {
         )}
         {plays.length > 0 && (
           <div className="overflow-clip rounded-lg border bg-card text-card-foreground">
-            <PlayTable plays={plays.slice(0, count)} open={chart} onOpen={open} />
+            <PlayTable plays={plays} count={count} open={chart} onOpen={open} />
             {plays.length > count && (
               <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
                 Show more

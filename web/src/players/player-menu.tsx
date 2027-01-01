@@ -7,13 +7,21 @@ import { LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
 import { QuietChoice } from "@/components/quiet-choice";
 import { PlayerService } from "@/gen/api/grooverr/v1/player_service_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 
 /** The path of the player whose picks show: the one in the address, or else your own. Empty if you have none. */
 export function useChosenPlayer(): string {
   const { data: me } = useSuspenseQuery(meQuery);
   const { player } = useSearch({ from: "/_app" });
   return player ?? me.player;
+}
+
+/** The name of a player who is not you. Not set if they are, or while it is not known. */
+export function useOtherPlayer(player: string): string | undefined {
+  const { data: me } = useSuspenseQuery(meQuery);
+  const isOther = player !== "" && player !== me.player;
+  const { data } = useQuery(PlayerService.method.listPlayers, { maxPageSize: LARGEST_PAGE }, { enabled: isOther });
+  return isOther ? data?.results.find(({ path }) => path === player)?.displayName : undefined;
 }
 
 /**
@@ -26,7 +34,7 @@ export function PlayerMenu() {
   const { player } = useSearch({ from: "/_app" });
   const navigate = useNavigate();
   // Who can change the lists of everybody can change those of others.
-  const canChangeOthers = useCanChange()("");
+  const canChangeOthers = useIsEditor();
   if (!data || (!canChangeOthers && player === undefined && me.player !== "")) return null;
   const own = data.results.find(({ path }) => path === me.player);
   return (

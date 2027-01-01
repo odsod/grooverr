@@ -180,8 +180,8 @@ test("choose filters, see them as labels, and take one away", async ({ page, gro
   await page.getByRole("button", { name: "Filters" }).click();
   const area = page.getByRole("toolbar", { name: "Filters" });
   await area.getByRole("button", { name: "Level" }).click();
-  await page.getByRole("menuitem", { name: "9", exact: true }).click();
-  await page.getByRole("menuitem", { name: "11", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "9", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "11", exact: true }).click();
   await page.keyboard.press("Escape");
   // All kinds that can use the filter show.
   await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");
@@ -819,4 +819,110 @@ test("AC-36: a download shows in the top bar of each place, and its failure only
   await expect(list).toContainText("empty.zip");
   await expect(other.getByRole("button", { name: /^Downloads, / })).toBeHidden();
   await expect(list.getByRole("button", { name: "Clear empty.zip" })).toBeHidden();
+});
+
+test("files that are dropped show while they are sent, and each of them comes", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr);
+  await expect(pack(page, "Lantern Nights")).toBeVisible();
+  const held = Promise.withResolvers<void>();
+  await page.route("**/uploads/*", async (route) => {
+    await held.promise;
+    // A proxy before Grooverr answers with a page.
+    if (route.request().url().endsWith("large.zip")) return route.fulfill({ status: 413, body: "<h1>Too large</h1>" });
+    return route.continue();
+  });
+  const files = [
+    { name: "large.zip", content: [0] },
+    { name: "tides.zip", content: [...zipOf({ "Tide Pack/Slow Tide/song.sm": SLOW_TIDE })] },
+  ];
+  const data = await page.evaluateHandle((all) => {
+    const transfer = new DataTransfer();
+    for (const { name, content } of all) transfer.items.add(new File([new Uint8Array(content)], name));
+    return transfer;
+  }, files);
+  await page.dispatchEvent("main", "drop", { dataTransfer: data });
+  await expect(page.getByText("Sending large.zip, tides.zip…")).toBeVisible();
+  held.resolve();
+  // The second one goes well, and the error of the first one stays.
+  await expect(page.getByText("The file is too large for the proxy before Grooverr.")).toBeVisible();
+  await expect(page.getByText(/^Sending/)).toBeHidden();
+  await page.getByRole("button", { name: /^Downloads/ }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem").filter({ hasText: "tides.zip" })).toContainText(
+    "In library",
+  );
+  await expect(page.getByText("The file is too large for the proxy before Grooverr.")).toBeVisible();
+});
+
+test("a download that cannot be tried again says why", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "Downloads", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Downloads" });
+  await panel
+    .locator("input[type=file]")
+    .setInputFiles({ name: "empty.zip", mimeType: "application/zip", buffer: zipOf({ "readme.txt": "Nothing" }) });
+  await page.route("**/grooverr.v1.DownloadService/RetryDownload", (route) =>
+    route.fulfill({ status: 400, json: { code: "failed_precondition", message: "The file is gone." } }),
+  );
+  await panel.getByRole("button", { name: "Try empty.zip again" }).click();
+  await expect(panel.getByRole("alert")).toContainText("The file is gone.");
+});
+
+test("a link that is done leads to its pack, and can come again when the pack is gone", async ({ page, grooverr }) => {
+  const url = "https://example.com/tide.zip";
+  await openDiscover(page, grooverr, `?q=${encodeURIComponent(url)}`);
+  const offer = page.getByRole("main");
+  await expect(offer.getByRole("button", { name: "Get", exact: true })).toBeVisible();
+  let packsOfIt = ["packs/made-up-pack"];
+  await page.route("**/grooverr.v1.DownloadService/ListDownloads", (route) =>
+    route.fulfill({
+      json: {
+        results: [{ path: "downloads/1", displayName: "tide.zip", url, state: "SUCCEEDED", packs: packsOfIt }],
+        totalSize: 1,
+      },
+    }),
+  );
+  await page.reload();
+  await expect(offer.getByRole("link", { name: "tide.zip is in the library" })).toBeVisible();
+  packsOfIt = [];
+  await page.reload();
+  await expect(offer.getByRole("button", { name: "Get", exact: true })).toBeEnabled();
+});
+
+test("an empty list does not look for the reason for ever", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr, "");
+  await expect(pack(page, "Lantern Nights")).toBeVisible();
+  // The list itself is read with pages, and only the reasons ask for one line.
+  await page.route("**/grooverr.v1.PublicationService/ListPublications", (route) => {
+    const request: { maxPageSize?: number } = route.request().postDataJSON();
+    return request.maxPageSize === 1
+      ? route.fulfill({ status: 400, json: { code: "internal", message: "no" } })
+      : route.fallback();
+  });
+  await page.goto("/discover?show=packs&tag=waltz&q=nobody");
+  await expect(page.getByText("Nothing fits “nobody” and “waltz”.")).toBeVisible();
+});
+
+test("the order keeps the focus, for who changes it with the keyboard", async ({ page, grooverr, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  await openDiscover(page, grooverr);
+  await expect(pack(page, "Lantern Nights")).toBeVisible();
+  const order = page.getByLabel("Order");
+  await order.focus();
+  const before = await order.inputValue();
+  await page.keyboard.press("ArrowDown");
+  await expect(order).not.toHaveValue(before);
+  await expect(page).toHaveURL(/order=/);
+  await expect(order).toBeFocused();
+});
+
+test("a search for players that fails says so beside the other kinds", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr, "");
+  await expect(pack(page, "Lantern Nights")).toBeVisible();
+  await page.route("**/grooverr.v1.SitePlayerService/ListSitePlayers", (route) =>
+    route.fulfill({ status: 400, json: { code: "internal", message: "The site of the players is lost." } }),
+  );
+  await page.goto("/discover?q=kite");
+  await expect(page.getByRole("region", { name: "Players" })).toContainText("The site of the players is lost.");
 });

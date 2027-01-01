@@ -1,7 +1,7 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
@@ -69,12 +69,12 @@ export function useCourseCharts(course: Course | undefined, stepsType: StepsType
   const songs = [...new Set(course?.entries.flatMap(({ pick }) => (pick.case === "song" ? [quote(pick.value)] : [])))];
   const filter = `steps_type == ${quote(StepsType[stepsType])} && steps.exists(s, s.song in [${songs.join(", ")}])`;
   return useQuery({
-    queryKey: [...COURSES, "charts", filter],
+    queryKey: [...COURSES, "charts", stepsType, filter],
     enabled: songs.length > 0,
     queryFn: ({ signal }) =>
       allPages((pageToken) => client.listCharts({ filter, maxPageSize: LARGEST_PAGE, pageToken }, { signal })),
-    // An edit changes the songs. Those that stay must not go away while it is read.
-    placeholderData: keepPreviousData,
+    // An edit changes the songs. Those that stay must not go away while it is read. The levels of the other style must.
+    placeholderData: (old, query) => (query?.queryKey.includes(stepsType) ? old : undefined),
   });
 }
 

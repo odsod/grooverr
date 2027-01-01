@@ -15,14 +15,14 @@ import { usePlayStyle } from "@/songs/play-style";
 export function PreviewFrame({ children }: { children: ReactNode }) {
   const { previewed, show, playback, listId, goNext, goPrevious, isPlaying, noSound, seconds } = usePreview();
   const [arrows, setArrows] = useState(true);
-  const { title, artist, preview, error, isFetching } = useSource(previewed?.song);
+  const { title, artist, preview, error, isFetching, askAgain } = useSource(previewed?.song);
   const { stepsType: style } = usePlayStyle();
   useEffect(() => {
     if (preview) playback.load(preview.audioUrl, preview.sampleOffsetSeconds);
   }, [preview, playback]);
   useEffect(() => {
-    if (error) playback.stop();
-  }, [error, playback]);
+    if (error) playback.fail(() => void askAgain());
+  }, [error, playback, askAgain]);
   const isGone = error !== null && reasonOf(error) === ErrorReason.NOT_FOUND;
 
   const all = preview?.steps.map((each, index) => ({ key: keyOf(each, index), steps: each })) ?? [];

@@ -27,6 +27,23 @@ test("the first person makes the first user in one form, and gets to the songs",
   await expect(page.getByText("Admin", { exact: true })).toBeVisible();
 });
 
+test("if the first login fails, the login takes the place of the form for the first user", async ({
+  page,
+  grooverr,
+}) => {
+  const login = "**/grooverr.v1.SessionService/CreateSession";
+  await page.route(login, (route) => route.abort());
+  await page.goto(grooverr.url);
+  // A phone adds a space after a word.
+  await page.getByLabel("Name").fill("alice ");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+  await page.unroute(login);
+  await logIn(page, "alice ");
+  await expect(page).toHaveURL(/\/library$/);
+});
+
 test("a login leads to the page that was asked for", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/library?show=charts&min=9");
@@ -63,13 +80,24 @@ test("a logout in one tab ends the other tab too", async ({ page, context, groov
   await expect(other).toHaveURL(/\/login\?next=/);
 });
 
+test("a logout that fails says so", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.route("**/grooverr.v1.SessionService/DeleteSession*", (route) => route.abort());
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(/\/library/);
+});
+
 test("find a chart with the filter, and set a heart that the server keeps", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/library?show=charts");
   await logIn(page);
   await page.getByRole("toolbar", { name: "Filters" }).getByRole("button", { name: "Level" }).click();
-  await page.getByRole("menuitem", { name: "9", exact: true }).click();
-  await page.getByRole("menuitem", { name: "12", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "9", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "12", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Level 9–12" })).toBeVisible();
   await page.getByLabel("Search the library").fill("glass");

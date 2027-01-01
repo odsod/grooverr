@@ -23,7 +23,10 @@ export function StepGraph({ steps, seconds, playback }: StepGraphProps) {
   // Outside React, because this changes with each picture.
   useFrame(() => {
     const now = Math.min(playback.now(), seconds);
-    if (slider.current) slider.current.value = String(now);
+    if (slider.current) {
+      slider.current.value = String(now);
+      slider.current.ariaValueText = `${lengthText(Math.floor(now))} of ${lengthText(Math.round(seconds))}`;
+    }
     if (line.current) line.current.style.left = `${(now / seconds) * 100}%`;
     if (time.current) time.current.textContent = lengthText(Math.floor(now));
   });

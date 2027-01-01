@@ -35,9 +35,9 @@ test("each song has its own charts, from the lowest level that it says", () => {
 
 test("the next song keeps the difficulty, or else opens its lowest level", () => {
   const two = songs.slice(0, 2);
-  expect(chartFurther(two, undefined, 1)).toBe("charts/a-easy");
-  expect(chartFurther(two, "charts/a-hard", 1)).toBe("charts/both");
-  expect(chartFurther(two, "charts/b-easy", -1)).toBe("charts/a-easy");
-  expect(chartFurther(two, "charts/b-easy", 10)).toBe("charts/b-easy");
-  expect(chartFurther([], undefined, 1)).toBeUndefined();
+  expect(chartFurther(two, {}, 1)?.chart).toBe("charts/a-easy");
+  expect(chartFurther(two, { chart: "charts/a-hard" }, 1)?.chart).toBe("charts/both");
+  expect(chartFurther(two, { chart: "charts/b-easy" }, -1)?.chart).toBe("charts/a-easy");
+  expect(chartFurther(two, { chart: "charts/b-easy" }, 10)?.chart).toBe("charts/b-easy");
+  expect(chartFurther([], {}, 1)).toBeUndefined();
 });

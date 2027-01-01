@@ -10,7 +10,7 @@ import { SortableList } from "@/components/sortable-list";
 import { Button } from "@/components/ui/button";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { useOrderPreview, useOrderSeries, useSeries } from "@/library/use-series-order";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { BOX, Section } from "@/settings/section";
 
 export const Route = createFileRoute("/_app/library_/order")({ component: SeriesOrder });
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/library_/order")({ component: Series
 /** Which series the game shows first. */
 function SeriesOrder() {
   const { data, error } = useSeries();
-  const canChange = useCanChange()("");
+  const canChange = useIsEditor();
   return (
     <Page from={<Link to="/library">Library</Link>} title="Order series">
       {error && <ErrorNotice error={error} />}

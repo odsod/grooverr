@@ -2,8 +2,8 @@ import { fromJson } from "@bufbuild/protobuf";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
 import { errorFromJson } from "@connectrpc/connect/protocol-connect";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { isFromSites } from "@/api/from-sites";
 import { type Download, Download_State, DownloadSchema } from "@/gen/api/grooverr/v1/download_pb";
@@ -13,6 +13,7 @@ import type { PublicationSong } from "@/gen/api/grooverr/v1/publication_song_pb"
 import { SITES } from "@/settings/use-sites";
 
 const DOWNLOADS = ["downloads"];
+const GETS = ["get"];
 /** As often as the API asks for. */
 const BUSY_MS = 2000;
 /** Older ones say nothing about what is on its way. */
@@ -56,7 +57,14 @@ export function useGet() {
   const transport = useTransport();
   const client = useMemo(() => createClient(DownloadService, transport), [transport]);
   const queryClient = useQueryClient();
-  return useMutation({
+  // Of several at once, such as files that are dropped together, a mutation knows only how the last one went.
+  const [error, setError] = useState<Error | null>(null);
+  const { mutate } = useMutation({
+    mutationKey: GETS,
+    onMutate: () => {
+      if (queryClient.isMutating({ mutationKey: GETS }) === 1) setError(null);
+    },
+    onError: setError,
     mutationFn: (wanted: Wanted) => {
       if ("file" in wanted) return upload(wanted.file);
       const content =
@@ -67,6 +75,16 @@ export function useGet() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: DOWNLOADS }),
   });
+  return { mutate, error };
+}
+
+/** The names of the files that are on their way to Grooverr, from whatever page. */
+export function useSending(): string[] {
+  const filters = { mutationKey: GETS, status: "pending" as const };
+  const wanted = useMutationState({ filters, select: ({ state }) => state.variables });
+  return wanted.flatMap((each) =>
+    typeof each === "object" && each !== null && "file" in each && each.file instanceof File ? [each.file.name] : [],
+  );
 }
 
 export function useRetry() {
@@ -102,10 +120,17 @@ export function downloadOf(downloads: Download[], { song, publication }: PackOrS
   return isOf(song?.releases) ?? isOf(publication?.releases);
 }
 
+const TOO_LARGE = "The file is too large for the proxy before Grooverr.";
+
 /** An upload is a normal HTTP call and not one of the API (ADR-0022). Its errors look the same. */
 async function upload(file: File): Promise<Download> {
   const response = await fetch(`/uploads/${encodeURIComponent(file.name)}`, { method: "POST", body: file });
-  const answer = await response.json();
+  // A proxy before Grooverr can refuse a large file, and its answer is a page.
+  const answer = await response.json().catch(() => null);
   if (response.ok) return fromJson(DownloadSchema, answer);
-  throw errorFromJson(answer, undefined, new ConnectError(response.statusText, Code.Unknown));
+  const refused =
+    response.status === 413
+      ? new ConnectError(TOO_LARGE, Code.ResourceExhausted)
+      : new ConnectError(response.statusText, Code.Unknown);
+  throw errorFromJson(answer, undefined, refused);
 }

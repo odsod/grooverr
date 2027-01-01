@@ -2,25 +2,34 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 
 import { usePreviewList } from "@/preview/use-preview-list";
 import { shortcuts } from "@/shortcuts";
+import type { Opened, OpenSearch } from "@/songs/open-search";
 import { chartFurther, type SongWithCharts, stepsIn } from "@/songs/songs";
 
-/** Lets the keys and the preview go from song to song in a list. `onMore` gets more songs, and is not set if there are none. */
+type SongListOptions = {
+  /** Gets more songs. Not set if there are none. */
+  onMore?: (() => void) | undefined;
+  /** If the keys go through the songs. Not while they move a line. */
+  hasKeys?: boolean;
+};
+
+/** Lets the keys and the preview go from song to song in a list. */
 export function useSongList(
   songs: SongWithCharts[],
-  open: string | undefined,
-  onOpen: (chart: string) => void,
-  onMore?: () => void,
+  open: OpenSearch,
+  onOpen: (next: Opened) => void,
+  { onMore, hasKeys = true }: SongListOptions = {},
 ) {
   const move = (count: number) => {
     const next = chartFurther(songs, open, count);
     if (next !== undefined) onOpen(next);
   };
+  const options = { enabled: hasKeys };
   useHotkeys([
-    { hotkey: shortcuts.next, callback: () => move(1) },
-    { hotkey: shortcuts.previous, callback: () => move(-1) },
-    { hotkey: shortcuts.nextPage, callback: () => move(10) },
-    { hotkey: shortcuts.previousPage, callback: () => move(-10) },
-    { hotkey: shortcuts.first, callback: () => move(-Infinity) },
+    { hotkey: shortcuts.next, callback: () => move(1), options },
+    { hotkey: shortcuts.previous, callback: () => move(-1), options },
+    { hotkey: shortcuts.nextPage, callback: () => move(10), options },
+    { hotkey: shortcuts.previousPage, callback: () => move(-10), options },
+    { hotkey: shortcuts.first, callback: () => move(-Infinity), options },
   ]);
   const listed = songs
     // A song without steps in this style cannot be opened either.
@@ -30,7 +39,8 @@ export function useSongList(
       charts: charts.map((chart) => ({ chart: chart.path, difficulty: stepsIn(song, chart)?.difficulty })),
     }));
   usePreviewList(listed, {
-    onFollow: open === undefined ? undefined : ({ chart }) => chart !== undefined && onOpen(chart),
+    onFollow:
+      open.chart === undefined ? undefined : ({ chart, song }) => chart !== undefined && onOpen({ chart, song }),
     onMore,
   });
 }

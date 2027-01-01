@@ -207,3 +207,41 @@ test("AC-7: go through a playlist, past a song that is not there, and with one t
   }
   await expect(bar.getByRole("button", { name: "No next song" })).toBeDisabled();
 });
+
+test("a pause holds while the song comes, and a song that did not come can be asked for again", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const held = Promise.withResolvers<void>();
+  await page.route("**/grooverr.v1.SongService/GetSongPreview*", async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  await openSong(page, "Made-up Pack", "Paper Comet");
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await bar.getByRole("button", { name: "Pause" }).click();
+  held.resolve();
+  const place = bar.getByRole("slider", { name: "Place in the song" });
+  await expect(place).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await expect(place).toHaveAttribute("aria-valuetext", /^0:00 of /);
+  await bar.getByRole("button", { name: "Close the preview" }).click();
+
+  await page.unroute("**/grooverr.v1.SongService/GetSongPreview*");
+  let fails = true;
+  await page.route("**/grooverr.v1.SongService/GetSongPreview*", (route) =>
+    fails ? route.fulfill({ status: 503, json: { code: "unavailable", message: "no" } }) : route.continue(),
+  );
+  await page
+    .getByRole("table")
+    .getByRole("button", { name: /^Glass Runner/ })
+    .click();
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  const play = bar.getByRole("button", { name: "Play", exact: true });
+  await expect(play).toBeVisible({ timeout: 15_000 });
+  fails = false;
+  await play.click();
+  await expect.poll(async () => Number(await place.inputValue())).toBeGreaterThan(0.3);
+});

@@ -1,6 +1,7 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 import { createColumnHelper } from "@tanstack/react-table";
 
+import { known, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
 import { DifficultyBars, type DifficultyBarsProps } from "@/components/difficulty-bars";
 import type { Features } from "@/components/table/features";
@@ -86,7 +87,8 @@ export function statColumns() {
         });
       const rangeOf = (line: SongLine) => {
         const values = valuesOf(line).map(({ value }) => value);
-        if (values.length === 0) return "";
+        // A song without steps has no numbers at all.
+        if (values.length === 0) return line.charts.length > 0 ? UNKNOWN : "";
         const [low, high] = [format(Math.min(...values)), format(Math.max(...values))];
         return low === high ? low : `${low}–${high}`;
       };
@@ -99,7 +101,7 @@ export function statColumns() {
           ...(title !== undefined && { title }),
           ...(id === "stats.movement_rating" && { hint: <MovementHint /> }),
           ...(isExtra && { isExtra }),
-          words: (line) => rangeOf(line) && words(rangeOf(line)),
+          words: (line) => known(rangeOf(line), words(rangeOf(line))),
         },
         cell: ({ row, getValue }) =>
           top !== undefined ? (

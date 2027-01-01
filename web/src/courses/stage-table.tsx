@@ -10,6 +10,7 @@ import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { useColumns } from "@/components/table/use-columns";
 import type { Row } from "@/courses/stages";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { Opened } from "@/songs/open-search";
 
 type Stage = Row & { number: number };
 
@@ -72,7 +73,7 @@ type StageTableProps = {
   stages: Row[];
   /** The path of the open chart. */
   open: string | undefined;
-  onOpen: (chart: string) => void;
+  onOpen: (next: Opened) => void;
 };
 
 /** The places of a course, in the order of play. A press opens the chart of one, if it is known which one. */
@@ -90,14 +91,14 @@ export function StageTable({ stages, open, onOpen }: StageTableProps) {
       <TableHeading table={table} layout={layout} menu={menu} />
       <tbody className="block">
         {table.getRowModel().rows.map((row) => {
-          const { chart } = row.original;
+          const { chart, song } = row.original;
           return (
             <TableRow
               key={row.id}
               row={row}
               layout={layout}
               isOpen={chart !== undefined && chart.path === open}
-              onPress={chart && (() => onOpen(chart.path))}
+              onPress={chart && (() => onOpen({ chart: chart.path, song }))}
               isFixed
             />
           );

@@ -1,9 +1,10 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { FolderIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 
 import { counted } from "@/components/counted";
 import { Button } from "@/components/ui/button";
-import type { Library } from "@/gen/api/grooverr/v1/library_pb";
+import { type Library, LibrarySchema } from "@/gen/api/grooverr/v1/library_pb";
 import { isBusy } from "@/settings/use-library-state";
 
 type LibraryCardProps = { library: Library; onRefresh: () => void };
@@ -15,7 +16,7 @@ export function LibraryCard({ library, onRefresh }: LibraryCardProps) {
   const facts = [
     counted(packCount, "pack"),
     counted(songCount, "song"),
-    freeBytes > 0n && `${Math.round(Number(freeBytes) / 1e9)} GB free`,
+    isFieldSet(library, LibrarySchema.field.freeBytes) && `${Math.round(Number(freeBytes) / 1e9)} GB free`,
   ];
   return (
     <section aria-label="Library" className="grid gap-2 rounded-lg border bg-card p-3 text-card-foreground">

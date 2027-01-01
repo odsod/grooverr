@@ -52,6 +52,7 @@ export default (
         disabled={index === 1}
         onTurn={nothing}
         onTest={nothing}
+        canTest
         isTesting={index === 3}
         works={index === 0}
       />

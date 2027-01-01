@@ -5,12 +5,14 @@ import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
+import { Library_State } from "@/gen/api/grooverr/v1/library_pb";
 import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { SeriesService } from "@/gen/api/grooverr/v1/series_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { showsSeriesNumbers } from "@/library/series-numbers";
+import { useLibraryState } from "@/settings/use-library-state";
 import { usePlayStyle } from "@/songs/play-style";
 import { useSongs } from "@/songs/use-songs";
 
@@ -19,6 +21,7 @@ export type PackGroup = { path: string; name: string; packs: Pack[] };
 
 /** A library changes seldom, and each return to the tab would read all of it again. */
 const STALE_MS = 5 * 60_000;
+const FIRST_READ_MS = 3000;
 
 /** All packs, below their series. */
 export function useLibrary() {
@@ -26,8 +29,11 @@ export function useLibrary() {
   const packs = useMemo(() => createClient(PackService, transport), [transport]);
   const series = useMemo(() => createClient(SeriesService, transport), [transport]);
   const withNumbers = showsSeriesNumbers();
+  const isFirstRead = useLibraryState().data?.state === Library_State.CREATING;
   return useQuery({
     queryKey: ["library", withNumbers],
+    // The first packs show while Grooverr still reads the others.
+    refetchInterval: isFirstRead ? FIRST_READ_MS : false,
     staleTime: STALE_MS,
     queryFn: async ({ signal }) => {
       const request = { maxPageSize: LARGEST_PAGE };
@@ -42,15 +48,21 @@ export function useLibrary() {
   });
 }
 
-/** Only the packs that have charts of a style. */
+/** The packs that have charts of a style, and those of which no song can be read, because else nobody sees them. */
 export function ofStyle(groups: PackGroup[], stepsType: StepsType): PackGroup[] {
   return groups
     .map((group) => ({ ...group, packs: group.packs.filter((pack) => songsOfStyle(pack, stepsType) > 0) }))
     .filter((group) => group.packs.length > 0);
 }
 
-/** How many songs of a pack have charts of a style. */
-export function songsOfStyle({ stepsTypeCounts }: Pack, stepsType: StepsType): number {
+function hasNoSteps({ stepsTypeCounts, songCount }: Pack): boolean {
+  return stepsTypeCounts.length === 0 && songCount > 0;
+}
+
+/** How many songs of a pack have charts of a style, or how many cannot be read if that is so for all. */
+export function songsOfStyle(pack: Pack, stepsType: StepsType): number {
+  const { stepsTypeCounts, songCount } = pack;
+  if (hasNoSteps(pack)) return songCount;
   return stepsTypeCounts.find((each) => each.stepsType === stepsType)?.songCount ?? 0;
 }
 
@@ -66,13 +78,13 @@ export function bySeries(packs: Pack[], series: Series[], withNumbers = false): 
     .filter((group) => group.packs.length > 0);
 }
 
-/** The songs of a pack that have charts of the chosen style, with those. */
+/** The songs of a pack that have charts of the chosen style, with those. And the songs that cannot be read, to say why. */
 export function usePackSongs(pack: string) {
   const { style, stepsType } = usePlayStyle();
   const isOfStyle = `steps_type == ${quote(StepsType[stepsType])}`;
   return useSongs({
     key: ["songs of pack", pack, style],
-    songs: { parent: pack, filter: `steps.exists(s, s.${isOfStyle})` },
+    songs: { parent: pack, filter: `steps.exists(s, s.${isOfStyle}) || !steps.exists(s, s.level >= 0)` },
     charts: `${isOfStyle} && in_song(${quote(`${pack}/songs/-`)})`,
     staleTime: STALE_MS,
   });

@@ -11,12 +11,12 @@ import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
 import { UndoBar } from "@/components/undo-bar";
 import type { Playlist_Section, Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
-import { LineEditor } from "@/playlists/line-editor";
+import { LineEditor, NEW_HEADING } from "@/playlists/line-editor";
 import { type Line, toLines, toSections } from "@/playlists/lines";
 import { PlaylistMenu } from "@/playlists/playlist-menu";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use-playlists";
-import { readOpenSearch } from "@/songs/open-search";
+import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch } from "@/songs/play-style";
 import { SongRow, useSongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -34,9 +34,9 @@ function PlaylistPage() {
 
 /** The songs of a playlist, below its headings, and how to change them. */
 function PlaylistOf({ path }: { path: string }) {
-  const { chart } = Route.useSearch();
+  const opened = Route.useSearch();
   const navigate = Route.useNavigate();
-  const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
+  const open = (next: Opened) => void navigate({ search: next, replace: true });
 
   const playlist = usePlaylist(path);
   const songs = usePlaylistSongs(path);
@@ -44,18 +44,18 @@ function PlaylistOf({ path }: { path: string }) {
   const sections = playlist.data?.sections ?? [];
   const entries = sections.flatMap((section) => section.entries);
   const inOrder = entries.flatMap(({ line }) => found.get(line.value ?? "") ?? []);
-  useSongList(inOrder, chart, open);
+  const [isEditing, setIsEditing] = useState(false);
+  useSongList(inOrder, opened, open, { hasKeys: !isEditing });
   // A song can be in the list more than once, but it has one row in the table.
   const { table, layout, menu, measure } = useSongTable({
     songs: songs.data ?? [],
-    open: chart,
+    open: opened,
     onOpen: open,
     withPack: true,
   });
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();
-  const [isEditing, setIsEditing] = useState(false);
   const [undo, setUndo] = useState<{ what: string; before: Playlist_Section[] }>();
   const lines = toLines(sections);
   const change = (next: Line[], what: string) => {
@@ -72,6 +72,8 @@ function PlaylistOf({ path }: { path: string }) {
       </tr>
     );
   };
+  // Only while the playlist is as the last change left it. Else it would also take back what somebody else did.
+  const canUndo = write.isPending || (write.isSuccess && write.data.etag === playlist.data?.etag);
   const error = write.error ?? playlist.error ?? songs.error;
   const isReady = playlist.data && songs.data;
   return (
@@ -88,7 +90,7 @@ function PlaylistOf({ path }: { path: string }) {
                 <Button
                   variant="outline"
                   onClick={() =>
-                    change([{ id: "new", type: "heading", name: "New heading" }, ...lines], "Added a heading")
+                    change([{ id: "new", type: "heading", name: NEW_HEADING }, ...lines], "Added a heading")
                   }
                 >
                   <HeadingIcon />
@@ -104,7 +106,7 @@ function PlaylistOf({ path }: { path: string }) {
           )}
         </>
       }
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={opened.chart && <OpenChart path={opened.chart} song={opened.song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {!isReady && !error && <Loading />}
@@ -129,7 +131,7 @@ function PlaylistOf({ path }: { path: string }) {
           </Table>
         </ListBox>
       )}
-      {undo && (
+      {undo && canUndo && (
         <UndoBar
           what={undo.what}
           onUndo={() => {

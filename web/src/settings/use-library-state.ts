@@ -4,6 +4,7 @@ import { useTransport } from "@connectrpc/connect-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 
+import { isFromSites, isReadAgain } from "@/api/from-sites";
 import { type Library, Library_State } from "@/gen/api/grooverr/v1/library_pb";
 import { LibraryService } from "@/gen/api/grooverr/v1/library_service_pb";
 
@@ -40,7 +41,10 @@ export function useLibraryWatch() {
   const lastReadAt = useRef(readAt);
   useEffect(() => {
     if (lastReadAt.current !== undefined && lastReadAt.current !== readAt)
-      void queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== LIBRARY_STATE[0] });
+      void queryClient.invalidateQueries({
+        // The preview of a release stays, because a new answer would start the music again.
+        predicate: (query) => query.queryKey[0] !== LIBRARY_STATE[0] && (!isFromSites(query) || isReadAgain(query)),
+      });
     lastReadAt.current = readAt;
   }, [readAt, queryClient]);
 }

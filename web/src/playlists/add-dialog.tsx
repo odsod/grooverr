@@ -10,7 +10,7 @@ import { CourseChoices } from "@/courses/course-choices";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
-import { useChosenPlayer } from "@/players/player-menu";
+import { useChosenPlayer, useOtherPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylists, usePlaylistsWith } from "@/playlists/use-playlists";
@@ -25,6 +25,7 @@ type AddDialogProps = {
 /** Shows which playlists and courses have a song. A press adds it or takes it back, so no question and no undo is needed. */
 export function AddDialog({ song, chart, onClose }: AddDialogProps) {
   const player = useChosenPlayer();
+  const other = useOtherPlayer(player);
   const lists = usePlaylists(player);
   const { paths, error, change } = usePlaylistsWith(song);
   const canChange = useCanChange();
@@ -58,12 +59,16 @@ export function AddDialog({ song, chart, onClose }: AddDialogProps) {
         </p>
         {problem && <ErrorNotice error={problem} />}
         {lists.isPending && <Loading />}
-        {own.length > 0 && <ul aria-label="Playlists of the player">{own.map(showList)}</ul>}
+        {own.length > 0 && (
+          <section aria-label="Playlists of the player">
+            {/* The choice in Picks and Scores goes along to all pages. */}
+            {other !== undefined && <h3 className="font-display text-muted-foreground">Of {other}</h3>}
+            <ul>{own.map(showList)}</ul>
+          </section>
+        )}
         {shared.length > 0 && (
           <section aria-label="For everybody">
-            <h3 className="font-display text-muted-foreground">
-              For everybody{!canChange("") && " (only an Editor can change them)"}
-            </h3>
+            <h3 className="font-display text-muted-foreground">For everybody</h3>
             <ul>{shared.map(showList)}</ul>
           </section>
         )}

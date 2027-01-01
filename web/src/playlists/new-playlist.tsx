@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { useOtherPlayer } from "@/players/player-menu";
 import { nameProblem } from "@/playlists/name-problem";
-import { useCanChange } from "@/playlists/use-can-change";
 import { useCreatePlaylist } from "@/playlists/use-playlists";
 
 type NewPlaylistProps = {
@@ -20,9 +20,11 @@ type NewPlaylistProps = {
 /** Makes a playlist, with or without its first songs. */
 export function NewPlaylist({ player, name, songs = [], onMade }: NewPlaylistProps) {
   const create = useCreatePlaylist();
-  const canShare = useCanChange()("");
+  const other = useOtherPlayer(player);
   const [isShared, setIsShared] = useState(player === "");
   const problem = nameProblem(create.error);
+  // Said only if it is not your own.
+  const whose = isShared ? "It is for everybody." : other && `It is for ${other}.`;
   return (
     <form
       className="grid gap-3"
@@ -41,8 +43,9 @@ export function NewPlaylist({ player, name, songs = [], onMade }: NewPlaylistPro
         required
         autoComplete="off"
         error={problem}
+        {...(whose && { hint: whose })}
       />
-      {canShare && player !== "" && (
+      {player !== "" && (
         <label className="flex items-center gap-2">
           <input
             type="checkbox"

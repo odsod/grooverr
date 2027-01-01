@@ -1,5 +1,5 @@
 import { ChevronRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 type PageProps = {
   /** The link to the page above this one. */
@@ -40,14 +40,18 @@ export function Page({ from, title, note, tools, details, children }: PageProps)
 }
 
 /** The box around a list. Only the list scrolls, so the title and the tools stay. */
-export function ListBox({ children }: { children: ReactNode }) {
+export function ListBox({ ref, children }: { ref?: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground">
+    <div
+      ref={ref}
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground"
+    >
       {children}
     </div>
   );
 }
 
 export function Loading() {
-  return <div className="flex-1 animate-pulse rounded-lg bg-muted" />;
+  // Some places have no height of their own.
+  return <div className="min-h-14 flex-1 animate-pulse rounded-lg bg-muted" />;
 }

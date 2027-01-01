@@ -125,8 +125,8 @@ test("filters work without words, and a search that finds nothing says so", asyn
   await logIn(page);
   await page.getByRole("button", { name: "Filters" }).click();
   await page.getByRole("button", { name: "Hearts" }).click();
-  await expect(page.getByText("No pack or song fits the search.")).toBeVisible();
-  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByText("Nothing fits “Hearts”.")).toBeVisible();
+  await page.getByRole("button", { name: "Take “Hearts” away" }).click();
   await expect(page.getByRole("tab", { name: "Songs 4" })).toBeVisible();
   await page.getByRole("tab", { name: "Charts 8" }).click();
   await expect(page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row")).toHaveCount(
@@ -145,9 +145,9 @@ test("an event and a tag that no pack has together find nothing, also no charts"
   await page.getByRole("tab", { name: "Charts 2" }).click();
   await page.getByRole("button", { name: "Tag" }).click();
   await page.getByRole("menuitemradio", { name: "mods" }).click();
-  await expect(page.getByText("None fits the search.")).toBeVisible();
+  await expect(page.getByText("Nothing fits “Lantern Cup 2026” and “mods”.")).toBeVisible();
   await page.getByRole("tab", { name: "All" }).click();
-  await expect(page.getByText("No pack or song fits the search.")).toBeVisible();
+  await expect(page.getByText("Nothing fits “Lantern Cup 2026” and “mods”.")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -209,7 +209,7 @@ test("see what charts play like, and find them by it", async ({ page, grooverr, 
 
   const filters = page.getByRole("toolbar", { name: "Filters" });
   await filters.getByRole("button", { name: "Plays like" }).click();
-  await page.getByRole("menuitem", { name: "10", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "10", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(filters.getByRole("button", { name: "Plays like 10" })).toBeVisible();
   await expect(rows).toHaveCount(1);
@@ -336,6 +336,7 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   await logIn(page);
   const doubles = page.getByRole("button", { name: "Doubles" });
   await doubles.click();
+  await expect(page.getByRole("row", { name: /10 Late Pack/ })).toContainText("6 doubles");
   await page.getByRole("button", { name: /^Late Pack|^10 Late Pack/ }).click();
   const songs = page.getByRole("table", { name: /^Songs of/ });
   await expect(songs.getByRole("button", { name: /^Hard/ }).first()).toHaveText("Hard 6");
@@ -358,6 +359,141 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Singles" }).click();
   await expect(page.getByText("No hearts in singles yet")).toBeVisible();
+});
+
+test("a song that cannot be read is listed with the reason, also if its pack has no other", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const broken = Buffer.from("This is not a simfile.");
+  await grooverr.addFiles({
+    "packs/Broken Pack/Lost Song/song.sm": broken,
+    "packs/10 Late Pack/Lost Friend/song.sm": broken,
+  });
+  const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
+  await expect.poll(count).toBe(6);
+  await page.goto("/library");
+  await logIn(page);
+  for (const [pack, song] of [
+    ["Broken Pack", "Lost Song"],
+    ["10 Late Pack", "Lost Friend"],
+  ] as const) {
+    await page.getByRole("button", { name: pack }).click();
+    const row = page
+      .getByRole("table", { name: `Songs of ${pack}` })
+      .getByRole("row")
+      .filter({ hasText: song });
+    await expect(row).toContainText(/cannot|no steps|read/i);
+  }
+});
+
+test("while Grooverr reads the library for the first time, the page says so, and the packs come", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  let isReading = true;
+  await page.route("**/grooverr.v1.LibraryService/GetLibrary*", (route) =>
+    route.fulfill({ json: { path: "library", state: "CREATING", pendingSongCount: 12 } }),
+  );
+  await page.route("**/grooverr.v1.PackService/ListPacks*", (route) =>
+    isReading ? route.fulfill({ json: {} }) : route.continue(),
+  );
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page.getByText("Grooverr reads the library")).toBeVisible();
+  await expect(page.getByText("12 songs still to read.")).toBeVisible();
+  isReading = false;
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+});
+
+test("a chart that is in two packs opens with the song that was pressed", async ({ page, grooverr, isMobile }) => {
+  await grooverr.setUp();
+  await grooverr.addFiles({
+    "packs/Ebb Pack/Slow Tide/song.sm": Buffer.from(SLOW_TIDE),
+    "packs/Flood Pack/Fast Tide/song.sm": Buffer.from(SLOW_TIDE.replace("Slow Tide", "Fast Tide")),
+  });
+  await page.goto("/library");
+  await logIn(page);
+  for (const [pack, song] of [
+    ["Ebb Pack", "Slow Tide"],
+    ["Flood Pack", "Fast Tide"],
+  ] as const) {
+    await page.getByRole("button", { name: pack }).click();
+    await page
+      .getByRole("table", { name: `Songs of ${pack}` })
+      .getByRole("button", { name: song })
+      .click();
+    const details = page.getByRole("region", { name: "Tide" });
+    if (isMobile) await details.getByRole("button", { name: "More" }).click();
+    await expect(details).toContainText(pack);
+    await page.reload();
+    await expect(details).toContainText(song);
+  }
+});
+
+test("the tab of the packs has all packs if nothing is asked for", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=packs");
+  await logIn(page);
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
+});
+
+test("a search that is closed while somebody types stays closed", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=songs");
+  await logIn(page);
+  await page.getByLabel("Search the library").fill("comet");
+  await page.getByRole("link", { name: "Scores" }).click();
+  await expect(page.getByRole("heading", { name: "Scores" })).toBeVisible();
+  // Longer than a search waits for the next letter.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/scores/);
+});
+
+test("no shortcut works on the page behind a dialog", async ({ page, grooverr, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  await page.getByRole("button", { name: "Neon Harbor" }).click();
+  const before = page.url();
+  await page.keyboard.press("?");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("j");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(page.url()).toBe(before);
+  // It works again.
+  await page.keyboard.press("j");
+  await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
+});
+
+test("a list of charts that did not come can be asked for again", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  let fails = true;
+  await page.route("**/grooverr.v1.ChartService/ListCharts*", (route) =>
+    fails ? route.fulfill({ status: 503, json: { code: "unavailable", message: "no" } }) : route.continue(),
+  );
+  await page.goto("/library?show=charts");
+  await logIn(page);
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  fails = false;
+  await again.click();
+  await expect(page.getByRole("table", { name: "Charts" })).toContainText("Neon Harbor");
+});
+
+test("the menu of levels says which are chosen", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=songs&min=5&max=6");
+  await logIn(page);
+  await page.getByRole("button", { name: /^Level/ }).click();
+  await expect(page.getByRole("menuitemcheckbox", { checked: true })).toHaveText(["5", "6"]);
 });
 
 test.describe("without packs", () => {

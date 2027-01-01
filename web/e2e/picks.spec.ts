@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { type Grooverr, logIn, test } from "./server.ts";
+import { type Grooverr, logIn, PASSWORD, test } from "./server.ts";
 
 /** The browser refuses what `Content-Security-Policy` does not allow, and says it only in its console. */
 test.beforeEach(({ page }) => {
@@ -330,4 +330,105 @@ test("change the order, the levels, the songs and the lives of a course", async 
   await expect(page.getByText("3 lives")).toBeVisible();
   await setLives("when the life bar is empty");
   await expect(page.getByText("3 lives")).toBeHidden();
+});
+
+test("AC-8: a Member changes a playlist for everybody, and sees no tools for courses", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await grooverr.call("UserService/CreateUser", { id: "bo", user: { password: PASSWORD } });
+  await page.goto("/library?show=songs&q=comet");
+  await logIn(page, "bo");
+  await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("button", { name: "Add to a playlist or a course" }).click();
+  const party = page.getByRole("dialog").getByRole("button", { name: "Party" });
+  await party.click();
+  await expect(party).toHaveText(/1 song$/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Picks" }).first().click();
+  await page.getByRole("link", { name: "Party" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Remove Paper Comet" }).click();
+  await expect(page.getByText("No songs yet")).toBeVisible();
+});
+
+test("the undo goes away when somebody else changed the playlist", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.clock.install();
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("link", { name: "Warm-up" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Remove Glass Runner" }).click();
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeVisible();
+  const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
+  const path = `playlists/${new URL(page.url()).pathname.split("/").at(-1) ?? ""}`;
+  await grooverr.call("PlaylistService/AddPlaylistSong", { path, song: find(songs, "Neon Harbor").path });
+  // The page reads it again when the person comes back to it after some time.
+  await page.clock.fastForward("01:00");
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("button", { name: "Remove Neon Harbor" })).toBeVisible();
+  await expect(undo).toBeHidden();
+});
+
+test("the keyboard moves a line and opens no song, and a heading keeps the focus with a new name", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("link", { name: "Warm-up" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Move Paper Comet", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await expect(async () => {
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByText(/^Now at line [2-4] of 4/)).toBeAttached({ timeout: 200 });
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Moved Paper Comet")).toBeVisible();
+  await expect(page).not.toHaveURL(/chart=/);
+
+  await page.getByLabel("Heading Calm end").fill("Slow end");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Remove Slow end" })).toBeFocused();
+  // The next line gets the focus of the one that goes.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove Slow end" })).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Remove / }).and(page.locator(":focus"))).toBeVisible();
+});
+
+test("a number can be typed anew, as on a phone", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("button", { name: "New" }).click();
+  await page.getByRole("menuitem", { name: "Course" }).click();
+  const level = page.getByLabel("Level");
+  await level.press("End");
+  await level.press("Backspace");
+  await expect(level).toHaveValue("");
+  await level.press("9");
+  await expect(level).toHaveValue("9");
+});
+
+test("hearts without a player say how to get one, and a heart that fails says why", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.route("**/grooverr.v1.FavoriteService/CreateFavorite", (route) =>
+    route.fulfill({ status: 503, json: { code: "unavailable", message: "The profiles cannot be written." } }),
+  );
+  await page.goto("/library?show=songs&q=comet");
+  await logIn(page);
+  await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("button", { name: "Heart on this chart" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+
+  const access = { path: "users/alice/access", userAccess: {}, updateMask: "player" };
+  await grooverr.call("UserService/UpdateUserAccess", access);
+  await page.goto("/picks/hearts");
+  await expect(page.getByText("Your user is not linked to a player.")).toBeVisible();
 });

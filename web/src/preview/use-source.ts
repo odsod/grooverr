@@ -20,6 +20,6 @@ export function useSource(path: string | undefined) {
   const songPreview = useQuery(SongService.method.getSongPreview, request, { ...ofLibrary, ...once });
   const releasePreview = useQuery(ReleaseService.method.getReleasePreview, request, { enabled: isRelease, ...once });
   const { displayName = "", artist = "" } = (isRelease ? release.data : song.data) ?? {};
-  const { data: preview, error } = isRelease ? releasePreview : songPreview;
-  return { title: displayName, artist, preview, error, isFetching: releasePreview.isLoading };
+  const { data: preview, error, refetch } = isRelease ? releasePreview : songPreview;
+  return { title: displayName, artist, preview, error, isFetching: releasePreview.isLoading, askAgain: refetch };
 }

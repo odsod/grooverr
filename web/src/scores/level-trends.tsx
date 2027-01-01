@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { useState } from "react";
 
 import type { LevelTrend } from "@/scores/progress";
 
@@ -14,6 +15,8 @@ type LevelTrendsProps = {
 
 /** How the typical score went from day to day, with a line for each level. A higher level is stronger. */
 export function LevelTrends({ trends, chosen }: LevelTrendsProps) {
+  // A finger cannot point, so a press says what a point is.
+  const [pressed, setPressed] = useState<string>();
   const points = trends.flatMap((trend) => trend.points);
   if (points.length === 0)
     return <p className="mt-3 text-xs text-muted-foreground">A line for each level shows after the first pass.</p>;
@@ -77,18 +80,20 @@ export function LevelTrends({ trends, chosen }: LevelTrendsProps) {
                   const text = `Level ${level}, ${day}: ${format(percent)}${isNewLevel ? ", first pass at this level" : ""}`;
                   return (
                     // The place to point at is larger than the dot.
-                    <li
-                      key={day}
-                      title={text}
-                      className="absolute grid size-6 -translate-1/2 place-items-center"
-                      style={{ left: `${x}%`, top: `${y}%` }}
-                    >
-                      {isNewLevel ? (
-                        <NewLevelDot />
-                      ) : (
-                        <span className="size-2 rounded-full bg-current ring-2 ring-card" />
-                      )}
-                      <span className="sr-only">{text}</span>
+                    <li key={day} className="absolute -translate-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+                      <button
+                        type="button"
+                        title={text}
+                        onClick={() => setPressed(text)}
+                        className="grid size-6 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {isNewLevel ? (
+                          <NewLevelDot />
+                        ) : (
+                          <span className="size-2 rounded-full bg-current ring-2 ring-card" />
+                        )}
+                        <span className="sr-only">{text}</span>
+                      </button>
                     </li>
                   );
                 })}
@@ -112,6 +117,7 @@ export function LevelTrends({ trends, chosen }: LevelTrendsProps) {
         <span>{firstDay}</span>
         {firstDay !== lastDay && <span>{lastDay}</span>}
       </div>
+      {pressed !== undefined && <output className="mt-2 block text-foreground">{pressed}</output>}
     </figure>
   );
 }

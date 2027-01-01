@@ -1,10 +1,10 @@
-import { create } from "@bufbuild/protobuf";
+import { clearField, create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { expect, test } from "vitest";
 
 import { type Play, PlaySchema } from "@/gen/api/grooverr/v1/play_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
-import { byDay, findWins, sumUp, trendsOf } from "@/scores/progress";
+import { byDay, findWins, firstRows, sumUp, trendsOf } from "@/scores/progress";
 
 /** A play of one chart. Without `percent` it failed. */
 function play(day: number, hour: number, percent?: number, musicRate = 1): Play {
@@ -97,5 +97,31 @@ test("each level has a trend with the middle score of each day with a pass", () 
       ],
     },
     { level: 6, points: [{ day: "2026-12-05", percent: 90, isNewLevel: true }] },
+  ]);
+});
+
+/** As a site has it that does not say all. */
+function without(made: Play, ...fields: ("musicRate" | "passed" | "scorePercent")[]): Play {
+  for (const field of fields) clearField(made, PlaySchema.field[field]);
+  return made;
+}
+
+test("what a site does not say gives no false win", () => {
+  // 95 % at an unknown speed can be better than all after it.
+  const ofOldSpeed = winsOf(without(play(1, 10, 95), "musicRate"), play(2, 10, 90), play(2, 11, 91), play(2, 12, 96));
+  expect(ofOldSpeed.map(({ win }) => win)).toEqual([undefined, undefined, undefined, { type: "best", by: 1 }]);
+  // It was perhaps passed, so the next pass is perhaps not the first.
+  const ofOldResult = winsOf(without(play(1, 10), "passed"), play(2, 10, 90));
+  expect(ofOldResult[1]?.win).toBeUndefined();
+  expect(sumUp(ofOldResult)).toBe("1 of 1 passed · 1 not known");
+  const withoutScore = winsOf(without(play(1, 10, 95), "scorePercent"), play(2, 10, 90));
+  expect(withoutScore[1]?.win).toBeUndefined();
+});
+
+test("a day that does not show to its end has the sum of all its plays", () => {
+  const plays = findWins([play(2, 11, 90), play(2, 10, 80), play(1, 10, 70)]);
+  const rows = firstRows(plays, 1);
+  expect(rows.map(({ day, note, plays: shown }) => [day, note, shown.length])).toEqual([
+    ["2026-12-02", expect.stringContaining("2 of 2 passed"), 1],
   ]);
 });
