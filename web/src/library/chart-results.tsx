@@ -10,6 +10,7 @@ import { Loading } from "@/components/page";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { chartFilter, type ChartSort, type SongSearch } from "@/library/search";
+import { usePreviewList } from "@/preview/use-preview-list";
 import { shortcuts } from "@/shortcuts";
 import { usePlayStyle } from "@/songs/play-style";
 
@@ -64,6 +65,17 @@ export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
     { hotkey: shortcuts.previousPage, callback: () => move(-10) },
     { hotkey: shortcuts.first, callback: () => move(-Infinity) },
   ]);
+  const listed = useMemo(
+    () =>
+      charts.flatMap(({ path, steps: [steps] }) =>
+        steps ? [{ song: steps.song, charts: [{ chart: path, difficulty: steps.difficulty }] }] : [],
+      ),
+    [charts],
+  );
+  usePreviewList(listed, {
+    onFollow: search.chart === undefined ? undefined : ({ chart }) => chart !== undefined && onOpen(chart),
+    onMore: canLoad ? more : undefined,
+  });
 
   const error = heartError ?? list.error;
   return (

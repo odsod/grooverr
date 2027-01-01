@@ -18,7 +18,7 @@ import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
-import { useSongKeys } from "@/songs/use-song-keys";
+import { useSongList } from "@/songs/use-song-list";
 
 export const Route = createFileRoute("/_app/picks/playlists/$playlist")({
   validateSearch: readOpenSearch,
@@ -43,7 +43,7 @@ function PlaylistOf({ path }: { path: string }) {
   const sections = playlist.data?.sections ?? [];
   const entries = sections.flatMap((section) => section.entries);
   const inOrder = entries.flatMap(({ line }) => found.get(line.value ?? "") ?? []);
-  useSongKeys(inOrder, chart, open);
+  useSongList(inOrder, chart, open);
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();

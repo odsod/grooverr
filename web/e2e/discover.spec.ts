@@ -510,6 +510,30 @@ test("hear a song before it is downloaded, and the next one with one press", asy
   expect(sites.asked("ReleaseService/GetReleasePreview")).toHaveLength(2);
 });
 
+test("AC-8: go through the songs of a site, and get only those that somebody goes to", async ({ page, grooverr }) => {
+  const sites = await openDiscover(page, grooverr);
+  await pack(page, "Copper Garden").click();
+  const play = page.getByRole("list", { name: "Songs" }).getByRole("button", { name: /^Play / });
+  await expect(play.nth(1)).toBeVisible();
+  const names = await play.evaluateAll((all) => all.map((each) => (each.ariaLabel ?? "").replace("Play ", "")));
+  await play.first().click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  await expect(bar.getByRole("button", { name: "No previous song" })).toBeDisabled();
+  await bar.getByRole("button", { name: "Next song" }).click();
+  await expect(bar).toContainText(names[1] ?? "");
+  // No song was open in the page, so none opens.
+  await expect(page.getByRole("button", { name: "Close the song" })).toBeHidden();
+  expect(sites.asked("ReleaseService/GetReleasePreview")).toHaveLength(2);
+
+  await page
+    .getByRole("button", { name: new RegExp(`^${names[0]}`) })
+    .and(page.locator("[aria-current]"))
+    .click();
+  await bar.getByRole("button", { name: "Next song" }).click();
+  await expect(page.getByRole("region", { name: names[1] ?? "" })).toBeVisible();
+});
+
 test("a song that its site cannot give says why", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await makeUpSites(page, grooverr);

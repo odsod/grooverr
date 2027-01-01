@@ -9,7 +9,7 @@ import { useHeartSongs } from "@/playlists/use-playlists";
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
-import { useSongKeys } from "@/songs/use-song-keys";
+import { useSongList } from "@/songs/use-song-list";
 
 export const Route = createFileRoute("/_app/picks/hearts")({ validateSearch: readOpenSearch, component: Hearts });
 
@@ -20,7 +20,7 @@ function Hearts() {
   const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
   const { name } = usePlayStyle();
   const { data: songs, error } = useHeartSongs(useChosenPlayer());
-  useSongKeys(songs ?? [], chart, open);
+  useSongList(songs ?? [], chart, open);
   return (
     <Page
       from={<Link to="/picks">Picks</Link>}

@@ -1,12 +1,14 @@
 import { useEffect, useEffectEvent } from "react";
 
-import { type Previewed, usePreview } from "@/preview/use-preview";
+import type { Previewed } from "@/preview/song-list";
+import { usePreview } from "@/preview/use-preview";
 
 /** Plays or stops one song. Not set if it has no preview. */
 export function usePlayButton(open: Previewed | undefined) {
   const { previewed, show, playback, isPlaying } = usePreview();
+  // The same chart can be in the songs of two packs.
   const isPreviewed =
-    open !== undefined && previewed?.song === open.song && (open.chart === undefined || previewed.chart === open.chart);
+    open !== undefined && (open.chart === undefined ? previewed?.song === open.song : previewed?.chart === open.chart);
   const play = () => {
     if (isPreviewed) playback.toggle();
     else if (open) show(open);
@@ -21,6 +23,8 @@ export function usePlay(open: Previewed | undefined) {
   // While something plays, one press on another song is enough to hear it. The list only changes the address, so this is no
   // answer to a click here.
   const follow = useEffectEvent((next: Previewed) => {
+    // The preview went to it, and the page followed.
+    if (next.chart !== undefined && next.chart === previewed?.chart) return;
     if (isPlaying || previewed?.song === next.song) show(next);
   });
   useEffect(() => {

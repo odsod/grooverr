@@ -13,7 +13,7 @@ import { usePlayStyle } from "@/songs/play-style";
 
 /** The page, with the arrows beside it and the bar below it while something plays. */
 export function PreviewFrame({ children }: { children: ReactNode }) {
-  const { previewed, show, playback, isPlaying, noSound, seconds } = usePreview();
+  const { previewed, show, playback, listId, goNext, goPrevious, isPlaying, noSound, seconds } = usePreview();
   const [arrows, setArrows] = useState(true);
   const { title, artist, preview, error, isFetching } = useSource(previewed?.song);
   const { stepsType: style } = usePlayStyle();
@@ -66,6 +66,7 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
           artist={artist}
           isPlaying={isPlaying}
           onToggle={() => playback.toggle()}
+          moves={listId === undefined ? undefined : { onNext: goNext, onPrevious: goPrevious }}
           arrows={arrows}
           onArrows={() => setArrows(!arrows)}
           onClose={() => show(undefined)}

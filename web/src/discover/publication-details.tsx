@@ -7,7 +7,7 @@ import { counted } from "@/components/counted";
 import { Fold } from "@/components/fold";
 import { ErrorNotice } from "@/components/notice";
 import { dayText, siteOf, sizeText } from "@/discover/format";
-import { Listed } from "@/discover/listed";
+import { Listed, moreOf } from "@/discover/listed";
 import { PublicationFacts } from "@/discover/publication-facts";
 import { type OpenedSong, PublicationSongs } from "@/discover/publication-songs";
 import { Unreachable } from "@/discover/unreachable";
@@ -60,7 +60,12 @@ function Songs({ publication, opened }: PublicationDetailsProps) {
         </div>
       )}
       <Listed list={list} empty="No site says which songs are in this pack.">
-        <PublicationSongs pages={pages.map(({ results }) => results)} publication={publication} opened={opened} />
+        <PublicationSongs
+          pages={pages.map(({ results }) => results)}
+          publication={publication}
+          opened={opened}
+          onMore={moreOf(list)}
+        />
       </Listed>
     </>
   );

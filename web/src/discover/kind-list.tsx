@@ -1,7 +1,7 @@
 import { FEW } from "@/components/few";
 import { ArtistList } from "@/discover/artist-list";
 import { EventList } from "@/discover/event-list";
-import { Listed, totalOf } from "@/discover/listed";
+import { Listed, moreOf, totalOf } from "@/discover/listed";
 import { Nothing } from "@/discover/nothing";
 import { type Opened, PublicationList } from "@/discover/publication-list";
 import { PublicationSongs } from "@/discover/publication-songs";
@@ -75,6 +75,7 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
         <PublicationSongs
           pages={isShort ? songs.slice(0, 1).map((page) => page.slice(0, FEW)) : songs}
           opened={opened}
+          onMore={isShort ? undefined : moreOf(lists.songs)}
         />
       )}
     </Listed>

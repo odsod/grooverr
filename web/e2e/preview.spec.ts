@@ -114,3 +114,93 @@ test("listen through a pack, with one press for each song", async ({ page, groov
   await isOpen("Hard 9");
   await expect(bar).toContainText("Paper Comet");
 });
+
+test("AC-7: go through a pack from the bar, and the page follows", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await openSong(page, "Made-up Pack", "Neon Harbor");
+  await page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: "Hard 9" }).click();
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  const songs = page.getByRole("list", { name: "Songs of Made-up Pack" });
+  const next = bar.getByRole("button", { name: "Next song" });
+  const previous = bar.getByRole("button", { name: "Previous song" });
+  const isAt = async (title: string, level: string) => {
+    await expect(bar).toContainText(title);
+    await expect(page.getByRole("region", { name: title })).toBeVisible();
+    await expect(songs.getByRole("button", { name: level })).toHaveAttribute("aria-current", "true");
+  };
+  await previous.click();
+  await isAt("Glass Runner", "Hard 12");
+  await expect(bar.getByRole("button", { name: "No previous song" })).toBeDisabled();
+  await next.click();
+  await isAt("Neon Harbor", "Hard 9");
+  await next.click();
+  await isAt("Paper Comet", "Hard 10");
+  await expect(bar.getByRole("button", { name: "No next song" })).toBeDisabled();
+
+  // The list stays when its page is gone.
+  await page.getByRole("link", { name: "Scores" }).click();
+  await expect(page.getByRole("heading", { name: "Scores" })).toBeVisible();
+  await previous.click();
+  await expect(bar).toContainText("Neon Harbor");
+  await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("AC-7: go through the songs and the charts that a search finds", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?q=made-up&show=songs");
+  await logIn(page);
+  const bar = page.getByRole("region", { name: "Preview" });
+  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
+  await songs.first().getByRole("button").first().click();
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  await bar.getByRole("button", { name: "Next song" }).click();
+  await expect(bar).toContainText("Neon Harbor");
+  await expect(page.getByRole("region", { name: "Neon Harbor" })).toBeVisible();
+  await bar.getByRole("button", { name: "Close the preview" }).click();
+
+  // Sorted by level, Glass Runner comes before Paper Comet, and then the hard charts come.
+  await page.goto("/library?q=made-up&show=charts&sort=level");
+  await page.getByText("Neon Harbor").first().click();
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  for (const title of ["Glass Runner", "Paper Comet", "Neon Harbor"]) {
+    await bar.getByRole("button", { name: "Next song" }).click();
+    await expect(bar).toContainText(title);
+  }
+});
+
+test("AC-7: go through a playlist, past a song that is not there, and with one that is twice in it", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const { results: songs } = await grooverr.call("SongService/ListSongs", {
+    parent: "packs/-",
+    orderBy: "display_name",
+  });
+  if (!Array.isArray(songs)) throw new Error("no songs");
+  const [glassRunner, neonHarbor, paperComet] = songs.map(({ path: song }) => ({ song }));
+  const entries = [neonHarbor, { unresolvedSong: "Gone Pack/Gone Song" }, paperComet, neonHarbor];
+  const sections = [{ entries }, { displayName: "Last", entries: [glassRunner] }];
+  const { path } = await grooverr.call("PlaylistService/CreatePlaylist", {
+    playlist: { displayName: "Party", sections },
+  });
+  await page.goto(`/picks/${String(path)}`);
+  await logIn(page);
+  await page
+    .getByRole("button", { name: /^Neon Harbor/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  for (const title of ["Paper Comet", "Neon Harbor", "Glass Runner"]) {
+    await bar.getByRole("button", { name: "Next song" }).click();
+    await expect(bar).toContainText(title);
+    await expect(page.getByRole("region", { name: title })).toBeVisible();
+  }
+  await expect(bar.getByRole("button", { name: "No next song" })).toBeDisabled();
+});
