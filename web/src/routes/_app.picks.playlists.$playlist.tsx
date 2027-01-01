@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
-import { ListSection } from "@/components/list-section";
+import { TableSection } from "@/components/list-section";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
+import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
 import { UndoBar } from "@/components/undo-bar";
 import type { Playlist_Section, Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
@@ -17,7 +18,7 @@ import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use-playlists";
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch } from "@/songs/play-style";
-import { SongRow } from "@/songs/song-row";
+import { SongRow, useSongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 export const Route = createFileRoute("/_app/picks/playlists/$playlist")({
@@ -44,6 +45,13 @@ function PlaylistOf({ path }: { path: string }) {
   const entries = sections.flatMap((section) => section.entries);
   const inOrder = entries.flatMap(({ line }) => found.get(line.value ?? "") ?? []);
   useSongList(inOrder, chart, open);
+  // A song can be in the list more than once, but it has one row in the table.
+  const { table, layout, measure } = useSongTable({
+    songs: songs.data ?? [],
+    open: chart,
+    onOpen: open,
+    withPack: true,
+  });
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();
@@ -57,11 +65,11 @@ function PlaylistOf({ path }: { path: string }) {
 
   const showEntry = ({ displayName, line }: Playlist_Section_Entry, index: number) => {
     const song = found.get(line.value ?? "");
-    if (song) return <SongRow key={index} {...song} open={chart} onOpen={open} withPack />;
+    if (song) return <SongRow key={index} row={table.getRow(song.song.path)} layout={layout} />;
     return (
-      <li key={index} className="flex min-h-12 items-center border-b px-3 text-muted-foreground">
-        {displayName || line.value} (not in the library)
-      </li>
+      <tr key={index} className="flex min-h-12 items-center border-b px-3 text-muted-foreground">
+        <td className="p-0">{displayName || line.value} (not in the library)</td>
+      </tr>
     );
   };
   const error = write.error ?? playlist.error ?? songs.error;
@@ -110,12 +118,15 @@ function PlaylistOf({ path }: { path: string }) {
       )}
       {isReady && lines.length > 0 && !isEditing && (
         <ListBox>
-          {sections.map((section, index) => (
-            // Two sections can have the same heading.
-            <ListSection key={index} name={section.displayName}>
-              {section.entries.map(showEntry)}
-            </ListSection>
-          ))}
+          <Table ref={measure} aria-label="Songs">
+            <TableHeading table={table} layout={layout} />
+            {sections.map((section, index) => (
+              // Two sections can have the same heading.
+              <TableSection key={index} name={section.displayName}>
+                {section.entries.map(showEntry)}
+              </TableSection>
+            ))}
+          </Table>
         </ListBox>
       )}
       {undo && (

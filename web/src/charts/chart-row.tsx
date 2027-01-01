@@ -1,7 +1,7 @@
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { memo } from "react";
 
-import { formatBpm, formatLength, formatMovement, UNKNOWN } from "@/charts/format";
+import { formatBpm, formatLength, formatMovement, known, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChip } from "@/components/level-chip";
@@ -11,9 +11,6 @@ import type { TableLayout } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 
 const helper = createColumnHelper<Features, Chart>();
-
-/** Words for a narrow row, where a dash would say nothing. */
-const known = (text: string, words: string) => (text === UNKNOWN ? "" : words);
 
 export const CHART_COLUMNS = helper.columns([
   helper.accessor(({ steps: [steps] }) => String(steps?.level ?? ""), {

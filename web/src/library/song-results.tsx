@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { moreOf } from "@/discover/listed";
 import type { SongSearch } from "@/library/search";
 import { useFoundSongs } from "@/library/use-found-songs";
-import { SongRow } from "@/songs/song-row";
+import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 const SONGS_AT_ONCE = 100;
@@ -23,11 +23,7 @@ export function SongResults({ search, onOpen }: SongResultsProps) {
       {list.data && songs.length === 0 && <Notice title="No songs">None fits the search.</Notice>}
       {songs.length > 0 && (
         <ListBox>
-          <ul aria-label="Songs">
-            {songs.map((each) => (
-              <SongRow key={each.song.path} {...each} open={search.chart} onOpen={onOpen} withPack levels={search} />
-            ))}
-          </ul>
+          <SongTable name="Songs" songs={songs} open={search.chart} onOpen={onOpen} withPack levels={search} />
           {list.hasNextPage && (
             <Button
               variant="ghost"

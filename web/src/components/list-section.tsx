@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
 type ListSectionProps = {
@@ -13,14 +14,40 @@ export function ListSection({ name, note, children }: ListSectionProps) {
   return (
     <section aria-label={name || "Songs"}>
       {name && (
-        <h2 className="sticky top-0 z-10 flex h-9 items-center justify-between gap-3 border-b bg-secondary px-3 font-display text-base text-secondary-foreground">
-          <span className="truncate">{name}</span>
-          {note !== undefined && (
-            <span className="font-sans text-xs whitespace-nowrap text-muted-foreground tabular-nums">{note}</span>
-          )}
-        </h2>
+        <div className={STAYS}>
+          <SectionHeading name={name} note={note} />
+        </div>
       )}
       <ul>{children}</ul>
     </section>
+  );
+}
+
+/** The same in a table. */
+export function TableSection({ name, note, children }: ListSectionProps) {
+  return (
+    <tbody aria-label={name || "Songs"} className="block">
+      {name && (
+        <tr className={cn("block", STAYS)}>
+          <th scope="rowgroup" className="block p-0 text-left font-normal">
+            <SectionHeading name={name} note={note} />
+          </th>
+        </tr>
+      )}
+      {children}
+    </tbody>
+  );
+}
+
+const STAYS = "sticky top-0 z-10";
+
+function SectionHeading({ name, note }: { name: string; note: string | undefined }) {
+  return (
+    <h2 className="flex h-9 items-center justify-between gap-3 border-b bg-secondary px-3 font-display text-base text-secondary-foreground">
+      <span className="truncate">{name}</span>
+      {note !== undefined && (
+        <span className="font-sans text-xs whitespace-nowrap text-muted-foreground tabular-nums">{note}</span>
+      )}
+    </h2>
   );
 }

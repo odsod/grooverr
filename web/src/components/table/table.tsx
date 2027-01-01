@@ -1,7 +1,7 @@
 import { FlexRender, type ReactTable, type Row, type RowData } from "@tanstack/react-table";
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 
 import { OPEN } from "@/components/row";
 import type { Features } from "@/components/table/features";
@@ -19,7 +19,7 @@ type Width = { width: number; align?: "right"; isName?: true };
 
 /** The place of a column, the same in the heading and in each row. */
 function placeOf(meta: Width | undefined): { className: string; style?: CSSProperties } {
-  if (meta?.isName) return { className: "min-w-36 flex-1 p-0" };
+  if (meta?.isName) return { className: "min-w-0 flex-1 p-0" };
   return {
     className: cn("shrink-0 p-0", meta?.align === "right" && "text-right tabular-nums"),
     style: { width: `${meta?.width ?? 0}rem` },
@@ -91,24 +91,26 @@ type TableRowProps<T extends RowData> = {
   row: Row<Features, T>;
   layout: TableLayout;
   isOpen: boolean;
-  /** A press anywhere on the row. */
-  onPress: () => void;
+  /** A press anywhere on the row. Not set if there is nothing to open. */
+  onPress: (() => void) | undefined;
   /** It opens below itself, and not in a panel. */
   expands?: boolean;
-  /** All rows are as high as each other, so the line below the name is cut and does not wrap. */
+  /** Nothing wraps: the name and the line below it are cut, so that the rows are as high as each other. */
   isFixed?: boolean;
   /** The buttons at the end. */
   actions?: ReactNode;
   className?: string;
   style?: CSSProperties;
+  ref?: Ref<HTMLTableRowElement>;
 };
 
 /** One row, with its cells in line with the heading. */
 export function TableRow<T extends RowData>(props: TableRowProps<T>) {
-  const { row, layout, isOpen, onPress, expands = false, isFixed = false, actions, className, style } = props;
+  const { row, layout, isOpen, onPress, expands = false, isFixed = false, actions, className, style, ref } = props;
   const words = wordsOf(row);
   return (
     <tr
+      ref={ref}
       style={style}
       aria-current={expands ? undefined : isOpen}
       className={cn(
@@ -137,12 +139,13 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
           );
         const below = meta.below?.(row.original);
         return (
-          <td key={cell.id} {...place}>
+          <td key={cell.id} className={cn(place.className, !isFixed && "min-w-36")}>
             <button
               type="button"
+              disabled={!onPress}
               aria-expanded={expands ? isOpen : undefined}
               onClick={onPress}
-              className={cn(OPEN, "block w-full")}
+              className={cn(OPEN, "block w-full disabled:cursor-default")}
             >
               {/* Many names in a series start the same, so a phone shows two lines. */}
               <span

@@ -8,7 +8,7 @@ import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { useHeartSongs } from "@/playlists/use-playlists";
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
-import { SongRow } from "@/songs/song-row";
+import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 export const Route = createFileRoute("/_app/picks/hearts")({ validateSearch: readOpenSearch, component: Hearts });
@@ -41,11 +41,7 @@ function Hearts() {
       )}
       {songs && songs.length > 0 && (
         <ListBox>
-          <ul aria-label="Songs">
-            {songs.map((each) => (
-              <SongRow key={each.song.path} {...each} open={chart} onOpen={open} withPack />
-            ))}
-          </ul>
+          <SongTable name="Songs" songs={songs} open={chart} onOpen={open} withPack />
         </ListBox>
       )}
     </Page>

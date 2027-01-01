@@ -677,7 +677,7 @@ test("a pack of the library without an event opens, and says what the sites know
   await logIn(page);
   await page.getByRole("button", { name: /^Made-up Pack/ }).click();
   await expect(page.getByText("Steps by")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Songs of Made-up Pack" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Songs of Made-up Pack" })).toBeVisible();
 });
 
 test("put a new pack on a playlist at once", async ({ page, grooverr }) => {

@@ -5,6 +5,11 @@ import { type Chart, Chart_StatsSchema, ChartSchema } from "@/gen/api/grooverr/v
 /** What we show for a value that is not known. It is not the same as zero. */
 export const UNKNOWN = "–";
 
+/** Words for the line below a name, where a dash would say nothing. */
+export function known(text: string, words: string): string {
+  return text === UNKNOWN || text === "" ? "" : words;
+}
+
 /** Such as `1:54`. */
 export function formatLength(chart: Chart): string {
   if (!isFieldSet(chart, ChartSchema.field.lengthSeconds)) return UNKNOWN;

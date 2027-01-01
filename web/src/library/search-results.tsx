@@ -25,7 +25,7 @@ import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
-import { SongRow } from "@/songs/song-row";
+import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 type SearchResultsProps = {
@@ -126,11 +126,7 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
         <PackList packs={packs.slice(0, FEW)} onOpen={(pack) => onChange({ show: "packs", pack, chart: undefined })} />
       </Few>
       <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
-        <ul aria-label="Songs">
-          {page.songs.map((each) => (
-            <SongRow key={each.song.path} {...each} open={search.chart} onOpen={onOpen} withPack levels={search} />
-          ))}
-        </ul>
+        <SongTable name="Songs" songs={page.songs} open={search.chart} onOpen={onOpen} withPack levels={search} />
       </Few>
     </ListBox>
   );

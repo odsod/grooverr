@@ -22,7 +22,10 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Early Series/, /^Late Series/, /No series/]);
 
   await page.getByRole("button", { name: "10 Late Pack" }).click();
-  const songs = page.getByRole("list", { name: "Songs of 10 Late Pack" }).getByRole("listitem");
+  const songs = page
+    .getByRole("table", { name: "Songs of 10 Late Pack" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("button") });
   await expect(songs).toHaveCount(2);
   await songs.getByRole("button", { name: "Paper Comet" }).click();
   const details = page.getByRole("region", { name: "Paper Comet" });
@@ -89,7 +92,7 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await expect(page.getByRole("tab", { name: "Charts 4" })).toBeVisible();
   await field.fill("comet");
   await expect(page.getByRole("tab", { name: "Packs" })).toBeHidden();
-  await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
   await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
@@ -334,9 +337,9 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   const doubles = page.getByRole("button", { name: "Doubles" });
   await doubles.click();
   await page.getByRole("button", { name: /^Late Pack|^10 Late Pack/ }).click();
-  const songs = page.getByRole("list", { name: /^Songs of/ });
-  await expect(songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ })).toHaveText("Hard 6");
-  await songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ }).click();
+  const songs = page.getByRole("table", { name: /^Songs of/ });
+  await expect(songs.getByRole("button", { name: /^Hard/ }).first()).toHaveText("Hard 6");
+  await songs.getByRole("button", { name: /^Hard/ }).first().click();
   // In the panel, the heart is on the chart in doubles.
   // A new page would stop a call that is still on its way.
   const saved = page.waitForResponse("**/*.FavoriteService/CreateFavorite");
@@ -347,7 +350,12 @@ test("choose doubles for all songs, and find them the same at the next visit", a
 
   await page.goto("/picks/hearts");
   await expect(doubles).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveCount(1);
+  await expect(
+    page
+      .getByRole("table", { name: "Songs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("button") }),
+  ).toHaveCount(1);
   await page.getByRole("button", { name: "Singles" }).click();
   await expect(page.getByText("No hearts in singles yet")).toBeVisible();
 });

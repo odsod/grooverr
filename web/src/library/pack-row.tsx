@@ -16,7 +16,7 @@ import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publi
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
-import { SongRow } from "@/songs/song-row";
+import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 type LibraryPackProps = {
@@ -93,11 +93,5 @@ function PackSongs({ pack, chart, onChart }: Pick<LibraryPackProps, "pack" | "ch
   // As high as the songs will be, so that nothing jumps when they come.
   if (!songs)
     return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
-  return (
-    <ul aria-label={`Songs of ${pack.displayName}`}>
-      {songs.map(({ song, charts }) => (
-        <SongRow key={song.path} song={song} charts={charts} open={chart} onOpen={onChart} />
-      ))}
-    </ul>
-  );
+  return <SongTable name={`Songs of ${pack.displayName}`} songs={songs} open={chart} onOpen={onChart} />;
 }
