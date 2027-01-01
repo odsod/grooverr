@@ -30,22 +30,6 @@ pub type OwnedBatchUpdatePacksResponseView = ::buffa::view::OwnedView<
 pub type OwnedUploadPackBannerRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::UploadPackBannerRequestView<'static>,
 >;
-///Shorthand for `OwnedView<CorrectPackSyncRequestView<'static>>`.
-pub type OwnedCorrectPackSyncRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<'static>,
->;
-///Shorthand for `OwnedView<BatchCorrectPackSyncsRequestView<'static>>`.
-pub type OwnedBatchCorrectPackSyncsRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsRequestView<
-        'static,
-    >,
->;
-///Shorthand for `OwnedView<BatchCorrectPackSyncsResponseView<'static>>`.
-pub type OwnedBatchCorrectPackSyncsResponseView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsResponseView<
-        'static,
-    >,
->;
 ///Shorthand for `OwnedView<ConvertPackRequestView<'static>>`.
 pub type OwnedConvertPackRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::ConvertPackRequestView<'static>,
@@ -168,46 +152,6 @@ for ::buffa::view::OwnedView<
         )
     }
 }
-impl ::connectrpc::Encodable<
-    crate::messages::grooverr::v1::BatchCorrectPackSyncsResponse,
->
-for crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsResponseView<'_> {
-    fn encode(
-        &self,
-        codec: ::connectrpc::CodecFormat,
-    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
-        ::connectrpc::__codegen::encode_view_body(self, codec)
-    }
-}
-impl ::connectrpc::Encodable<
-    crate::messages::grooverr::v1::BatchCorrectPackSyncsResponse,
->
-for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsResponseView<
-        'static,
-    >,
-> {
-    fn encode(
-        &self,
-        codec: ::connectrpc::CodecFormat,
-    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
-        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
-    }
-    /// An `OwnedView` still holds the buffer it was decoded from, so
-    /// its large fields can be handed to the response body by
-    /// reference count instead of copied. The bare view impl above
-    /// cannot do this: it has borrows but no buffer to name.
-    fn encode_segments(
-        &self,
-        codec: ::connectrpc::CodecFormat,
-    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
-        ::connectrpc::__codegen::encode_view_body_segments(
-            self.reborrow(),
-            self.bytes(),
-            codec,
-        )
-    }
-}
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchRestorePacksResponse>
 for crate::messages::grooverr::v1::__buffa::view::BatchRestorePacksResponseView<'_> {
     fn encode(
@@ -271,18 +215,6 @@ pub const PACK_SERVICE_BATCH_UPDATE_PACKS_SPEC: ::connectrpc::Spec = ::connectrp
 /// Static [`Spec`](::connectrpc::Spec) for the `UploadPackBanner` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.PackService/UploadPackBanner",
-        ::connectrpc::StreamType::Unary,
-    )
-    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `CorrectPackSync` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const PACK_SERVICE_CORRECT_PACK_SYNC_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.PackService/CorrectPackSync",
-        ::connectrpc::StreamType::Unary,
-    )
-    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `BatchCorrectPackSyncs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const PACK_SERVICE_BATCH_CORRECT_PACK_SYNCS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.PackService/BatchCorrectPackSyncs",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
@@ -407,7 +339,8 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Corrects the name, series, sort title or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+    /// Corrects the name, series, sort title, year or sync of a pack in its `Pack.ini`. The `sync` is only what the pack says: it changes no song.
+    /// To change those, use BatchUpdateSongs. The original is kept, so RestorePack can go back.
     /// The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
     /// is unresolved when no pack has its name any more.
     ///
@@ -479,54 +412,6 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::Pack,
-            > + ::std::marker::Send + use<'a, Self>,
-        >,
-    > + ::std::marker::Send;
-    /// Corrects every song of a pack for ITG sync, then writes `SyncOffset=NULL` in its `Pack.ini`. All offsets in each
-    /// simfile move 9 ms lower. The original of each file is kept. DeadSync shows a changed offset only after "Reload
-    /// Songs/Courses". To call it again changes nothing.
-    ///
-    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
-    ///
-    /// `request` is borrowed from the request body and is valid for the
-    /// duration of the call; message fields are read directly on it
-    /// (zero-copy). The response cannot borrow from `request` — use
-    /// `.to_owned_message()` (or copy the specific fields) for anything
-    /// returned, stored, or moved into `tokio::spawn`.
-    fn correct_pack_sync<'a>(
-        &'a self,
-        ctx: ::connectrpc::RequestContext,
-        request: ::connectrpc::ServiceRequest<
-            '_,
-            crate::messages::grooverr::v1::CorrectPackSyncRequest,
-        >,
-    ) -> impl ::std::future::Future<
-        Output = ::connectrpc::ServiceResult<
-            impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Pack,
-            > + ::std::marker::Send + use<'a, Self>,
-        >,
-    > + ::std::marker::Send;
-    /// Corrects many packs as CorrectPackSync does: all or none. An error names each request that is wrong.
-    ///
-    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
-    ///
-    /// `request` is borrowed from the request body and is valid for the
-    /// duration of the call; message fields are read directly on it
-    /// (zero-copy). The response cannot borrow from `request` — use
-    /// `.to_owned_message()` (or copy the specific fields) for anything
-    /// returned, stored, or moved into `tokio::spawn`.
-    fn batch_correct_pack_syncs<'a>(
-        &'a self,
-        ctx: ::connectrpc::RequestContext,
-        request: ::connectrpc::ServiceRequest<
-            '_,
-            crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-        >,
-    ) -> impl ::std::future::Future<
-        Output = ::connectrpc::ServiceResult<
-            impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::BatchCorrectPackSyncsResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -803,62 +688,6 @@ impl<S: PackService> PackServiceExt for S {
             .with_spec(PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC)
             .route_view(
                 PACK_SERVICE_SERVICE_NAME,
-                "CorrectPackSync",
-                {
-                    let svc = ::std::sync::Arc::clone(&self);
-                    ::connectrpc::view_handler_fn(move |
-                        ctx,
-                        req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<
-                                'static,
-                            >,
-                        >,
-                        format|
-                    {
-                        let svc = ::std::sync::Arc::clone(&svc);
-                        async move {
-                            let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::CorrectPackSyncRequest,
-                            >::from_parts(req.reborrow(), req.bytes());
-                            svc.correct_pack_sync(ctx, sreq)
-                                .await?
-                                .encode::<crate::messages::grooverr::v1::Pack>(format)
-                        }
-                    })
-                },
-            )
-            .with_spec(PACK_SERVICE_CORRECT_PACK_SYNC_SPEC)
-            .route_view(
-                PACK_SERVICE_SERVICE_NAME,
-                "BatchCorrectPackSyncs",
-                {
-                    let svc = ::std::sync::Arc::clone(&self);
-                    ::connectrpc::view_handler_fn(move |
-                        ctx,
-                        req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsRequestView<
-                                'static,
-                            >,
-                        >,
-                        format|
-                    {
-                        let svc = ::std::sync::Arc::clone(&svc);
-                        async move {
-                            let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-                            >::from_parts(req.reborrow(), req.bytes());
-                            svc.batch_correct_pack_syncs(ctx, sreq)
-                                .await?
-                                .encode::<
-                                    crate::messages::grooverr::v1::BatchCorrectPackSyncsResponse,
-                                >(format)
-                        }
-                    })
-                },
-            )
-            .with_spec(PACK_SERVICE_BATCH_CORRECT_PACK_SYNCS_SPEC)
-            .route_view(
-                PACK_SERVICE_SERVICE_NAME,
                 "ConvertPack",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -1051,18 +880,6 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                         .with_spec(PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC),
                 )
             }
-            "CorrectPackSync" => {
-                ::std::option::Option::Some(
-                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(PACK_SERVICE_CORRECT_PACK_SYNC_SPEC),
-                )
-            }
-            "BatchCorrectPackSyncs" => {
-                ::std::option::Option::Some(
-                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(PACK_SERVICE_BATCH_CORRECT_PACK_SYNCS_SPEC),
-                )
-            }
             "ConvertPack" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -1205,48 +1022,6 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                     svc.upload_pack_banner(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Pack>(format)
-                })
-            }
-            "CorrectPackSync" => {
-                let svc = ::std::sync::Arc::clone(&self.inner);
-                ::std::boxed::Box::pin(async move {
-                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::CorrectPackSyncRequest,
-                    >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<
-                        '_,
-                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
-                        &body,
-                        ctx.decode_options(),
-                    )?;
-                    let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::CorrectPackSyncRequest,
-                    >::from_parts(&req, &body);
-                    svc.correct_pack_sync(ctx, req)
-                        .await?
-                        .encode::<crate::messages::grooverr::v1::Pack>(format)
-                })
-            }
-            "BatchCorrectPackSyncs" => {
-                let svc = ::std::sync::Arc::clone(&self.inner);
-                ::std::boxed::Box::pin(async move {
-                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-                    >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsRequestView<
-                        '_,
-                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
-                        &body,
-                        ctx.decode_options(),
-                    )?;
-                    let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-                    >::from_parts(&req, &body);
-                    svc.batch_correct_pack_syncs(ctx, req)
-                        .await?
-                        .encode::<
-                            crate::messages::grooverr::v1::BatchCorrectPackSyncsResponse,
-                        >(format)
                 })
             }
             "ConvertPack" => {
@@ -1673,92 +1448,6 @@ where
                 &self.transport,
                 &self.config,
                 PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC
-                    .with_origin(::connectrpc::SpecOrigin::Client),
-                request,
-                options,
-            )
-            .await
-    }
-    /// Call the CorrectPackSync RPC. Sends a request to /grooverr.v1.PackService/CorrectPackSync.
-    pub async fn correct_pack_sync(
-        &self,
-        request: crate::messages::grooverr::v1::CorrectPackSyncRequest,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        self.correct_pack_sync_with_options(
-                request,
-                ::connectrpc::client::CallOptions::default(),
-            )
-            .await
-    }
-    /// Call the CorrectPackSync RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn correct_pack_sync_with_options(
-        &self,
-        request: crate::messages::grooverr::v1::CorrectPackSyncRequest,
-        options: ::connectrpc::client::CallOptions,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        ::connectrpc::client::call_unary(
-                &self.transport,
-                &self.config,
-                PACK_SERVICE_CORRECT_PACK_SYNC_SPEC
-                    .with_origin(::connectrpc::SpecOrigin::Client),
-                request,
-                options,
-            )
-            .await
-    }
-    /// Call the BatchCorrectPackSyncs RPC. Sends a request to /grooverr.v1.PackService/BatchCorrectPackSyncs.
-    pub async fn batch_correct_pack_syncs(
-        &self,
-        request: crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsResponseView<
-                    'static,
-                >,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        self.batch_correct_pack_syncs_with_options(
-                request,
-                ::connectrpc::client::CallOptions::default(),
-            )
-            .await
-    }
-    /// Call the BatchCorrectPackSyncs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn batch_correct_pack_syncs_with_options(
-        &self,
-        request: crate::messages::grooverr::v1::BatchCorrectPackSyncsRequest,
-        options: ::connectrpc::client::CallOptions,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::BatchCorrectPackSyncsResponseView<
-                    'static,
-                >,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        ::connectrpc::client::call_unary(
-                &self.transport,
-                &self.config,
-                PACK_SERVICE_BATCH_CORRECT_PACK_SYNCS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

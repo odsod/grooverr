@@ -200,7 +200,14 @@ async fn many_packs_are_corrected_and_restored() {
     let editor = server.editor();
     let files = tree(&server.packs());
     let requests = json!({"requests": [{"path": path("Two")}, {"path": path("One")}]});
-    let done = editor.call("BatchCorrectPackSyncs", requests.clone()).await;
+    for pack in ["Two", "One"] {
+        server.fix_pack(&path(pack)).await.unwrap();
+    }
+    let sync = ["Two", "One"]
+        .map(|pack| json!({"path": path(pack), "pack": {"sync": "NULL_SYNC", "year": 2020}}));
+    let done = editor
+        .call("BatchUpdatePacks", json!({"requests": sync}))
+        .await;
     let done = done.unwrap();
     assert!(all_with(&done, "sync", &json!("NULL_SYNC")), "{done}");
     assert_eq!(done["results"][0]["folderName"], "Two");
@@ -232,7 +239,13 @@ async fn many_songs_are_corrected_and_restored() {
     let files = tree(&server.packs());
     let songs = [song_path("Two", "Second"), song_path("One", "First")];
     let requests = json!({"requests": [{"path": songs[0]}, {"path": songs[1]}]});
-    let done = editor.call("BatchCorrectSongSyncs", requests.clone()).await;
+    let offsets = json!({"offset_seconds": 0.0});
+    let offsets = songs
+        .each_ref()
+        .map(|song| json!({"path": song, "song": offsets}));
+    let done = editor
+        .call("BatchUpdateSongs", json!({"requests": offsets}))
+        .await;
     let done = done.unwrap();
     assert!(all_with(&done, "corrected", &json!(true)), "{done}");
     assert_eq!(done["results"][0]["path"], json!(songs[0]));

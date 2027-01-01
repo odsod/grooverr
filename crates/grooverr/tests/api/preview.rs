@@ -83,7 +83,7 @@ async fn preview_ac1_notes_match_hand_times() {
     assert_eq!((found[4].0, found[4].1), ("MINE", 0));
     near(found[4].2, 3.5);
 
-    // ITG files have 9 ms more in OFFSET. The preview shows their true sync.
+    // It plays what the file says, as DeadSync does, also if the pack says ITG.
     fs::write(
         pack.join("Pack.ini"),
         "[Group]\nVersion=1\nSyncOffset=ITG\n",
@@ -100,12 +100,12 @@ async fn preview_ac1_notes_match_hand_times() {
         .unwrap();
     let hard = preview["steps"][1]["notes"].as_array().unwrap();
     let hold = hard.iter().find(|note| note["type"] == "HOLD").unwrap();
-    near(hold["endOffsetSeconds"].as_f64().unwrap(), 2.509);
+    near(hold["endOffsetSeconds"].as_f64().unwrap(), 2.5);
     near(
         hard.iter().find(|note| note["fake"] == true).unwrap()["startOffsetSeconds"]
             .as_f64()
             .unwrap(),
-        3.009,
+        3.0,
     );
 }
 

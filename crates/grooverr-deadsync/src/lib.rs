@@ -13,3 +13,4 @@ pub mod scan;
 pub mod score;
 pub mod series;
 pub mod song;
+pub mod sync;

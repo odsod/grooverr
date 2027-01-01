@@ -23,8 +23,7 @@ use crate::{
         problems, unpack,
         work::blocking,
     },
-    site::{self, FetchError},
-    song,
+    site, song,
 };
 
 /// The largest previews in all, together.
@@ -54,35 +53,18 @@ pub(crate) async fn get(app: &App, path: String) -> Result<ReleasePreview, Error
     let release = fetch(app, &release_path)
         .await
         .map_err(|failure| failure.into_error(&release_path))?;
-    let sync = if let Some(sync) = release.published_sync.and_then(|sync| sync.as_known()) {
-        Some(sync)
-    } else if let Some(pack) = release.pack_release.as_deref() {
-        match fetch(app, pack).await {
-            Ok(pack) => pack.published_sync.and_then(|sync| sync.as_known()),
-            Err(FetchError::NotFound) => None,
-            Err(failure) => return Err(failure.into_error(pack)),
-        }
-    } else {
-        None
-    };
-    let delta = song::preview::delta(sync);
     let folder = preview_folder(app, &release_path)?;
     if !folder.join("archive.zip").is_file() {
         let _guard = app.previews.lock.lock().await;
         if !folder.join("archive.zip").is_file() {
-            return prepare(app, &folder, &release, delta).await;
+            return prepare(app, &folder, &release).await;
         }
     }
-    let (preview, _) = load(&folder, delta, &release_path).await?;
+    let (preview, _) = load(&folder, &release_path).await?;
     Ok(preview)
 }
 
-async fn prepare(
-    app: &App,
-    folder: &Path,
-    release: &Release,
-    delta: f32,
-) -> Result<ReleasePreview, Error> {
+async fn prepare(app: &App, folder: &Path, release: &Release) -> Result<ReleasePreview, Error> {
     let root = folder.parent().expect("a preview folder is under previews");
     let temp = root.join(format!(
         ".tmp-{}",
@@ -122,7 +104,7 @@ async fn prepare(
     })
     .await?;
 
-    let (preview, music) = load(&temp, delta, release_path).await?;
+    let (preview, music) = load(&temp, release_path).await?;
     let temp_rename = temp.clone();
     let folder_rename = folder.to_owned();
     let root_evict = root.to_owned();
@@ -250,7 +232,6 @@ async fn save_archive(mut download: grooverr_sites::Download, path: PathBuf) -> 
 
 async fn load(
     folder: &Path,
-    delta: f32,
     release_path: &str,
 ) -> Result<(ReleasePreview, Option<String>), Error> {
     let folder_buf = folder.to_owned();
@@ -285,7 +266,7 @@ async fn load(
         ))
     })
     .await?;
-    let steps = song::preview::read_steps(simfile, delta).await?;
+    let steps = song::preview::read_steps(simfile).await?;
     let preview = ReleasePreview {
         path: Some(format!("{release_path}/preview")),
         audio_url: music.as_ref().map(|_| media::url(release_path, "audio")),

@@ -9,10 +9,11 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{copies, text::fold};
 use grooverr_deadsync::song::SongMedia;
 use grooverr_proto::v1::{
-    BatchCorrectSongSyncsRequest, BatchCorrectSongSyncsResponse, BatchRestoreSongsRequest,
-    BatchRestoreSongsResponse, ConvertSongRequest, CorrectSongSyncRequest, DeleteSongRequest,
-    Difficulty, GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse,
-    RestoreSongRequest, Song, SongPreview, SongService, StepsType, Sync, problem::Reason,
+    BatchRestoreSongsRequest, BatchRestoreSongsResponse, BatchUpdateSongsRequest,
+    BatchUpdateSongsResponse, ConvertSongRequest, DeleteSongRequest, Difficulty,
+    GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse, RestoreSongRequest,
+    Song, SongPreview, SongService, StepsType, UpdateSongRequest, problem::Reason,
+    song::sync_measurement,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -25,7 +26,7 @@ use crate::{
         error::{self, Error},
         files::relative_in,
         filter::{self, Field, Kind, List, Order, Table},
-        functions,
+        functions, mask,
         media::{self, MediaFile},
         page::Page,
         problems, row,
@@ -340,9 +341,19 @@ pub const TABLE: Table = Table {
             kind: Kind::Time,
         },
         Field {
-            name: "sync",
-            sql: "song.sync",
-            kind: Kind::Name(filter::names::<Sync>),
+            name: "sync_measurement.state",
+            sql: "song.sync_measurement ->> '$.state'",
+            kind: Kind::Name(filter::names::<sync_measurement::State>),
+        },
+        Field {
+            name: "sync_measurement.bias_seconds",
+            sql: "song.sync_measurement ->> '$.biasSeconds'",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "sync_measurement.confidence",
+            sql: "song.sync_measurement ->> '$.confidence'",
+            kind: Kind::Number,
         },
         Field {
             name: "corrected",
@@ -403,8 +414,6 @@ pub struct OnDisk {
     pub simfile: String,
     /// If Grooverr changed a simfile of the song, and has the original.
     pub corrected: bool,
-    /// Also its sync, and not only its format.
-    pub sync_corrected: bool,
     /// When the song is read again.
     pub version: Version,
 }
@@ -458,49 +467,35 @@ impl SongService for App {
         Response::ok(self.db.read(read).await?)
     }
 
-    async fn correct_song_sync(
+    async fn update_song(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, CorrectSongSyncRequest>,
+        request: ServiceRequest<'_, UpdateSongRequest>,
     ) -> ServiceResult<Song> {
-        let path = request.to_owned_message().path.expect("required");
-        let songs = vec![path.clone()];
-        let root = self.config.packs_dir.clone();
-        let plan = move |conn: &Connection| {
-            let layout = originals::load_song(conn, &root, &path)?;
-            let planned = originals::plan_correct_songs(std::slice::from_ref(&layout))?;
-            Ok(([layout.path].into(), planned))
-        };
-        let songs = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        let songs = update(self, &ctx, vec![request.to_owned_message()]).await?;
         Response::ok(only(songs))
     }
 
-    async fn batch_correct_song_syncs(
+    async fn batch_update_songs(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, BatchCorrectSongSyncsRequest>,
-    ) -> ServiceResult<BatchCorrectSongSyncsResponse> {
-        let requests = request.to_owned_message().requests.into_iter();
-        let paths = requests.map(|request| request.path.expect("required"));
+        request: ServiceRequest<'_, BatchUpdateSongsRequest>,
+    ) -> ServiceResult<BatchUpdateSongsResponse> {
+        let requests = request.to_owned_message().requests;
+        let paths = requests
+            .iter()
+            .map(|request| request.path.clone().expect("required"));
         let paths = paths.collect::<Vec<_>>();
-        let songs = paths.clone();
-        let root = self.config.packs_dir.clone();
-        let plan = move |conn: &Connection| {
+        let check = move |conn: &Connection| {
             let mut mistakes = Mistakes::default();
             mistakes.add_missing_paths(conn, "song", &paths)?;
-            mistakes.check()?;
-            let layouts = paths
-                .iter()
-                .map(|path| originals::load_song(conn, &root, path));
-            let layouts = layouts.collect::<Result<Vec<_>, _>>()?;
-            let planned = originals::plan_correct_songs(&layouts)?;
-            let packs = layouts.into_iter().map(|layout| layout.path);
-            Ok((packs.collect(), planned))
+            mistakes.check()
         };
-        let results = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
-        Response::ok(BatchCorrectSongSyncsResponse {
+        self.db.read(check).await?;
+        let results = update(self, &ctx, requests).await?;
+        Response::ok(BatchUpdateSongsResponse {
             results,
-            ..BatchCorrectSongSyncsResponse::default()
+            ..BatchUpdateSongsResponse::default()
         })
     }
 
@@ -638,7 +633,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         offset_seconds: row.get("offset_seconds")?,
         has_lua: row.get("has_lua")?,
         copy_songs: row::json(row, "copy_songs")?.unwrap_or_default(),
-        sync: row::value(row, "sync")?,
+        sync_measurement: row::json(row, "sync_measurement")?.into(),
         corrected: row.get("corrected")?,
         page_url: row.get("page_url")?,
         banner_url: url("banner")?,
@@ -649,6 +644,45 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         play_count: row.get("play_count")?,
         ..Song::default()
     })
+}
+
+/// Writes new offsets, all as one change.
+async fn update(
+    app: &App,
+    ctx: &RequestContext,
+    requests: Vec<UpdateSongRequest>,
+) -> Result<Vec<Song>, Error> {
+    let mut paths = Vec::with_capacity(requests.len());
+    let mut offsets = Vec::new();
+    for request in requests {
+        let (path, new) = (
+            request.path.expect("required"),
+            request.song.into_option().expect("required"),
+        );
+        if mask::fields(request.update_mask.as_option(), &new)
+            .iter()
+            .any(|field| field == "offset_seconds")
+        {
+            offsets.push((path.clone(), new.offset_seconds));
+        }
+        paths.push(path);
+    }
+    let root = app.config.packs_dir.clone();
+    let wanted = paths.clone();
+    let plan = move |conn: &Connection| {
+        // Also those without a change must be there.
+        for path in &wanted {
+            get(conn, path)?;
+        }
+        let songs = offsets
+            .into_iter()
+            .map(|(path, offset)| Ok((originals::load_song(conn, &root, &path)?, offset)));
+        let songs = songs.collect::<Result<Vec<_>, Error>>()?;
+        let planned = originals::plan_offsets(&songs)?;
+        let packs = songs.into_iter().map(|(layout, _)| layout.path);
+        Ok((packs.collect(), planned))
+    };
+    app::change_songs(app, Caller::of(ctx).clone(), paths, plan).await
 }
 
 /// The answer of a method for one song.
@@ -746,7 +780,7 @@ fn list(
 }
 
 /// Writes a song that was read, in place of the older one, and gives its row. The charts,
-/// [`pack::apply_origin_and_sync`], [`write_text`] and [`settle`] come after it.
+/// [`pack::apply_origin`], [`write_text`] and [`settle`] come after it.
 ///
 /// # Errors
 ///
@@ -764,10 +798,10 @@ pub fn insert(
     let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, place, simfile, simfile_size, simfile_time,
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
-            background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, corrected, original, copies,
-            sync_corrected, create_time, update_time)
+            background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, corrected, original, copies, create_time,
+            update_time)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?35, ?8, max(?8, ?7)
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, 0, ?8, max(?8, ?7)
         FROM pack WHERE pack.folder_name = ?2";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
@@ -801,10 +835,8 @@ pub fn insert(
         file(&media.jacket),
         media.sample_start_seconds,
         media.sample_length_seconds,
-        row::name(Sync::SYNC_UNKNOWN),
         found.corrected,
         found.version.original,
-        found.sync_corrected,
     ])?;
     let id = conn.last_insert_rowid();
     // Until the copies are known, it is alone.

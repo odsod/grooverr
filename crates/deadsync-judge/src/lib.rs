@@ -10,7 +10,7 @@ use std::{
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
-use deadsync_chart::{ChartData, SongData, SyncPref, song::sync_pref_offset};
+use deadsync_chart::{ChartData, SongData, SyncPref};
 pub use deadsync_core::note::NoteType;
 use deadsync_rules::timing::BeatTimeCache;
 use deadsync_score::{
@@ -169,16 +169,13 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
 
 /// The charts of a song with their notes, in the order of its `charts`. `pack` and `song` are its places in what [`load`] gave.
 ///
-/// The settings are those of a new game: packs without a sync have none to correct.
+/// The settings are those of a new game: "Pack.ini Offsets" is off, so the sync that a pack says moves nothing.
 ///
 /// # Errors
 ///
 /// If the game cannot start the song.
 pub fn notes(pack: usize, song: usize) -> io::Result<Vec<(JudgedChart, Vec<JudgedNote>)>> {
-    let (song, sync) = {
-        let packs = get_song_cache();
-        (Arc::clone(&packs[pack].songs[song]), packs[pack].sync_pref)
-    };
+    let song = Arc::clone(&get_song_cache()[pack].songs[song]);
     let all = (0..song.charts.len()).collect::<Vec<_>>();
     let config = RuntimeSongConfig {
         fastload: false,
@@ -189,8 +186,7 @@ pub fn notes(pack: usize, song: usize) -> io::Result<Vec<(JudgedChart, Vec<Judge
     let charts = load_gameplay_charts(&song, &all, config, |_| true).map_err(io::Error::other)?;
     let charts = charts.into_iter().zip(&song.charts).map(|(chart, about)| {
         // As `init_gameplay_runtime` does it. That one needs a player, a theme and a screen.
-        let mut timing = chart.timing;
-        timing.shift_group_offset_seconds(sync_pref_offset(sync, SyncPref::Null));
+        let timing = chart.timing;
         let mut starts = BeatTimeCache::new(&timing);
         let mut ends = BeatTimeCache::new(&timing);
         let notes = chart.parsed_notes.iter().filter_map(|note| {

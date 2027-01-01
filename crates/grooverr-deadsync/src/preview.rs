@@ -1,7 +1,7 @@
 //! Reads the notes of a simfile for the chart preview.
 
-use std::fs;
 use std::path::Path;
+use std::{fs, mem};
 
 use deadsync_chart::notes::step_type_lanes;
 use deadsync_rules::timing::{BeatTimeCache, TimingData};
@@ -23,13 +23,12 @@ const QUANTIZATION: &[i32] = &[4, 8, 12, 16, 24, 32, 48, 64, 192];
 
 /// Reads every playable chart of a simfile, with its notes timed from the start of the music.
 ///
-/// `offset_delta_seconds` is added to every `#OFFSET`, such as to show a song in its true sync. The
-/// returned steps are in the order of their level, difficulty, steps type and place in the file.
+/// The steps are in the order of their level, difficulty, steps type and place in the file.
 ///
 /// # Errors
 ///
 /// If the file cannot be opened, or DeadSync cannot read it.
-pub fn read_preview(simfile: &Path, offset_delta_seconds: f32) -> Result<Vec<Steps>, ReadError> {
+pub fn read_preview(simfile: &Path) -> Result<Vec<Steps>, ReadError> {
     let not_readable = |reason: String| ReadError::Content {
         file: simfile.to_owned(),
         reason,
@@ -56,7 +55,7 @@ pub fn read_preview(simfile: &Path, offset_delta_seconds: f32) -> Result<Vec<Ste
         .charts
         .into_iter()
         .enumerate()
-        .map(|(position, chart)| (chart_steps(chart, offset_delta_seconds), position))
+        .map(|(position, chart)| (chart_steps(chart), position))
         .collect::<Vec<_>>();
     steps.sort_by(|(left, left_position), (right, right_position)| {
         let key = |steps: &Steps| {
@@ -73,23 +72,27 @@ pub fn read_preview(simfile: &Path, offset_delta_seconds: f32) -> Result<Vec<Ste
     Ok(steps.into_iter().map(|(steps, _)| steps).collect())
 }
 
-fn chart_steps(chart: SerializableChartData, offset_delta_seconds: f32) -> Steps {
+/// When each beat of a chart is, in the time of its music. It takes that out of the chart.
+pub(crate) fn timing(chart: &mut SerializableChartData) -> TimingData {
+    let payload = CachedChartPayload {
+        offset: chart.offset,
+        notes: Vec::new(),
+        parsed_notes: Vec::new(),
+        row_to_beat: mem::take(&mut chart.row_to_beat),
+        timing_segments: mem::take(&mut chart.timing_segments),
+        chart_attacks: chart.chart_attacks.take(),
+    };
+    build_gameplay_chart_from_payload(payload, 0.0).timing
+}
+
+fn chart_steps(mut chart: SerializableChartData) -> Steps {
     let steps_type = steps_type::from_simfile(&chart.chart_type);
     let difficulty = difficulty(&chart.difficulty);
     let level = count(chart.meter);
     let lanes = step_type_lanes(&chart.chart_type);
     let column_count = i32::try_from(lanes).unwrap_or(i32::MAX);
     let path = format!("charts/{}", chart.short_hash);
-    let payload = CachedChartPayload {
-        offset: chart.offset + offset_delta_seconds,
-        notes: Vec::new(),
-        parsed_notes: Vec::new(),
-        row_to_beat: chart.row_to_beat,
-        timing_segments: chart.timing_segments,
-        chart_attacks: chart.chart_attacks,
-    };
-    let gameplay = build_gameplay_chart_from_payload(payload, 0.0);
-    let timed = timed_notes(&gameplay.timing, &chart.parsed_notes, lanes);
+    let timed = timed_notes(&timing(&mut chart), &chart.parsed_notes, lanes);
     Steps {
         chart: Some(path),
         steps_type: Some(steps_type.into()),
@@ -204,7 +207,7 @@ mod tests {
              #NOTES:\n1000\n0000\nF000\n0000\n;\n",
         )
         .unwrap();
-        let steps = read_preview(&file, 0.0).unwrap();
+        let steps = read_preview(&file).unwrap();
         let notes = &steps[0].notes;
         assert_eq!(notes.len(), 2);
         assert_eq!([notes[0].fake, notes[1].fake], [Some(false), Some(true)]);

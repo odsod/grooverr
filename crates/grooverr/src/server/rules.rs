@@ -24,8 +24,6 @@ macro_rules! rules {
 rules! {
     AddPlaylistSongRequest
     BatchAddPlaylistSongsRequest
-    BatchCorrectPackSyncsRequest
-    BatchCorrectSongSyncsRequest
     BatchCreateDownloadsRequest
     BatchCreateFavoritesRequest
     BatchDeleteFavoritesRequest
@@ -34,10 +32,9 @@ rules! {
     BatchRestoreSongsRequest
     BatchUpdateSitesRequest
     BatchUpdatePacksRequest
+    BatchUpdateSongsRequest
     ConvertPackRequest
     ConvertSongRequest
-    CorrectPackSyncRequest
-    CorrectSongSyncRequest
     CreateApiKeyRequest
     CreateCourseRequest
     CreateDownloadRequest
@@ -124,9 +121,11 @@ rules! {
     UpdateCourseRequest
     UpdateSitePlayerRequest
     UpdateSiteRequest
+    UpdateLibraryRequest
     UpdatePackRequest
     UpdatePlayerRequest
     UpdatePlaylistRequest
+    UpdateSongRequest
     UpdateUserAccessRequest
     UpdateUserRequest
     UploadPackBannerRequest

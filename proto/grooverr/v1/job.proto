@@ -47,6 +47,9 @@ message Job {
     LIBRARY_REFRESH = 1;
     // Reads all lists of a site that are due, such as its packs, and what the chosen players of it played. `resource` is the site.
     SITE_REFRESH = 2;
+    // Measures the sync of the songs that have no `sync_measurement` yet. `resource` is the library. A song that cannot be measured says why itself,
+    // and does not fail the job.
+    LIBRARY_SYNC_MEASUREMENT = 3;
   }
 
   // How it goes.
@@ -63,7 +66,8 @@ message Job {
     // It could not be done, or not all of it: `problems` says why. Grooverr tries again by itself. If a person must correct
     // something, it is also in ListHealthIssues.
     FAILED = 3;
-    // The server stopped before the end. After its next start, a new job does the rest.
+    // It ended before all was done: the server stopped, or somebody turned the work off. After the next start, or when it is on again, a new job does
+    // the rest.
     STOPPED = 4;
   }
 
@@ -92,12 +96,12 @@ message Job {
   // Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
   // such as after a change of a file, or once a day.
   bool requested = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The progress: how many songs of the library, or lists of a site, are read.
+  // The progress: how many songs of the library are read or measured, or lists of a site are read.
   int32 done_count = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How many there are to read. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
+  // How many there are to do. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
   // the library.
   int32 total_count = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

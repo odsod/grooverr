@@ -136,7 +136,7 @@ erDiagram
   ORIGIN |o--|| PACK : "tells where from"
   RELEASE |o--o{ ORIGIN : "is named by"
   JOB }o--o| SITE : "reads"
-  JOB }o--o| LIBRARY : "or reads"
+  JOB }o--o| LIBRARY : "or reads and measures"
 ```
 
 | Entity               | Is                                                                                                                                  | Identity                          | Home     |

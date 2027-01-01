@@ -12,13 +12,20 @@
 /// Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
 /// To read it now, such as when a new song does not show, call RefreshLibrary.
 ///
-/// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it.
+/// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it. UpdateLibrary only changes what Grooverr does
+/// with the songs, such as `sync_measurement_enabled`.
 #[derive(Clone, Debug, Default)]
 pub struct LibraryView<'a> {
     /// Always `library`.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
+    /// When UpdateLibrary last changed it. Not set if nobody has.
+    ///
+    /// Field 11: `update_time`
+    pub update_time: ::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+    >,
     /// If it can be read, and if Grooverr is reading it.
     ///
     /// Field 2: `state`
@@ -61,6 +68,12 @@ pub struct LibraryView<'a> {
     ///
     /// Field 10: `free_bytes`
     pub free_bytes: ::core::option::Option<i64>,
+    /// Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
+    /// hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
+    /// always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
+    ///
+    /// Field 12: `sync_measurement_enabled`
+    pub sync_measurement_enabled: ::core::option::Option<bool>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
@@ -99,6 +112,27 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.path = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.update_time.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.update_time = ::buffa::MessageFieldView::set(
+                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -172,6 +206,15 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                 )?;
                 view.free_bytes = Some(::buffa::types::decode_int64(&mut cur)?);
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.sync_measurement_enabled = Some(
+                    ::buffa::types::decode_bool(&mut cur)?,
+                );
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -213,6 +256,15 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::Library {
             path: self.path.map(|s| s.to_string()),
+            update_time: match self.update_time.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        ::buffa_types::google::protobuf::Timestamp,
+                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
             state: self.state,
             problems: self
                 .problems
@@ -234,6 +286,7 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             free_bytes: self.free_bytes,
+            sync_measurement_enabled: self.sync_measurement_enabled,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -284,6 +337,17 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         }
         if let Some(v) = self.free_bytes {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
+        if self.update_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.update_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.sync_measurement_enabled.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -336,6 +400,17 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         if let Some(v) = self.free_bytes {
             ::buffa::types::put_int64_field(10u32, v, buf);
         }
+        if self.update_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                11u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.update_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.sync_measurement_enabled {
+            ::buffa::types::put_bool_field(12u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -359,6 +434,11 @@ impl<'__a> ::serde::Serialize for LibraryView<'__a> {
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
+        }
+        {
+            if let ::core::option::Option::Some(__v) = self.update_time.as_option() {
+                __map.serialize_entry("updateTime", __v)?;
+            }
         }
         if let ::core::option::Option::Some(ref __v) = self.state {
             __map.serialize_entry("state", __v)?;
@@ -392,6 +472,9 @@ impl<'__a> ::serde::Serialize for LibraryView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.free_bytes {
             __map.serialize_entry("freeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.sync_measurement_enabled {
+            __map.serialize_entry("syncMeasurementEnabled", &__v)?;
         }
         __map.end()
     }
@@ -489,6 +572,17 @@ impl LibraryOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
+    /// When UpdateLibrary last changed it. Not set if nobody has.
+    ///
+    /// Field 11: `update_time`
+    #[must_use]
+    pub fn update_time(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
+    > {
+        &self.0.reborrow().update_time
+    }
     /// If it can be read, and if Grooverr is reading it.
     ///
     /// Field 2: `state`
@@ -560,6 +654,15 @@ impl LibraryOwnedView {
     #[must_use]
     pub fn free_bytes(&self) -> ::core::option::Option<i64> {
         self.0.reborrow().free_bytes
+    }
+    /// Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
+    /// hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
+    /// always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
+    ///
+    /// Field 12: `sync_measurement_enabled`
+    #[must_use]
+    pub fn sync_measurement_enabled(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().sync_measurement_enabled
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<LibraryView<'static>>>

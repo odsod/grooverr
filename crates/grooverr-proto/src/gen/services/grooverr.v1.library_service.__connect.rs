@@ -6,6 +6,10 @@ pub type OwnedGetLibraryRequestView = ::buffa::view::OwnedView<
 pub type OwnedLibraryView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
 >;
+///Shorthand for `OwnedView<UpdateLibraryRequestView<'static>>`.
+pub type OwnedUpdateLibraryRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::UpdateLibraryRequestView<'static>,
+>;
 ///Shorthand for `OwnedView<RefreshLibraryRequestView<'static>>`.
 pub type OwnedRefreshLibraryRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<'static>,
@@ -52,13 +56,19 @@ pub const LIBRARY_SERVICE_GET_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::S
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
+/// Static [`Spec`](::connectrpc::Spec) for the `UpdateLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.LibraryService/UpdateLibrary",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `RefreshLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.LibraryService/RefreshLibrary",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// See if the library can be read, and look for new songs now.
+/// See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
 ///
 /// # Implementing handlers
 ///
@@ -124,6 +134,29 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
         request: ::connectrpc::ServiceRequest<
             '_,
             crate::messages::grooverr::v1::GetLibraryRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Library,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Turns the measuring of the sync on or off. Off stops it after the song that it is at, and on measures what is missing.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn update_library<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::UpdateLibraryRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -218,6 +251,33 @@ impl<S: LibraryService> LibraryServiceExt for S {
             .with_spec(LIBRARY_SERVICE_GET_LIBRARY_SPEC)
             .route_view(
                 LIBRARY_SERVICE_SERVICE_NAME,
+                "UpdateLibrary",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::UpdateLibraryRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::UpdateLibraryRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.update_library(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Library>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC)
+            .route_view(
+                LIBRARY_SERVICE_SERVICE_NAME,
                 "RefreshLibrary",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -303,6 +363,12 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                         .with_spec(LIBRARY_SERVICE_GET_LIBRARY_SPEC),
                 )
             }
+            "UpdateLibrary" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC),
+                )
+            }
             "RefreshLibrary" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -341,6 +407,26 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                         crate::messages::grooverr::v1::GetLibraryRequest,
                     >::from_parts(&req, &body);
                     svc.get_library(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Library>(format)
+                })
+            }
+            "UpdateLibrary" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::UpdateLibraryRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::UpdateLibraryRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::UpdateLibraryRequest,
+                    >::from_parts(&req, &body);
+                    svc.update_library(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Library>(format)
                 })
@@ -539,6 +625,47 @@ where
                 &self.transport,
                 &self.config,
                 LIBRARY_SERVICE_GET_LIBRARY_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the UpdateLibrary RPC. Sends a request to /grooverr.v1.LibraryService/UpdateLibrary.
+    pub async fn update_library(
+        &self,
+        request: crate::messages::grooverr::v1::UpdateLibraryRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.update_library_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the UpdateLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn update_library_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::UpdateLibraryRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

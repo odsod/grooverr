@@ -16,15 +16,16 @@ date: 2026-12-28
 
 **Each kind of work has one worker. A call never does the work, it only wakes the worker.**
 
-| Worker            | Goes through                                             | Is woken by                                                |
-| ----------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
-| Refresh           | The library                                              | Start, a change of a file, the night, RefreshLibrary       |
-| Downloads         | The downloads                                            | Start, CreateDownload, RetryDownload, an upload            |
-| Small folders     | Courses to profiles                                      | Every 30 s                                                 |
-| Folder changes    | The library                                              | The system, when a file changes. It only wakes the refresh |
-| One for each site | The lists of the site, and the players that a user chose | Start, the clock, RefreshSite, a site that is turned on    |
-| Plays             | The charts whose records changed                         | Start, a page of a player of a site, a link                |
-| Catalogue         | The saved answers of all sites                           | Start, a new answer, a change of a site                    |
+| Worker            | Goes through                                                                 | Is woken by                                                |
+| ----------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Refresh           | The library                                                                  | Start, a change of a file, the night, RefreshLibrary       |
+| Downloads         | The downloads                                                                | Start, CreateDownload, RetryDownload, an upload            |
+| Small folders     | Courses to profiles                                                          | Every 30 s                                                 |
+| Folder changes    | The library                                                                  | The system, when a file changes. It only wakes the refresh |
+| One for each site | The lists of the site, and the players that a user chose                     | Start, the clock, RefreshSite, a site that is turned on    |
+| Sync measurement  | The songs without a measurement ([ADR-0051](0051-measured-sync.md#the-work)) | Start, a refresh that changed songs, when it is turned on  |
+| Plays             | The charts whose records changed                                             | Start, a page of a player of a site, a link                |
+| Catalogue         | The saved answers of all sites                                               | Start, a new answer, a change of a site                    |
 
 - **It does one download after the other.** They share one disk, so more at the same time is not faster.
 - One that fails is tried again later. The worker goes on with the next one meanwhile.

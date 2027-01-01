@@ -9,9 +9,9 @@
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
-/// site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
-/// the original of every file that it changes.
+/// The files say all about it. `sync_measurement` says if the steps are in time with the music, and has the offset that Grooverr suggests. To correct the sync,
+/// write `offset_seconds` with UpdateSong; RestoreSong brings the original back. Grooverr keeps the original of every file that it
+/// changes.
 #[derive(Clone, Debug, Default)]
 pub struct SongView<'a> {
     /// The ID is made from the name of the folder, such as `get-lucky-c86adc`.
@@ -108,7 +108,8 @@ pub struct SongView<'a> {
     /// Field 20: `display_bpm`
     pub display_bpm: ::core::option::Option<&'a str>,
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
+    /// half a second into it. Lower it, and the steps come later in the music. UpdateSong writes it to the simfile, to 1 ms. If charts have
+    /// offsets of their own, those move by the same amount. Clear it with UpdateSong to go back to what the maker wrote.
     ///
     /// Field 21: `offset_seconds`
     pub offset_seconds: ::core::option::Option<f64>,
@@ -122,11 +123,13 @@ pub struct SongView<'a> {
     ///
     /// Field 23: `copy_songs`
     pub copy_songs: ::buffa::RepeatedView<'a, &'a str>,
-    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
-    /// `SYNC_UNKNOWN`.
+    /// What Grooverr measured from the music, and the offset that it suggests. Not set if the song is not measured yet. If
+    /// `sync_measurement_enabled` of the library is off, what was measured before stays.
     ///
-    /// Field 24: `sync`
-    pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
+    /// Field 24: `sync_measurement`
+    pub sync_measurement: ::buffa::MessageFieldView<
+        super::super::__buffa::view::song::SyncMeasurementView<'a>,
+    >,
     /// Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back.
     ///
     /// Field 25: `corrected`
@@ -367,11 +370,23 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             24u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
-                    ::buffa::encoding::WireType::Varint,
+                    ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.sync = Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
-                );
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.sync_measurement.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.sync_measurement = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::song::SyncMeasurementView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
             }
             25u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -516,7 +531,15 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             offset_seconds: self.offset_seconds,
             has_lua: self.has_lua,
             copy_songs: self.copy_songs.iter().map(|s| s.to_string()).collect(),
-            sync: self.sync,
+            sync_measurement: match self.sync_measurement.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        super::super::song::SyncMeasurement,
+                        ::buffa::Inline<super::super::song::SyncMeasurement>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
             corrected: self.corrected,
             page_url: self.page_url.map(|s| s.to_string()),
             banner_url: self.banner_url.map(|s| s.to_string()),
@@ -619,8 +642,13 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         for v in &self.copy_songs {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.sync {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        if self.sync_measurement.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.sync_measurement.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         if self.corrected.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
@@ -738,8 +766,13 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         for v in &self.copy_songs {
             ::buffa::types::put_string_field(23u32, v, buf);
         }
-        if let Some(ref v) = self.sync {
-            ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
+        if self.sync_measurement.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                24u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.sync_measurement.write_to(__cache, buf);
         }
         if let Some(v) = self.corrected {
             ::buffa::types::put_bool_field(25u32, v, buf);
@@ -864,8 +897,11 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
         if !self.copy_songs.is_empty() {
             __map.serialize_entry("copySongs", &*self.copy_songs)?;
         }
-        if let ::core::option::Option::Some(ref __v) = self.sync {
-            __map.serialize_entry("sync", __v)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.sync_measurement.as_option()
+            {
+                __map.serialize_entry("syncMeasurement", __v)?;
+            }
         }
         if let ::core::option::Option::Some(__v) = self.corrected {
             __map.serialize_entry("corrected", &__v)?;
@@ -1132,7 +1168,8 @@ impl SongOwnedView {
         self.0.reborrow().display_bpm
     }
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
+    /// half a second into it. Lower it, and the steps come later in the music. UpdateSong writes it to the simfile, to 1 ms. If charts have
+    /// offsets of their own, those move by the same amount. Clear it with UpdateSong to go back to what the maker wrote.
     ///
     /// Field 21: `offset_seconds`
     #[must_use]
@@ -1155,15 +1192,17 @@ impl SongOwnedView {
     pub fn copy_songs(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().copy_songs
     }
-    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
-    /// `SYNC_UNKNOWN`.
+    /// What Grooverr measured from the music, and the offset that it suggests. Not set if the song is not measured yet. If
+    /// `sync_measurement_enabled` of the library is off, what was measured before stays.
     ///
-    /// Field 24: `sync`
+    /// Field 24: `sync_measurement`
     #[must_use]
-    pub fn sync(
+    pub fn sync_measurement(
         &self,
-    ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
-        self.0.reborrow().sync
+    ) -> &::buffa::MessageFieldView<
+        super::super::__buffa::view::song::SyncMeasurementView<'_>,
+    > {
+        &self.0.reborrow().sync_measurement
     }
     /// Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back.
     ///
@@ -1242,5 +1281,443 @@ impl ::serde::Serialize for SongOwnedView {
         __s: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+pub mod song {
+    #[allow(unused_imports)]
+    use super::*;
+    /// How far the steps are from the sound, measured with `null-or-die`, as DeadSync does. It is advice: the kind of sound can move
+    /// it by some ms. Many songs of a pack that agree say more than one.
+    #[derive(Clone, Debug, Default)]
+    pub struct SyncMeasurementView<'a> {
+        /// What the numbers below mean. Not set if there are `problems`.
+        ///
+        /// Field 1: `state`
+        pub state: ::core::option::Option<
+            ::buffa::EnumValue<super::super::super::song::sync_measurement::State>,
+        >,
+        /// Why the song cannot be measured, such as `INVALID_FILE` if its music cannot be read. Empty if it was measured.
+        ///
+        /// Field 2: `problems`
+        pub problems: ::buffa::RepeatedView<
+            'a,
+            super::super::super::__buffa::view::ProblemView<'a>,
+        >,
+        /// The suggestion: the `offset_seconds` of the song that puts the steps on the sound, to 1 ms. Not set if there are `problems`.
+        ///
+        /// Field 3: `offset_seconds`
+        pub offset_seconds: ::core::option::Option<f64>,
+        /// How long the steps are before the sound now, in seconds. Near 0.009 is ITG sync, near 0 is right, and below 0 the steps are
+        /// after the sound. Not set if there are `problems`.
+        ///
+        /// Field 4: `bias_seconds`
+        pub bias_seconds: ::core::option::Option<f64>,
+        /// How clear the result is, from 0 to 1. A high number does not mean that the suggestion is right. Not
+        /// set if there are `problems`.
+        ///
+        /// Field 5: `confidence`
+        pub confidence: ::core::option::Option<f64>,
+        pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    }
+    impl<'a> ::buffa::MessageView<'a> for SyncMeasurementView<'a> {
+        type Owned = super::super::super::song::SyncMeasurement;
+        fn decode_view(
+            buf: &'a [u8],
+        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+            let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+            let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+            <Self as ::buffa::MessageView>::decode_view_ctx(
+                buf,
+                ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                    .with_element_memory(&__elem),
+            )
+        }
+        fn decode_view_with_ctx(
+            buf: &'a [u8],
+            ctx: ::buffa::DecodeContext<'_>,
+        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+            <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+        }
+        #[inline]
+        fn merge_view_field(
+            &mut self,
+            tag: ::buffa::encoding::Tag,
+            cur: &'a [u8],
+            before_tag: &'a [u8],
+            ctx: ::buffa::DecodeContext<'_>,
+        ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+            let _ = ctx;
+            #[allow(unused_variables)]
+            let view = self;
+            let mut cur = cur;
+            match tag.field_number() {
+                1u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    view.state = Some(
+                        ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
+                    );
+                }
+                3u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.offset_seconds = Some(::buffa::types::decode_double(&mut cur)?);
+                }
+                4u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.bias_seconds = Some(::buffa::types::decode_double(&mut cur)?);
+                }
+                5u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.confidence = Some(::buffa::types::decode_double(&mut cur)?);
+                }
+                2u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    let __sub_ctx = ctx.descend()?;
+                    let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                    ctx.register_element_memory(
+                        ::core::mem::size_of::<
+                            super::super::super::__buffa::view::ProblemView,
+                        >(),
+                    )?;
+                    view.problems
+                        .push(
+                            <super::super::super::__buffa::view::ProblemView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                }
+                _ => {
+                    ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                    let span_len = before_tag.len() - cur.len();
+                    view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                }
+            }
+            ::core::result::Result::Ok(cur)
+        }
+        fn to_owned_message(
+            &self,
+        ) -> ::core::result::Result<
+            super::super::super::song::SyncMeasurement,
+            ::buffa::DecodeError,
+        > {
+            self.to_owned_from_source(None)
+        }
+        #[allow(clippy::useless_conversion, clippy::needless_update)]
+        fn to_owned_from_source(
+            &self,
+            __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+        ) -> ::core::result::Result<
+            super::super::super::song::SyncMeasurement,
+            ::buffa::DecodeError,
+        > {
+            #[allow(unused_imports)]
+            use ::buffa::alloc::string::ToString as _;
+            let _ = __buffa_src;
+            ::core::result::Result::Ok(super::super::super::song::SyncMeasurement {
+                state: self.state,
+                problems: self
+                    .problems
+                    .iter()
+                    .map(|v| v.to_owned_from_source(__buffa_src))
+                    .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+                offset_seconds: self.offset_seconds,
+                bias_seconds: self.bias_seconds,
+                confidence: self.confidence,
+                __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+                ..::core::default::Default::default()
+            })
+        }
+    }
+    impl<'a> ::buffa::ViewEncode<'a> for SyncMeasurementView<'a> {
+        #[allow(clippy::needless_borrow, clippy::let_and_return)]
+        fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            let mut size = 0u64;
+            if let Some(ref v) = self.state {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+            }
+            for v in &self.problems {
+                let __slot = __cache.reserve();
+                let inner_size = v.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
+            if self.offset_seconds.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.bias_seconds.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.confidence.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            size += self.__buffa_unknown_fields.encoded_len() as u64;
+            ::buffa::saturate_size(size)
+        }
+        #[allow(clippy::needless_borrow)]
+        fn write_to(
+            &self,
+            __cache: &mut ::buffa::SizeCache,
+            buf: &mut impl ::buffa::EncodeSink,
+        ) {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            if let Some(ref v) = self.state {
+                ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
+            }
+            for v in &self.problems {
+                ::buffa::types::put_len_delimited_header(
+                    2u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                v.write_to(__cache, buf);
+            }
+            if let Some(v) = self.offset_seconds {
+                ::buffa::types::put_double_field(3u32, v, buf);
+            }
+            if let Some(v) = self.bias_seconds {
+                ::buffa::types::put_double_field(4u32, v, buf);
+            }
+            if let Some(v) = self.confidence {
+                ::buffa::types::put_double_field(5u32, v, buf);
+            }
+            self.__buffa_unknown_fields.write_to(buf);
+        }
+    }
+    /// Serializes this view as protobuf JSON.
+    ///
+    /// Implicit-presence fields with default values are omitted, `required`
+    /// fields are always emitted, explicit-presence (`optional`) fields are
+    /// emitted only when set, bytes fields are base64-encoded, and enum
+    /// values are their proto name strings.
+    ///
+    /// This impl uses `serialize_map(None)` because the number of emitted
+    /// fields depends on default-omission rules; serializers that require
+    /// known map lengths (e.g. `bincode`) will return a runtime error.
+    /// Use the owned message type for those formats.
+    impl<'__a> ::serde::Serialize for SyncMeasurementView<'__a> {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            __s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            use ::serde::ser::SerializeMap as _;
+            let mut __map = __s.serialize_map(::core::option::Option::None)?;
+            if let ::core::option::Option::Some(ref __v) = self.state {
+                __map.serialize_entry("state", __v)?;
+            }
+            if !self.problems.is_empty() {
+                __map.serialize_entry("problems", &*self.problems)?;
+            }
+            if let ::core::option::Option::Some(__v) = self.offset_seconds {
+                __map
+                    .serialize_entry(
+                        "offsetSeconds",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.bias_seconds {
+                __map
+                    .serialize_entry(
+                        "biasSeconds",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.confidence {
+                __map
+                    .serialize_entry(
+                        "confidence",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            __map.end()
+        }
+    }
+    impl<'a> ::buffa::MessageName for SyncMeasurementView<'a> {
+        const PACKAGE: &'static str = "grooverr.v1";
+        const NAME: &'static str = "Song.SyncMeasurement";
+        const FULL_NAME: &'static str = "grooverr.v1.Song.SyncMeasurement";
+        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Song.SyncMeasurement";
+    }
+    ::buffa::impl_default_view_instance!(SyncMeasurementView);
+    ::buffa::impl_view_reborrow!(SyncMeasurementView);
+    /** Self-contained, `'static` owned view of a `SyncMeasurement` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`SyncMeasurementView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SyncMeasurementView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+    #[derive(Clone, Debug)]
+    pub struct SyncMeasurementOwnedView(
+        ::buffa::OwnedView<SyncMeasurementView<'static>>,
+    );
+    impl SyncMeasurementOwnedView {
+        /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+        ///
+        /// The view borrows directly from the buffer's data; the buffer is
+        /// retained inside the returned handle.
+        ///
+        /// # Errors
+        ///
+        /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+        /// protobuf data.
+        pub fn decode(
+            bytes: ::buffa::bytes::Bytes,
+        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+            ::core::result::Result::Ok(
+                SyncMeasurementOwnedView(::buffa::OwnedView::decode(bytes)?),
+            )
+        }
+        /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+        /// max message size).
+        ///
+        /// # Errors
+        ///
+        /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+        /// exceeds the configured limits.
+        pub fn decode_with_options(
+            bytes: ::buffa::bytes::Bytes,
+            opts: &::buffa::DecodeOptions,
+        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+            ::core::result::Result::Ok(
+                SyncMeasurementOwnedView(
+                    ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+                ),
+            )
+        }
+        /// Build from an owned message via an encode → decode round-trip.
+        ///
+        /// # Errors
+        ///
+        /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+        /// message's encoded size exceeds the 2 GiB protobuf limit, or
+        /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+        /// somehow invalid (should not happen for well-formed messages).
+        pub fn from_owned(
+            msg: &super::super::super::song::SyncMeasurement,
+        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+            ::core::result::Result::Ok(
+                SyncMeasurementOwnedView(::buffa::OwnedView::from_owned(msg)?),
+            )
+        }
+        /// Borrow the full [`SyncMeasurementView`] with its lifetime tied to `&self`.
+        #[must_use]
+        pub fn view(&self) -> &SyncMeasurementView<'_> {
+            self.0.reborrow()
+        }
+        /// Convert to the owned message type.
+        ///
+        /// Infallible: this type's constructors wire-decode their
+        /// buffer, and a view produced by wire decoding always
+        /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+        /// whose contract also governs handles converted from a raw
+        /// [`::buffa::OwnedView`].
+        #[must_use]
+        pub fn to_owned_message(&self) -> super::super::super::song::SyncMeasurement {
+            self.0.to_owned_message()
+        }
+        /// The underlying bytes buffer.
+        #[must_use]
+        pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+            self.0.bytes()
+        }
+        /// Consume the handle, returning the underlying bytes buffer.
+        #[must_use]
+        pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+            self.0.into_bytes()
+        }
+        /// What the numbers below mean. Not set if there are `problems`.
+        ///
+        /// Field 1: `state`
+        #[must_use]
+        pub fn state(
+            &self,
+        ) -> ::core::option::Option<
+            ::buffa::EnumValue<super::super::super::song::sync_measurement::State>,
+        > {
+            self.0.reborrow().state
+        }
+        /// Why the song cannot be measured, such as `INVALID_FILE` if its music cannot be read. Empty if it was measured.
+        ///
+        /// Field 2: `problems`
+        #[must_use]
+        pub fn problems(
+            &self,
+        ) -> &::buffa::RepeatedView<
+            '_,
+            super::super::super::__buffa::view::ProblemView<'_>,
+        > {
+            &self.0.reborrow().problems
+        }
+        /// The suggestion: the `offset_seconds` of the song that puts the steps on the sound, to 1 ms. Not set if there are `problems`.
+        ///
+        /// Field 3: `offset_seconds`
+        #[must_use]
+        pub fn offset_seconds(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().offset_seconds
+        }
+        /// How long the steps are before the sound now, in seconds. Near 0.009 is ITG sync, near 0 is right, and below 0 the steps are
+        /// after the sound. Not set if there are `problems`.
+        ///
+        /// Field 4: `bias_seconds`
+        #[must_use]
+        pub fn bias_seconds(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().bias_seconds
+        }
+        /// How clear the result is, from 0 to 1. A high number does not mean that the suggestion is right. Not
+        /// set if there are `problems`.
+        ///
+        /// Field 5: `confidence`
+        #[must_use]
+        pub fn confidence(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().confidence
+        }
+    }
+    impl ::core::convert::From<::buffa::OwnedView<SyncMeasurementView<'static>>>
+    for SyncMeasurementOwnedView {
+        fn from(inner: ::buffa::OwnedView<SyncMeasurementView<'static>>) -> Self {
+            SyncMeasurementOwnedView(inner)
+        }
+    }
+    impl ::core::convert::From<SyncMeasurementOwnedView>
+    for ::buffa::OwnedView<SyncMeasurementView<'static>> {
+        fn from(wrapper: SyncMeasurementOwnedView) -> Self {
+            wrapper.0
+        }
+    }
+    impl ::core::convert::AsRef<::buffa::OwnedView<SyncMeasurementView<'static>>>
+    for SyncMeasurementOwnedView {
+        fn as_ref(&self) -> &::buffa::OwnedView<SyncMeasurementView<'static>> {
+            &self.0
+        }
+    }
+    impl ::buffa::HasMessageView for super::super::super::song::SyncMeasurement {
+        type View<'a> = SyncMeasurementView<'a>;
+        type ViewHandle = SyncMeasurementOwnedView;
+    }
+    impl ::serde::Serialize for SyncMeasurementOwnedView {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            __s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            ::serde::Serialize::serialize(&self.0, __s)
+        }
     }
 }

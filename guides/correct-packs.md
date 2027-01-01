@@ -9,8 +9,8 @@ Grooverr changes the files that the game reads, and keeps each original. So all 
 Page: `/docs/ListPacks,ListSongs,ListSeries`
 
 - Packs without a series: `ListPacks` with `filter: 'series == null'`.
-- Songs with ITG sync that nobody has corrected: `ListSongs` with `parent: "packs/-"` and `filter: 'sync == "ITG_SYNC"'`.
-- Songs whose sync nobody knows: `filter: 'sync == "SYNC_UNKNOWN"'`. Do not guess it. Ask the person, or leave it.
+- Songs whose arrows are not in time with the music: `ListSongs` with `parent: "packs/-"` and `filter: 'sync_measurement.state == "OUT_OF_SYNC"'`.
+- Songs where the measurement is not sure: `filter: 'sync_measurement.state == "UNCERTAIN"'`. A person must listen to them.
 - Songs that the game cannot read: `filter: 'problems.size() > 0'`. The message of each says if ConvertSong can help.
 - What Grooverr has corrected already: `filter: 'corrected'`.
 
@@ -42,14 +42,41 @@ The images of the pack stay as they are. To send another image replaces only the
 
 ## 4. Correct the sync
 
-Page: `/docs/CorrectPackSync,CorrectSongSync,BatchCorrectPackSyncs,BatchCorrectSongSyncs`
+Page: `/docs/UpdateSong,BatchUpdateSongs,UpdatePack`
 
-Do this only if the person or the pack says that the songs have ITG sync. Grooverr takes 9 ms off. To call it again changes nothing.
+Grooverr measures each song by itself. `syncMeasurement` of a song has the result:
 
-- All songs of a pack: `CorrectPackSync`. Of several packs: `BatchCorrectPackSyncs`.
-- Only some songs: `CorrectSongSync` for one, `BatchCorrectSongSyncs` for more, also from different packs.
+- `state`: if the arrows are in time with the music. Believe this one, and not the numbers alone.
+- `biasSeconds`: how much too early the arrows are. Near 0.009 is ITG sync: the makers for the arcade game In The Groove did this on purpose.
+- `offsetSeconds`: the offset that Grooverr suggests. The offset that the song has is `offsetSeconds` of the song itself.
 
-Tell the person to use "Reload Songs/Courses" in the game. A normal start of DeadSync does not see a new offset.
+A song without `syncMeasurement` is not measured yet. If `problems` is set there, it cannot be measured.
+
+To correct a pack:
+
+1. List all its songs, with `includeCopies: true`. Show the person which songs change, and from which offset to which. Name also those that you leave alone: the uncertain ones, and those without a measurement.
+2. When they agree, write the offsets with `BatchUpdateSongs`. It writes all or none.
+3. Then say that the pack is right, with `UpdatePack`. Without this, ITGmania takes 9 ms off songs that are right already. Do it also if only the pack is wrong and its songs are in sync.
+
+```json
+{ "path": "packs/itl-online-2024-e29c1c", "pack": { "sync": "NULL_SYNC" } }
+```
+
+This makes the request of step 2 from the answer of `ListSongs`:
+
+```sh
+jq '{requests: [.results[] | select(.syncMeasurement.state == "OUT_OF_SYNC")
+  | {path, song: {offsetSeconds: .syncMeasurement.offsetSeconds}}]}' songs.json > request.json
+```
+
+If the person knows that the whole pack has ITG sync, take 9 ms off each song in place of it: send its `offsetSeconds` minus 0.009. Do this only once, because it starts from the offset that the song has now.
+
+Two things to know:
+
+- To correct only one song of a pack that does not say `NULL_SYNC` is not enough for ITGmania. Tell the person, and suggest the whole pack.
+- Tell the person to use "Reload Songs/Courses" in the game. A normal start of DeadSync does not see a new offset.
+
+To see how far the measuring is, call `ListJobs` with `filter: 'type == "LIBRARY_SYNC_MEASUREMENT"'`. An Admin can turn it off with `UpdateLibrary`.
 
 ## 5. Convert old songs
 

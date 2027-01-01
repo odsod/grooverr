@@ -41,11 +41,7 @@ async fn existing_library_ac5_correct_and_restore_all() {
             )
             .await
             .unwrap();
-        server
-            .editor()
-            .call("CorrectPackSync", json!({"path": path}))
-            .await
-            .unwrap();
+        server.fix_pack(path).await.unwrap();
         server
             .editor()
             .call("RestorePack", json!({"path": path}))
@@ -192,11 +188,6 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
             vec!["Other/Song", "Pack/Song"],
         ),
         ("not read", "problems.size() > 0", vec!["Pack/Broken"]),
-        (
-            "ITG sync",
-            "sync == \"ITG_SYNC\"",
-            vec!["Pack/Broken", "Pack/New", "Pack/Song"],
-        ),
     ] {
         let songs = songs.into_iter().map(ToOwned::to_owned).collect();
         assert_eq!(found(filter).await, songs, "{what}");

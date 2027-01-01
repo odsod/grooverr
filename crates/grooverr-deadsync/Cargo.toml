@@ -24,6 +24,7 @@ grooverr-core.workspace = true
 grooverr-dwi.workspace = true
 grooverr-proto.workspace = true
 movement-rating.workspace = true
+null-or-die-core.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

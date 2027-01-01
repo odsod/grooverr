@@ -4,15 +4,21 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/library.proto";
 
-// See if the library can be read, and look for new songs now.
+// See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
 service LibraryService {
   // Gets the library: its state, its problems, and how much is in it.
   rpc GetLibrary(GetLibraryRequest) returns (Library) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Turns the measuring of the sync on or off. Off stops it after the song that it is at, and on measures what is missing.
+  rpc UpdateLibrary(UpdateLibraryRequest) returns (Library) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
   }
   // Looks for new and changed songs. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the
   // progress. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a network
@@ -30,6 +36,29 @@ message GetLibraryRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/library",
     (buf.validate.field).required = true
+  ];
+}
+
+// The request of UpdateLibrary.
+message UpdateLibraryRequest {
+  // Always `library`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/library",
+    (buf.validate.field).required = true
+  ];
+  // The new values.
+  Library library = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. If not set, those that `library` has. To go back to on, name `sync_measurement_enabled` here and leave it out of
+  // `library`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: ["sync_measurement_enabled"]
+    }
   ];
 }
 

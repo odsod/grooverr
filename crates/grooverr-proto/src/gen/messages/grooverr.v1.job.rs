@@ -95,7 +95,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub requested: ::core::option::Option<bool>,
-    /// The progress: how many songs of the library, or lists of a site, are read.
+    /// The progress: how many songs of the library are read or measured, or lists of a site are read.
     ///
     /// Field 9: `done_count`
     #[serde(
@@ -105,7 +105,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub done_count: ::core::option::Option<i32>,
-    /// How many there are to read. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
+    /// How many there are to do. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
     /// the library.
     ///
     /// Field 10: `total_count`
@@ -658,6 +658,9 @@ pub mod job {
         LIBRARY_REFRESH = 1i32,
         /// Reads all lists of a site that are due, such as its packs, and what the chosen players of it played. `resource` is the site.
         SITE_REFRESH = 2i32,
+        /// Measures the sync of the songs that have no `sync_measurement` yet. `resource` is the library. A song that cannot be measured says why itself,
+        /// and does not fail the job.
+        LIBRARY_SYNC_MEASUREMENT = 3i32,
     }
     impl Type {
         ///Idiomatic alias for [`Self::TYPE_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -669,6 +672,9 @@ pub mod job {
         ///Idiomatic alias for [`Self::SITE_REFRESH`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const SiteRefresh: Self = Self::SITE_REFRESH;
+        ///Idiomatic alias for [`Self::LIBRARY_SYNC_MEASUREMENT`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const LibrarySyncMeasurement: Self = Self::LIBRARY_SYNC_MEASUREMENT;
     }
     impl ::core::default::Default for Type {
         fn default() -> Self {
@@ -767,6 +773,7 @@ pub mod job {
                 0i32 => ::core::option::Option::Some(Self::TYPE_UNSPECIFIED),
                 1i32 => ::core::option::Option::Some(Self::LIBRARY_REFRESH),
                 2i32 => ::core::option::Option::Some(Self::SITE_REFRESH),
+                3i32 => ::core::option::Option::Some(Self::LIBRARY_SYNC_MEASUREMENT),
                 _ => ::core::option::Option::None,
             }
         }
@@ -778,6 +785,7 @@ pub mod job {
                 Self::TYPE_UNSPECIFIED => "TYPE_UNSPECIFIED",
                 Self::LIBRARY_REFRESH => "LIBRARY_REFRESH",
                 Self::SITE_REFRESH => "SITE_REFRESH",
+                Self::LIBRARY_SYNC_MEASUREMENT => "LIBRARY_SYNC_MEASUREMENT",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -787,11 +795,19 @@ pub mod job {
                 }
                 "LIBRARY_REFRESH" => ::core::option::Option::Some(Self::LIBRARY_REFRESH),
                 "SITE_REFRESH" => ::core::option::Option::Some(Self::SITE_REFRESH),
+                "LIBRARY_SYNC_MEASUREMENT" => {
+                    ::core::option::Option::Some(Self::LIBRARY_SYNC_MEASUREMENT)
+                }
                 _ => ::core::option::Option::None,
             }
         }
         fn values() -> &'static [Self] {
-            &[Self::TYPE_UNSPECIFIED, Self::LIBRARY_REFRESH, Self::SITE_REFRESH]
+            &[
+                Self::TYPE_UNSPECIFIED,
+                Self::LIBRARY_REFRESH,
+                Self::SITE_REFRESH,
+                Self::LIBRARY_SYNC_MEASUREMENT,
+            ]
         }
     }
     /// How a job goes. New values can be added.
@@ -808,7 +824,8 @@ pub mod job {
         /// It could not be done, or not all of it: `problems` says why. Grooverr tries again by itself. If a person must correct
         /// something, it is also in ListHealthIssues.
         FAILED = 3i32,
-        /// The server stopped before the end. After its next start, a new job does the rest.
+        /// It ended before all was done: the server stopped, or somebody turned the work off. After the next start, or when it is on again, a new job does
+        /// the rest.
         STOPPED = 4i32,
     }
     impl State {

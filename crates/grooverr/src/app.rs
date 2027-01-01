@@ -242,6 +242,9 @@ impl App {
         let downloads = |app: Self| async move { download::worker::run(&app).await };
         let catalogue = |app: Self| async move { publication_song::run(&app).await };
         let plays = |app: Self| async move { play::run(&app).await };
+        let measurement = |app: Self| async move {
+            job::run::run(&app, Type::LIBRARY_SYNC_MEASUREMENT, library::PATH).await
+        };
         let signals = &self.signals;
         let mut workers = vec![
             self.start_worker("refresh", &signals.refresh, refresh),
@@ -249,6 +252,7 @@ impl App {
             self.start_worker("small folders", &signals.small_folders, small),
             self.start_worker("downloads", &signals.downloads, downloads),
             self.start_worker("plays", &signals.plays, plays),
+            self.start_worker("sync measurement", &signals.measurement, measurement),
         ];
         if self.config.catalogue {
             workers.push(self.start_worker("catalogue", &signals.catalogue, catalogue));

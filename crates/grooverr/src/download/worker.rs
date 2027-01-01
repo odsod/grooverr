@@ -54,7 +54,6 @@ struct Claimed {
 struct Origin {
     pack_page_url: Option<String>,
     song_page_url: Option<String>,
-    sync: Option<&'static str>,
     /// If the release is a pack or a song. None for a link or upload, where the archive decides.
     is_complete: Option<bool>,
     /// The name of the pack release, also for a song of it.
@@ -65,14 +64,12 @@ struct Origin {
 
 impl From<&Release> for Origin {
     fn from(release: &Release) -> Self {
-        let sync = release.published_sync.and_then(|sync| sync.as_known());
         let kind = release.r#type.and_then(|kind| kind.as_known());
         let is_pack = kind == Some(Type::PACK);
         let is_song = kind == Some(Type::SONG);
         Self {
             pack_page_url: is_pack.then(|| release.page_url.clone()).flatten(),
             song_page_url: is_song.then(|| release.page_url.clone()).flatten(),
-            sync: sync.map(row::name),
             is_complete: is_pack.then_some(true).or(is_song.then_some(false)),
             pack_name: None,
             pack_release: None,
@@ -447,10 +444,10 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
     let Committed { pack, song } = committed.clone();
     let save = move |tx: &Transaction<'_>, _: &mut _| {
         let is_complete = origin.is_complete.unwrap_or(false);
-        let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time, release)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+        let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, complete, create_time, release)
+            VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
-                sync = coalesce(sync, excluded.sync), complete = max(coalesce(complete, 0), excluded.complete),
+                complete = max(coalesce(complete, 0), excluded.complete),
                 release = CASE WHEN excluded.complete THEN coalesce(excluded.release, release) ELSE coalesce(release, excluded.release) END";
         let mut insert = tx.prepare_cached(sql)?;
         let now = time::now();
@@ -458,7 +455,6 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
             pack,
             None::<&str>,
             origin.pack_page_url,
-            origin.sync,
             is_complete,
             now,
             origin.pack_release,
@@ -468,7 +464,6 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
                 pack,
                 song,
                 origin.song_page_url,
-                origin.sync,
                 false,
                 now,
                 None::<&str>,

@@ -21,7 +21,8 @@ service PackService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Corrects the name, series, sort title or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+  // Corrects the name, series, sort title, year or sync of a pack in its `Pack.ini`. The `sync` is only what the pack says: it changes no song.
+  // To change those, use BatchUpdateSongs. The original is kept, so RestorePack can go back.
   // The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
   // is unresolved when no pack has its name any more.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
@@ -39,18 +40,6 @@ service PackService {
   // Gives a pack a banner, or another one. The image becomes a new file in the pack, and `Pack.ini` names it. Images that are
   // there stay as they are, and RestorePack takes the new one away. The game shows it at its next start, when it has the files.
   rpc UploadPackBanner(UploadPackBannerRequest) returns (Pack) {
-    option (access).role = EDITOR;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Corrects every song of a pack for ITG sync, then writes `SyncOffset=NULL` in its `Pack.ini`. All offsets in each
-  // simfile move 9 ms lower. The original of each file is kept. DeadSync shows a changed offset only after "Reload
-  // Songs/Courses". To call it again changes nothing.
-  rpc CorrectPackSync(CorrectPackSyncRequest) returns (Pack) {
-    option (access).role = EDITOR;
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Corrects many packs as CorrectPackSync does: all or none. An error names each request that is wrong.
-  rpc BatchCorrectPackSyncs(BatchCorrectPackSyncsRequest) returns (BatchCorrectPackSyncsResponse) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
@@ -178,6 +167,7 @@ message UpdatePackRequest {
         "display_name",
         "series_display_name",
         "sort_title",
+        "sync",
         "year"
       ]
     }
@@ -231,37 +221,6 @@ message ConvertPackRequest {
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).required = true
   ];
-}
-
-// The request of CorrectPackSync.
-message CorrectPackSyncRequest {
-  // The pack.
-  string path = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
-    (buf.validate.field).required = true
-  ];
-}
-
-// The request of BatchCorrectPackSyncs.
-message BatchCorrectPackSyncsRequest {
-  // One for each pack.
-  repeated CorrectPackSyncRequest requests = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (buf.validate.field).required = true,
-    (buf.validate.field).repeated.max_items = 1000
-  ];
-  option (buf.validate.message).cel = {
-    id: "requests.path"
-    message: "each request must have another `path`"
-    expression: "this.requests.map(r, r.path).unique()"
-  };
-}
-
-// The answer of BatchCorrectPackSyncs.
-message BatchCorrectPackSyncsResponse {
-  // The packs after the change, in the order of the requests, with the view `BASIC`.
-  repeated Pack results = 1;
 }
 
 // The request of RestorePack.

@@ -73,7 +73,6 @@ async fn library_ac27_a_converted_song_is_played_as_it_was_made() {
     assert_eq!(after.get("problems"), None, "{after}");
     assert_eq!(after["displayName"], "Old Song");
     assert_eq!(after["corrected"], true);
-    assert_eq!(after["sync"], "SYNC_UNKNOWN");
     let activities = server.list("ListActivities", json!({})).await;
     assert_eq!(activities[0]["method"], "ConvertSong", "{}", activities[0]);
     // Grooverr knows the solo chart, and the game leaves it out.
@@ -149,8 +148,8 @@ async fn library_ac28_a_restore_leaves_only_what_was_there() {
     server.refresh().await;
     let song = song(&server, "Song").await;
     assert_eq!(
-        (&song["corrected"], &song["sync"]),
-        (&json!(true), &json!("SYNC_UNKNOWN"))
+        (&song["corrected"], &song["offsetSeconds"]),
+        (&json!(true), &json!(-0.5))
     );
     call(&server, "RestorePack", &pack_path()).await;
     assert_eq!(tree(&server.packs()), before);
@@ -163,16 +162,16 @@ async fn the_sync_of_a_converted_song_can_be_corrected() {
     call(&server, "ConvertSong", &song_path("Song")).await;
     let file = server.packs().join("Pack/Song/Old.sm");
     for _ in 0..2 {
-        let song = call(&server, "CorrectSongSync", &song_path("Song")).await;
-        assert_eq!(song["sync"], "NULL_SYNC");
+        let new = json!({"path": song_path("Song"), "song": {"offset_seconds": -0.509}});
+        let song = server.editor().call("UpdateSong", new).await.unwrap();
+        assert_eq!(song["offsetSeconds"], -0.509);
         let text = fs::read_to_string(&file).unwrap();
         assert!(text.contains("#OFFSET:-0.509;"), "{text}");
     }
     // It is converted, so nothing takes the correction back.
     let song = call(&server, "ConvertSong", &song_path("Song")).await;
-    assert_eq!(song["sync"], "NULL_SYNC");
-    let song = call(&server, "RestoreSong", &song_path("Song")).await;
-    assert_eq!(song["sync"], "SYNC_UNKNOWN");
+    assert_eq!(song["offsetSeconds"], -0.509);
+    call(&server, "RestoreSong", &song_path("Song")).await;
     assert_eq!(tree(&server.packs()), before);
 }
 
@@ -187,7 +186,7 @@ async fn a_converted_file_that_a_person_changed_waits_for_force() {
     assert_ne!(changed, text);
     fs::write(&file, &changed).unwrap();
     server.refresh().await;
-    assert_eq!(song(&server, "Song").await["sync"], "SYNC_UNKNOWN");
+    assert_eq!(song(&server, "Song").await["offsetSeconds"], -0.45);
 
     let request = json!({"path": song_path("Song")});
     let failure = server.editor().call("RestoreSong", request).await;

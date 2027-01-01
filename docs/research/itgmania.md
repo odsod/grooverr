@@ -36,6 +36,10 @@ sources:
 - The one that is mounted last wins, file by file: the writable ones, then the read-only ones, then the game's own.
 - All about the folders, for both games: [the songs folder](songs-filesystem.md).
 
+## Sync
+
+- How the sync is set and changed: [ITGmania: sync](itgmania-sync.md).
+
 ## StepMania
 
 - [StepMania](https://github.com/stepmania/stepmania), commit `7cbaff8`, has the same model
