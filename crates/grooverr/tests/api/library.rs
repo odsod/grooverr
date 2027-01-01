@@ -3,9 +3,10 @@
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
 use grooverr::library::refresh;
+use grooverr_proto::v1::Pack;
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, songs::TestSong};
+use crate::support::{TestServer, assert_fits_rules, songs::TestSong};
 
 #[tokio::test]
 async fn library_ac5_same_songs_as_deadsync() {
@@ -426,6 +427,7 @@ async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
     assert_eq!(found["songCount"], 1);
     assert_eq!(found["problems"][0]["reason"], "SONGS_IGNORED", "{found}");
     assert_eq!(found["problems"][0]["directory"], pack.to_str().unwrap());
+    assert_fits_rules::<Pack>(&found);
     let issues = server.list("ListHealthIssues", json!({})).await;
     assert_eq!(issues.len(), 1);
     assert_eq!(issues[0]["resource"], found["path"]);

@@ -122,7 +122,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
                     && ((self.directory.is_some())
-                        == ([(2i64 as i64), (11i64 as i64)].as_slice())
+                        == ([(2i64 as i64), (10i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)
@@ -272,7 +272,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
                     && ((self.directory.is_some())
-                        == ([(2i64 as i64), (11i64 as i64)].as_slice())
+                        == ([(2i64 as i64), (10i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)

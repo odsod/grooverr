@@ -7,12 +7,13 @@ use std::{
     time::Duration,
 };
 
+use grooverr_proto::v1::Download;
 use reqwest::header::ORIGIN;
 use serde_json::{Value as Json, json};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::support::{
-    Client, Failure, PASSWORD, TestServer,
+    Client, Failure, PASSWORD, TestServer, assert_fits_rules,
     files::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
         upload_sources, visible_in_folder, wait_state,
@@ -512,6 +513,7 @@ async fn a_link_to_mega_is_not_supported() {
     let message = failed["problems"][0]["message"].as_str().unwrap();
     assert!(message.contains("mega.nz"), "{message}");
     assert!(message.contains("upload"), "{message}");
+    assert_fits_rules::<Download>(&failed);
 }
 
 #[tokio::test]

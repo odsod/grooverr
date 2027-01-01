@@ -559,7 +559,9 @@ async fn numbers_of_a_site_are_fields_with_their_orders() {
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
     short_until(&server, || async {
-        server.list("ListPublications", json!({})).await.len() == 4
+        // The time decides the order of packs with equal numbers, and comes later, with the details.
+        let packs = server.list("ListPublications", json!({})).await;
+        packs.len() == 4 && packs.iter().all(|pack| pack["publishTime"].is_string())
     })
     .await;
     let all = server.list("ListPublications", json!({})).await;

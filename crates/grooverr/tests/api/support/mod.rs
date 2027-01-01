@@ -21,9 +21,11 @@ use grooverr::server::{
     config::Config,
     start::{Running, start},
 };
+use protovalidate_buffa::Validate;
 use reqwest::header::{
     AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
 };
+use serde::de::DeserializeOwned;
 use serde_json::{Value as Json, json};
 use tempfile::TempDir;
 
@@ -463,6 +465,14 @@ impl Client {
             address: format!("http://{address}"),
             ..self.clone()
         }
+    }
+}
+
+/// Checks a resource in an answer against the rules of the schema. The server checks only what it gets.
+pub fn assert_fits_rules<T: DeserializeOwned + Validate>(resource: &Json) {
+    let message = serde_json::from_value::<T>(resource.clone()).unwrap();
+    if let Err(error) = message.validate() {
+        panic!("{:?}: {resource}", error.violations);
     }
 }
 
