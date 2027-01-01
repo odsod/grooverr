@@ -65,6 +65,8 @@ flowchart LR
 - **A filter that a kind does not have hides the tab of that kind.** An event or a step artist that is open is a filter for packs, too.
 - **An empty list names the filter that caused it,** and has a button to take it away.
 - **Discover opens on "All", which shows what is going on:** the active events, then the packs, the songs and the step artists that people play most, also those that the library has.
+- **Above them is a row with the kinds of packs,** such as `technical` and `stream`. A press opens the packs with that tag, which is the same filter as in the area
+  with all filters. It has only the words that most packs have, and it goes away with the first search or filter. On a phone it is one line that scrolls.
 - **Only active events are cards:** those that are on now, those that come, and those of this year without dates that people play. There are at most four, and without one there is no row.
   A card is for something to take part in. **All else is a table,** because a person compares it.
 - **Events and step artists have columns with the numbers of their packs,** and orders by them. A narrow row has the most important ones below the name.

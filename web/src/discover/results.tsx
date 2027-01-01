@@ -24,6 +24,7 @@ import {
   orderOf,
   ordersOf,
 } from "@/discover/search";
+import { TagLinks } from "@/discover/tag-links";
 import { Unreachable } from "@/discover/unreachable";
 import { resultsOf, useCatalogue, useCounts, useNames } from "@/discover/use-catalogue";
 
@@ -82,6 +83,7 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
         <p className="text-muted-foreground">A pack or song is left out if no site knows this about it.</p>
       )}
       {show === "songs" && (event ?? tag) !== undefined && <SongsKnown search={{ event, tag }} />}
+      {show === "all" && !isNarrowed(search) && <TagLinks />}
       {/* Another list starts at its top. */}
       <ListBox key={JSON.stringify({ ...search, pack: undefined, song: undefined })}>
         {show !== "all" && (

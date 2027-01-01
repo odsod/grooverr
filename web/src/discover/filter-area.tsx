@@ -1,23 +1,9 @@
 import { ChoiceFilter, Filters, LevelFilter, NameFilter, ToggleFilter } from "@/components/filters";
-import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES } from "@/discover/search";
+import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES, TAGS } from "@/discover/search";
 import { resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
 import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import { keysOf } from "@/library/search";
 import { useSites } from "@/settings/use-sites";
-
-/** The words that most packs have. The API has no list of all of them. */
-const TAGS = [
-  "all-around",
-  "compilation",
-  "double",
-  "fun",
-  "mods",
-  "single",
-  "speed",
-  "stream",
-  "technical",
-  "tournament",
-];
 
 /** The first simfiles of StepMania are from this year. */
 const FIRST_YEAR = 2001;
