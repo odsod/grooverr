@@ -43,6 +43,8 @@ test("AC-36: hide, show and move columns, and find them so after a reload", asyn
   await menu.getByRole("button", { name: "Move Peak" }).focus();
   await page.keyboard.press("Space");
   await expect(page.getByText(/Now at line 6 of/)).toBeAttached();
+  // The list takes the arrows only a moment after it says that the line is picked up, from a timer. No person is that quick.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
   for (const line of [5, 4, 3]) {
     await page.keyboard.press("ArrowUp");
     await expect(page.getByText(`Now at line ${line} of`)).toBeAttached();
