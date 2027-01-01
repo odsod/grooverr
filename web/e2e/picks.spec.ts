@@ -40,7 +40,10 @@ test("hearts show, and leave the list when they are taken back", async ({ page, 
   await logIn(page);
   await page.getByRole("link", { name: "Picks" }).click();
   await page.getByRole("link", { name: "Hearts 1 chart" }).click();
-  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
+  const songs = page
+    .getByRole("table", { name: "Songs" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
   await expect(songs).toHaveCount(1);
   await songs.getByRole("button", { name: "Neon Harbor" }).click();
   await page.getByRole("button", { name: "Heart on this chart" }).click();
@@ -57,8 +60,8 @@ test("a playlist shows its songs below its headings, also one that is gone", asy
   await logIn(page);
   await expect(page.getByRole("region", { name: "Playlists for everybody" })).toContainText("Party");
   await page.getByRole("link", { name: "Warm-up" }).click();
-  const end = page.getByRole("region", { name: "Calm end" });
-  await expect(end.getByRole("listitem")).toHaveText([/Glass Runner/, /Gone Song \(not in the library\)/]);
+  const end = page.getByRole("rowgroup", { name: "Calm end" });
+  await expect(end.getByRole("row")).toHaveText(["Calm end", /Glass Runner/, /Gone Song \(not in the library\)/]);
   await page.getByRole("button", { name: "Paper Comet" }).click();
   await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
   await page.getByRole("heading", { level: 1 }).getByRole("link", { name: "Picks" }).click();
@@ -87,7 +90,7 @@ test("the plus shows which playlists have a song, and one press changes it", asy
   await addPicks(grooverr);
   await page.goto("/library?show=songs&q=comet");
   await logIn(page);
-  await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
   await page.getByRole("button", { name: "Add to a playlist or a course" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Warm-up" })).toHaveAttribute("aria-pressed", "true");
@@ -166,7 +169,7 @@ test("change the order, the songs and the headings of a playlist, and take it ba
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(saved).toContain("Gone Pack/Gone Song");
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("region", { name: "Slow end" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("rowgroup", { name: "Slow end" }).getByRole("row")).toHaveText(["Slow end", /Gone Song/]);
 });
 
 test("rename a playlist, and delete it after a question", async ({ page, grooverr }) => {
@@ -204,8 +207,11 @@ test("make a course from a playlist, add a level to it, and delete it", async ({
   await expect(dialog.getByText("1 song, at random.")).toBeVisible();
   await dialog.getByRole("button", { name: "Make the course" }).click();
   await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
-  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
-  await expect(songs).toHaveText([/Paper Comet.*Hard 10/]);
+  const songs = page
+    .getByRole("table", { name: "Songs" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
+  await expect(songs).toHaveText([/Hard 10.*Paper Comet/]);
 
   await page.goto("/picks/hearts");
   await page.getByRole("button", { name: "Neon Harbor" }).click();
@@ -304,11 +310,12 @@ test("change the order, the levels, the songs and the lives of a course", async 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(saved).toContain("Paper Comet");
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveText([
-    /Neon Harbor/,
-    /Paper Comet/,
-    /Any song.*6-9/,
-  ]);
+  await expect(
+    page
+      .getByRole("table", { name: "Songs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell") }),
+  ).toHaveText([/Neon Harbor/, /Paper Comet/, /6-9.*Any song/]);
 
   const setLives = async (choice: string) => {
     await page.getByRole("button", { name: "More" }).click();

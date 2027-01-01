@@ -609,6 +609,52 @@ impl ::protovalidate_buffa::Validate for Pack {
                     });
             }
         }
+        if let Some(v) = self.play_count {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i32) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(25i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("play_count")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(3i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int32")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         for (idx, elem) in self.steps_type_counts.iter().enumerate() {
             if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
                 break;
@@ -1307,6 +1353,52 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PackView<'_> {
                         ),
                         for_key: false,
                     });
+            }
+        }
+        if let Some(v) = self.play_count {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i32) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(25i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("play_count")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(3i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int32")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
             }
         }
         for (idx, elem) in self.steps_type_counts.iter().enumerate() {

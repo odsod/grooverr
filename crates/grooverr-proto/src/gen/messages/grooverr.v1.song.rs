@@ -282,6 +282,17 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub jacket_url: ::core::option::Option<::buffa::alloc::string::String>,
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other songs. The plays of a course do not count.
+    ///
+    /// Field 31: `play_count`
+    #[serde(
+        rename = "playCount",
+        alias = "play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -319,6 +330,7 @@ impl ::core::fmt::Debug for Song {
             .field("background_url", &self.background_url)
             .field("cdtitle_url", &self.cdtitle_url)
             .field("jacket_url", &self.jacket_url)
+            .field("play_count", &self.play_count)
             .finish()
     }
 }
@@ -569,6 +581,13 @@ impl Song {
         self.jacket_url = Some(value.into());
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_play_count(mut self, value: i32) -> Self {
+        self.play_count = Some(value);
+        self
+    }
 }
 ::buffa::impl_default_instance!(Song);
 impl ::buffa_descriptor::reflect::Reflectable for Song {
@@ -749,6 +768,9 @@ impl ::buffa::Message for Song {
         if let Some(ref v) = self.jacket_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -863,6 +885,9 @@ impl ::buffa::Message for Song {
         }
         if let Some(ref v) = self.jacket_url {
             ::buffa::types::put_string_field(30u32, v, buf);
+        }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(31u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1201,6 +1226,15 @@ impl ::buffa::Message for Song {
                     buf,
                 )?;
             }
+            31u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1239,6 +1273,7 @@ impl ::buffa::Message for Song {
         self.background_url = ::core::option::Option::None;
         self.cdtitle_url = ::core::option::Option::None;
         self.jacket_url = ::core::option::Option::None;
+        self.play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

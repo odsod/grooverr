@@ -285,6 +285,7 @@ pub struct ListChartsRequestView<'a> {
     ///   `stats.jump_count` and `stats.patterns.candle_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///   `stats != null` finds those that DeadSync can play. A count that is not set is `null`, so `== 0` does not
     ///   find it.
+    /// - Number: `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Questions about what uses the chart, each with a path. `-` in it means any:
     ///   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
@@ -621,6 +622,7 @@ impl ListChartsRequestOwnedView {
     ///   `stats.jump_count` and `stats.patterns.candle_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///   `stats != null` finds those that DeadSync can play. A count that is not set is `null`, so `== 0` does not
     ///   find it.
+    /// - Number: `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Questions about what uses the chart, each with a path. `-` in it means any:
     ///   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of

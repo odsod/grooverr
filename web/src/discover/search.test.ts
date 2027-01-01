@@ -5,7 +5,7 @@ import {
   kindsOf,
   labelsOf,
   leavesOutUnknown,
-  numbersOf,
+  missingOf,
   orderOf,
   ordersOf,
   readDiscoverSearch,
@@ -13,7 +13,6 @@ import {
 
 const ARROWCLOUD = "indexers/arrowcloud";
 const values = (off: string[]) => ordersOf("packs", {}, off).map(({ value }) => value);
-const shown = (order: string, off: string[] = []) => numbersOf(orderOf("packs", { order }, off), off);
 
 test("without words and filters, all packs are there, also those of the library", () => {
   expect(filterOf("packs", {})).toBe("");
@@ -83,14 +82,10 @@ test("nobody can sort by the number of a site that is off", () => {
   expect(orderOf("artists", {}, [ARROWCLOUD, "indexers/itgcontent"]).value).toBe("packs");
 });
 
-test("a list of packs shows the number that it is sorted by", () => {
-  expect(shown("played")).toEqual(["plays", "players"]);
-  expect(shown("players")).toEqual(["players", "plays"]);
-  expect(shown("etterna")).toEqual(["etternaPlays", "plays"]);
-  expect(shown("name")).toEqual(["plays", "players"]);
-  // A site that is off has no numbers to show.
-  expect(shown("name", [ARROWCLOUD])).toEqual(["etternaPlays"]);
-  expect(shown("name", [ARROWCLOUD, "indexers/etterna-online"])).toEqual([]);
+test("a list has no column for a number of a site that is off", () => {
+  expect(missingOf("packs", [])).toEqual([]);
+  expect(missingOf("packs", ["indexers/etterna-online"])).toEqual(["etterna_online_play_count"]);
+  expect(missingOf("artists", [ARROWCLOUD])).toEqual(["arrowcloud_weekly_play_count"]);
 });
 
 test("an address with nonsense is an address without it", () => {

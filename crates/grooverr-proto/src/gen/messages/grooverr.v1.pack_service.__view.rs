@@ -271,7 +271,7 @@ pub struct ListPacksRequestView<'a> {
     ///   accents do not count.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
-    /// - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `year`, `song_count`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
@@ -607,7 +607,7 @@ impl ListPacksRequestOwnedView {
     ///   accents do not count.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
-    /// - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `year`, `song_count`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.

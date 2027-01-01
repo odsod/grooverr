@@ -34,7 +34,7 @@ interface ListSongsRequest {
    *   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
    *   set.
    * - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-   * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+   * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`, `playCount`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `createTime`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
    * - True or false: `hasLua`, `corrected`.
@@ -68,7 +68,7 @@ interface ListSongsRequest {
    * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
   filter?: string;
-  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, or only `random`. */
+  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, `playCount`, or only `random`. */
   orderBy?: string;
   /** List each copy of a song by itself. */
   includeCopies?: boolean;
@@ -189,6 +189,12 @@ interface Song {
   readonly cdtitleUrl?: string;
   /** The address of the jacket, a square cover, as a path on this server. Not set if the song has none. Starts with "/". */
   readonly jacketUrl?: string;
+  /**
+   * How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+   * the same charts in other songs. The plays of a course do not count.
+   * 0 or more.
+   */
+  readonly playCount?: number;
 }
 
 /**

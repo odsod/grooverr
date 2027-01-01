@@ -56,12 +56,16 @@ export function usePublication(path: string) {
   return useQuery(PublicationService.method.getPublication, { path }, kept);
 }
 
-/** Some packs, all with one call, because a song has only the paths of its packs. */
-export function usePublicationsAt(all: string[]) {
-  const paths = [...new Set(all)];
-  const request = { filter: `path in [${paths.map(quote).join(", ")}]`, maxPageSize: LARGEST_PAGE };
-  const options = { ...kept, enabled: paths.length > 0 };
-  return useQuery(PublicationService.method.listPublications, request, options).data?.results ?? [];
+/** The packs at some paths, with one call for each page of them, because a song has only the paths of its packs. */
+export function usePublicationsAt(pages: string[][]) {
+  const transport = useTransport();
+  const queries = pages.map((all) => {
+    const paths = [...new Set(all)];
+    const request = { filter: `path in [${paths.map(quote).join(", ")}]`, maxPageSize: LARGEST_PAGE };
+    const options = createQueryOptions(PublicationService.method.listPublications, request, { transport });
+    return { ...options, ...kept, enabled: paths.length > 0 };
+  });
+  return useQueries({ queries }).flatMap(({ data }) => data?.results ?? []);
 }
 
 /** What the sites know about the packs of the library, by the paths of those. One list for all of them. */

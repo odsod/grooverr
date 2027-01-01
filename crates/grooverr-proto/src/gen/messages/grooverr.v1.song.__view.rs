@@ -152,6 +152,11 @@ pub struct SongView<'a> {
     ///
     /// Field 30: `jacket_url`
     pub jacket_url: ::core::option::Option<&'a str>,
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other songs. The plays of a course do not count.
+    ///
+    /// Field 31: `play_count`
+    pub play_count: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
@@ -410,6 +415,13 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
                 )?;
                 view.jacket_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            31u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.play_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -511,6 +523,7 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             background_url: self.background_url.map(|s| s.to_string()),
             cdtitle_url: self.cdtitle_url.map(|s| s.to_string()),
             jacket_url: self.jacket_url.map(|s| s.to_string()),
+            play_count: self.play_count,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -627,6 +640,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(ref v) = self.jacket_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -742,6 +758,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         }
         if let Some(ref v) = self.jacket_url {
             ::buffa::types::put_string_field(30u32, v, buf);
+        }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(31u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -865,6 +884,9 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.jacket_url {
             __map.serialize_entry("jacketUrl", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.play_count {
+            __map.serialize_entry("playCount", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         __map.end()
     }
@@ -1185,6 +1207,14 @@ impl SongOwnedView {
     #[must_use]
     pub fn jacket_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().jacket_url
+    }
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other songs. The plays of a course do not count.
+    ///
+    /// Field 31: `play_count`
+    #[must_use]
+    pub fn play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().play_count
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<SongView<'static>>> for SongOwnedView {

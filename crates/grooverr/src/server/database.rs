@@ -35,7 +35,7 @@ const MIGRATIONS: &[M<'static>] =
     &[M::up(include_str!("../../db/migrations/01-initial/up.sql")).foreign_key_check()];
 const INDEX: &str = include_str!("../../db/index.sql");
 /// Goes up when the code reads files in another way, such as with a new version of DeadSync. Then the index is made again.
-const INDEX_READER: u32 = 4;
+const INDEX_READER: u32 = 5;
 /// A list of songs takes about 10 ms, so a few are enough for a home.
 const READERS: usize = 4;
 /// Copies from before an upgrade.

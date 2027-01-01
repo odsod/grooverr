@@ -1,6 +1,7 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 
 import { LevelChip } from "@/components/level-chip";
+import { LEVEL_CLASS, LevelPlaces } from "@/components/level-places";
 import { STEPS_TYPES } from "@/discover/search";
 import { type PublicationSong, PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { type Release_Steps, Release_StepsSchema } from "@/gen/api/grooverr/v1/release_pb";
@@ -12,10 +13,12 @@ type SongLevelsProps = {
   song: PublicationSong;
   /** If something else knows them better. */
   steps?: Release_Steps[];
+  /** Each difficulty has its own place, as in a table. */
+  hasPlaces?: boolean;
 };
 
 /** Exact levels have the color of the game, and a range is gray. So nobody takes a guess for a fact. */
-export function SongLevels({ song, steps = song.steps }: SongLevelsProps) {
+export function SongLevels({ song, steps = song.steps, hasPlaces = false }: SongLevelsProps) {
   const { stepsType } = usePlayStyle();
   // Some sites name the charts, and not their levels. Nobody dances the lights.
   const exact = steps
@@ -23,6 +26,17 @@ export function SongLevels({ song, steps = song.steps }: SongLevelsProps) {
     .toSorted((a, b) => a.level - b.level);
   const byType = Map.groupBy(exact, (each) => each.stepsType);
   const own = byType.get(stepsType);
+  if (own && hasPlaces)
+    return (
+      <LevelPlaces
+        levels={own.map(({ difficulty, level }, index) => ({
+          // A song can have many edits.
+          key: String(index),
+          difficulty,
+          chip: <LevelChip difficulty={difficulty} level={level} className={LEVEL_CLASS} />,
+        }))}
+      />
+    );
   if (own) return <Chips steps={own} />;
   // Without steps of the chosen style, those that it has, with their name.
   if (byType.size > 0)

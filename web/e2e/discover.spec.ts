@@ -15,7 +15,7 @@ async function openDiscover(page: Page, grooverr: Grooverr, search = "?show=pack
   return sites;
 }
 
-const packs = (page: Page) => page.getByRole("list", { name: "Packs" });
+const packs = (page: Page) => page.getByRole("table", { name: "Packs" });
 const pack = (page: Page, name: string) => packs(page).getByRole("button", { name: new RegExp(`^${name}$`) });
 
 /** A menu is also a button that can open. */
@@ -71,7 +71,13 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
   await openDiscover(page, grooverr, "?show=songs");
   const kite = page.getByRole("button", { name: /^Silver Kite/ });
   await expect(kite).toHaveCount(1);
-  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem").first()).toContainText("312");
+  await expect(
+    page
+      .getByRole("table", { name: "Songs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell") })
+      .first(),
+  ).toContainText("312");
   await kite.click();
   const song = page.getByRole("region", { name: "Silver Kite" });
   await song.getByRole("link", { name: "Copper Garden" }).click();
@@ -83,14 +89,17 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
 
 test("compare step artists and events by their packs", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "?show=artists");
-  const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
+  const artists = page
+    .getByRole("table", { name: "Step artists" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
   await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
   const order = page.getByLabel("Order");
   await expect(order.locator("option:checked")).toHaveText("Most played");
   await order.selectOption("Score on itgcontent.net");
   await expect(artists).toHaveText([/^Oda North.*30/, /^M. Vale.*12\.5/]);
   await page.goto("/discover?show=events&order=played");
-  await expect(page.getByRole("list", { name: "Events" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Events" })).toBeVisible();
   await order.selectOption("Time");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["On now1", "To come1", "20251"]);
 });
@@ -104,9 +113,7 @@ test("find a pack by what is popular, look into it, and get it from another site
   await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("Most played");
   // Also what the library has. A pack whose plays nobody knows is last.
   await expect(rows(page)).toHaveText(["Lantern Nights", "Copper Garden", "Lantern Cup Extras", "Quiet Attic"]);
-  const row = page
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: "Lantern Nights", exact: true }) });
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Lantern Nights", exact: true }) });
   const wide = { visible: !isMobile };
   await expect(row.getByRole("img", { name: "Singles: level 3 to 12, 27 charts" })).toBeVisible(wide);
   await expect(row.getByRole("img", { name: /^Plays each week, oldest first: 18, 25.*905$/ })).toBeVisible(wide);
@@ -114,7 +121,7 @@ test("find a pack by what is popular, look into it, and get it from another site
   await expect(row.getByText("M. Vale, Oda North")).toBeVisible(wide);
   await expect(row.getByText("2 songs · 3–12")).toBeVisible({ visible: isMobile });
   // What nobody knows has an empty place.
-  await expect(page.getByRole("listitem").filter({ hasText: "Quiet Attic" })).not.toContainText("–");
+  await expect(page.getByRole("row").filter({ hasText: "Quiet Attic" })).not.toContainText("–");
   expect(sites.asked(STATS)).toEqual([]);
 
   await pack(page, "Lantern Nights").click();
@@ -211,10 +218,13 @@ test("a filter for packs only hides the other tabs, and they come back without i
   await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/]);
 });
 
-test("each number of a site is an order, and the list shows the number", async ({ page, grooverr }) => {
+test("each number of a site is an order, and the list shows the number", async ({ page, grooverr, isMobile }) => {
   const sites = await openDiscover(page, grooverr);
   const order = page.getByLabel("Order");
-  const first = packs(page).getByRole("listitem").first();
+  const first = packs(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
+    .first();
   for (const [name, title, number] of [
     ["Most players", "Lantern Nights", "129 players this week"],
     ["Popularity on ArrowCloud", "Copper Garden", "popularity 6,433"],
@@ -234,9 +244,10 @@ test("each number of a site is an order, and the list shows the number", async (
   ]);
   await expect(order.locator("option:checked")).toHaveText("Most played on Etterna Online");
   await expect(page.getByText("Players this week")).toHaveCount(0);
-  await page.goto("/discover?show=artists&order=name");
-  // A phone has no headings to see.
-  await expect(page.getByText("itgcontent.net score")).toHaveCount(1);
+  // Without the plays, step artists are sorted by their score, so its column shows.
+  await page.goto("/discover?show=artists");
+  if (isMobile) await expect(page.getByText(/^score\s30/)).toBeVisible();
+  else await expect(page.getByRole("columnheader", { name: "itgcontent.net score" })).toBeVisible();
 });
 
 test("AC-23: an empty list names the filter that caused it, and takes it away", async ({ page, grooverr }) => {
@@ -277,7 +288,10 @@ test("open an event from the row of a pack, see its packs and songs, and go back
 test("find a step artist by another name, and what there is by them", async ({ page, grooverr }) => {
   const sites = await openDiscover(page, grooverr);
   await tab(page, /^Step artists/).click();
-  const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
+  const artists = page
+    .getByRole("table", { name: "Step artists" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
   await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
   await page.getByLabel("Search all sites").fill("mvale");
   await expect(artists).toHaveText([/^M. Valealso MVale/]);
@@ -299,7 +313,7 @@ test("AC-22: a pack says the same in Packs, Events, Step artists and Library, bu
   await makeUpSites(page, grooverr);
   // All that a row says about it, but its name and its number of songs, which are those of the library there.
   const factsIn = async (name: string) => {
-    const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name, exact: true }) });
+    const row = page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) });
     await expect(row.getByRole("link", { name: "Lantern Cup 2026, on now" })).toBeVisible();
     if (isMobile) return [];
     await expect(row.getByText("17 players this week").filter({ visible: true })).toBeVisible();
@@ -330,15 +344,15 @@ test("see all songs with their packs, and get a pack or only the song", async ({
   const sites = await openDiscover(page, grooverr);
   await tab(page, /^Songs 7/).click();
   await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("Most played");
-  const arcade = page.getByRole("listitem").filter({ hasText: "Sunset Arcade" });
+  const arcade = page.getByRole("row").filter({ hasText: "Sunset Arcade" });
   await expect(arcade.getByRole("list", { name: "Levels" })).toContainText("Hard 9");
   // One call has the packs of all songs.
   expect(sites.asked(PACKS).filter((filter) => filter.startsWith("path in"))).toEqual([
     'path in ["publications/lantern-nights", "publications/copper-garden"]',
   ]);
 
-  await expect(page.getByRole("listitem").filter({ hasText: "Paper Moon" })).toContainText("Level 5–11");
-  await expect(page.getByRole("listitem").filter({ hasText: "Tin Roof" })).toContainText("Levels not known");
+  await expect(page.getByRole("row").filter({ hasText: "Paper Moon" })).toContainText("Level 5–11");
+  await expect(page.getByRole("row").filter({ hasText: "Tin Roof" })).toContainText("Levels not known");
 
   await page.getByRole("button", { name: "Other ways to get Quiet Harbor" }).click();
   await page.getByRole("menuitem", { name: "Only this song" }).click();
@@ -355,7 +369,11 @@ test("see all songs with their packs, and get a pack or only the song", async ({
 test("see what people play at a level, by its plays or in another order", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "?show=songs&min=9&max=9");
   const order = page.getByLabel("Order");
-  const songs = page.getByRole("list", { name: "Songs" }).getByRole("button", { name: /Vale|Parade|North/ });
+  const songs = page
+    .getByRole("table", { name: "Songs" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
+    .filter({ hasText: /Vale|Parade|North/ });
   await expect(order.locator("option:checked")).toHaveText("Most played");
   await expect(songs.first()).toContainText("Silver Kite");
   await order.selectOption("Name");
@@ -364,7 +382,7 @@ test("see what people play at a level, by its plays or in another order", async 
   await expect(order.locator("option:checked")).toHaveText("Artist");
   // A song without singles shows the levels of what it has.
   await page.goto("/discover?show=songs&min=13&max=13");
-  const doubles = page.getByRole("listitem").filter({ hasText: "Neon Parade" });
+  const doubles = page.getByRole("row").filter({ hasText: "Neon Parade" });
   await expect(doubles).toContainText(/Hard 13\s*doubles/);
 });
 
@@ -438,13 +456,15 @@ test("a pack that lacks songs says so in both places, and one press gets all of 
   await page.goto("/discover");
   await logIn(page);
   const get = page.getByRole("button", { name: /^Get all songs of/ });
-  await expect(page.getByText("3 of 5 songs").filter({ visible: true })).toBeVisible();
+  // A wide row has the word in its heading.
+  const count = isMobile ? page.getByText("3 of 5 songs") : page.getByRole("cell", { name: "3 of 5", exact: true });
+  await expect(count).toBeVisible();
   await expect(get).toBeVisible();
   // Discover says what the sites have, and Library what the disk has. A phone has no room for the levels.
   if (!isMobile) await expect(page.getByRole("img", { name: /level 8, 5 charts/ })).toBeVisible();
   await page.goto("/library");
   if (!isMobile) await expect(page.getByRole("img", { name: /level 8, 3 charts/ })).toBeVisible();
-  await expect(page.getByText("3 of 5 songs").filter({ visible: true })).toBeVisible();
+  await expect(count).toBeVisible();
   await get.click();
   // From where its first songs came, and not from the first site.
   await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
@@ -526,7 +546,8 @@ test("hear a song before it is downloaded, and the next one with one press", asy
 test("AC-8: go through the songs of a site, and get only those that somebody goes to", async ({ page, grooverr }) => {
   const sites = await openDiscover(page, grooverr);
   await pack(page, "Copper Garden").click();
-  const play = page.getByRole("list", { name: "Songs" }).getByRole("button", { name: /^Play / });
+  const songs = page.getByRole("table", { name: "Songs" });
+  const play = songs.getByRole("button", { name: /^Play / });
   await expect(play.nth(1)).toBeVisible();
   const names = await play.evaluateAll((all) => all.map((each) => (each.ariaLabel ?? "").replace("Play ", "")));
   await play.first().click();
@@ -539,10 +560,7 @@ test("AC-8: go through the songs of a site, and get only those that somebody goe
   await expect(page.getByRole("button", { name: "Close the song" })).toBeHidden();
   expect(sites.asked("ReleaseService/GetReleasePreview")).toHaveLength(2);
 
-  await page
-    .getByRole("button", { name: new RegExp(`^${names[0]}`) })
-    .and(page.locator("[aria-current]"))
-    .click();
+  await songs.getByRole("button", { name: names[0] ?? "", exact: true }).click();
   await bar.getByRole("button", { name: "Next song" }).click();
   await expect(page.getByRole("region", { name: names[1] ?? "" })).toBeVisible();
 });
@@ -674,7 +692,7 @@ test("a pack of the library without an event opens, and says what the sites know
   await logIn(page);
   await page.getByRole("button", { name: /^Made-up Pack/ }).click();
   await expect(page.getByText("Steps by")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Songs of Made-up Pack" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Songs of Made-up Pack" })).toBeVisible();
 });
 
 test("put a new pack on a playlist at once", async ({ page, grooverr }) => {

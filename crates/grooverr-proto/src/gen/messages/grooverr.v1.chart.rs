@@ -108,6 +108,17 @@ pub struct Chart {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub stats: ::buffa::MessageField<chart::Stats, ::buffa::Inline<chart::Stats>>,
+    /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
+    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    ///
+    /// Field 12: `play_count`
+    #[serde(
+        rename = "playCount",
+        alias = "play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -126,6 +137,7 @@ impl ::core::fmt::Debug for Chart {
             .field("min_bpm", &self.min_bpm)
             .field("max_bpm", &self.max_bpm)
             .field("stats", &self.stats)
+            .field("play_count", &self.play_count)
             .finish()
     }
 }
@@ -206,6 +218,13 @@ impl Chart {
     ///Sets [`Self::max_bpm`] to `Some(value)`, consuming and returning `self`.
     pub fn with_max_bpm(mut self, value: f64) -> Self {
         self.max_bpm = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_play_count(mut self, value: i32) -> Self {
+        self.play_count = Some(value);
         self
     }
 }
@@ -331,6 +350,9 @@ impl ::buffa::Message for Chart {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -388,6 +410,9 @@ impl ::buffa::Message for Chart {
                 buf,
             );
             self.stats.write_to(__cache, buf);
+        }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -516,6 +541,15 @@ impl ::buffa::Message for Chart {
                     ctx,
                 )?;
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -535,6 +569,7 @@ impl ::buffa::Message for Chart {
         self.min_bpm = ::core::option::Option::None;
         self.max_bpm = ::core::option::Option::None;
         self.stats = ::buffa::MessageField::none();
+        self.play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1170,6 +1205,17 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub peak_notes_per_second: ::core::option::Option<f64>,
+        /// The notes per second on average, from the first step to the last, so that a long intro does not count. Breaks count. Not
+        /// set if there are fewer than two moments with steps.
+        ///
+        /// Field 30: `mean_notes_per_second`
+        #[serde(
+            rename = "meanNotesPerSecond",
+            alias = "mean_notes_per_second",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub mean_notes_per_second: ::core::option::Option<f64>,
         /// Measures of music from the first step to the last.
         ///
         /// Field 11: `measure_count`
@@ -1383,6 +1429,7 @@ pub mod chart {
                 .field("fake_count", &self.fake_count)
                 .field("arrow_count", &self.arrow_count)
                 .field("peak_notes_per_second", &self.peak_notes_per_second)
+                .field("mean_notes_per_second", &self.mean_notes_per_second)
                 .field("measure_count", &self.measure_count)
                 .field("stream_measure_count", &self.stream_measure_count)
                 .field("timed_stream_measure_count", &self.timed_stream_measure_count)
@@ -1481,6 +1528,13 @@ pub mod chart {
         ///Sets [`Self::peak_notes_per_second`] to `Some(value)`, consuming and returning `self`.
         pub fn with_peak_notes_per_second(mut self, value: f64) -> Self {
             self.peak_notes_per_second = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::mean_notes_per_second`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_mean_notes_per_second(mut self, value: f64) -> Self {
+            self.mean_notes_per_second = Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -1779,6 +1833,9 @@ pub mod chart {
             if let Some(v) = self.timed_stream_measure_count {
                 size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if self.mean_notes_per_second.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1880,6 +1937,9 @@ pub mod chart {
             }
             if let Some(v) = self.timed_stream_measure_count {
                 ::buffa::types::put_int32_field(29u32, v, buf);
+            }
+            if let Some(v) = self.mean_notes_per_second {
+                ::buffa::types::put_double_field(30u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -2160,6 +2220,15 @@ pub mod chart {
                         ::buffa::types::decode_int32(buf)?,
                     );
                 }
+                30u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.mean_notes_per_second = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2197,6 +2266,7 @@ pub mod chart {
             self.jump_share = ::core::option::Option::None;
             self.movement_rating = ::core::option::Option::None;
             self.timed_stream_measure_count = ::core::option::Option::None;
+            self.mean_notes_per_second = ::core::option::Option::None;
             self.__buffa_unknown_fields.clear();
         }
     }

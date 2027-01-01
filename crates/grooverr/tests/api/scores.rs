@@ -295,11 +295,100 @@ async fn library_ac10_played_by_other_charts() {
     deadsync_judge::write_score(&folder, &hash, &ScoreFile::default()).unwrap();
     server.read_small_folders().await;
     assert_eq!(
-        list(" && !played_by(\"players/me\")").await.first(),
-        Some(hard)
+        list(" && !played_by(\"players/me\")").await[0]["path"],
+        hard["path"]
     );
     assert_eq!(
-        list(" && played_by(\"players/me\")").await.first(),
-        Some(easy)
+        list(" && played_by(\"players/me\")").await[0]["path"],
+        easy["path"]
     );
+}
+
+#[tokio::test]
+async fn library_ac38_plays_of_all_players_count_for_each_chart() {
+    let server = TestServer::start().await;
+    let (_, ann) = server.player("Ann", "users/member").await;
+    let (_, bo) = server.player("Bo", "users/editor").await;
+    let other = TestSong::new("Other").with_charts(vec![("dance-single", "Easy", 3, "1000")]);
+    // The same steps two times in one pack count once.
+    for (pack, folder) in [("One", "Same"), ("One", "Same again"), ("Two", "Same")] {
+        TestSong::new("Same").write_in(&server.packs().join(pack), folder);
+    }
+    other.write(&server.packs().join("One"));
+    TestSong::new("Never")
+        .with_charts(vec![("dance-single", "Easy", 2, "0001")])
+        .write(&server.packs().join("Three"));
+    server.refresh().await;
+
+    let hash = async |title: &str| {
+        let filter = json!({"filter": format!("display_name == \"{title}\"")});
+        hash_of(&server.list("ListCharts", filter).await[0]).to_owned()
+    };
+    let (same, other) = (hash("Same").await, hash("Other").await);
+    let passed = ScoreFile::default();
+    let failed = ScoreFile {
+        grade: "Failed",
+        fail_seconds: Some(12.5),
+        ..ScoreFile::default()
+    };
+    deadsync_judge::write_score(&ann, &same, &passed).unwrap();
+    deadsync_judge::write_score(&bo, &same, &failed).unwrap();
+    deadsync_judge::write_score(&ann, &other, &passed).unwrap();
+    deadsync_judge::write_score(&ann, "course-0123456789abcdef", &passed).unwrap();
+    server.read_small_folders().await;
+
+    let counts = async |method: &str, mut request: Json| {
+        request["order_by"] = json!("-play_count,display_name");
+        let results = server.list(method, request).await;
+        let count = |item: &Json| {
+            let name = item["displayName"].as_str().unwrap().to_owned();
+            (name, item["playCount"].as_i64().unwrap_or_default())
+        };
+        results.iter().map(count).collect::<Vec<_>>()
+    };
+    let named = |expected: &[(&str, i64)]| -> Vec<(String, i64)> {
+        let owned = |&(name, count): &(&str, i64)| (name.to_owned(), count);
+        expected.iter().map(owned).collect()
+    };
+    assert_eq!(
+        counts("ListCharts", json!({})).await,
+        named(&[("Same", 2), ("Other", 1), ("Never", 0)])
+    );
+    let songs = json!({"parent": "packs/-", "include_copies": true});
+    assert_eq!(
+        counts("ListSongs", songs).await,
+        named(&[
+            ("Same", 2),
+            ("Same", 2),
+            ("Same", 2),
+            ("Other", 1),
+            ("Never", 0)
+        ])
+    );
+    assert_eq!(
+        counts("ListPacks", json!({})).await,
+        named(&[("One", 3), ("Two", 2), ("Three", 0)])
+    );
+    // A number that is 0 is found too.
+    assert_eq!(
+        counts("ListCharts", json!({"filter": "play_count == 0"})).await,
+        named(&[("Never", 0)])
+    );
+    assert_eq!(
+        counts(
+            "ListSongs",
+            json!({"parent": "packs/-", "filter": "play_count == 1"})
+        )
+        .await,
+        named(&[("Other", 1)])
+    );
+    assert_eq!(
+        counts("ListPacks", json!({"filter": "play_count > 2"})).await,
+        named(&[("One", 3)])
+    );
+    let pack = server
+        .list("ListPacks", json!({"order_by": "-play_count"}))
+        .await;
+    let pack = json!({"path": pack[0]["path"]});
+    assert_eq!(server.call("GetPack", pack).await["playCount"], 3);
 }

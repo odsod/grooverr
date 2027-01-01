@@ -1,3 +1,4 @@
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import { Popover as Primitive } from "radix-ui";
 import type { ComponentProps } from "react";
@@ -5,8 +6,8 @@ import type { ComponentProps } from "react";
 export const Popover = Primitive.Root;
 export const PopoverTrigger = Primitive.Trigger;
 
-/** Escape closes only the popup, and not also the chart that is open behind it. */
-export function PopoverContent({ className, ...props }: ComponentProps<typeof Primitive.Content>) {
+/** While it is open, no key works on what is behind it. So Escape closes only the popup, and arrows move only what is in it. */
+export function PopoverContent({ className, children, ...props }: ComponentProps<typeof Primitive.Content>) {
   return (
     <Primitive.Portal>
       <Primitive.Content
@@ -18,7 +19,11 @@ export function PopoverContent({ className, ...props }: ComponentProps<typeof Pr
           className,
         )}
         {...props}
-      />
+      >
+        <HotkeysProvider scope="popup" exclusive>
+          {children}
+        </HotkeysProvider>
+      </Primitive.Content>
     </Primitive.Portal>
   );
 }

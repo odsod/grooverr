@@ -593,6 +593,52 @@ impl ::protovalidate_buffa::Validate for Song {
                 }
             }
         }
+        if let Some(v) = self.play_count {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i32) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(31i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("play_count")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(3i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int32")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         {
             if !((((self.min_bpm.is_some()) == (self.max_bpm.is_some()))
                 && ((self
@@ -1208,6 +1254,52 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             rule_id: ::std::borrow::Cow::Borrowed("string.prefix"),
                             message: ::std::borrow::Cow::Owned(
                                 ::std::format!("value must have prefix {:?}", "/"),
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.play_count {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i32) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(31i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("play_count")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(3i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int32")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int32), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int32.gte",
                             ),
                             for_key: false,
                         });

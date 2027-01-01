@@ -1,65 +1,97 @@
 import { isFieldSet } from "@bufbuild/protobuf";
+import { createColumnHelper } from "@tanstack/react-table";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { counted } from "@/components/counted";
-import { ListSection } from "@/components/list-section";
+import { TableSection } from "@/components/list-section";
+import type { Features } from "@/components/table/features";
+import { Table, TableHeading, TableRow } from "@/components/table/table";
+import { useColumns } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { eventAbout, eventDays } from "@/discover/format";
-import { COLUMNS, Headings, LinkRow, PackNumbers } from "@/discover/link-row";
+import { packCounts } from "@/discover/pack-counts";
 import { resultsOf, useEvents } from "@/discover/use-catalogue";
 import { type Event, Event_State, EventSchema } from "@/gen/api/grooverr/v1/event_pb";
 
-const WHEN = "hidden w-44 shrink-0 truncate @3xl:block";
-const PLACE = "hidden w-32 shrink-0 truncate @5xl:block";
-const ORGANIZER = "hidden w-36 shrink-0 truncate @6xl:block";
+const helper = createColumnHelper<Features, Event>();
+
+const whenOf = (event: Event) => eventDays(event) || (event.year === 0 ? "" : String(event.year));
+const playsOf = (event: Event) =>
+  isFieldSet(event, EventSchema.field.arrowcloudWeeklyPlayCount) ? event.arrowcloudWeeklyPlayCount : undefined;
+const cut = ({ getValue }: { getValue: () => string }) => <span className="block truncate">{getValue()}</span>;
+
+const COLUMNS = helper.columns([
+  helper.accessor("displayName", {
+    id: "display_name",
+    header: "Event",
+    enableHiding: false,
+    meta: { width: 12, isName: true },
+  }),
+  helper.accessor(whenOf, { id: "year", header: "When", meta: { width: 11, words: whenOf }, cell: cut }),
+  helper.accessor("location", {
+    id: "location",
+    header: "Place",
+    meta: { width: 8, words: ({ location }) => location },
+    cell: cut,
+  }),
+  helper.accessor("organizer", {
+    id: "organizer",
+    header: "Organizer",
+    meta: { width: 9, words: ({ organizer }) => organizer },
+    cell: cut,
+  }),
+  ...packCounts((event: Event) => event),
+  helper.accessor((event) => playsOf(event)?.toLocaleString("en") ?? "", {
+    id: "arrowcloud_weekly_play_count",
+    header: "Plays this week",
+    meta: {
+      width: 7,
+      align: "right",
+      words: (event) => {
+        const plays = playsOf(event);
+        return plays ? counted(plays, "play") : "";
+      },
+    },
+  }),
+]);
 
 type EventListProps = {
   events: Event[];
   /** With a heading for what is on now, what comes, and each year. Only in the order of time. */
   hasParts: boolean;
+  /** The IDs of the columns whose site is off. */
+  missing: string[];
+  /** The `order_by` of the list. */
+  orderBy: string | undefined;
 };
 
-export function EventList({ events, hasParts }: EventListProps) {
+export function EventList({ events, hasParts, missing, orderBy }: EventListProps) {
+  const { table, layout, menu, measure } = useColumns({
+    kind: "events",
+    columns: COLUMNS,
+    missing,
+    rows: events,
+    getRowId: ({ path }) => path,
+    actions: 0,
+    orderBy,
+  });
+  const showEvent = ({ path }: Event) => (
+    <TableRow key={path} row={table.getRow(path)} layout={layout} link={{ event: path }} />
+  );
   return (
-    <div className="@container">
-      <Headings name="Event">
-        <span className={WHEN}>When</span>
-        <span className={PLACE}>Place</span>
-        <span className={ORGANIZER}>Organizer</span>
-        <span className={COLUMNS.number}>Packs</span>
-        <span className={COLUMNS.number}>In library</span>
-        <span className={COLUMNS.ofSite}>Plays this week</span>
-      </Headings>
+    <Table ref={measure} aria-label="Events">
+      <TableHeading table={table} layout={layout} menu={menu} />
       {hasParts ? (
         // The server has them in this order.
         [...Map.groupBy(events, partOf)].map(([part, own]) => (
-          <ListSection key={part} name={part} note={String(own.length)}>
-            {own.map(eventRow)}
-          </ListSection>
+          <TableSection key={part} name={part} note={String(own.length)}>
+            {own.map(showEvent)}
+          </TableSection>
         ))
       ) : (
-        <ul aria-label="Events">{events.map(eventRow)}</ul>
+        <tbody className="block">{events.map(showEvent)}</tbody>
       )}
-    </div>
-  );
-}
-
-function eventRow(event: Event) {
-  const { path, displayName, location, organizer, year, publicationCount, arrowcloudWeeklyPlayCount } = event;
-  const when = eventDays(event) || (year === 0 ? "" : String(year));
-  const plays = isFieldSet(event, EventSchema.field.arrowcloudWeeklyPlayCount) ? arrowcloudWeeklyPlayCount : undefined;
-  return (
-    <LinkRow
-      key={path}
-      name={displayName}
-      search={{ event: path }}
-      narrow={[when, counted(publicationCount, "pack"), plays && counted(plays, "play")].filter(Boolean).join(" · ")}
-    >
-      <span className={WHEN}>{when}</span>
-      <span className={PLACE}>{location}</span>
-      <span className={ORGANIZER}>{organizer}</span>
-      <PackNumbers of={event} number={plays} />
-    </LinkRow>
+    </Table>
   );
 }
 

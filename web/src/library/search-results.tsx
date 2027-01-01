@@ -5,14 +5,12 @@ import { CompassIcon } from "lucide-react";
 
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice, Notice } from "@/components/notice";
-import { PackHeadings } from "@/components/pack-row";
 import { ListBox, Loading } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
 import { Button } from "@/components/ui/button";
-import { LIBRARY_NUMBERS } from "@/discover/pack-facts";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
-import { LibraryPacks, PackTree } from "@/library/pack-tree";
+import { PackList, PackTree } from "@/library/pack-tree";
 import {
   chartFilter,
   findPacks,
@@ -27,7 +25,7 @@ import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
-import { SongRow } from "@/songs/song-row";
+import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 type SearchResultsProps = {
@@ -125,25 +123,10 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
   return (
     <ListBox>
       <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
-        <div className="@container">
-          <PackHeadings numbers={LIBRARY_NUMBERS} />
-          <ul>
-            <LibraryPacks
-              packs={packs.slice(0, FEW)}
-              // Its songs need more room than there is here.
-              open={{}}
-              onToggle={(pack) => onChange({ show: "packs", pack, chart: undefined })}
-              onChart={onOpen}
-            />
-          </ul>
-        </div>
+        <PackList packs={packs.slice(0, FEW)} onOpen={(pack) => onChange({ show: "packs", pack, chart: undefined })} />
       </Few>
       <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
-        <ul aria-label="Songs">
-          {page.songs.map((each) => (
-            <SongRow key={each.song.path} {...each} open={search.chart} onOpen={onOpen} withPack levels={search} />
-          ))}
-        </ul>
+        <SongTable name="Songs" songs={page.songs} open={search.chart} onOpen={onOpen} withPack levels={search} />
       </Few>
     </ListBox>
   );

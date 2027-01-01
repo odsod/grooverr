@@ -145,4 +145,10 @@ message Song {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
+  // How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+  // the same charts in other songs. The plays of a course do not count.
+  int32 play_count = 31 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
 }

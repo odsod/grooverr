@@ -11,7 +11,7 @@ import { UndoBar } from "@/components/undo-bar";
 import { CourseMenu } from "@/courses/course-menu";
 import { EntryEditor } from "@/courses/entry-editor";
 import { NewSurprise } from "@/courses/new-surprise";
-import { StageBars, StageRow } from "@/courses/stage-row";
+import { StageBars, StageTable } from "@/courses/stage-table";
 import { sumUp, toRows } from "@/courses/stages";
 import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
 import type { Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
@@ -91,12 +91,7 @@ function CourseOf({ path }: { path: string }) {
             {isEditing ? (
               <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={changeEntries} />
             ) : (
-              <ol aria-label="Songs">
-                {rows.map((row, index) => (
-                  // The same song can come twice, so the place is what tells them apart.
-                  <StageRow key={index} number={index + 1} row={row} open={chart} onOpen={open} />
-                ))}
-              </ol>
+              <StageTable stages={rows} open={chart} onOpen={open} />
             )}
           </ListBox>
         </>

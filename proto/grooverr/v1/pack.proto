@@ -116,6 +116,12 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
+  // How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+  // the same charts in other packs. A chart that it has two times counts once. The plays of a course do not count.
+  int32 play_count = 25 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
   // are empty. Only a list and the answer of a batch can be `BASIC`.
   View view = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

@@ -5,6 +5,11 @@ import { type Chart, Chart_StatsSchema, ChartSchema } from "@/gen/api/grooverr/v
 /** What we show for a value that is not known. It is not the same as zero. */
 export const UNKNOWN = "–";
 
+/** Words for the line below a name, where a dash would say nothing. */
+export function known(text: string, words: string): string {
+  return text === UNKNOWN || text === "" ? "" : words;
+}
+
 /** Such as `1:54`. */
 export function formatLength(chart: Chart): string {
   if (!isFieldSet(chart, ChartSchema.field.lengthSeconds)) return UNKNOWN;
@@ -19,6 +24,12 @@ export function lengthText(seconds: number): string {
 export function formatMovement({ stats }: Chart): string {
   if (!stats || !isFieldSet(stats, Chart_StatsSchema.field.movementRating)) return UNKNOWN;
   return (Math.floor(stats.movementRating * 10) / 10).toFixed(1);
+}
+
+/** The notes per second on average, such as `4.4`. */
+export function formatMean({ stats }: Chart): string {
+  if (!stats || !isFieldSet(stats, Chart_StatsSchema.field.meanNotesPerSecond)) return UNKNOWN;
+  return stats.meanNotesPerSecond.toFixed(1);
 }
 
 /** Such as `150` or `75-150`. */

@@ -5,7 +5,7 @@ import { Listed, moreOf, totalOf } from "@/discover/listed";
 import { Nothing } from "@/discover/nothing";
 import { type Opened, PublicationList } from "@/discover/publication-list";
 import { PublicationSongs } from "@/discover/publication-songs";
-import { type DiscoverSearch, filterOf, type Kind, kindsOf, numbersOf, orderOf, ordersOf } from "@/discover/search";
+import { type DiscoverSearch, filterOf, type Kind, kindsOf, missingOf, orderOf } from "@/discover/search";
 import { resultsOf, useEvents, useFoundSongs, usePublications, useStepArtists } from "@/discover/use-catalogue";
 
 type Asked = {
@@ -46,6 +46,7 @@ type KindListProps = Asked & {
 export function KindList({ kind, lists, isShort, opened, ...props }: KindListProps) {
   const { search, off, onChange } = props;
   const order = orderOf(kind, search, off);
+  const missing = missingOf(kind, off);
   const count = isShort ? FEW : undefined;
   const songs = lists.songs.data?.pages.map(({ results }) => results) ?? [];
   return (
@@ -54,25 +55,31 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
         <EventList
           events={resultsOf(lists.events.data).slice(0, count)}
           hasParts={!isShort && order.orderBy === undefined}
+          missing={missing}
+          orderBy={order.orderBy}
         />
       )}
       {kind === "artists" && (
         <ArtistList
           artists={resultsOf(lists.artists.data).slice(0, count)}
           hasAliases={search.q !== undefined}
-          hasScores={order.value === "score" || ordersOf(kind, search, off)[0]?.value === "score"}
+          missing={missing}
+          orderBy={order.orderBy}
         />
       )}
       {kind === "packs" && (
         <PublicationList
           publications={resultsOf(lists.packs.data).slice(0, count)}
           levels={search}
-          numbers={numbersOf(order, off)}
+          missing={missing}
+          orderBy={order.orderBy}
           opened={opened}
         />
       )}
       {kind === "songs" && (
         <PublicationSongs
+          missing={missing}
+          orderBy={order.orderBy}
           pages={isShort ? songs.slice(0, 1).map((page) => page.slice(0, FEW)) : songs}
           opened={opened}
           onMore={isShort ? undefined : moreOf(lists.songs)}

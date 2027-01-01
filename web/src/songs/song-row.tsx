@@ -1,101 +1,166 @@
+import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
-import { formatBpm, formatLength } from "@/charts/format";
+import { formatBpm, formatLength, known } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
+import { LEVEL_CLASS, LevelPlaces, LEVELS_WIDTH } from "@/components/level-places";
+import { added } from "@/components/table/added";
+import type { Features } from "@/components/table/features";
+import { playCount } from "@/components/table/play-count";
+import { Table, TableHeading, TableRow } from "@/components/table/table";
+import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import { statColumns } from "@/songs/song-stats";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
-import { useOpenDifficulty } from "@/songs/use-open-difficulty";
+import { firstOf, fits, type SongLine, useOpenSong } from "@/songs/use-open-song";
 
-type SongRowProps = SongWithCharts & {
-  /** The path of the open chart, also if it is not of this song. */
-  open: string | undefined;
-  onOpen: (chart: string) => void;
+type SongTableOptions = Omit<SongLine, keyof SongWithCharts> & {
+  songs: SongWithCharts[];
   /** Says the pack, in a list with songs of many. */
   withPack?: boolean;
-  /** Levels outside these are pale. */
-  levels?: { min?: number | undefined; max?: number | undefined };
 };
 
-/**
- * A song with all its levels. A press on the row opens the difficulty that is open now, as on the wheel, or else the lowest
- * level that fits.
- */
-export function SongRow({ song, charts, open, onOpen, withPack = false, levels = {} }: SongRowProps) {
-  const fits = (chart: Chart) => {
-    const level = stepsIn(song, chart)?.level ?? 0;
-    return level >= (levels.min ?? 0) && level <= (levels.max ?? Infinity);
-  };
-  const first = charts.find(fits) ?? charts[0];
-  const openDifficulty = useOpenDifficulty(open);
-  const openSong = () => {
-    const difficulty = openDifficulty();
-    const same = charts.find((chart) => fits(chart) && stepsIn(song, chart)?.difficulty === difficulty);
-    const next = same ?? first;
-    if (next) onOpen(next.path);
-  };
+const helper = createColumnHelper<Features, SongLine>();
+
+/** The BPM and the length are those of the first level, because most songs have one for all. */
+const textOf = (format: (chart: Chart) => string) => (line: SongLine) => {
+  const first = firstOf(line);
+  return first ? format(first) : "";
+};
+const bpm = textOf(formatBpm);
+const length = textOf(formatLength);
+
+const COLUMNS = helper.columns([
+  helper.accessor(({ song }) => song.displayName, {
+    id: "display_name",
+    header: "Song",
+    enableHiding: false,
+    meta: {
+      width: 12,
+      isName: true,
+      words: ({ song }) => song.artist,
+    },
+    cell: ({ row }) => {
+      const { displayName, subtitle } = row.original.song;
+      return (
+        <>
+          {displayName}
+          {subtitle && <span className="font-normal text-muted-foreground"> {subtitle}</span>}
+        </>
+      );
+    },
+  }),
+  helper.display({
+    id: "levels",
+    header: "Levels",
+    enableHiding: false,
+    meta: { width: LEVELS_WIDTH },
+    cell: ({ row }) => <SongLevels line={row.original} />,
+  }),
+  helper.accessor(({ song }) => song.packDisplayName, {
+    id: "pack_display_name",
+    header: "Pack",
+    meta: { width: 11, words: ({ song }) => song.packDisplayName },
+    cell: ({ getValue }) => <span className="line-clamp-2">{getValue()}</span>,
+  }),
+  playCount(({ song }: SongLine) => song.playCount),
+  helper.accessor(bpm, {
+    id: "max_bpm",
+    header: "BPM",
+    meta: { width: 5, align: "right", words: (line) => known(bpm(line), `${bpm(line)} BPM`) },
+  }),
+  helper.accessor(length, {
+    id: "length_seconds",
+    header: "Length",
+    meta: { width: 4, align: "right", words: (line) => known(length(line), length(line)) },
+  }),
+  ...statColumns(),
+  helper.accessor(({ song }) => song.genre, {
+    id: "genre",
+    header: "Genre",
+    meta: { width: 8, isExtra: true, words: ({ song }) => song.genre },
+    cell: ({ getValue }) => <span className="block truncate">{getValue()}</span>,
+  }),
+  added(({ song }: SongLine) => song.createTime),
+]);
+
+/** The table of songs of the library, the same in a pack, a search and Picks. */
+export function useSongTable({ songs, withPack = false, ...rest }: SongTableOptions) {
+  return useColumns({
+    kind: "songs",
+    columns: COLUMNS,
+    missing: withPack ? [] : ["pack_display_name"],
+    rows: songs.map((each) => ({ ...each, ...rest })),
+    getRowId: ({ song }) => song.path,
+    actions: 0,
+  });
+}
+
+/** Songs without parts. */
+export function SongTable({ name, ...options }: SongTableOptions & { name: string }) {
+  const { table, layout, menu, measure } = useSongTable(options);
+  return (
+    <Table ref={measure} aria-label={name}>
+      <TableHeading table={table} layout={layout} menu={menu} />
+      <tbody className="block">
+        {table.getRowModel().rows.map((row) => (
+          <SongRow key={row.id} row={row} layout={layout} />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/** A song with all its levels. */
+export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout: TableLayout }) {
+  const line = row.original;
+  const { charts, open } = line;
+  const openSong = useOpenSong(line);
   const isOpen = charts.some((chart) => chart.path === open);
-  const row = useRef<HTMLLIElement>(null);
+  const place = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    if (isOpen) row.current?.scrollIntoView({ block: "nearest" });
+    if (isOpen) place.current?.scrollIntoView({ block: "nearest" });
   }, [isOpen]);
   return (
-    // The margin is as high as the names of the series and the pack, which stay above the songs.
-    <li ref={row} className="scroll-mt-21 [content-visibility:auto]">
-      <div
-        aria-current={isOpen}
+    <TableRow
+      ref={place}
+      row={row}
+      layout={layout}
+      isOpen={isOpen}
+      onPress={openSong}
+      isFixed
+      // The margin is as high as the names of the series and the pack, which stay above the songs.
+      className="scroll-mt-23 [content-visibility:auto]"
+    />
+  );
+}
+
+function SongLevels({ line }: { line: SongLine }) {
+  const { song, charts, open, onOpen } = line;
+  if (charts.length === 0) return <span className="text-muted-foreground">No steps in this style</span>;
+  const levels = charts.flatMap((chart) => {
+    const steps = stepsIn(song, chart);
+    if (!steps) return [];
+    const { difficulty, level } = steps;
+    const chip = (
+      <button
+        type="button"
+        aria-current={chart.path === open}
+        onClick={() => onOpen(chart.path)}
         className={cn(
-          "wheel relative flex min-h-12 items-center gap-3 border-b px-3 py-1.5",
-          isOpen
-            ? "bg-accent text-accent-foreground shadow-glow outline-2 -outline-offset-2 outline-ring"
-            : "hover:bg-muted",
+          "flex w-10 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          !fits(line, chart) && "opacity-30",
         )}
       >
-        {/* The button covers the row, so that a press anywhere opens the song. */}
-        <button
-          type="button"
-          disabled={!first}
-          onClick={openSong}
-          className="min-w-0 flex-1 cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-ring disabled:cursor-default"
-        >
-          <span className="block truncate font-medium">
-            {song.displayName}
-            {song.subtitle && <span className="font-normal text-muted-foreground"> {song.subtitle}</span>}
-          </span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {[song.artist, withPack && song.packDisplayName].filter(Boolean).join(" · ")}
-          </span>
-        </button>
-        {first ? (
-          <span className="hidden gap-4 pr-4 text-muted-foreground tabular-nums lg:flex">
-            <span>{formatBpm(first)}</span>
-            <span>{formatLength(first)}</span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground">No steps in this style</span>
-        )}
-        <span className="relative flex">
-          {charts.map((chart) => {
-            const steps = stepsIn(song, chart);
-            return (
-              steps && (
-                <button
-                  key={chart.path}
-                  type="button"
-                  aria-current={chart.path === open}
-                  onClick={() => onOpen(chart.path)}
-                  className={cn(
-                    "-ml-2 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    !fits(chart) && "opacity-30",
-                  )}
-                >
-                  <LevelChip difficulty={steps.difficulty} level={steps.level} className="w-10 text-base md:w-12" />
-                </button>
-              )
-            );
-          })}
-        </span>
-      </div>
-    </li>
+        <LevelChip difficulty={difficulty} level={level} className={LEVEL_CLASS} />
+      </button>
+    );
+    return { key: chart.path, difficulty, chip };
+  });
+  return (
+    <div className="relative">
+      <LevelPlaces levels={levels} />
+    </div>
   );
 }

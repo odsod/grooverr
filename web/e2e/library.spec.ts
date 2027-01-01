@@ -22,7 +22,10 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Early Series/, /^Late Series/, /No series/]);
 
   await page.getByRole("button", { name: "10 Late Pack" }).click();
-  const songs = page.getByRole("list", { name: "Songs of 10 Late Pack" }).getByRole("listitem");
+  const songs = page
+    .getByRole("table", { name: "Songs of 10 Late Pack" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
   await expect(songs).toHaveCount(2);
   await songs.getByRole("button", { name: "Paper Comet" }).click();
   const details = page.getByRole("region", { name: "Paper Comet" });
@@ -89,7 +92,7 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await expect(page.getByRole("tab", { name: "Charts 4" })).toBeVisible();
   await field.fill("comet");
   await expect(page.getByRole("tab", { name: "Packs" })).toBeHidden();
-  await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
   await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
@@ -126,7 +129,9 @@ test("filters work without words, and a search that finds nothing says so", asyn
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByRole("tab", { name: "Songs 4" })).toBeVisible();
   await page.getByRole("tab", { name: "Charts 8" }).click();
-  await expect(page.getByTestId("charts").getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row")).toHaveCount(
+    8,
+  );
 });
 
 test("an event and a tag that no pack has together find nothing, also no charts", async ({ page, grooverr }) => {
@@ -150,7 +155,7 @@ test("the table of charts sorts by a column, and turns the order around", async 
   await grooverr.setUp();
   await page.goto("/library?show=charts&sort=level");
   await logIn(page);
-  const first = page.getByTestId("charts").getByRole("listitem").first();
+  const first = page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row").first();
   await expect(first).toContainText("Little Lanterns");
   await page.getByRole("button", { name: "Level ↑" }).click();
   await expect(first).toContainText("Glass Runner");
@@ -175,7 +180,7 @@ test("see what charts play like, and find them by it", async ({ page, grooverr, 
   await expect.poll(count, { timeout: 15_000 }).toBe(6);
   await page.goto("/library?show=charts&sort=-stats.movement_rating");
   await logIn(page);
-  const rows = page.getByTestId("charts").getByRole("listitem");
+  const rows = page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row");
   await expect(rows.nth(0)).toContainText("Brackets");
   await expect(rows.nth(1)).toContainText("Stream");
   if (!isMobile) {
@@ -332,9 +337,9 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   const doubles = page.getByRole("button", { name: "Doubles" });
   await doubles.click();
   await page.getByRole("button", { name: /^Late Pack|^10 Late Pack/ }).click();
-  const songs = page.getByRole("list", { name: /^Songs of/ });
-  await expect(songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ })).toHaveText("Hard 6");
-  await songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ }).click();
+  const songs = page.getByRole("table", { name: /^Songs of/ });
+  await expect(songs.getByRole("button", { name: /^Hard/ }).first()).toHaveText("Hard 6");
+  await songs.getByRole("button", { name: /^Hard/ }).first().click();
   // In the panel, the heart is on the chart in doubles.
   // A new page would stop a call that is still on its way.
   const saved = page.waitForResponse("**/*.FavoriteService/CreateFavorite");
@@ -345,7 +350,12 @@ test("choose doubles for all songs, and find them the same at the next visit", a
 
   await page.goto("/picks/hearts");
   await expect(doubles).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveCount(1);
+  await expect(
+    page
+      .getByRole("table", { name: "Songs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell") }),
+  ).toHaveCount(1);
   await page.getByRole("button", { name: "Singles" }).click();
   await expect(page.getByText("No hearts in singles yet")).toBeVisible();
 });

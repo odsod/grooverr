@@ -87,7 +87,7 @@ test("listen through a pack, with one press for each song", async ({ page, groov
   await grooverr.setUp();
   await openSong(page, "Made-up Pack", "Neon Harbor");
   const bar = page.getByRole("region", { name: "Preview" });
-  const songs = page.getByRole("list", { name: "Songs of Made-up Pack" });
+  const songs = page.getByRole("table", { name: "Songs of Made-up Pack" });
   const isOpen = (level: string) =>
     expect(songs.getByRole("button", { name: level })).toHaveAttribute("aria-current", "true");
   // Nothing plays until somebody asks for it. A press on a song keeps the difficulty.
@@ -122,7 +122,7 @@ test("AC-7: go through a pack from the bar, and the page follows", async ({ page
   await page.getByRole("button", { name: "Play this chart" }).click();
   const bar = page.getByRole("region", { name: "Preview" });
   await bar.getByRole("button", { name: "Arrows" }).click();
-  const songs = page.getByRole("list", { name: "Songs of Made-up Pack" });
+  const songs = page.getByRole("table", { name: "Songs of Made-up Pack" });
   const next = bar.getByRole("button", { name: "Next song" });
   const previous = bar.getByRole("button", { name: "Previous song" });
   const isAt = async (title: string, level: string) => {
@@ -152,7 +152,10 @@ test("AC-7: go through the songs and the charts that a search finds", async ({ p
   await page.goto("/library?q=made-up&show=songs");
   await logIn(page);
   const bar = page.getByRole("region", { name: "Preview" });
-  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
+  const songs = page
+    .getByRole("table", { name: "Songs" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
   await songs.first().getByRole("button").first().click();
   await page.getByRole("button", { name: "Play this chart" }).click();
   await bar.getByRole("button", { name: "Arrows" }).click();

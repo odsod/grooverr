@@ -248,6 +248,7 @@ async fn charts_can_be_sorted_by_notes_and_bpm() {
         ("min_bpm", "minBpm"),
         ("-max_bpm", "maxBpm"),
         ("-stats.peak_notes_per_second", "peakNotesPerSecond"),
+        ("-stats.mean_notes_per_second", "meanNotesPerSecond"),
     ] {
         let charts = server.list("ListCharts", json!({"orderBy": order})).await;
         let values = charts.iter().map(|chart| {

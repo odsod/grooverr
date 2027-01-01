@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { quote } from "@/api/filter";
 import { ChartRadar } from "@/charts/chart-radar";
-import { formatBpm, formatLength, formatMovement, UNKNOWN } from "@/charts/format";
+import { formatBpm, formatLength, formatMean, formatMovement, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChoice } from "@/components/level-choice";
@@ -117,6 +117,7 @@ export function ChartCard(props: ChartCardProps) {
     ["Jumps", stats?.jumpCount],
     ["Hands", stats?.handCount],
     ["Holds", stats?.holdCount],
+    ["Average notes per second", formatMean(chart)],
     ["Peak notes per second", stats?.peakNotesPerSecond.toFixed(1)],
   ] as const;
   return (

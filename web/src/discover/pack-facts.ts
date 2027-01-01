@@ -3,7 +3,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useQuery } from "@connectrpc/connect-query";
 
 import { LARGEST_PAGE } from "@/api/all-pages";
-import type { PackFacts, PackNumber } from "@/components/pack-row";
+import type { PackFacts } from "@/components/pack-row";
 import { resultsOf, useEvents, useNames } from "@/discover/use-catalogue";
 import { Event_State } from "@/gen/api/grooverr/v1/event_pb";
 import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
@@ -12,8 +12,15 @@ import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publi
 import type { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { songsOfStyle } from "@/library/use-library";
 
-/** Not in the list of packs of the library, because plays there look like those of the person. */
-export const LIBRARY_NUMBERS: PackNumber[] = ["players"];
+/** What the list of packs of the library does not have, because there the plays are those of this server. */
+export const MISSING_IN_LIBRARY = [
+  "arrowcloud_weekly_play_count",
+  "arrowcloud_popularity",
+  "etterna_online_play_count",
+];
+
+/** What only a pack of the library has. */
+export const ONLY_IN_LIBRARY = ["banner_url", "play_count", "create_time"];
 
 function numbersOf(publication: Publication): PackFacts["numbers"] {
   const { field } = PublicationSchema;
@@ -72,6 +79,8 @@ export function usePackFacts() {
       isIncomplete: pack.incomplete,
       levels: pack.levels,
       year: facts.year ?? (pack.year || undefined),
+      playCount: pack.playCount,
+      createTime: pack.createTime,
     };
   };
   return { ofPublication, ofPack };

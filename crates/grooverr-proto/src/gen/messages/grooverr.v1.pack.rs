@@ -206,6 +206,17 @@ pub struct Pack {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other packs. A chart that it has two times counts once. The plays of a course do not count.
+    ///
+    /// Field 25: `play_count`
+    #[serde(
+        rename = "playCount",
+        alias = "play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub play_count: ::core::option::Option<i32>,
     /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
     /// are empty. Only a list and the answer of a batch can be `BASIC`.
     ///
@@ -265,6 +276,7 @@ impl ::core::fmt::Debug for Pack {
             .field("background_url", &self.background_url)
             .field("event", &self.event)
             .field("tags", &self.tags)
+            .field("play_count", &self.play_count)
             .field("view", &self.view)
             .field("steps_type_counts", &self.steps_type_counts)
             .field("levels", &self.levels)
@@ -432,6 +444,13 @@ impl Pack {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.event = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_play_count(mut self, value: i32) -> Self {
+        self.play_count = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -616,6 +635,9 @@ impl ::buffa::Message for Pack {
         if let Some(ref v) = self.view {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -722,6 +744,9 @@ impl ::buffa::Message for Pack {
         }
         if let Some(ref v) = self.view {
             ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
+        }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(25u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -997,6 +1022,15 @@ impl ::buffa::Message for Pack {
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
                 );
             }
+            25u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1029,6 +1063,7 @@ impl ::buffa::Message for Pack {
         self.tags.clear();
         self.levels.clear();
         self.view = ::core::option::Option::None;
+        self.play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

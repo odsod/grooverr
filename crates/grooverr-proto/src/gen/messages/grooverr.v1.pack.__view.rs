@@ -113,6 +113,11 @@ pub struct PackView<'a> {
     ///
     /// Field 22: `tags`
     pub tags: ::buffa::RepeatedView<'a, &'a str>,
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other packs. A chart that it has two times counts once. The plays of a course do not count.
+    ///
+    /// Field 25: `play_count`
+    pub play_count: ::core::option::Option<i32>,
     /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
     /// are empty. Only a list and the answer of a batch can be `BASIC`.
     ///
@@ -329,6 +334,13 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.event = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            25u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.play_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             24u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -468,6 +480,7 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             background_url: self.background_url.map(|s| s.to_string()),
             event: self.event.map(|s| s.to_string()),
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
+            play_count: self.play_count,
             view: self.view,
             steps_type_counts: self
                 .steps_type_counts
@@ -587,6 +600,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.view {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -695,6 +711,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.view {
             ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
         }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(25u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -782,6 +801,9 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if !self.tags.is_empty() {
             __map.serialize_entry("tags", &*self.tags)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.play_count {
+            __map.serialize_entry("playCount", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         if let ::core::option::Option::Some(ref __v) = self.view {
             __map.serialize_entry("view", __v)?;
@@ -1048,6 +1070,14 @@ impl PackOwnedView {
     #[must_use]
     pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().tags
+    }
+    /// How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+    /// the same charts in other packs. A chart that it has two times counts once. The plays of a course do not count.
+    ///
+    /// Field 25: `play_count`
+    #[must_use]
+    pub fn play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().play_count
     }
     /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
     /// Only with the view `FULL`.
