@@ -913,13 +913,16 @@ fn index_csv(rows: &[&str]) -> String {
 
 #[tokio::test]
 async fn sheet_events_parts_numbers_states_and_corrections() {
+    // The states follow from the day on which the test runs.
+    let year = jiff::Timestamp::now().in_tz("UTC").unwrap().year();
+    let [last_year, this_year, next_year] = [-1, 0, 1].map(|years| (year + years).to_string());
     let events = events_csv(&[
         "Unknown Year",
         "?,No Year Pack,1,,,,,,,,,",
-        "2025",
+        &last_year,
         "Jan 1-Jan 2,Old Event,1,,,,,,,,,",
-        "2026",
-        "Dec 1-Dec 31,Now Event,1,,,,,,,,,",
+        &this_year,
+        "Jan 1-Dec 31,Now Event,1,,,,,,,,,",
         "Apr,Month Event,1,,,,,,,,,",
         "Mar 9-12,Spring Event,1,Someone,Online,,,,,,,,",
         "Dec 16,In The Golf,1,Someone,Online,,,,,,,,",
@@ -927,10 +930,11 @@ async fn sheet_events_parts_numbers_states_and_corrections() {
         "ITL Online 2026 Unlocks,ITL Online 2026 Unlocks,1,,,,,,,,,",
         "Rumble in the Prairie,Rumble in the Prairie,1,,,,,,,,,",
         "Rumble in the Prairie 2,Rumble in the Prairie 2,1,,,,,,,,,",
-        "2027",
+        &next_year,
         "Jan 1-Jan 2,Next Event,1,,,,,,,,,",
     ]);
-    let index = index_csv(&["2026,Spring Event,1,D.Vogan & Various,1,Technical/Stamina"]);
+    let spring = format!("{year},Spring Event,1,D.Vogan & Various,1,Technical/Stamina");
+    let index = index_csv(&[&spring]);
     let server = sheet_server(events, index, |_| {}).await;
     server
         .until(|| async {
@@ -943,17 +947,13 @@ async fn sheet_events_parts_numbers_states_and_corrections() {
         .await;
     let answer = server.member().call("ListEvents", json!({})).await.unwrap();
     let names = result_names(&answer);
-    assert_eq!(names[0], "In The Golf", "{answer}");
-    assert_eq!(names[1], "Now Event", "{answer}");
+    // Both are on now. The year of In The Golf is always 2026, so it comes after an event of this year.
+    assert_eq!(names[0], "Now Event", "{answer}");
+    assert_eq!(names[1], "In The Golf", "{answer}");
     assert_eq!(names[2], "Next Event", "{answer}");
-    assert!(
-        !names.contains(&"ITL Online 2026 Unlocks".to_owned()),
-        "{answer}"
-    );
-    assert!(
-        names.contains(&"Rumble in the Prairie 2".to_owned()),
-        "{answer}"
-    );
+    let has = |name: &str| names.iter().any(|each| each == name);
+    assert!(!has("ITL Online 2026 Unlocks"), "{answer}");
+    assert!(has("Rumble in the Prairie 2"), "{answer}");
     let events = answer["results"].as_array().unwrap();
     let find = |name: &str| {
         events
@@ -974,13 +974,13 @@ async fn sheet_events_parts_numbers_states_and_corrections() {
     assert_eq!(next["state"], "UPCOMING", "{next}");
     let month = find("Month Event");
     assert!(month.get("state").is_none(), "{month}");
-    assert_eq!(month["year"], 2026, "{month}");
+    assert_eq!(month["year"], year, "{month}");
     assert!(month.get("startDate").is_none(), "{month}");
     let no_year = find("No Year Pack");
     assert!(no_year.get("year").is_none(), "{no_year}");
     let spring = find("Spring Event");
-    assert_eq!(spring["startDate"], "2026-03-09", "{spring}");
-    assert_eq!(spring["endDate"], "2026-03-12", "{spring}");
+    assert_eq!(spring["startDate"], format!("{year}-03-09"), "{spring}");
+    assert_eq!(spring["endDate"], format!("{year}-03-12"), "{spring}");
     assert_eq!(spring["organizer"], "Someone", "{spring}");
     server
         .until(|| async {
