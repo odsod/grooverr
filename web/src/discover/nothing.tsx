@@ -13,6 +13,7 @@ const NONE: Record<Kind, string> = {
   artists: "No site names a step artist yet.",
   packs: "No site has given a list of packs yet.",
   songs: "No songs are known yet. Open a pack to see its songs.",
+  players: "Nobody is watched yet. Search for a name, and press “Watch” to see here what they play.",
 };
 
 /** Why a list is empty: the filter without which there would be some, and a button that takes it away. */

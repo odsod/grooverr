@@ -1,5 +1,5 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
@@ -82,7 +82,14 @@ function Scores({ player }: { player: string }) {
         )}
         {list.isPending && <Loading />}
         {list.data && plays.length === 0 && (
-          <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
+          <Notice title="No plays yet">
+            A play shows here soon after the game has saved it. Plays on ArrowCloud show too, if you link your player
+            there in{" "}
+            <Link to="/settings/account" className="text-primary underline">
+              Account
+            </Link>
+            .
+          </Notice>
         )}
         {plays.length > 0 && (
           <div className="overflow-clip rounded-lg border bg-card text-card-foreground">

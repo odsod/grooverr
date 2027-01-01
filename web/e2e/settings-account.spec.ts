@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { logIn, test } from "./server.ts";
+import { makeUpSites } from "./sites.ts";
 
 const openAccount = async (page: Page) => {
   await page.getByRole("button", { name: "alice" }).click();
@@ -97,4 +98,23 @@ test("who forgot the password sees at the login how to get a new one", async ({ 
   await expect(command).toBeVisible();
   await page.getByRole("link", { name: "The guide" }).click();
   await expect(page.getByText("docker compose exec grooverr grooverr reset-password alice")).toBeVisible();
+});
+
+test("link your player on a site, and take the link away", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await makeUpSites(page, grooverr);
+  await page.goto("/settings/account");
+  await logIn(page);
+  await page.getByLabel("Name on ArrowCloud").fill("Kite");
+  await page.getByRole("button", { name: "Find" }).click();
+  const found = page.getByRole("list", { name: "Players on ArrowCloud" }).getByRole("listitem");
+  // Two have this name, and the numbers and the page say who is who.
+  await expect(found).toHaveCount(2);
+  await expect(found.last()).toContainText("3 plays");
+  await expect(found.first().getByRole("link")).toHaveAttribute("href", "https://example.com/kite-1");
+  await found.first().getByRole("button", { name: "Link Kite" }).click();
+  await expect(page.getByText("1,234 plays, the last on 28 Feb 2026")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  await page.getByRole("button", { name: "Unlink" }).click();
+  await expect(page.getByLabel("Name on ArrowCloud")).toBeVisible();
 });

@@ -2,13 +2,14 @@ import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { createColumnHelper } from "@tanstack/react-table";
 import { cn } from "cn";
-import { TrendingUpIcon } from "lucide-react";
+import { CloudIcon, TrendingUpIcon } from "lucide-react";
 
 import { lengthText, UNKNOWN } from "@/charts/format";
 import { TableSection } from "@/components/list-section";
 import type { Features } from "@/components/table/features";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { useColumns } from "@/components/table/use-columns";
+import { useSiteNames } from "@/discover/use-catalogue";
 import { type Play, Play_Type, PlaySchema } from "@/gen/api/grooverr/v1/play_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { gradeText } from "@/scores/grade";
@@ -21,8 +22,19 @@ const STYLES = new Map([
 
 const helper = createColumnHelper<Features, PlayWithWin>();
 
+/** A site can have a play without saying if it was passed. */
+const isFailed = (play: Play) => isFieldSet(play, PlaySchema.field.passed) && !play.passed;
+
 /** The score of a part of a song says little. */
-const percent = (play: Play, value: number) => (play.passed ? `${value.toFixed(2)} %` : "");
+function percent(play: Play, field: "scorePercent" | "exScorePercent" | "hardExScorePercent"): string {
+  return isFailed(play) || !isFieldSet(play, PlaySchema.field[field]) ? "" : `${play[field].toFixed(2)} %`;
+}
+
+/** The same with the name of the score. */
+function namedPercent(play: Play, field: "exScorePercent" | "hardExScorePercent", name: string): string {
+  const text = percent(play, field);
+  return text && `${text} ${name}`;
+}
 
 const COLUMNS = helper.columns([
   helper.accessor(({ play }) => String(play.level || UNKNOWN), {
@@ -40,17 +52,32 @@ const COLUMNS = helper.columns([
       width: 8,
       isName: true,
       // The speed of the music, if it is not that of the song.
-      words: ({ play }) => (play.musicRate === 1 ? "" : `${Number(play.musicRate.toFixed(2))}x`),
-      below: ({ win }) =>
-        win && (
-          <span className="flex shrink-0 items-center gap-1 text-primary">
-            <TrendingUpIcon className="size-3.5" />
-            {describe(win)}
-          </span>
-        ),
+      words: ({ play }) =>
+        !isFieldSet(play, PlaySchema.field.musicRate) || play.musicRate === 1
+          ? ""
+          : `${Number(play.musicRate.toFixed(2))}x`,
+      below: ({ play, win }) => {
+        const received = !play.fromGame && play.receiveTime;
+        const alsoOn = play.fromGame ? play.indexers[0] : undefined;
+        if (!received && !alsoOn && !win) return undefined;
+        return (
+          <>
+            {received && <Received play={play} at={timestampDate(received)} />}
+            {win && (
+              <span className="flex shrink-0 items-center gap-1 text-primary">
+                <TrendingUpIcon className="size-3.5" />
+                {describe(win)}
+              </span>
+            )}
+            {alsoOn !== undefined && <AlsoOn site={alsoOn} />}
+          </>
+        );
+      },
     },
     cell: ({ row, getValue }) => (
-      <span className={cn(!row.original.play.displayName && "font-normal text-muted-foreground")}>{getValue()}</span>
+      <span className={cn(row.original.play.played.case !== "chart" && "font-normal text-muted-foreground")}>
+        {getValue()}
+      </span>
     ),
   }),
   helper.accessor(scoreOf, {
@@ -60,7 +87,7 @@ const COLUMNS = helper.columns([
     cell: ({ row, getValue }) => {
       const { play } = row.original;
       return (
-        <span className={cn(!play.passed && "text-destructive")}>
+        <span className={cn(isFailed(play) && "text-destructive")}>
           {getValue()}
           {isFieldSet(play, PlaySchema.field.failOffsetSeconds) && (
             <span className="block text-xs text-muted-foreground">
@@ -74,16 +101,16 @@ const COLUMNS = helper.columns([
   helper.accessor(({ play }) => gradeText(play.grade), {
     id: "grade",
     header: "Grade",
-    meta: { width: 3.5, align: "right", words: ({ play }) => (play.passed ? gradeText(play.grade) : "") },
+    meta: { width: 3.5, align: "right", words: ({ play }) => (isFailed(play) ? "" : gradeText(play.grade)) },
     cell: ({ getValue }) => <span className="font-display">{getValue()}</span>,
   }),
-  helper.accessor(({ play }) => percent(play, play.exScorePercent), {
+  helper.accessor(({ play }) => percent(play, "exScorePercent"), {
     id: "ex_score_percent",
     header: "EX score",
     meta: {
       width: 4.5,
       align: "right",
-      words: ({ play }) => (play.passed ? `${percent(play, play.exScorePercent)} EX` : ""),
+      words: ({ play }) => namedPercent(play, "exScorePercent", "EX"),
     },
   }),
   helper.accessor(({ play }) => String(play.judgments?.missCount ?? UNKNOWN), {
@@ -118,17 +145,17 @@ const COLUMNS = helper.columns([
     meta: { width: 2.75, align: "right", words: timeOf },
     cell: ({ row, getValue }) => {
       const { playTime } = row.original.play;
-      return <time dateTime={playTime && timestampDate(playTime).toISOString()}>{getValue()}</time>;
+      return playTime && <time dateTime={timestampDate(playTime).toISOString()}>{getValue()}</time>;
     },
   }),
-  helper.accessor(({ play }) => percent(play, play.hardExScorePercent), {
+  helper.accessor(({ play }) => percent(play, "hardExScorePercent"), {
     id: "hard_ex_score_percent",
     header: "Hard EX",
     meta: {
       width: 4.5,
       align: "right",
       isExtra: true,
-      words: ({ play }) => (play.passed ? `${percent(play, play.hardExScorePercent)} hard EX` : ""),
+      words: ({ play }) => namedPercent(play, "hardExScorePercent", "hard EX"),
     },
   }),
 ]);
@@ -180,7 +207,7 @@ function nameOf({ play }: PlayWithWin): string {
 }
 
 function scoreOf({ play }: PlayWithWin): string {
-  return percent(play, play.scorePercent) || "Failed";
+  return isFailed(play) ? "Failed" : percent(play, "scorePercent");
 }
 
 function styleOf({ play }: PlayWithWin): string {
@@ -189,6 +216,29 @@ function styleOf({ play }: PlayWithWin): string {
 
 function timeOf({ play: { playTime } }: PlayWithWin): string {
   return playTime ? timestampDate(playTime).toLocaleTimeString("sv", { timeStyle: "short" }) : "";
+}
+
+/** The game saved it, and sent it to a site. */
+function AlsoOn({ site }: { site: string }) {
+  const text = `Also on ${useSiteNames()(site)}`;
+  return (
+    <span title={text} className="shrink-0">
+      <CloudIcon aria-label={text} className="size-3.5" />
+    </span>
+  );
+}
+
+/** The time is that of the site, and not when somebody danced it. So it is not in the column of the times. */
+function Received({ play, at }: { play: Play; at: Date }) {
+  const site = useSiteNames()(play.indexers[0] ?? "");
+  return (
+    <span className="truncate">
+      {site} received it at{" "}
+      <time dateTime={at.toISOString()} className="tabular-nums">
+        {at.toLocaleTimeString("sv", { timeStyle: "short" })}
+      </time>
+    </span>
+  );
 }
 
 function describe(win: Win): string {

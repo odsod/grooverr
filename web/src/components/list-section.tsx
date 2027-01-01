@@ -41,7 +41,8 @@ export function TableSection({ name, note, children }: ListSectionProps) {
 
 const STAYS = "sticky top-0 z-10";
 
-function SectionHeading({ name, note }: { name: string; note: string | undefined }) {
+/** The heading by itself, such as above the names of the columns. */
+export function SectionHeading({ name, note }: { name: string; note?: string | undefined }) {
   return (
     <h2 className="flex h-9 items-center justify-between gap-3 border-b bg-secondary px-3 font-display text-base text-secondary-foreground">
       <span className="truncate">{name}</span>

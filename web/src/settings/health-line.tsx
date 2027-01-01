@@ -89,6 +89,8 @@ function PlaceOf({ resource }: { resource: string }) {
       <Link to="/library" search={{ pack: resource }}>
         Pack
       </Link>
+    ) : resource.includes("/players/") ? (
+      <Link to="/settings/account">Account</Link>
     ) : kind === "indexers" ? (
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "downloads" ? (

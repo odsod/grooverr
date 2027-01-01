@@ -2,7 +2,7 @@ import { quote } from "@/api/filter";
 import { keyOf } from "@/library/search";
 import { HIGHEST_LEVEL, type LevelRange, readLevel } from "@/songs/levels";
 
-const SHOWS = ["all", "events", "packs", "songs", "artists"] as const;
+const SHOWS = ["all", "events", "packs", "songs", "artists", "players"] as const;
 /** The tabs. */
 export type Show = (typeof SHOWS)[number];
 export type Kind = Exclude<Show, "all">;
@@ -44,6 +44,8 @@ export type DiscoverSearch = LevelRange & {
   event?: string | undefined;
   artist?: string | undefined;
   tag?: string | undefined;
+  /** A player of a site who must have played it, or `ANYBODY`. */
+  player?: string | undefined;
   type?: keyof typeof STEPS_TYPES | undefined;
   /** The site that must have it. */
   site?: string | undefined;
@@ -63,7 +65,7 @@ export type DiscoverSearch = LevelRange & {
 
 /** Reads the address. What makes no sense in it is left out. */
 export function readDiscoverSearch(search: Record<string, unknown>): DiscoverSearch {
-  const texts = ["q", "event", "artist", "tag", "site", "order", "pack", "song"].flatMap((key) => {
+  const texts = ["q", "event", "artist", "tag", "player", "site", "order", "pack", "song"].flatMap((key) => {
     const value = search[key];
     // The router reads `?q=303` as a number.
     return (typeof value === "string" || typeof value === "number") && value !== "" ? [[key, String(value)]] : [];
@@ -93,7 +95,7 @@ export function isLink(q: string): boolean {
 }
 
 /** The names of what the address has only as a path. */
-export type Names = Record<"event" | "artist" | "site", (path: string) => string>;
+export type Names = Record<"event" | "artist" | "player" | "site", (path: string) => string>;
 
 type Filter = {
   /** What it is in the address. It is on if one of them is set. */
@@ -112,6 +114,10 @@ const byEvent = ({ event = "" }: DiscoverSearch) => `event == ${quote(event)}`;
 const byTag = ({ tag = "" }: DiscoverSearch) => `${quote(tag)} in tags`;
 const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in indexers`;
 
+/** All players whose plays Discover shows. */
+export const ANYBODY = "indexers/-/players/-";
+const byPlayer = ({ player = "" }: DiscoverSearch) => `played_by(${quote(player)})`;
+
 /** All filters, in the order of their labels. */
 const FILTERS: Filter[] = [
   {
@@ -128,6 +134,12 @@ const FILTERS: Filter[] = [
     // Also those with only some songs by them.
     packs: ({ artist = "" }) => `(${quote(artist)} in step_artists || has_songs_by(${quote(artist)}))`,
     songs: ({ artist = "" }) => `${quote(artist)} in step_artists`,
+  },
+  {
+    keys: ["player"],
+    text: ({ player = "" }, names) => `Played by ${names.player(player)}`,
+    packs: byPlayer,
+    songs: byPlayer,
   },
   { keys: ["tag"], text: ({ tag = "" }) => tag, isOftenUnknown: true, isOfPack: true, packs: byTag, songs: byTag },
   {
@@ -242,6 +254,8 @@ const MOST_PLAYED: Order = {
   site: ARROWCLOUD,
 };
 const BY_NAME: Order = { value: "name", name: "Name", orderBy: "display_name" };
+/** The server does it by itself, if there is a player. */
+const LAST_PLAYED: Order = { value: "last", name: "Last played" };
 const MOST_PACKS: Order = { value: "packs", name: "Number of packs", orderBy: "-publication_count" };
 
 /** The orders of each kind. The first one is the usual one. */
@@ -279,11 +293,14 @@ const ORDERS: Record<Kind, Order[]> = {
     { value: "newest", name: "Newest pack", orderBy: "-latest_publish_time" },
     BY_NAME,
   ],
+  // The best match of the words first, and without words by name.
+  players: [{ value: "match", name: "Best match" }],
 };
 
 /** The orders to choose from. `off` has the paths of the sites that are off. */
-export function ordersOf(kind: Kind, { q }: DiscoverSearch, off: string[]): Order[] {
+export function ordersOf(kind: Kind, { q, player }: DiscoverSearch, off: string[]): Order[] {
   const orders = ORDERS[kind].filter(({ site }) => site === undefined || !off.includes(site));
+  if (player !== undefined && (kind === "packs" || kind === "songs")) orders.unshift(LAST_PLAYED);
   return kind === "songs" && q !== undefined ? [{ value: "match", name: "Best match" }, ...orders] : orders;
 }
 

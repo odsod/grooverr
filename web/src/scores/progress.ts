@@ -1,6 +1,7 @@
-import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { isFieldSet } from "@bufbuild/protobuf";
+import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
 
-import type { Play } from "@/gen/api/grooverr/v1/play_pb";
+import { type Play, PlaySchema } from "@/gen/api/grooverr/v1/play_pb";
 import type { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 /** What a play did better than all plays before it. */
@@ -9,6 +10,11 @@ export type PlayWithWin = { play: Play; win: Win | undefined };
 export type Day = { day: string; plays: PlayWithWin[] };
 type TrendPoint = { day: string; percent: number; isNewLevel: boolean };
 export type LevelTrend = { level: number; points: TrendPoint[] };
+
+/** When it was danced, or if only a site has it, when the site received it. */
+function timeOf({ playTime, receiveTime }: Play): Timestamp | undefined {
+  return playTime ?? receiveTime;
+}
 
 /** Finds the wins. `plays` are all plays of a player, the last first, and the answer has the same order. */
 export function findWins(plays: Play[]): PlayWithWin[] {
@@ -35,9 +41,13 @@ export function findWins(plays: Play[]): PlayWithWin[] {
     .toReversed();
 }
 
-/** If the play shows that the player can do its level. Slower music is easier, and the level of a missing chart is not known. */
-function countsForLevel({ passed, played, musicRate }: Play): boolean {
-  return passed && played.case === "chart" && musicRate >= 1;
+/**
+ * If the play shows that the player can do its level. Slower music is easier, and the level of a missing chart is not known. An
+ * unknown speed counts, because without it a later pass would be called the first one.
+ */
+function countsForLevel(play: Play): boolean {
+  const isSlow = isFieldSet(play, PlaySchema.field.musicRate) && play.musicRate < 1;
+  return play.passed && play.played.case === "chart" && !isSlow;
 }
 
 function winOver(best: number | undefined, percent: number): Win | undefined {
@@ -49,8 +59,8 @@ function winOver(best: number | undefined, percent: number): Win | undefined {
 export function byDay(plays: PlayWithWin[]): Day[] {
   const days: Day[] = [];
   for (const each of plays) {
-    const { playTime } = each.play;
-    const day = playTime ? timestampDate(playTime).toLocaleDateString("sv") : "Unknown day";
+    const time = timeOf(each.play);
+    const day = time ? timestampDate(time).toLocaleDateString("sv") : "Unknown day";
     const last = days.at(-1);
     if (last?.day === day) last.plays.push(each);
     else days.push({ day, plays: [each] });

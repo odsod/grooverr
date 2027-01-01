@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { PlayService } from "@/gen/api/grooverr/v1/play_service_pb";
 
-/** All plays of a player, the last first. A person plays some hundreds in a year. */
+/** All plays of a player, the last first. A person plays some hundreds in a year, and a few play thousands. */
 export function useAllPlays(player: string) {
   const transport = useTransport();
   const client = useMemo(() => createClient(PlayService, transport), [transport]);

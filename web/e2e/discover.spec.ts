@@ -29,7 +29,7 @@ test("AC-27: Discover opens on all kinds, and shows only the events that are act
   grooverr,
 }) => {
   await openDiscover(page, grooverr, "");
-  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/]);
+  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/, /^Players/]);
   await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Active eventsView all 3",
@@ -215,7 +215,7 @@ test("a filter for packs only hides the other tabs, and they come back without i
   await expect(tab(page, /./)).toHaveText([/^All/, /^Packs/]);
   await label(page, "Below 10 songs").click();
   await tab(page, /^Packs/).click();
-  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/]);
+  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/, /^Players/]);
 });
 
 test("each number of a site is an order, and the list shows the number", async ({ page, grooverr, isMobile }) => {
@@ -742,4 +742,37 @@ test("a zip file comes into the library, and one without songs says why not", as
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("2 packs");
   await expect(page.getByRole("button", { name: "Tide Pack" })).toBeVisible();
+});
+
+test("AC-35: watch a player of a site, see what they played last, and get a pack of it", async ({ page, grooverr }) => {
+  const sites = await openDiscover(page, grooverr, "?show=players");
+  await expect(page.getByText("Nobody is watched yet.")).toBeVisible();
+  await page.goto("/discover?show=players&q=kite");
+  const players = page.getByRole("table", { name: "Players" });
+  await expect(players.getByRole("button", { name: "Watch Kite" })).toHaveCount(2);
+  await players.getByRole("button", { name: "Watch Kite" }).first().click();
+  await expect(players.getByRole("button", { name: "Watch Kite" }).first()).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/discover?show=players");
+  const last = page
+    .getByRole("rowgroup", { name: "Played last" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
+  await expect(last.first()).toContainText("93.40 %");
+  await expect(last.first()).toContainText("28 Feb 2026");
+  await expect(last.last()).toContainText("No result");
+  // No site has a pack with it, so there is nothing to open or to get.
+  await expect(last.last().getByRole("button", { disabled: false })).toHaveCount(0);
+  await last.first().getByRole("button", { name: "Get the pack of Slow Lantern" }).click();
+  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
+  await players.getByRole("link", { name: "Kite", exact: true }).click();
+  await expect(label(page, "Played by Kite")).toBeVisible();
+  await expect(page.getByText("1,234 plays, the last on 28 Feb 2026")).toBeVisible();
+  await expect(page.getByLabel("Order")).toHaveValue("last");
+  await expect(page.getByRole("button", { name: /^(Silver Kite|Slow Lantern|Neon Parade)/ })).toHaveText([
+    /Slow Lantern/,
+  ]);
+  await tab(page, /^Packs/).click();
+  await expect(rows(page)).toHaveText(["Lantern Nights"]);
+  await label(page, "Played by Kite").click();
+  await expect(rows(page)).toHaveCount(4);
 });

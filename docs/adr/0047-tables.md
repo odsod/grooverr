@@ -67,7 +67,7 @@ date: 2027-01-01
 
 - **A menu in the heading** has all columns in their order. Each can be shown, hidden and moved, with the mouse, a finger or the keyboard.
   A column that is on but has no room says so. "Set back" gives the columns of Grooverr again. The menu is there on a phone too.
-- **One choice for each kind of row:** packs, songs, songs in Discover, charts, plays, events, step artists, songs of a course. So a pack looks the same
+- **One choice for each kind of row:** packs, songs, songs in Discover, charts, plays, events, step artists, songs of a course, players of sites, and what those played. So a pack looks the same
   in Library and in Discover. A song in Discover is a kind of its own, because a site knows other facts about it.
 - **The browser keeps it,** as it keeps the closed series.
 - **It keeps only what the person changed.** So a better default still reaches those who changed something else, and a new column shows in its
@@ -75,9 +75,9 @@ date: 2027-01-01
 
 ### What is a table
 
-| Table                                                                        | Simple rows                                                                        |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Packs, songs, charts, plays, events, step artists, and the songs of a course | The playlists and courses in Picks, all editors whose lines move, and the settings |
+| Table                                                                                                             | Simple rows                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Packs, songs, charts, plays, events, step artists, the songs of a course, players of sites, and what those played | The playlists and courses in Picks, all editors whose lines move, and the settings |
 
 - **A table where the order means something cannot be sorted:** a playlist, a course.
 - For a screen reader it is a table too, with rows, cells, and the column that sorts it.

@@ -1,12 +1,15 @@
 import { FEW } from "@/components/few";
 import { ArtistList } from "@/discover/artist-list";
 import { EventList } from "@/discover/event-list";
+import { LastPlayed } from "@/discover/last-played";
 import { Listed, moreOf, totalOf } from "@/discover/listed";
 import { Nothing } from "@/discover/nothing";
+import { PlayerList } from "@/discover/player-list";
 import { type Opened, PublicationList } from "@/discover/publication-list";
 import { PublicationSongs } from "@/discover/publication-songs";
 import { type DiscoverSearch, filterOf, type Kind, kindsOf, missingOf, orderOf } from "@/discover/search";
 import { resultsOf, useEvents, useFoundSongs, usePublications, useStepArtists } from "@/discover/use-catalogue";
+import { useSitePlayers } from "@/players/use-site-players";
 
 type Asked = {
   search: DiscoverSearch;
@@ -22,15 +25,28 @@ export function useKindLists({ search, off }: Asked) {
   const artists = useStepArtists(filterOf("artists", search), orderBy("artists"), kinds.includes("artists"));
   const packs = usePublications(filterOf("packs", search), orderBy("packs"), kinds.includes("packs"));
   const songs = useFoundSongs(filterOf("songs", search), orderBy("songs"), kinds.includes("songs"));
+  const players = onePage(useSitePlayers(search.q, undefined, kinds.includes("players")));
   const totals: Record<Kind, number | undefined> = {
     events: totalOf(events),
     artists: totalOf(artists),
     packs: totalOf(packs),
     songs: totalOf(songs),
+    players: totalOf(players),
   };
   // Words, and the songs of a step artist, ask the sites at once.
-  const unreachable = [packs, songs].flatMap(({ data }) => data?.pages[0]?.unreachable ?? []);
-  return { lists: { events, artists, packs, songs }, totals, unreachable };
+  const unreachable = [packs, songs, players].flatMap(({ data }) => data?.pages[0]?.unreachable ?? []);
+  return { lists: { events, artists, packs, songs, players }, totals, unreachable };
+}
+
+/** One list with all of them, in the form of those that come in pages. */
+function onePage<Page>({ error, data }: { error: unknown; data: Page | undefined }) {
+  return {
+    error,
+    data: data && { pages: [data] },
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: () => undefined,
+  };
 }
 
 type KindListProps = Asked & {
@@ -66,6 +82,12 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
           missing={missing}
           orderBy={order.orderBy}
         />
+      )}
+      {kind === "players" && (
+        <>
+          <PlayerList players={resultsOf(lists.players.data).slice(0, count)} />
+          {!isShort && search.q === undefined && <LastPlayed players={resultsOf(lists.players.data)} opened={opened} />}
+        </>
       )}
       {kind === "packs" && (
         <PublicationList

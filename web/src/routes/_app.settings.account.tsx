@@ -1,9 +1,13 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { meQuery } from "@/api/client";
 import { Page } from "@/components/page";
 import { Switch } from "@/components/ui/switch";
 import { setSeriesNumbers, showsSeriesNumbers } from "@/library/series-numbers";
+import { NoPlayer } from "@/players/no-player";
+import { SiteLinks } from "@/players/site-links";
 import { ApiKeys } from "@/settings/api-keys";
 import { Logins } from "@/settings/logins";
 import { NameForm } from "@/settings/name-form";
@@ -21,11 +25,32 @@ function Account() {
           <ThisBrowser />
           <NameForm />
           <PasswordForm />
+          <OnSites />
           <ApiKeys />
           <Logins />
         </div>
       </div>
     </Page>
+  );
+}
+
+function OnSites() {
+  const { data: me } = useSuspenseQuery(meQuery);
+  return (
+    <Section
+      title="You on other sites"
+      note="Link your player on a site, and the plays that it has show in your scores. Grooverr reads what everybody can see there, and sends nothing. The game sends your scores, and your key stays in it."
+    >
+      <div className={`${BOX} divide-y`}>
+        {me.player === "" ? (
+          <p className="p-3">
+            <NoPlayer />
+          </p>
+        ) : (
+          <SiteLinks player={me.player} />
+        )}
+      </div>
+    </Section>
   );
 }
 
