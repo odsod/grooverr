@@ -7,7 +7,7 @@ use grooverr::{
     library::refresh,
     server::{config::Config, start::start},
 };
-use reqwest::header::{COOKIE, ORIGIN};
+use reqwest::header::{AUTHORIZATION, COOKIE, ORIGIN};
 use rusqlite::{Connection, types::Value};
 use serde_json::{Value as Json, json};
 
@@ -295,10 +295,14 @@ async fn a_wrong_login_does_not_say_why() {
     );
 }
 
-/// Runs the command of the program, and gives its output, or else its error.
 fn reset_password(folder: &Path, user: &str) -> Result<String, String> {
+    run(folder, &["reset-password", user])
+}
+
+/// Runs a command of the program, and gives its output, or else its error.
+fn run(folder: &Path, arguments: &[&str]) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_grooverr"))
-        .args(["reset-password", user])
+        .args(arguments)
         .env("GROOVERR_CONFIG_DIR", folder.join("config"))
         .env("GROOVERR_DATA_DIR", folder)
         .output()
@@ -307,7 +311,7 @@ fn reset_password(folder: &Path, user: &str) -> Result<String, String> {
     if output.status.success() {
         return Ok(text(output.stdout));
     }
-    assert!(output.stdout.is_empty(), "a program would read a password");
+    assert!(output.stdout.is_empty(), "a program would read a secret");
     Err(text(output.stderr))
 }
 
@@ -338,6 +342,44 @@ async fn players_ac15_an_admin_who_forgot_the_password_gets_back_in_while_the_se
     let own = json!({"path": "users/me", "user": {"password": PASSWORD}});
     browser.call("UpdateUser", own).await.unwrap();
     nobody.log_in("users/admin", PASSWORD).await;
+}
+
+#[tokio::test]
+async fn first_library_ac2_an_agent_gets_a_key_on_the_server_while_it_runs() {
+    let server = TestServer::start().await;
+    let create = |user, name| run(server.folder(), &["create-api-key", user, name]);
+
+    let output = create("admin", "Laptop agent").unwrap();
+    let key = output.strip_suffix('\n').unwrap();
+    assert!(key.starts_with("grv_") && !key.contains(char::is_whitespace));
+    let agent = server
+        .nobody()
+        .with(AUTHORIZATION, &format!("Bearer {key}"));
+    agent.call("ListDownloads", json!({})).await.unwrap();
+    // It can download, and cannot manage users.
+    let missing = json!({"path": "downloads/1"});
+    let failure = agent.call("DeleteDownload", missing).await.unwrap_err();
+    assert_eq!(failure.reason, "NOT_FOUND");
+    let user = json!({"id": "eve", "user": {}});
+    let failure = agent.call("CreateUser", user).await.unwrap_err();
+    assert_eq!(failure.reason, "ROLE_TOO_LOW");
+
+    create("member", "Laptop agent").unwrap();
+    let keys = server
+        .list("ListApiKeys", json!({"parent": "users/member"}))
+        .await;
+    let made = keys.iter().find(|key| key["displayName"] == "Laptop agent");
+    assert_eq!(made.unwrap()["role"], "MEMBER", "no more than its user");
+
+    let error = create("admin", "Laptop agent").unwrap_err();
+    assert!(error.contains("choose another name"), "{error}");
+    let error = create("adnim", "Other agent").unwrap_err();
+    assert!(
+        error.contains("There are: admin, editor, member"),
+        "{error}"
+    );
+    let error = create("admin", " ").unwrap_err();
+    assert!(error.contains("must be one line"), "{error}");
 }
 
 #[tokio::test]

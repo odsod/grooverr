@@ -35,6 +35,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 
 ## Guides
 
+- [Start a library](/docs/guides/start-a-library): From an empty library to the first songs that a person likes, in one conversation.
 - [Correct packs and songs](/docs/guides/correct-packs): From a pack with a wrong name, no series or the wrong sync to one that is right in the game.
 - [Put packs into series](/docs/guides/organize-packs): From a long list of packs to a few series, each with its packs in the right order.
 - [Put the series in an order](/docs/guides/order-series): From the wish of a person to a list in the game that starts with the series they play most.

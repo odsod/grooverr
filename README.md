@@ -58,6 +58,9 @@ Hearts, playlists and scores need DeadSync. With ITGmania you can search, listen
 The command above is enough to look around. To make playlists and download packs, Grooverr must write to the folders of the game.
 [Install Grooverr](guides/install.md) has a Compose file for that, and a service for systemd. It also has the settings, backups and upgrades. Your own server shows the same guide at `/docs/guides/install`.
 
+**No songs yet?** Start with empty folders, and make the first user. The empty library then shows a prompt for your coding agent. It asks what you like
+to play, proposes some packs, and gets those that you agree to.
+
 Grooverr changes a pack only when you ask it to correct one, and it keeps the original.
 
 ## Thanks

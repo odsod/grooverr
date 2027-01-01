@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { type Grooverr, logIn, test } from "./server.ts";
+import { type Grooverr, logIn, PASSWORD, SLOW_TIDE, test } from "./server.ts";
 import { makeUpSites } from "./sites.ts";
 
 test.use({
@@ -358,4 +358,38 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Singles" }).click();
   await expect(page.getByText("No hearts in singles yet")).toBeVisible();
+});
+
+test.describe("without packs", () => {
+  test.use({ songs: { list: [] } });
+
+  test("first library AC-1: an Editor gets a prompt for an agent, until there are songs", async ({
+    page,
+    grooverr,
+  }) => {
+    await grooverr.addFiles({ "packs/.keep": Buffer.from("") });
+    await grooverr.setUp();
+    await page.goto("/library");
+    await logIn(page);
+    const prompt = page.getByLabel("Prompt for a coding agent");
+    await expect(prompt).toHaveValue(new RegExp(`${grooverr.url}/docs/guides/start-a-library first. My user is alice`));
+    await expect(prompt).not.toHaveValue(/grv_/);
+    expect((await page.request.get("/docs/guides/start-a-library")).status()).toBe(200);
+
+    await grooverr.call("UserService/CreateUser", { id: "bob", user: { password: PASSWORD } });
+    await page.context().clearCookies();
+    await page.goto("/library");
+    await page.getByLabel("Name").fill("bob");
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByText("The library has no packs yet.")).toBeVisible();
+    await expect(prompt).toBeHidden();
+
+    await grooverr.addFiles({ "packs/Tide Pack/Slow Tide/slow-tide.sm": Buffer.from(SLOW_TIDE) });
+    await page.context().clearCookies();
+    await page.goto("/library");
+    await logIn(page);
+    await expect(page.getByRole("button", { name: /Tide Pack/ })).toBeVisible();
+    await expect(prompt).toBeHidden();
+  });
 });

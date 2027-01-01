@@ -86,6 +86,18 @@ Open port 9481 of the server in a browser, and choose a name and a password. The
 
 Then look at Settings. It says if a folder cannot be read or written.
 
+## 4. Get the first songs
+
+If you have no songs yet, look in Discover, or let a coding agent help you. The empty library shows a prompt that you can copy to it, such as:
+
+```text
+Help me start my simfile library with Grooverr at http://localhost:9481. Read http://localhost:9481/docs/guides/start-a-library first.
+My user is alice. Ask me what I like to play, at which levels, and how much space I have. Then show me some packs with their sizes, and
+get only those that I agree to.
+```
+
+The agent makes a key for itself if it is on the same computer and can run the program of the server. Else make one in Settings, under "Account".
+
 ## Settings
 
 Everything has a default. With Docker, change the port and the folders in `compose.yaml`, and not with these variables.
