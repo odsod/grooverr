@@ -6,7 +6,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use grooverr_core::playlist::{Line, folders, parse, render};
+use grooverr_core::{
+    conflict_copy,
+    playlist::{Line, folders, parse, render},
+};
 use grooverr_proto::v1::Problem;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -349,6 +352,12 @@ fn read_folder(
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"));
         if !is_text || !file.is_file() {
+            continue;
+        }
+        let name = file.file_name().and_then(|name| name.to_str());
+        if let Some(original) = name.and_then(conflict_copy::original) {
+            let what = format!("It is a copy of the playlist file `{original}`.");
+            read_so_far.add_problem(folder, problems::conflict_copy(&file, &what));
             continue;
         }
         if let Err(what) = read_file(folder, &file, known, read_so_far) {

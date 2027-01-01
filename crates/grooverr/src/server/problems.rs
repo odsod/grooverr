@@ -1,5 +1,7 @@
 //! What is wrong with the server itself, and not with one resource, such as a pack that is in two series.
 
+use std::path::Path;
+
 use grooverr_proto::v1::{Problem, problem::Reason};
 use rusqlite::Connection;
 
@@ -60,6 +62,17 @@ pub fn invalid_file(file: &str, what: &str) -> Problem {
     Problem {
         file: Some(file.to_owned()),
         ..new(Reason::INVALID_FILE, format!("`{file}` {what}."))
+    }
+}
+
+/// `CONFLICT_COPY`: a file sync tool kept two versions of a file. `what` is a sentence about what is in the copy.
+#[must_use]
+pub fn conflict_copy(file: &Path, what: &str) -> Problem {
+    let file = file.display().to_string();
+    let message = format!("`{file}` is a conflict copy. {what}");
+    Problem {
+        file: Some(file),
+        ..new(Reason::CONFLICT_COPY, message)
     }
 }
 

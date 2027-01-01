@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-31
+updated: 2027-01-01
 design:
   - ../adr/0005-player-data.md
   - ../adr/0006-file-sync-is-external.md
@@ -67,6 +67,9 @@ design:
 - A playlist names a song that is not in the game → Grooverr marks the song, and
   the rest of the playlist works.
 - The game machine is off → changes wait, and arrive when it is on again.
+- The player and Grooverr changed the same favorites while the machines were not connected, and a sync tool such as Syncthing kept
+  both files → Grooverr names the second file and the songs that have a heart only there. The player sets them again, and deletes that file.
+- The same for a playlist or a name → Grooverr names the second file. It does not show as another playlist in Grooverr.
 
 ## Acceptance criteria
 
@@ -97,6 +100,8 @@ design:
     the line. _Check: page flow._
 13. **AC-13** A deleted play is gone in Grooverr, and in the game after it loads the profile. The best score is then that of the
     other plays. _Check: system test._
+14. **AC-14** A conflict copy of favorites gives a health issue with the songs that have a heart only there, and one of a playlist gives a
+    health issue and no playlist. The issue is gone within 60 s after the file is deleted. _Check: system test._
 
 ## Boundaries
 

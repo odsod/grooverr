@@ -120,14 +120,14 @@ interface Song {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none.
+ * `INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none.
  */
 interface Problem {
   /** The cause. */
   reason?: ProblemReason;
   /** What is wrong, for a person, with the name of the folder or file. */
   message?: string;
-  /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
+  /** For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server. Not empty. */
   file?: string;
   /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server. Not empty. */
   directory?: string;
@@ -145,5 +145,5 @@ type Sync =
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
   | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_BLOCKED" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
-  | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED";
+  | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY";
 ```

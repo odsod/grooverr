@@ -54,7 +54,21 @@ The game can overwrite an edit that Grooverr made while the player was active.
   file is a choice in the game, and stays.
 - Known limit: if the player removes that favorite and changes another one within 30 s, it comes back once.
 
+### Conflict copies
+
+If the game and Grooverr change a file while they are not connected, a sync tool keeps one version and puts the other beside it
+([ADR-0006](0006-file-sync-is-external.md#conflict-copies)). Then an edit of the game can be only in the copy.
+
+- **Grooverr names it, and changes nothing.** Each copy is a problem of its player, with the charts, packs and series that have a heart only
+  there, or the other name and initials. The person sets again what they want, and deletes the copy.
+- A copy of a playlist is a problem too, and is not read as a playlist.
+- Not now: a merge, a call that deletes the copy, and a field with the charts for a button.
+
 ## Alternatives considered
+
+### Merge the hearts of a conflict copy
+
+- No work for the person. But a tool can keep old copies, and one of them brings back hearts that the player removed since.
 
 ### Database as the truth, with export to the game
 

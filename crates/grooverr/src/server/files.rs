@@ -11,7 +11,7 @@ use std::{
     },
 };
 
-use grooverr_core::id::sha256;
+use grooverr_core::{conflict_copy, id::sha256};
 use grooverr_proto::v1::Problem;
 use rustix::{
     fs::{Access, CWD, RenameFlags, access, renameat_with},
@@ -275,6 +275,20 @@ pub fn child(folder: &Path, name: &str) -> io::Result<Option<PathBuf>> {
         own.is_some_and(|own| own.eq_ignore_ascii_case(name))
     });
     Ok(same.min_by_key(|path| path.file_name() != Some(name.as_ref())))
+}
+
+/// The conflict copies that a file sync tool made of the file with this name in a folder.
+///
+/// # Errors
+///
+/// If the folder is there and cannot be read.
+pub fn conflict_copies(folder: &Path, name: &str) -> io::Result<Vec<PathBuf>> {
+    let mut files = list(folder)?.unwrap_or_default();
+    files.retain(|file| {
+        let own = file.file_name().and_then(|own| own.to_str());
+        own.and_then(conflict_copy::original).as_deref() == Some(name)
+    });
+    Ok(files)
 }
 
 /// Says if a file is still the same one, for the `etag` of its resource.

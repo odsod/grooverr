@@ -48,6 +48,14 @@ interface is normal folders.
 - **No sync needed.** If the server and the game share a disk or a mount, the
   same folders work directly.
 
+### Conflict copies
+
+- A sync tool keeps both versions if two sides changed a file, and gives one another name. Grooverr says so, because else nobody sees
+  what is missing ([ADR-0005](0005-player-data.md#conflict-copies)).
+- **Only the exact names of Syncthing count:** `<name>.sync-conflict-<date>-<time>-<device>.<ext>`. A looser rule hides a playlist that a
+  person named so. Another tool is one more pattern, when somebody needs it.
+- This is the one thing that Grooverr knows about a tool. It needs no setting.
+
 ## Alternatives considered
 
 ### Our own sync agent

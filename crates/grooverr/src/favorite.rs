@@ -15,7 +15,7 @@ use grooverr_proto::v1::{
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 pub(crate) use self::files::check_series;
-pub use self::files::read_files;
+pub use self::files::{read_conflict_copies, read_files};
 use crate::{
     app::App,
     player::{self, Folder},

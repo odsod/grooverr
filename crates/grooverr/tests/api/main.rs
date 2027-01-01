@@ -11,6 +11,7 @@ mod activity;
 mod catalogue_hashes;
 mod catalogue_more;
 mod catalogue_songs;
+mod conflict_copies;
 mod convert;
 mod corrections;
 mod courses;

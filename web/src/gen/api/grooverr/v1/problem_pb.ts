@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLnBAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIvUBCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAs68gG6SO4BGusBCg5wcm9ibGVtLnJlYXNvbhJqYElOVkFMSURfRklMRWAgaGFzIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgIGFuZCBgU09OR1NfSUdOT1JFRGAgaGF2ZSBhIGBkaXJlY3RvcnlgLCBhbmQgb3RoZXJzIGhhdmUgbm9uZRptdGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uID09IDEpICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMF0pKWIIZWRpdGlvbnNw6Qc", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSKVBQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIogCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMOo0CukiJAhqGAgoOcHJvYmxlbS5yZWFzb24Sf2BJTlZBTElEX0ZJTEVgIGFuZCBgQ09ORkxJQ1RfQ09QWWAgaGF2ZSBhIGBmaWxlYCwgYFNUT1JBR0VfRkFJTEVEYCBhbmQgYFNPTkdTX0lHTk9SRURgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUac3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTBdKSliCGVkaXRpb25zcOkH", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -37,7 +37,7 @@ export type Problem = Message<"grooverr.v1.Problem"> & {
   message: string;
 
   /**
-   * For `INVALID_FILE`: the full path of the file on the server.
+   * For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
    *
    * @generated from field: string file = 3;
    */
@@ -157,6 +157,15 @@ export enum Problem_Reason {
    * @generated from enum value: LINK_UNSUPPORTED = 11;
    */
   LINK_UNSUPPORTED = 11,
+
+  /**
+   * A file sync tool, such as Syncthing, kept two versions of a file of a player or of a playlist, because both sides changed
+   * it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
+   * They set again what they want, and then delete the copy: `file` says which.
+   *
+   * @generated from enum value: CONFLICT_COPY = 12;
+   */
+  CONFLICT_COPY = 12,
 }
 
 /**

@@ -120,7 +120,9 @@ pub fn health_issue_id(resource: Option<&str>, problem: &Problem) -> String {
     key.push_str(reason.proto_name());
     key.push('\0');
     match reason {
-        Reason::INVALID_FILE => key.push_str(problem.file.as_deref().unwrap_or_default()),
+        Reason::INVALID_FILE | Reason::CONFLICT_COPY => {
+            key.push_str(problem.file.as_deref().unwrap_or_default());
+        }
         Reason::STORAGE_FAILED | Reason::SONGS_IGNORED => {
             key.push_str(problem.directory.as_deref().unwrap_or_default());
         }

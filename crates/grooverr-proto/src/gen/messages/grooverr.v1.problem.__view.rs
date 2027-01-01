@@ -17,7 +17,7 @@ pub struct ProblemView<'a> {
     ///
     /// Field 2: `message`
     pub message: ::core::option::Option<&'a str>,
-    /// For `INVALID_FILE`: the full path of the file on the server.
+    /// For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
     ///
     /// Field 3: `file`
     pub file: ::core::option::Option<&'a str>,
@@ -297,7 +297,7 @@ impl ProblemOwnedView {
     pub fn message(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().message
     }
-    /// For `INVALID_FILE`: the full path of the file on the server.
+    /// For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
     ///
     /// Field 3: `file`
     #[must_use]

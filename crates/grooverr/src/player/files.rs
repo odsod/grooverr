@@ -12,7 +12,7 @@ use crate::{
         caller::Caller,
         created,
         error::Error,
-        files::{FilesLock, list},
+        files::{FilesLock, conflict_copies, list},
         problems,
         small_files::{self, Found},
         time,
@@ -307,7 +307,10 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
                     .iter()
                     .find(|other| other.player.path == found.player.path)
                 {
-                    None => players.push(found),
+                    None => {
+                        player_problems.extend(copies_of(&folder, &found.player));
+                        players.push(found);
+                    }
                     Some(other) => {
                         let what = format!(
                             "is the same player as `{}`, so only that one is used",
@@ -332,6 +335,45 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
         server_problems,
         player_problems,
     }
+}
+
+/// The conflict copies of the profile file of a player, with the name and the initials that are only there.
+fn copies_of(folder: &Path, player: &Player) -> Vec<(String, Problem)> {
+    let path = player.path.clone().unwrap_or_default();
+    let copies = match conflict_copies(folder, profile::FILE) {
+        Ok(copies) => copies,
+        Err(error) => {
+            let what = format!("cannot be read: {error}");
+            let folder = folder.display().to_string();
+            return vec![(path, problems::storage_failed(&folder, &what))];
+        }
+    };
+    let copies = copies.iter().map(|file| {
+        let what = match fs::read_to_string(file) {
+            Ok(ini) => only_in_copy(player, profile::player(&ini).as_ref()),
+            Err(error) => format!("It cannot be read: {error}."),
+        };
+        (path.clone(), problems::conflict_copy(file, &what))
+    });
+    copies.collect()
+}
+
+fn only_in_copy(player: &Player, copy: Option<&Player>) -> String {
+    let Some(copy) = copy else {
+        return "It has no player.".to_owned();
+    };
+    let pairs = [
+        ("name", &player.display_name, &copy.display_name),
+        ("initials", &player.initials, &copy.initials),
+    ];
+    let other = pairs.into_iter().filter(|(_, now, copy)| now != copy);
+    let other =
+        other.filter_map(|(what, _, copy)| Some(format!("the {what} `{}`", copy.as_ref()?)));
+    let other = other.collect::<Vec<_>>();
+    if other.is_empty() {
+        return "It has the same name and initials.".to_owned();
+    }
+    format!("Only the copy has {}.", other.join(" and "))
 }
 
 /// Keeps a player in the index when their profile file cannot be read, with the problem on the player.
