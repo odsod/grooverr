@@ -5,7 +5,16 @@ import { ChoiceFilter, Filters, LevelFilter, ToggleFilter } from "@/components/f
 import { useNames } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
-import { BPMS, hasFilter, keysOf, LENGTHS, type LibrarySearch, LOWEST_MOVEMENT, NO_FILTERS } from "@/library/search";
+import {
+  BPMS,
+  hasFilter,
+  keysOf,
+  LENGTHS,
+  type LibrarySearch,
+  LOWEST_MOVEMENT,
+  NO_FILTERS,
+  SYNCS,
+} from "@/library/search";
 import { usePlayStyle } from "@/songs/play-style";
 
 type SearchFiltersProps = {
@@ -20,7 +29,7 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
   const { stepsType } = usePlayStyle();
-  const { min, max, likeMin, likeMax, bpm, length, played, heart, event, tag, show } = search;
+  const { min, max, likeMin, likeMax, bpm, length, played, sync, heart, event, tag, show } = search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
     name: names.event(value),
@@ -48,6 +57,14 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
             value={length}
             onChange={(next) => onChange({ length: next })}
           />
+          {show !== "charts" && (
+            <ChoiceFilter
+              name="Sync"
+              options={optionsOf(SYNCS)}
+              value={sync}
+              onChange={(next) => onChange({ sync: next })}
+            />
+          )}
           {/* A user without a player has played nothing, and has no hearts. */}
           {me.player !== "" && (
             <>

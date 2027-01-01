@@ -2,7 +2,7 @@ import { useQuery } from "@connectrpc/connect-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { quote } from "@/api/filter";
 import { ChartRadar } from "@/charts/chart-radar";
@@ -18,6 +18,8 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { SongSync } from "@/sync/song-sync";
+import { useCheckInterval } from "@/sync/use-sync";
 
 type ChartDetailsProps = {
   path: string;
@@ -38,7 +40,12 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
   const [isWhole, setIsWhole] = useState(false);
   const chart = useQuery(ChartService.method.getChart, { path });
   const enabled = song !== undefined;
-  const { data: songData } = useQuery(SongService.method.getSong, { path: song ?? "" }, { enabled });
+  const interval = useCheckInterval();
+  const { data: songData } = useQuery(
+    SongService.method.getSong,
+    { path: song ?? "" },
+    { enabled, refetchInterval: ({ state }) => interval(state.data && [state.data]) },
+  );
   // A level means something else in doubles, so the other charts are of the same kind.
   const stepsType = StepsType[chart.data?.stepsType ?? StepsType.DANCE_SINGLE];
   const filter = `in_song(${quote(song ?? "")}) && steps_type == "${stepsType}"`;
@@ -63,6 +70,7 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
       onClose={onClose}
       isWhole={isWhole}
       onWhole={setIsWhole}
+      sync={songData && <SongSync key={songData.path} song={songData} />}
       {...rest}
     />
   );
@@ -100,11 +108,14 @@ type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong"> & {
   /** On a phone, the banner and the numbers show only then, so that the list keeps its place. */
   isWhole: boolean;
   onWhole: (isWhole: boolean) => void;
+  /** If the song is in time with its music. */
+  sync: ReactNode;
 };
 
 /** One chart: its banner, the other levels of the song, and its numbers. */
 export function ChartCard(props: ChartCardProps) {
-  const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
+  const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole, sync } =
+    props;
   const { stats } = chart;
   // The chart says only how its first song is called.
   const { displayName, artist } = song ?? chart;
@@ -194,6 +205,7 @@ export function ChartCard(props: ChartCardProps) {
         ))}
         {song && <FoundIn song={song} />}
       </dl>
+      <div className={cn("grid gap-3 empty:hidden", !isWhole && "max-md:hidden")}>{sync}</div>
     </section>
   );
 }

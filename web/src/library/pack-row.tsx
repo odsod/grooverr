@@ -20,6 +20,7 @@ import type { Opened, OpenSearch } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
+import { PackSync } from "@/sync/pack-sync";
 
 type LibraryPackProps = {
   pack: Pack;
@@ -63,15 +64,16 @@ export function LibraryPack(props: LibraryPackProps) {
       }
     >
       {get.error && <ErrorNotice error={get.error} />}
-      {publication && (
-        <div className="grid gap-3 border-b p-3">
+      <div className="grid gap-3 border-b p-3">
+        {publication && (
           <PublicationFacts publication={change(PublicationSchema, publication, { levels: row.original.facts.levels })}>
             <Fact name="Source">
               <PackRelease publication={publication} />
             </Fact>
           </PublicationFacts>
-        </div>
-      )}
+        )}
+        <PackSync path={pack.path} />
+      </div>
       <PackSongs pack={pack} opened={opened} onOpen={onOpen} />
     </PackRow>
   );

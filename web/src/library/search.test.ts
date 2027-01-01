@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 import { PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
-import { chartFilter, findPacks, readLibrarySearch, songFilter } from "@/library/search";
+import { chartFilter, findPacks, labelsOf, readLibrarySearch, songFilter } from "@/library/search";
 
 test("a search without words or levels finds all charts of the style", () => {
   expect(chartFilter({}, StepsType.DANCE_SINGLE)).toBe('steps_type == "DANCE_SINGLE"');
@@ -36,6 +36,15 @@ test("songs and charts take the same filters, and a song needs one level that fi
   expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
     `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level >= 9) && ${shared}`,
   );
+});
+
+test("only songs have a sync", () => {
+  const search = readLibrarySearch({ sync: "out" });
+  expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps.exists(s, s.steps_type == "DANCE_SINGLE") && sync_measurement.state == "OUT_OF_SYNC"',
+  );
+  expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe("false");
+  expect(labelsOf(search, String)).toEqual([{ text: "Out of sync", without: { sync: undefined } }]);
 });
 
 test("an 11 plays like 11.0 to 11.9, and doubles have no such number", () => {

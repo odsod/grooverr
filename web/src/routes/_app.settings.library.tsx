@@ -1,9 +1,12 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { meQuery } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
+import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { LibraryCard } from "@/settings/library-card";
-import { useLibraryState, useRefreshLibrary } from "@/settings/use-library-state";
+import { useLibraryState, useRefreshLibrary, useSyncCheck } from "@/settings/use-library-state";
 
 export const Route = createFileRoute("/_app/settings/library")({ component: LibraryState });
 
@@ -11,7 +14,9 @@ export const Route = createFileRoute("/_app/settings/library")({ component: Libr
 function LibraryState() {
   const library = useLibraryState();
   const refresh = useRefreshLibrary();
-  const error = library.error ?? refresh.error;
+  const syncCheck = useSyncCheck();
+  const { data: me } = useSuspenseQuery(meQuery);
+  const error = library.error ?? refresh.error ?? syncCheck.error;
   return (
     <Page from="Settings" title="Library">
       <div className="grid max-w-3xl content-start gap-3 overflow-y-auto">
@@ -20,7 +25,13 @@ function LibraryState() {
         </p>
         {error && <ErrorNotice error={error} />}
         {library.isPending && <Loading />}
-        {library.data && <LibraryCard library={library.data} onRefresh={() => refresh.mutate()} />}
+        {library.data && (
+          <LibraryCard
+            library={library.data}
+            onRefresh={() => refresh.mutate()}
+            onSyncCheck={me.role === Role.ADMIN ? (isOn) => syncCheck.mutate(isOn) : undefined}
+          />
+        )}
         <section className="grid gap-1 text-muted-foreground">
           <h2 className="font-display text-base text-foreground">In the game</h2>
           <p>

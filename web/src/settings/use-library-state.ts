@@ -49,6 +49,21 @@ export function useLibraryWatch() {
   }, [readAt, queryClient]);
 }
 
+/** Turns the check of the sync on or off. */
+export function useSyncCheck() {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (syncMeasurementEnabled: boolean) =>
+      client.updateLibrary({
+        path: PATH,
+        library: { syncMeasurementEnabled },
+        updateMask: { paths: ["sync_measurement_enabled"] },
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: LIBRARY_STATE }),
+  });
+}
+
 /** Looks for new and changed songs now. */
 export function useRefreshLibrary() {
   const client = useClient();

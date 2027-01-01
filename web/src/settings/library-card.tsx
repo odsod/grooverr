@@ -4,13 +4,19 @@ import { FolderIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 
 import { counted } from "@/components/counted";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { type Library, LibrarySchema } from "@/gen/api/grooverr/v1/library_pb";
 import { isBusy } from "@/settings/use-library-state";
 
-type LibraryCardProps = { library: Library; onRefresh: () => void };
+type LibraryCardProps = {
+  library: Library;
+  onRefresh: () => void;
+  /** Turns the check of the sync on or off. Not set for a person who cannot. */
+  onSyncCheck: ((isOn: boolean) => void) | undefined;
+};
 
 /** The folder of the library: how much is in it, and what a person must correct. */
-export function LibraryCard({ library, onRefresh }: LibraryCardProps) {
+export function LibraryCard({ library, onRefresh, onSyncCheck }: LibraryCardProps) {
   const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, writable, problems } = library;
   const busy = isBusy(library);
   const facts = [
@@ -59,6 +65,24 @@ export function LibraryCard({ library, onRefresh }: LibraryCardProps) {
           Last read {timestampDate(refreshTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}
         </p>
       )}
+      <div className="flex items-center gap-3 border-t pt-2">
+        <div className="min-w-0 flex-1">
+          <h3 id="sync-check" className="font-medium">
+            Check if songs are in sync
+          </h3>
+          <p className="text-muted-foreground">
+            {library.syncMeasurementEnabled
+              ? "Listens to the music of each song once, in the background. Changes no files."
+              : "Off. What was found before stays."}
+          </p>
+        </div>
+        <Switch
+          aria-labelledby="sync-check"
+          checked={library.syncMeasurementEnabled}
+          disabled={!onSyncCheck}
+          onCheckedChange={onSyncCheck}
+        />
+      </div>
     </section>
   );
 }
