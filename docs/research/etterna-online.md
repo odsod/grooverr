@@ -32,3 +32,9 @@ sources:
 - `download` is a zip on another host, `downloads.etternaonline.com`. It answers byte ranges. The address has raw spaces, and `%23` for `#`.
 - `play_count` of the first pack by popularity was 102,777. The packs are for a keyboard, and most have the tag `4k`.
 - An unknown pack gives a message as JSON.
+
+## Players (2027-01-01)
+
+- `GET /api/leaderboards/global` lists players with name, country and ratings, without a login.
+- `GET /api/users/<name>` and `/api/users/<name>/scores` exist: for an unknown name they say that there is no such user. Not checked for a real one.
+- A chart has a key of Etterna and not our hash.

@@ -151,7 +151,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   players of each chart in the last 7 days. The numbers of two sites stay apart.
 - [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 10,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
-- This is the only use of a list of plays ([ADR-0042](0042-numbers-of-sites.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
+- What Grooverr can save about a player that a user chose: see [ADR-0046](0046-players-of-sites.md#what-may-be-saved). **Here Grooverr counts and forgets:** no name, ID or score of a
   player is saved, logged or in an answer.
 
 ### Plays of a song

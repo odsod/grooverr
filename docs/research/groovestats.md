@@ -51,3 +51,11 @@ All are pages of `index.php?page=`.
 - The API that games use to send and read scores. It takes the key of a player, which Grooverr does not read ([ADR-0005](../adr/0005-player-data.md)).
 - The sites of its events, such as ITL Online and Stamina RPG.
 - If a person agrees to rules at sign-up that forbid programs.
+
+## What games can ask (2027-01-01)
+
+Method: read in the source of [BoogieStats](boogiestats.md), which passes the calls on, and of DeadSync 0.6.1743. We did not call the API.
+
+- There are four calls: `newSession`, `playerScores`, `playerLeaderboards` and `scoreSubmit`.
+- **All that is about scores is for one chart, and needs the key of a player.** That key can also send scores.
+- **None of them finds a player, or lists the plays of one.** There can be others that these two programs do not use.

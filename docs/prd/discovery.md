@@ -10,6 +10,7 @@ design:
   - ../adr/0033-places-and-patterns.md
   - ../adr/0004-original-files.md
   - ../adr/0044-convert-dwi.md
+  - ../adr/0046-players-of-sites.md
 ---
 
 # PRD: Discovery
@@ -45,6 +46,10 @@ design:
 - A download is done → a link goes to its pack, or to its song. It can go on a playlist at once.
 - Open Discover again on the same day, also after the server started again → the lists are there at once, and no site is asked.
 - "Look again" → the sites are asked now.
+- Search for a player of a site, such as somebody from a stream, and follow what they play → Discover can show the packs and songs that they play, the last played first. The
+  Editor role is needed, and the list of such players is for everybody.
+- See what these players played, the last first: who, which song, when and how well → get a song from there.
+- Choose one of these players, or all → with the other filters, such as what the library does not have.
 - Indexers page → turn indexers on and off, test them, and see their status.
 
 ### When something fails
@@ -57,6 +62,7 @@ design:
 - A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
 - An archive has no songs, none that the game can play, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the library.
+- A song that one of these players plays is in no pack that Grooverr knows → it shows in what they played, but cannot be got there.
 - The server restarts during a download → the item is still in the queue.
 
 ## Acceptance criteria
@@ -82,7 +88,7 @@ design:
 14. **AC-16** A filter by level leaves out packs whose levels are not known, and the page says so. _Check: system test._
 15. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
     a new start. _Check: system test._
-16. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
+16. **AC-15** After the plays of a pack were counted, no name, ID or score of a player that nobody chose is in the database, a log or an answer. _Check: system test._
 17. **AC-18** A song in a folder of a person's own names the packs of the catalogue that have the same chart. A song that no site knows says nothing. _Check: system test._
 18. **AC-19** A site that refuses with status 403 keeps its lists, is named as blocked, and is asked again by itself, also after a new start. _Check: system test._
 19. **AC-20** A site that is slow or blocked does not hold up the reading of another one, and a person does not wait for a reading in the background. _Check: system test._
@@ -94,6 +100,12 @@ design:
 25. **AC-27** Discover opens on "All", with only the active events as cards. _Check: page flow._
 26. **AC-28** A download with only songs in an old format → those that can be converted can be played, and the others say why. _Check: system test._
 27. **AC-29** One press on a kind of pack where Discover opens shows only packs of that kind, and the back button goes back. _Check: page flow._
+28. **AC-30** A filter by a player of a site gives exactly the songs of the catalogue with a chart that they played. _Check: system test._
+29. **AC-31** A search for a player saves nobody. _Check: system test._
+30. **AC-32** When nobody has chosen a player of a site any more, none of their plays is in the database. _Check: system test._
+31. **AC-33** A player who was read today is not asked for again by itself within 24 hours, also after a new start. _Check: system test._
+32. **AC-34** What a player of a site played has each play once, the last first, also those without a result. _Check: system test._
+33. **AC-35** A play of a song that the library does not have, but the catalogue does, leads to a download of it. _Check: system test and page flow._
 
 ## Boundaries
 

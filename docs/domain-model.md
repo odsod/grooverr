@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    indexer["Indexer"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"]
+    indexer["Indexer"] ~~~ indexerplayer["Player of a site"] ~~~ indexerplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -25,12 +25,13 @@ flowchart TB
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
+  players -- "can be on a site" --> discovery
   discovery -- "brings songs" --> library
   discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,play files
-  class indexer,release,publication,download,origin,user,apikey,session,activity db
+  class indexer,indexerplayer,indexerplay,release,publication,download,origin,user,apikey,session,activity db
 ```
 
 **Blue** lives in files, and **yellow** in the database.
@@ -84,6 +85,7 @@ erDiagram
   PACK["Pack or series (Library)"]
   COURSE["Course (Library)"]
   SONG["Song (Library)"]
+  SITEPLAYER["Player of a site (Discovery)"]
   PLAYER ||--o{ FAVORITE : has
   PLAYER |o--o{ PLAYLIST : has
   PLAYER ||--o{ PLAY : has
@@ -92,14 +94,15 @@ erDiagram
   PLAY }o--o{ CHART : "is a play of"
   PLAY }o--o| COURSE : "or a play of"
   PLAYLIST }o--o{ SONG : "lists in order"
+  PLAYER }o--o{ SITEPLAYER : "is also"
 ```
 
-| Entity       | Is                                                                                   | Identity                          | Home  |
-| ------------ | ------------------------------------------------------------------------------------ | --------------------------------- | ----- |
-| **Player**   | A DeadSync profile                                                                   | `Guid`                            | Files |
-| **Favorite** | A heart on a chart, a pack or a series                                               | Player, and chart, pack or series | Files |
-| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody                    | Player or everybody, and name     | Files |
-| **Play**     | One time that a player danced a chart or a course, passed or failed, with its scores | Player, chart or course, and time | Files |
+| Entity       | Is                                                                                                                                                                               | Identity                          | Home                                             |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------ |
+| **Player**   | A DeadSync profile                                                                                                                                                               | `Guid`                            | Files                                            |
+| **Favorite** | A heart on a chart, a pack or a series                                                                                                                                           | Player, and chart, pack or series | Files                                            |
+| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody                                                                                                                | Player or everybody, and name     | Files                                            |
+| **Play**     | One time that a player danced a chart or a course, passed or failed, with its scores. From the game, from sites, or both ([ADR-0048](adr/0048-one-play-from-several-records.md)) | Player, chart or course, and time | Files, and the database for what only a site has |
 
 ## Discovery
 
@@ -115,7 +118,12 @@ erDiagram
   DOWNLOAD["Download"]
   PACK["Pack (Library)"]
   ORIGIN["Origin"]
+  SITEPLAYER["Player of a site"]
+  SITEPLAY["Play on a site"]
   INDEXER ||--o{ RELEASE : offers
+  INDEXER ||--o{ SITEPLAYER : knows
+  SITEPLAYER ||--o{ SITEPLAY : has
+  SITEPLAY }o--o{ PUBLICATION : "is of a song of"
   PUBLICATION ||--|{ RELEASE : "can be got as"
   PUBLICATION |o--o| PACK : "can be"
   RELEASE |o--o{ DOWNLOAD : "is fetched by"
@@ -126,13 +134,15 @@ erDiagram
   RELEASE |o--o{ ORIGIN : "is named by"
 ```
 
-| Entity          | Is                                                                        | Identity                 | Home     |
-| --------------- | ------------------------------------------------------------------------- | ------------------------ | -------- |
-| **Indexer**     | A site that offers songs or says what is good, on or off                  | ID                       | Database |
-| **Release**     | A pack or song that an indexer offers                                     | Indexer and its ID there | Database |
-| **Publication** | A pack as its makers published it, joined from all sites                  | Its name                 | Database |
-| **Download**    | A release, link or uploaded file on its way into the library              | Number                   | Database |
-| **Origin**      | The release or page that a pack or song came from, and if it is all there | Pack or song             | Database |
+| Entity               | Is                                                                                                                                  | Identity                          | Home     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------- |
+| **Indexer**          | A site that offers songs or says what is good, on or off                                                                            | ID                                | Database |
+| **Player of a site** | A person on a site, such as ArrowCloud. Read only if a user chose them                                                              | Indexer and its ID there          | Database |
+| **Play on a site**   | One play of a chart by a player of a site, as the site lists it. For a linked player, one with a result is also in a play of theirs | Player of a site and its ID there | Database |
+| **Release**          | A pack or song that an indexer offers                                                                                               | Indexer and its ID there          | Database |
+| **Publication**      | A pack as its makers published it, joined from all sites                                                                            | Its name                          | Database |
+| **Download**         | A release, link or uploaded file on its way into the library                                                                        | Number                            | Database |
+| **Origin**           | The release or page that a pack or song came from, and if it is all there                                                           | Pack or song                      | Database |
 
 ## Access
 
