@@ -33,7 +33,15 @@ function madeUpSteps(chart: string, columnCount: number): Steps {
 
 const singles = madeUpSteps("charts/1", 4);
 const doubles = madeUpSteps("charts/2", 8);
-const bar = { title: "Neon Harbor", artist: "Kite Parade", onToggle: nothing, onArrows: nothing, onClose: nothing };
+const bar = {
+  title: "Neon Harbor",
+  artist: "Kite Parade",
+  onToggle: nothing,
+  onArrows: nothing,
+  claps: false,
+  onClaps: nothing,
+  onClose: nothing,
+};
 const lanes = { onLevel: nothing, playback };
 
 export default (
@@ -50,7 +58,7 @@ export default (
     >
       <StepGraph steps={undefined} seconds={95} playback={playback} />
     </PreviewBar>
-    <PreviewBar {...bar} isPlaying arrows wait="Getting the song from its site…">
+    <PreviewBar {...bar} isPlaying arrows claps wait="Getting the song from its site…">
       {null}
     </PreviewBar>
     <div className="flex h-120 flex-wrap gap-4">

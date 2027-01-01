@@ -1,5 +1,6 @@
 ---
-status: active
+status: done
+done: 2027-01-02
 design:
   - ../adr/0052-exact-preview-sync.md
   - ../adr/0014-chart-preview.md
@@ -42,4 +43,8 @@ None.
 
 ## Progress log
 
+- 2027-01-02: Done. Not tried: Firefox, Safari, a real phone and real speakers.
+- 2027-01-01: All steps are built. In the bench, 99% of the pictures are less than 3 ms off and the claps less than 0.1 ms. The drawing takes about 1 ms with a
+  processor that is six times slower, so it needs no worker and no WebGL.
+- 2027-01-01: The latency is no longer in the mean. It changes in steps of 8 ms, and the mean was up to 7 ms off after each.
 - 2027-01-01: Two designs made apart, and one check of the merged one. The maintainer accepted it, without the checks that need a person.

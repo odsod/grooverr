@@ -5,6 +5,22 @@ export function keyOf({ chart }: Pick<Steps, "chart">, index: number): string {
   return chart || String(index);
 }
 
+/** A player must do something at this note. */
+export function isStep({ type, fake }: Steps_Note): boolean {
+  return type !== Steps_Note_Type.MINE && !fake;
+}
+
+/** The place of the first note that starts at this time or later. The notes are in order of time. */
+export function firstFrom(notes: Steps_Note[], seconds: number): number {
+  let [low, high] = [0, notes.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((notes[middle]?.startOffsetSeconds ?? 0) < seconds) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
 /** When the last arrow ends. */
 export function endOf(notes: Steps_Note[]): number {
   return notes.reduce((end, note) => Math.max(end, note.startOffsetSeconds, note.endOffsetSeconds), 0);
@@ -13,9 +29,9 @@ export function endOf(notes: Steps_Note[]): number {
 /** How many steps there are in each part of the song, from 0 to 1 for the part with the most. */
 export function density(notes: Steps_Note[], seconds: number, parts: number): number[] {
   const counts = Array.from({ length: parts }, () => 0);
-  for (const { type, fake, startOffsetSeconds } of notes) {
-    if (fake || type === Steps_Note_Type.MINE) continue;
-    const part = Math.floor((startOffsetSeconds / seconds) * parts);
+  for (const note of notes) {
+    if (!isStep(note)) continue;
+    const part = Math.floor((note.startOffsetSeconds / seconds) * parts);
     if (part in counts) counts[part] = (counts[part] ?? 0) + 1;
   }
   const most = Math.max(1, ...counts);

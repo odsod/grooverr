@@ -20,8 +20,9 @@ date: 2027-01-01
 - **Music:** the browser decodes the whole file first, and then plays it from memory. A jump or a pause is then exact too.
 - **Claps:** all claps of a level are one more piece of sound, which plays beside the music and starts, stops and jumps with it. So neither a slow page, a tab in the
   background nor the delay of the output moves them against the music.
-- **Clock:** the time of the context, less `outputLatency`. It goes in steps, so the clock of the computer fills the time between them. Only the
-  distance between the two clocks is smoothed, and not the position, so a jump or a pause needs no special care. We do not use
+- **Clock:** the time of the context, less `outputLatency`. The time goes in steps, so the clock of the computer fills the time between them. Only the
+  distance between the two clocks is smoothed, and not the position, so a jump or a pause needs no special care. The latency is taken as the browser
+  says it: it changes seldom but by several milliseconds, and a mean would be wrong for a while after each change. We do not use
   `getOutputTimestamp()`, because browsers do not agree on what it means.
 - **Start of the music:** the server says how much silence at the start of an MP3 a browser leaves out, in `skipped_silence_seconds`. The notes stay as DeadSync
   gives them, so an agent and the page read the same times.
@@ -63,4 +64,4 @@ date: 2027-01-01
 
 - The sync is as exact as what the browser says about its output, and a person can correct the rest.
 - Decoded music takes about 20 MB for each minute, and the claps a few more, so a very long song can be too much for a phone.
-- The music starts only when all of it is there and decoded.
+- The music starts only when all of it is there and decoded. So a long song starts later than a short one.
