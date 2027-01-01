@@ -472,17 +472,28 @@ fn write_file(
     impl Future<Output = Result<io::Result<u64>, Error>>,
 ) {
     let (send, mut chunks) = mpsc::channel::<Bytes>(CHUNKS);
-    let files = app.files.unshared();
-    let mut write = move || {
-        files.create_dir(path.parent().unwrap_or(&path))?;
-        let mut file = File::create(&path)?;
-        let mut bytes = 0;
-        while let Some(chunk) = chunks.blocking_recv() {
-            file.write_all(&chunk)?;
-            bytes += chunk.len() as u64;
-        }
-        file.sync_all()?;
-        Ok(bytes)
+    let write = async move {
+        // With the lock, so that nobody cleans the folder away before the file is in it. Not longer, because the chunks can take
+        // minutes.
+        let files = app.files.lock().await;
+        let open = move || {
+            let folder = path.parent().unwrap_or(&path);
+            Ok(files.create_dir(folder).and_then(|()| File::create(&path)))
+        };
+        let mut file = match blocking(open).await? {
+            Ok(file) => file,
+            Err(error) => return Ok(Err(error)),
+        };
+        let mut write = move || {
+            let mut bytes = 0;
+            while let Some(chunk) = chunks.blocking_recv() {
+                file.write_all(&chunk)?;
+                bytes += chunk.len() as u64;
+            }
+            file.sync_all()?;
+            Ok(bytes)
+        };
+        blocking(move || Ok(write())).await
     };
-    (send, blocking(move || Ok(write())))
+    (send, write)
 }

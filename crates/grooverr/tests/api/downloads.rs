@@ -4,12 +4,14 @@ use std::{
     fs,
     io::{Cursor, Write},
     os::unix::fs::PermissionsExt,
+    pin::pin,
     time::Duration,
 };
 
 use grooverr_proto::v1::Download;
 use reqwest::header::ORIGIN;
 use serde_json::{Value as Json, json};
+use tokio::{io::AsyncWriteExt, net::TcpStream};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::support::{
@@ -389,6 +391,46 @@ async fn discovery_ac5_single_then_pack_same_files() {
 
     assert_eq!(one_then_pack, pack_at_once);
     assert_eq!(pack_then_single, pack_at_once);
+}
+
+/// The cleanup deletes the folder of the uploads while it is empty, and has the lock. So an upload must wait for the lock before
+/// it makes the folder, and have it until its file is there.
+#[tokio::test]
+async fn an_upload_waits_until_others_are_cleaned() {
+    let server = TestServer::start().await;
+    let hidden = server.packs().join("._grooverr");
+    let cleaning = server.running.app.files.lock().await;
+    let mut made = pin!(upload(
+        server.editor(),
+        "pack.zip",
+        song_zip("Pack", &["Song"])
+    ));
+    let early = tokio::time::timeout(Duration::from_millis(300), &mut made).await;
+    assert!(early.is_err(), "{early:?}");
+    assert!(!hidden.exists(), "the upload did not wait");
+    drop(cleaning);
+
+    let made = made.await.unwrap();
+    wait_state(&server, made["path"].as_str().unwrap(), "SUCCEEDED").await;
+    server.until(async || !hidden.exists()).await;
+}
+
+/// An upload that stops leaves no folder, also if no download comes after it.
+#[tokio::test]
+async fn an_upload_that_stops_leaves_nothing() {
+    let server = TestServer::start().await;
+    let hidden = server.packs().join("._grooverr");
+    let headers = server.editor().headers.iter();
+    let headers = headers.map(|(name, value)| format!("{name}: {}\r\n", value.to_str().unwrap()));
+    let request = format!(
+        "POST /uploads/pack.zip HTTP/1.1\r\nhost: localhost\r\ncontent-length: 1000\r\n{}\r\nonly a part",
+        headers.collect::<String>()
+    );
+    let mut browser = TcpStream::connect(server.running.address).await.unwrap();
+    browser.write_all(request.as_bytes()).await.unwrap();
+    server.until(async || hidden.exists()).await;
+    drop(browser);
+    server.until(async || !hidden.exists()).await;
 }
 
 #[tokio::test]

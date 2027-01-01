@@ -1,9 +1,6 @@
 //! An archive that somebody uploads.
 
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-};
+use std::{fs, io, path::PathBuf};
 
 use axum::{
     Json,
@@ -64,7 +61,15 @@ impl App {
             };
             let queued = queued.await;
             if queued.is_err() {
-                blocking(move || Ok([half, file].map(|file| forget(&file)))).await?;
+                let forget = move || {
+                    for file in [half, file] {
+                        let _: io::Result<()> = fs::remove_file(file);
+                    }
+                    Ok(())
+                };
+                blocking(forget).await?;
+                // The worker of the downloads deletes the folders if they are empty now. Only it does so.
+                self.signals.downloads.wake();
             }
             Ok(Json(queued?))
         }
@@ -135,12 +140,4 @@ async fn read_chunks(body: Body, send: Sender<Bytes>) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-/// Deletes the file, and the hidden folders if nothing else is in them.
-fn forget(file: &Path) {
-    let _: io::Result<()> = fs::remove_file(file);
-    for folder in file.ancestors().skip(1).take(2) {
-        let _: io::Result<()> = fs::remove_dir(folder);
-    }
 }
