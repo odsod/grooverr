@@ -9,6 +9,7 @@ design:
   - ../adr/0006-file-sync-is-external.md
   - ../adr/0043-movement-rating.md
   - ../adr/0044-convert-dwi.md
+  - ../adr/0049-signs-in-the-top-bar.md
 ---
 
 # PRD: Library
@@ -102,6 +103,8 @@ design:
 
 - A simfile cannot be read → the song is listed with the reason.
 - The game can read no song of a pack → the pack is listed, and each song says why. If the pack itself cannot be read, the health issues name it.
+- Something on the server needs a person, such as a disk that is gone or a site that has changed → an Admin sees in the top bar of each page how many things are
+  wrong. A press says what, what to do, and the way there. It goes when the cause is corrected.
 - An old song cannot be converted → it stays as it is and says why. The others of its pack are converted.
 - What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
   A filter by it does not find the chart.
@@ -187,6 +190,8 @@ design:
     different charts, and a play of a course adds nothing. _Check: system test._
 39. **AC-39** A chart with four even steps in two seconds after a long intro has an average of 2 notes per second. A break in the middle
     lowers it, and a chart with one step has no average. A song shows the range of its charts. _Check: system test, page flow._
+40. **AC-40** A site that has changed → the top bar shows it to an Admin on each page, and to nobody else. A download that failed does not count there.
+    _Check: page flow._
 
 ## Boundaries
 

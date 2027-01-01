@@ -11,6 +11,7 @@ design:
   - ../adr/0004-original-files.md
   - ../adr/0044-convert-dwi.md
   - ../adr/0046-players-of-sites.md
+  - ../adr/0049-signs-in-the-top-bar.md
 ---
 
 # PRD: Discovery
@@ -34,6 +35,8 @@ design:
   chose, and the person can choose another.
 - Download needs the Editor role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the library.
+- On each page, the top bar shows how many downloads are at work → press it, and the queue opens over the page, with its progress. An Editor can stop, clear
+  and retry there, and choose an archive to upload.
 - Get one song, where the indexer offers it → only that song is downloaded. Its
   pack shows as incomplete. "Get all" brings the rest from the same place.
 - The pack that is there is another copy, with songs that the download does not have → nothing is added, and the queue says why.
@@ -59,6 +62,8 @@ design:
 - A site blocks programs → its packs stay, with the age of its lists. The indexer says so, and when Grooverr asks again. A download from it stops at once, and names the page of the file.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
+- A download has failed → the top bar shows how many in red on each page, until an Editor retries or clears them. A Member sees the reason in the queue, and no red
+  number.
 - A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
 - An archive has no songs, none that the game can play, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the library.
@@ -106,6 +111,8 @@ design:
 31. **AC-33** A player who was read today is not asked for again by itself within 24 hours, also after a new start. _Check: system test._
 32. **AC-34** What a player of a site played has each play once, the last first, also those without a result. _Check: system test._
 33. **AC-35** A play of a song that the library does not have, but the catalogue does, leads to a download of it. _Check: system test and page flow._
+34. **AC-36** A download that was started in Discover shows its progress in the top bar of Library, and one that failed shows there in red for an Editor and not for a
+    Member. _Check: page flow._
 
 ## Boundaries
 
