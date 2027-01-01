@@ -10,8 +10,9 @@ use std::{
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
 use deadsync_rules::stream::stream_measure_densities;
+use deadsync_rules::timing::TimingData;
 use deadsync_simfile::{
-    cache::{SerializableChartData, SerializableSongData},
+    cache::{CachedNoteType, CachedParsedNote, SerializableChartData, SerializableSongData},
     song::{ParseSongOptions, SongAnalyzer, SongParseScratch, parse_song_file_in},
 };
 use grooverr_core::{id::sha256, steps_type};
@@ -376,6 +377,7 @@ fn stats(parsed: &SerializableChartData, steps_type: StepsType) -> chart::Stats 
         fake_count: Some(count(arrows.fakes)),
         arrow_count: Some(count(arrows.total_arrows)),
         peak_notes_per_second: parsed.max_nps.is_finite().then_some(parsed.max_nps),
+        mean_notes_per_second: mean_notes_per_second(parsed),
         measure_count: i32::try_from(parsed.total_measures).ok(),
         stream_measure_count: Some(count(parsed.total_streams)),
         timed_stream_measure_count: timed_stream_measures(parsed),
@@ -405,6 +407,26 @@ fn stats(parsed: &SerializableChartData, steps_type: StepsType) -> chart::Stats 
         stats.patterns = patterns(parsed).into();
     }
     stats
+}
+
+/// The steps after the first one, for each second from there to the last. So an even stream has its own speed.
+fn mean_notes_per_second(parsed: &SerializableChartData) -> Option<f64> {
+    let segments = parsed.timing_segments.clone().into();
+    let timing = TimingData::from_segments(parsed.offset, 0.0, &segments, &parsed.row_to_beat);
+    let is_step = |note: &&CachedParsedNote| {
+        !matches!(note.note_type, CachedNoteType::Mine | CachedNoteType::Fake)
+    };
+    let rows = parsed.parsed_notes.iter().filter(is_step);
+    let mut beats = rows
+        .filter_map(|note| timing.get_beat_for_row(usize::try_from(note.row_index).ok()?))
+        .filter(|beat| timing.is_judgable_at_beat(*beat))
+        .collect::<Vec<_>>();
+    beats.sort_by(f32::total_cmp);
+    beats.dedup();
+    let time = |beat: &f32| f64::from(timing.get_time_for_beat(*beat));
+    let seconds = time(beats.last()?) - time(beats.first()?);
+    let after_first = u32::try_from(beats.len() - 1).ok()?;
+    (seconds > 0.0).then(|| f64::from(after_first) / seconds)
 }
 
 /// The steps of a measure of stream, as DeadSync counts them.
@@ -535,6 +557,70 @@ mod tests {
         let read = SongReader::default().read(&file).unwrap();
         let stats = read.charts[0].stats.as_option().unwrap();
         [stats.stream_measure_count, stats.timed_stream_measure_count]
+    }
+
+    /// The average of a chart with these measures.
+    fn mean(header: &str, measures: &[&str]) -> Option<f64> {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("song.sm");
+        let notes = measures.join("\n,\n");
+        let song = format!(
+            "#TITLE:Song;\n#OFFSET:0;\n{header}\n#NOTES:\ndance-single:\n:\nHard:\n9:\n0,0,0,0,0:\n{notes}\n;\n"
+        );
+        fs::write(&file, song).unwrap();
+        let read = SongReader::default().read(&file).unwrap();
+        let stats = read.charts[0].stats.as_option().unwrap();
+        stats.mean_notes_per_second
+    }
+
+    #[test]
+    fn library_ac39_the_average_is_from_the_first_step_to_the_last() {
+        const QUARTERS: &str = "1000\n0100\n0010\n0001";
+        const EMPTY: &str = "0000\n0000\n0000\n0000";
+        const PLAIN: &str = "#BPMS:0=120;\n#STOPS:;";
+        for (name, header, measures, expected) in [
+            ("even", PLAIN, vec![QUARTERS; 4], Some(2.0)),
+            (
+                "a long intro and end",
+                PLAIN,
+                vec![EMPTY, EMPTY, QUARTERS, EMPTY],
+                Some(2.0),
+            ),
+            // Seven steps after the first, in 5.5 seconds.
+            (
+                "a break",
+                PLAIN,
+                vec![QUARTERS, EMPTY, QUARTERS],
+                Some(7.0 / 5.5),
+            ),
+            // Seven steps in 3.5 seconds and a stop of one.
+            (
+                "a stop",
+                "#BPMS:0=120;\n#STOPS:4=1;",
+                vec![QUARTERS; 2],
+                Some(7.0 / 4.5),
+            ),
+            (
+                "a jump is one",
+                PLAIN,
+                vec!["1001\n0110\n1001\n0110"],
+                Some(2.0),
+            ),
+            (
+                "mines do not count",
+                PLAIN,
+                vec!["M000\n1000\n0100\n000M"],
+                Some(2.0),
+            ),
+            ("one step", PLAIN, vec!["1000\n0000\n0000\n0000"], None),
+        ] {
+            let found = mean(header, &measures);
+            let is_right = match (found, expected) {
+                (Some(found), Some(expected)) => (found - expected).abs() < 0.001,
+                (found, expected) => found == expected,
+            };
+            assert!(is_right, "{name}: {found:?} and not {expected:?}");
+        }
     }
 
     #[test]

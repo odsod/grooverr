@@ -34,6 +34,7 @@ function chart(id: string, displayName: string, artist: string, difficulty: Diff
       jackCount: level,
       bracketCount: level,
       peakNotesPerSecond: level * 0.9,
+      meanNotesPerSecond: level * 0.5,
       // As in a real library, easy charts have none.
       ...(level >= 8 && { movementRating: level - 0.63 }),
     },

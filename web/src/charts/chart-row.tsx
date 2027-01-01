@@ -1,7 +1,7 @@
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { memo } from "react";
 
-import { formatBpm, formatLength, formatMovement, known, UNKNOWN } from "@/charts/format";
+import { formatBpm, formatLength, formatMean, formatMovement, known, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChip } from "@/components/level-chip";
@@ -66,6 +66,16 @@ export const CHART_COLUMNS = helper.columns([
     id: "length_seconds",
     header: "Length",
     meta: { width: 4, align: "right", words: (chart) => known(formatLength(chart), formatLength(chart)) },
+  }),
+  helper.accessor(formatMean, {
+    id: "stats.mean_notes_per_second",
+    header: "Average",
+    meta: {
+      width: 4.5,
+      align: "right",
+      title: "The notes per second on average, from the first step to the last",
+      words: (chart) => known(formatMean(chart), `average ${formatMean(chart)}`),
+    },
   }),
   helper.accessor((chart) => peakText(chart) || UNKNOWN, {
     id: "stats.peak_notes_per_second",

@@ -70,6 +70,9 @@ design:
   this browser.
 - "Set back" → the columns of Grooverr are there again.
 - Each kind of row has one choice, in all places that show it. The name always stays.
+- A song shows the numbers of its charts, such as the average notes per second, as their range with a small bar for each difficulty. A
+  full bar is the same number in all rows, so a person can compare songs. Point at the bars → the number of each difficulty. An edit
+  counts in the range and has no bar.
 - There is no room for all columns → the last ones go to the line below the name, as a few words.
 
 ### Corrections
@@ -182,6 +185,8 @@ design:
 37. **AC-37** On a screen 360 px wide, no table scrolls sideways, and the first columns without room are in the line below the name. _Check: page flow._
 38. **AC-38** Two players played a chart that is in two packs, one of them without passing → its number of plays is 2 in both packs. A song and a pack add up their
     different charts, and a play of a course adds nothing. _Check: system test._
+39. **AC-39** A chart with four even steps in two seconds after a long intro has an average of 2 notes per second. A break in the middle
+    lowers it, and a chart with one step has no average. A song shows the range of its charts. _Check: system test, page flow._
 
 ## Boundaries
 

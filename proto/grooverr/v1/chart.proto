@@ -135,6 +135,12 @@ message Chart {
       gte: 0
       finite: true
     }];
+    // The notes per second on average, from the first step to the last, so that a long intro does not count. Breaks count. Not
+    // set if there are fewer than two moments with steps.
+    double mean_notes_per_second = 30 [(buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }];
     // Measures of music from the first step to the last.
     int32 measure_count = 11 [(buf.validate.field).int32.gte = 0];
     // Measures of stream: at least 16 steps in the measure.

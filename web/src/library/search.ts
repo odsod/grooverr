@@ -29,6 +29,7 @@ const FIELDS = [
   "level",
   "max_bpm",
   "length_seconds",
+  "stats.mean_notes_per_second",
   "stats.peak_notes_per_second",
   "stats.movement_rating",
   "play_count",

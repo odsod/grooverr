@@ -49,6 +49,8 @@ date: 2027-01-01
 - **A fact is described once,** with its name, width and side: BPM, length, level, plays. A table adds only how to read it from its row. So it looks the same everywhere.
 - **One column is the name.** It always shows, and takes the room that is left. Only what tells rows apart stands before it, and always shows too:
   the picture of a pack, the level of a chart or a play, the place in a course.
+- **A number that a thing has many of,** such as the peak of each chart of a song, is the range with a bar for each difficulty. One
+  number, such as the highest, would hide the rest.
 - **Buttons such as "Get" and the heart are last, and always show.** They are no facts to compare.
 - A column that depends on a site that is off is not there, also not in the menu. The choice stays, and holds again when the site is on.
 - **The column that a list is sorted by always shows,** because else nobody sees why the order is so.

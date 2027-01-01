@@ -147,6 +147,10 @@ const ORDERS: &[Order] = &[
         "chart.stats ->> '$.peakNotesPerSecond'",
     ),
     (
+        "stats.mean_notes_per_second",
+        "chart.stats ->> '$.meanNotesPerSecond'",
+    ),
+    (
         "stats.movement_rating",
         "chart.stats ->> '$.movementRating'",
     ),

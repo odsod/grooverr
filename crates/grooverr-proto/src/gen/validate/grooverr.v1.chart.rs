@@ -1708,6 +1708,89 @@ impl ::protovalidate_buffa::Validate for chart::Stats {
                 }
             }
         }
+        if let Some(v) = self.mean_notes_per_second {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) > ::core::primitive::f64::from_bits(0u64)) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(30i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("mean_notes_per_second")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gt")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gt"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gt",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(30i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("mean_notes_per_second")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         if let Some(v) = self.measure_count {
             {
                 #[allow(
@@ -3170,6 +3253,89 @@ impl ::protovalidate_buffa::Validate for __buffa::view::chart::StatsView<'_> {
                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                     Some(10i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("peak_notes_per_second")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.mean_notes_per_second {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) > ::core::primitive::f64::from_bits(0u64)) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(30i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("mean_notes_per_second")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gt")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gt"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gt",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(30i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("mean_notes_per_second")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Double),
                                     key_type : None, value_type : None, subscript : None, },
                                 ],

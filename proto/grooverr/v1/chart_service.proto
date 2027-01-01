@@ -98,8 +98,8 @@ message ListChartsRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, `play_count`, or only `random`"
-      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.mean_notes_per_second`, `stats.movement_rating`, `create_time`, `play_count`, or only `random`"
+      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]mean_notes_per_second|stats[.]movement_rating|create_time|play_count)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]mean_notes_per_second|stats[.]movement_rating|create_time|play_count))*)?$')"
     }
   ];
 }

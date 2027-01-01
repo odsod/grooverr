@@ -11,21 +11,15 @@ import { playCount } from "@/components/table/play-count";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import { statColumns } from "@/songs/song-stats";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
-import { useOpenDifficulty } from "@/songs/use-open-difficulty";
+import { firstOf, fits, type SongLine, useOpenSong } from "@/songs/use-open-song";
 
-type SongTableOptions = {
+type SongTableOptions = Omit<SongLine, keyof SongWithCharts> & {
   songs: SongWithCharts[];
-  /** The path of the open chart, also if it is not of these songs. */
-  open: string | undefined;
-  onOpen: (chart: string) => void;
   /** Says the pack, in a list with songs of many. */
   withPack?: boolean;
-  /** Levels outside these are pale. */
-  levels?: { min?: number | undefined; max?: number | undefined };
 };
-
-type SongLine = SongWithCharts & Omit<SongTableOptions, "songs" | "withPack">;
 
 const helper = createColumnHelper<Features, SongLine>();
 
@@ -81,6 +75,7 @@ const COLUMNS = helper.columns([
     header: "Length",
     meta: { width: 4, align: "right", words: (line) => known(length(line), length(line)) },
   }),
+  ...statColumns(),
   helper.accessor(({ song }) => song.genre, {
     id: "genre",
     header: "Genre",
@@ -117,21 +112,11 @@ export function SongTable({ name, ...options }: SongTableOptions & { name: strin
   );
 }
 
-/**
- * A song with all its levels. A press on the row opens the difficulty that is open now, as on the wheel, or else the lowest
- * level that fits.
- */
+/** A song with all its levels. */
 export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout: TableLayout }) {
   const line = row.original;
-  const { song, charts, open, onOpen } = line;
-  const first = firstOf(line);
-  const openDifficulty = useOpenDifficulty(open);
-  const openSong = () => {
-    const difficulty = openDifficulty();
-    const same = charts.find((chart) => fits(line, chart) && stepsIn(song, chart)?.difficulty === difficulty);
-    const next = same ?? first;
-    if (next) onOpen(next.path);
-  };
+  const { charts, open } = line;
+  const openSong = useOpenSong(line);
   const isOpen = charts.some((chart) => chart.path === open);
   const place = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
@@ -143,21 +128,12 @@ export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout:
       row={row}
       layout={layout}
       isOpen={isOpen}
-      onPress={first && openSong}
+      onPress={openSong}
       isFixed
       // The margin is as high as the names of the series and the pack, which stay above the songs.
       className="scroll-mt-23 [content-visibility:auto]"
     />
   );
-}
-
-function fits({ song, levels = {} }: SongLine, chart: Chart): boolean {
-  const level = stepsIn(song, chart)?.level ?? 0;
-  return level >= (levels.min ?? 0) && level <= (levels.max ?? Infinity);
-}
-
-function firstOf(line: SongLine): Chart | undefined {
-  return line.charts.find((chart) => fits(line, chart)) ?? line.charts[0];
 }
 
 function SongLevels({ line }: { line: SongLine }) {

@@ -91,6 +91,11 @@ pub const STATS: &[Field] = &[
         kind: Kind::Number,
     },
     Field {
+        name: "stats.mean_notes_per_second",
+        sql: "chart.stats ->> '$.meanNotesPerSecond'",
+        kind: Kind::Number,
+    },
+    Field {
         name: "stats.peak_notes_per_second",
         sql: "chart.stats ->> '$.peakNotesPerSecond'",
         kind: Kind::Number,

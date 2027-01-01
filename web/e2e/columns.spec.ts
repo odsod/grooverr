@@ -17,8 +17,19 @@ test("AC-36: hide, show and move columns, and find them so after a reload", asyn
   await menu.getByRole("switch", { name: "Steps" }).click();
   const shows = async () => {
     // A phone has no room for a column, so the line below the name has the same facts.
-    if (isMobile) await expect(first).toContainText(/150\sBPM · peak\s[\d.]+ · \d+\ssteps/);
-    else await expect(headings(page)).toHaveText([/Level/, /Song/, /^Plays\s*$/, /BPM/, /Length/, /Peak/, /Steps/, ""]);
+    if (isMobile) await expect(first).toContainText(/150\sBPM · average\s[\d.]+ · peak\s[\d.]+ · \d+\ssteps/);
+    else
+      await expect(headings(page)).toHaveText([
+        /Level/,
+        /Song/,
+        /^Plays\s*$/,
+        /BPM/,
+        /Length/,
+        /Average/,
+        /Peak/,
+        /Steps/,
+        "",
+      ]);
   };
   await shows();
   await page.reload();
@@ -31,22 +42,32 @@ test("AC-36: hide, show and move columns, and find them so after a reload", asyn
   await page.keyboard.press("Space");
   await menu.getByRole("button", { name: "Move Peak" }).focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText(/Now at line 5 of/)).toBeAttached();
-  for (const line of [4, 3]) {
+  await expect(page.getByText(/Now at line 6 of/)).toBeAttached();
+  for (const line of [5, 4, 3]) {
     await page.keyboard.press("ArrowUp");
     await expect(page.getByText(`Now at line ${line} of`)).toBeAttached();
   }
   await page.keyboard.press("Space");
   await expect(page).toHaveURL(/show=charts&sort=level$/);
-  if (isMobile) await expect(first).toContainText(/peak\s[\d.]+ · 150\sBPM · \d+\ssteps/);
-  else await expect(headings(page)).toHaveText([/Level/, /Song/, /^Plays\s*$/, /Peak/, /BPM/, /Steps/, ""]);
+  if (isMobile) await expect(first).toContainText(/peak\s[\d.]+ · 150\sBPM · average\s[\d.]+ · \d+\ssteps/);
+  else await expect(headings(page)).toHaveText([/Level/, /Song/, /^Plays\s*$/, /Peak/, /BPM/, /Average/, /Steps/, ""]);
 
   await menu.getByRole("button", { name: "Set back" }).click();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   if (!isMobile)
-    await expect(headings(page)).toHaveText([/Level/, /Song/, /Plays like/, /^Plays\s*$/, /BPM/, /Length/, /Peak/, ""]);
-  else await expect(first).toContainText(/150\sBPM · peak\s[\d.]+$/);
+    await expect(headings(page)).toHaveText([
+      /Level/,
+      /Song/,
+      /Plays like/,
+      /^Plays\s*$/,
+      /BPM/,
+      /Length/,
+      /Average/,
+      /Peak/,
+      "",
+    ]);
+  else await expect(first).toContainText(/150\sBPM · average\s[\d.]+ · peak\s[\d.]+$/);
 });
 
 test("AC-37: nothing scrolls sideways on a small phone", async ({ page, grooverr }) => {
@@ -64,4 +85,17 @@ test("AC-37: nothing scrolls sideways on a small phone", async ({ page, grooverr
         .evaluateAll((tables) => tables.filter((each) => each.scrollWidth > each.clientWidth).length);
     await expect.poll(tooWide).toBe(0);
   }
+});
+
+test("AC-39: a song shows the range of its charts, and a press on the bars opens it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.setViewportSize({ width: 1900, height: 900 });
+  await page.goto("/library?show=songs");
+  await logIn(page);
+  const song = page.getByRole("table", { name: "Songs" }).getByRole("row").nth(1);
+  const average = song.getByRole("img", { name: /^Average: / });
+  await expect(average).toHaveAccessibleName(/^Average: \w+ [\d.]+/);
+  await average.click();
+  await expect(page).toHaveURL(/chart=charts/);
+  await expect(song).toHaveAttribute("aria-current", "true");
 });

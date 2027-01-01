@@ -26,6 +26,12 @@ export function formatMovement({ stats }: Chart): string {
   return (Math.floor(stats.movementRating * 10) / 10).toFixed(1);
 }
 
+/** The notes per second on average, such as `4.4`. */
+export function formatMean({ stats }: Chart): string {
+  if (!stats || !isFieldSet(stats, Chart_StatsSchema.field.meanNotesPerSecond)) return UNKNOWN;
+  return stats.meanNotesPerSecond.toFixed(1);
+}
+
 /** Such as `150` or `75-150`. */
 export function formatBpm(chart: Chart): string {
   if (!isFieldSet(chart, ChartSchema.field.minBpm)) return UNKNOWN;
