@@ -5,7 +5,7 @@ import { meQuery } from "@/api/client";
 import { CopyText } from "@/components/copy-text";
 import { Notice } from "@/components/notice";
 import { Library_State } from "@/gen/api/grooverr/v1/library_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { useLibraryState } from "@/settings/use-library-state";
 
 /** In place of a library without packs: where it looks, and a prompt with which an agent gets the first ones. */
@@ -14,7 +14,7 @@ export function FirstLibrary() {
   const { data: library } = useLibraryState();
   const problems = library?.problems ?? [];
   // An Editor can download. While Grooverr reads the folder, or cannot, or it is the wrong one, there are perhaps packs.
-  const canStart = useCanChange()("") && library?.state === Library_State.ACTIVE && problems.length === 0;
+  const canStart = useIsEditor() && library?.state === Library_State.ACTIVE && problems.length === 0;
   return (
     <Notice
       title="No packs"

@@ -73,7 +73,13 @@ export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne
                     size="icon"
                     aria-label={`Remove ${item.name}`}
                     disabled={keepsOne && items.length === 1}
-                    onClick={() => onRemove(item)}
+                    onClick={({ currentTarget }) => {
+                      const line = currentTarget.closest("li");
+                      onRemove(item);
+                      // This button goes away, and the focus with it.
+                      const next = line?.nextElementSibling ?? line?.previousElementSibling;
+                      next?.querySelector<HTMLButtonElement>(":scope > button:last-child")?.focus();
+                    }}
                   >
                     <XIcon />
                   </Button>

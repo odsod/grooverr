@@ -15,7 +15,7 @@ type SongResultsProps = { search: SongSearch; onOpen: (chart: string) => void };
 export function SongResults({ search, onOpen }: SongResultsProps) {
   const list = useFoundSongs(search, SONGS_AT_ONCE);
   const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
-  useSongList(songs, search.chart, onOpen, moreOf(list));
+  useSongList(songs, search.chart, onOpen, { onMore: moreOf(list) });
   if (list.isPending) return <Loading />;
   return (
     <>

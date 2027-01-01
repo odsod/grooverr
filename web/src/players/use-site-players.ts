@@ -15,10 +15,11 @@ import { useSites } from "@/settings/use-sites";
 /** How often the page looks while Grooverr reads the plays of somebody. */
 const READING_MS = 3000;
 
-/** The sites that are on and have players. */
+/** The sites that are on and have players. Not set until they are known. */
 export function useSitesWithPlayers() {
-  const { data = [] } = useSites();
-  return data.filter(({ enabled, provides }) => enabled && provides.includes(Site_Provides.PLAYERS));
+  const { data, error } = useSites();
+  const sites = data?.filter(({ enabled, provides }) => enabled && provides.includes(Site_Provides.PLAYERS));
+  return { sites, error };
 }
 
 /** If Grooverr reads the plays of this player now. */

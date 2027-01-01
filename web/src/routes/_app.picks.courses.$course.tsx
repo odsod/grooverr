@@ -15,7 +15,7 @@ import { StageBars, StageTable } from "@/courses/stage-table";
 import { sumUp, toRows } from "@/courses/stages";
 import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
 import type { Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
@@ -38,7 +38,7 @@ function CourseOf({ path }: { path: string }) {
   const { stepsType } = usePlayStyle();
   const course = useCourse(path);
   const charts = useCourseCharts(course.data, stepsType);
-  const canChange = useCanChange()("");
+  const canChange = useIsEditor();
   const entries = course.data?.entries ?? [];
   const rows = toRows(entries, charts.data ?? []);
   const write = useWriteEntries(path);
@@ -49,8 +49,10 @@ function CourseOf({ path }: { path: string }) {
     setUndo({ what, before: entries });
     write.mutate(next);
   };
+  // Only while the course is as the last change left it. Else it would also take back what somebody else did.
+  const canUndo = write.isPending || (write.isSuccess && write.data.etag === course.data?.etag);
   const error = write.error ?? course.error ?? charts.error;
-  const isReady = course.data && !charts.isLoading;
+  const isReady = course.data && !charts.isLoading && !charts.isLoadingError;
   return (
     <Page
       from={<Link to="/picks">Picks</Link>}
@@ -96,7 +98,7 @@ function CourseOf({ path }: { path: string }) {
           </ListBox>
         </>
       )}
-      {undo && (
+      {undo && canUndo && (
         <UndoBar
           what={undo.what}
           onUndo={() => {

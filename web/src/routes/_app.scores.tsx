@@ -38,7 +38,7 @@ function ScoresPage() {
   return (
     <Page title="Scores" tools={<PlayerMenu />}>
       <Notice title="Whose scores?">
-        <NoPlayer /> To see the scores of another player, choose one above.
+        <NoPlayer />
       </Notice>
     </Page>
   );
@@ -81,7 +81,17 @@ function Scores({ player }: { player: string }) {
           />
         )}
         {list.isPending && <Loading />}
-        {list.data && plays.length === 0 && (
+        {list.data && all.length > 0 && plays.length === 0 && (
+          <Notice
+            title={`No plays at level ${level}`}
+            action={
+              <Button variant="outline" onClick={() => change({ level: undefined, doubles: undefined })}>
+                All levels
+              </Button>
+            }
+          />
+        )}
+        {list.data && all.length === 0 && (
           <Notice title="No plays yet">
             A play shows here soon after the game has saved it. Plays on ArrowCloud show too, if you link your player
             there in{" "}
@@ -93,7 +103,7 @@ function Scores({ player }: { player: string }) {
         )}
         {plays.length > 0 && (
           <div className="overflow-clip rounded-lg border bg-card text-card-foreground">
-            <PlayTable plays={plays.slice(0, count)} open={chart} onOpen={open} />
+            <PlayTable plays={plays} count={count} open={chart} onOpen={open} />
             {plays.length > count && (
               <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
                 Show more

@@ -19,10 +19,10 @@ import {
 
 /** Who a player is on each site, so that the plays from there show among their own. */
 export function SiteLinks({ player }: { player: string }) {
-  const sites = useSitesWithPlayers();
+  const { sites, error: sitesError } = useSitesWithPlayers();
   const { data, error } = useLinks(player);
   const { link, refresh } = useSitePlayerChanges();
-  const failed = error ?? link.error ?? refresh.error;
+  const failed = error ?? sitesError ?? link.error ?? refresh.error;
   const links = data?.sitePlayers ?? [];
   const setLink = (site: Site, path?: string) => {
     const others = links.filter((each) => !each.startsWith(`${site.path}/`));
@@ -32,7 +32,7 @@ export function SiteLinks({ player }: { player: string }) {
     <>
       {failed && <ErrorNotice error={failed} />}
       {data &&
-        sites.map((site) => {
+        sites?.map((site) => {
           const linked = links.find((each) => each.startsWith(`${site.path}/`));
           return linked === undefined ? (
             <FindPlayer key={site.path} site={site} isSaving={link.isPending} onFound={(path) => setLink(site, path)} />
@@ -46,7 +46,7 @@ export function SiteLinks({ player }: { player: string }) {
             />
           );
         })}
-      {data && sites.length === 0 && (
+      {data && sites?.length === 0 && (
         <p className="p-3 text-muted-foreground">No site that is on has players. An Admin can turn one on in Sites.</p>
       )}
     </>
@@ -57,7 +57,7 @@ type LinkedPlayerProps = { site: Site; path: string; onRefresh: () => void; onUn
 
 function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
   const { data: player, error } = useSitePlayer(path);
-  if (error) return <ErrorNotice error={error} />;
+  if (!player && error) return <ErrorNotice error={error} />;
   if (!player) return <output aria-label="Loading" className="block h-20 animate-pulse bg-muted" />;
   const isBusy = isReading(player);
   return (
@@ -90,7 +90,7 @@ type FindPlayerProps = { site: Site; isSaving: boolean; onFound: (path: string) 
 /** A name can belong to somebody else, so a person looks at who it is before they choose. */
 function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
   const [words, setWords] = useState<string>();
-  const { data, error, isFetching } = useSitePlayers(words, site.path, words !== undefined);
+  const { data, error, isFetching, refetch } = useSitePlayers(words, site.path, words !== undefined);
   const isDown = data?.unreachable.includes(site.path) ?? false;
   return (
     <div className="grid gap-3 p-3">
@@ -98,7 +98,10 @@ function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          setWords(textOf(new FormData(event.currentTarget), "name").trim() || undefined);
+          const next = textOf(new FormData(event.currentTarget), "name").trim() || undefined;
+          setWords(next);
+          // The same words ask again, such as after the site was down.
+          if (next !== undefined && next === words) void refetch();
         }}
       >
         <div className="min-w-48 flex-1">

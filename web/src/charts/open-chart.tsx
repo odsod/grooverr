@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ChartDetails } from "@/charts/chart-details";
 import { useHearts } from "@/charts/use-hearts";
+import { ErrorNotice } from "@/components/notice";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
@@ -15,7 +16,7 @@ type OpenChartProps = { path: string; onOpen: (path: string | undefined) => void
 
 /** The details of the open chart, with all that a person can do with it. The same on each page. */
 export function OpenChart({ path, onOpen }: OpenChartProps) {
-  const { hearts, change } = useHearts();
+  const { hearts, error, change } = useHearts();
   const heart = hearts?.has(path) ?? false;
   const setHeart = (on: boolean) => change({ chart: path, on });
   const [adding, setAdding] = useState<{ song: Song; chart: Chart }>();
@@ -31,6 +32,7 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
   ]);
   return (
     <>
+      {error && <ErrorNotice error={error} />}
       <ChartDetails
         path={path}
         isPlaying={isPlaying}

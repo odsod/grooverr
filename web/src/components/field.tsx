@@ -1,4 +1,4 @@
-import { type ComponentProps, useId } from "react";
+import { type ComponentProps, useId, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 
@@ -26,6 +26,31 @@ export function Field({ label, hint, error, ...props }: FieldProps) {
         </p>
       )}
     </div>
+  );
+}
+
+type NumberFieldProps = Omit<FieldProps, "type" | "value" | "onChange" | "onBlur"> & {
+  min: number;
+  value: number;
+  onChange: (value: number) => void;
+};
+
+/** A whole number. While a person types, the field can be empty or too low, and the value stays. */
+export function NumberField({ min, value, onChange, ...props }: NumberFieldProps) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <Field
+      type="number"
+      min={min}
+      required
+      value={draft ?? value}
+      onChange={({ target }) => {
+        setDraft(target.value);
+        if (Number.isInteger(target.valueAsNumber) && target.valueAsNumber >= min) onChange(target.valueAsNumber);
+      }}
+      onBlur={() => setDraft(undefined)}
+      {...props}
+    />
   );
 }
 

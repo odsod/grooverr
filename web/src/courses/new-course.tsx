@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { counted } from "@/components/counted";
-import { Field, textOf } from "@/components/field";
+import { Field, NumberField, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
@@ -77,23 +77,8 @@ export function NewCourse({ playlists }: NewCourseProps) {
           </Select>
         </label>
         <div className="grid grid-cols-2 gap-4">
-          <Field
-            label="Level"
-            name="level"
-            type="number"
-            min={1}
-            value={level}
-            onChange={({ target }) => setLevel(target.valueAsNumber || 1)}
-          />
-          <Field
-            label="Number of songs"
-            name="count"
-            type="number"
-            min={1}
-            max={100}
-            value={count}
-            onChange={({ target }) => setCount(target.valueAsNumber || 1)}
-          />
+          <NumberField label="Level" name="level" min={1} value={level} onChange={setLevel} />
+          <NumberField label="Number of songs" name="count" min={1} max={100} value={count} onChange={setCount} />
         </div>
         <PlayStyleSwitch />
         <label className="flex items-center gap-2">

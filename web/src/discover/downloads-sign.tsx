@@ -7,14 +7,14 @@ import { DownloadProgress } from "@/discover/download-progress";
 import { InLibrary } from "@/discover/get-button";
 import { isAtWork, useClear, useDownloads, useGet } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 
 /** How many are on their way, and how many failed. Its panel has the list, and takes a file. */
 export function DownloadsSign() {
   const { data: downloads = [], error } = useDownloads();
   const clear = useClear();
   const send = useGet();
-  const canGet = useCanChange()("");
+  const canGet = useIsEditor();
   const working = downloads.filter(isAtWork).length;
   const failed = downloads.filter(({ state }) => state === Download_State.FAILED).length;
   const problem = send.error ?? clear.error ?? error;

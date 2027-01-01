@@ -13,7 +13,7 @@ import { useSiteNames } from "@/discover/use-catalogue";
 import { type Play, Play_Type, PlaySchema } from "@/gen/api/grooverr/v1/play_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { gradeText } from "@/scores/grade";
-import { byDay, type PlayWithWin, sumUp, type Win } from "@/scores/progress";
+import { firstRows, type PlayWithWin, type Win } from "@/scores/progress";
 
 const STYLES = new Map([
   [StepsType.DANCE_SINGLE, "Singles"],
@@ -162,25 +162,27 @@ const COLUMNS = helper.columns([
 
 type PlayTableProps = {
   plays: PlayWithWin[];
+  /** How many of them show. */
+  count: number;
   /** The path of the open chart. */
   open: string | undefined;
   onOpen: (chart: string) => void;
 };
 
 /** Plays below their days. A press opens the chart, if the library has it. */
-export function PlayTable({ plays, open, onOpen }: PlayTableProps) {
+export function PlayTable({ plays, count, open, onOpen }: PlayTableProps) {
   const { table, layout, menu, measure } = useColumns({
     kind: "plays",
     columns: COLUMNS,
-    rows: plays,
+    rows: plays.slice(0, count),
     getRowId: ({ play }) => play.path,
     actions: 0,
   });
   return (
     <Table ref={measure} aria-label="Plays">
       <TableHeading table={table} layout={layout} menu={menu} />
-      {byDay(plays).map(({ day, plays: ofDay }) => (
-        <TableSection key={day} name={day} note={sumUp(ofDay)}>
+      {firstRows(plays, count).map(({ day, plays: ofDay, note }) => (
+        <TableSection key={day} name={day} note={note}>
           {ofDay.map(({ play: { path, played } }) => {
             const chart = played.case === "chart" ? played.value : undefined;
             return (

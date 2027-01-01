@@ -21,7 +21,7 @@ import { PackTree } from "@/library/pack-tree";
 import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/search";
 import { SearchResults } from "@/library/search-results";
 import { ofStyle, useLibrary } from "@/library/use-library";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { shortcuts } from "@/shortcuts";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
@@ -36,7 +36,7 @@ function Library() {
   const { data: library, error, refetch } = useLibrary();
   const { name, stepsType } = usePlayStyle();
   const groups = library && ofStyle(library, stepsType);
-  const canOrder = useCanChange()("") && library?.some(({ path }) => path !== "");
+  const canOrder = useIsEditor() && library?.some(({ path }) => path !== "");
   const { closed, close, toggle } = useClosed("closed-series");
 
   const isSearching = isSearch(search);

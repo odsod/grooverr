@@ -20,13 +20,13 @@ import { useReleases, useSiteNames } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import { type Release, ReleaseSchema } from "@/gen/api/grooverr/v1/release_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 
 /** Which copy of the pack the library has. Nobody guesses it: a download sets it, or a person (ADR-0037). */
 export function PackRelease({ publication }: { publication: Publication }) {
   const [isOpen, setIsOpen] = useState(false);
   const nameOf = useSiteNames();
-  const canLink = useCanChange()("");
+  const canLink = useIsEditor();
   const known = useReleases(publication.releases, isOpen);
   const link = useLink(publication.path);
   const text = publication.packRelease === "" ? "Not known" : nameOf(siteOf(publication.packRelease));

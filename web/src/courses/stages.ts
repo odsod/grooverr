@@ -62,9 +62,11 @@ function fits(steps: { difficulty: Difficulty; level: number }, { difficulty, mi
 export function sumUp({ lifeCount, endless }: Course, rows: Row[]): string {
   const seconds = rows.reduce((sum, { chart }) => sum + (chart?.lengthSeconds ?? 0), 0);
   const surprises = rows.filter(({ isSurprise }) => isSurprise).length;
+  const unknown = rows.filter(({ isSurprise, chart }) => !isSurprise && !chart?.lengthSeconds).length;
+  const more = [surprises > 0 && counted(surprises, "surprise"), unknown > 0 && `${unknown} of unknown length`];
   return [
     counted(rows.length, "song"),
-    seconds > 0 && `${Math.round(seconds / 60)} min${surprises > 0 ? ` + ${counted(surprises, "surprise")}` : ""}`,
+    seconds > 0 && [`${Math.round(seconds / 60)} min`, ...more].filter(Boolean).join(" + "),
     lifeCount > 0 && (lifeCount === 1 ? "1 life" : `${lifeCount} lives`),
     endless && "starts again at the end",
   ]

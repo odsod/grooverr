@@ -16,7 +16,7 @@ import { SongDetails } from "@/discover/song-details";
 import { Reading, Unreachable } from "@/discover/unreachable";
 import { useCatalogue, useCatalogueWatch } from "@/discover/use-catalogue";
 import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { useLookAgain, useSites } from "@/settings/use-sites";
 import { shortcuts } from "@/shortcuts";
 
@@ -44,7 +44,7 @@ function Discover() {
   const { isEmpty, isReading, reading, down } = useCatalogue();
   const [hasFilterArea, setHasFilterArea] = useState(false);
   useCatalogueWatch();
-  const canGet = useCanChange()("");
+  const canGet = useIsEditor();
   const get = useGet();
   const onGet = (wanted: Wanted) => get.mutate(wanted);
   useDroppedFile((file) => canGet && onGet({ file }));

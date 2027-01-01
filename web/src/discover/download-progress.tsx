@@ -13,7 +13,7 @@ import { useRetry, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import type { Site } from "@/gen/api/grooverr/v1/site_pb";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { isInTrouble } from "@/settings/site-words";
 import { useSites } from "@/settings/use-sites";
 
@@ -36,7 +36,7 @@ type DownloadProgressProps = {
 /** How much has come, or a way to try again. */
 export function DownloadProgress({ download, releases = [], onGet }: DownloadProgressProps) {
   const retry = useRetry();
-  const canGet = useCanChange()("");
+  const canGet = useIsEditor();
   const { path, displayName, state, problems, downloadedBytes, sizeBytes } = download;
   const release = download.content.case === "release" ? download.content.value : "";
   const site = useSites().data?.find((each) => each.path === siteOf(release));

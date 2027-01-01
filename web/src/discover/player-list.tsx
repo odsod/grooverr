@@ -13,7 +13,7 @@ import { useSiteNames } from "@/discover/use-catalogue";
 import { type SitePlayer, SitePlayer_State } from "@/gen/api/grooverr/v1/site_player_pb";
 import { aboutText, stateText } from "@/players/site-player-words";
 import { isReading, useSitePlayer, useSitePlayerChanges } from "@/players/use-site-players";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useIsEditor } from "@/playlists/use-can-change";
 
 type PlayerLine = { player: SitePlayer; site: string };
 
@@ -100,7 +100,7 @@ type PlayerButtonsProps = { player: SitePlayer; isSaving: boolean; onWatch: (mon
 
 function PlayerButtons({ player, isSaving, onWatch }: PlayerButtonsProps) {
   const { displayName, pageUrl, monitored } = player;
-  const canWatch = useCanChange()("");
+  const canWatch = useIsEditor();
   return (
     <span className="flex gap-1">
       <Button asChild variant="ghost" size="icon">
