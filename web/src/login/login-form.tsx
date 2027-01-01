@@ -17,7 +17,10 @@ export function LoginForm({ next }: { next: string }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    login.mutate({ parent: `users/${textOf(form, "name")}`, session: { password: textOf(form, "password") } });
+    login.mutate({
+      parent: `users/${textOf(form, "name")}`,
+      session: { password: textOf(form, "password") },
+    });
   };
   return (
     <Gate title="Log in">
@@ -29,6 +32,22 @@ export function LoginForm({ next }: { next: string }) {
           Log in
         </Button>
       </form>
+      <details className="text-muted-foreground">
+        <summary className="cursor-pointer">Forgot the password?</summary>
+        <div className="grid gap-2 pt-2">
+          <p>Another Admin can set a new one for you in Settings. Or run this on the server, with your name:</p>
+          <code className="rounded-md border bg-muted p-2 wrap-anywhere text-foreground">
+            grooverr reset-password alice
+          </code>
+          <p>
+            It prints a new password.{" "}
+            <a href="/docs/guides/install" className="text-primary underline">
+              The guide
+            </a>{" "}
+            has the line for Docker and systemd.
+          </p>
+        </div>
+      </details>
     </Gate>
   );
 }

@@ -72,6 +72,14 @@ date: 2026-12-28
   low role could take over its user.
 - **A user sees and ends only their own logins and keys,** and an Admin those of all.
 - A new password ends all other logins of the user. So it is also the answer to a lost phone.
+- **Who forgot the password gets a new one from another Admin.** If there is none, `grooverr reset-password <user>` on the server prints a new random one.
+  - Who can run it can read the database already, so it needs no other check.
+  - An agent can use it as well as a person: it asks nothing, only the password is in its output, and an error says what to do.
+  - It works while the server runs. The server reads the login again for each call, and SQLite lets one program write at a time.
+  - It never makes or upgrades a database. With another version, it changes nothing.
+  - It does the same as a new password in the page: all logins of the user end, and the API keys stay. It is not in the list of activity, because no user
+    did it.
+  - The password is in the terminal, or in what an agent writes down. So the command says to set another one in the page.
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
@@ -165,6 +173,17 @@ date: 2026-12-28
 ### One permission for each action, as in Seerr
 
 - More exact, but hard to understand and test. Three roles cover a home.
+
+### A PIN in a file on the server, as in Jellyfin
+
+- [Jellyfin](../research/jellyfin.md#a-forgotten-password) asks for the name at the login, writes a PIN into a file, and takes the PIN in the page. The proof is the same:
+  who can read the files of the server.
+- But it needs two calls without a login, an end time, a limit for guesses, and a rule for who is in the local network. Behind a proxy, Grooverr does not
+  know that.
+
+### A password that the command asks for
+
+- A person chooses it at once. But an agent would have to make one up and type it into a prompt, or put it into the history of a shell.
 
 ### Single sign-on
 
