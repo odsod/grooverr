@@ -1,0 +1,72 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/job.proto";
+
+// See what Grooverr does by itself in the background, and what it did in the last 30 days.
+//
+// For what users and their programs did, see ListActivities. For what a person must correct now, see ListHealthIssues.
+service JobService {
+  // Gets a job, with its progress.
+  rpc GetJob(GetJobRequest) returns (Job) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Finds jobs, such as those that run now. The newest are first.
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetJob.
+message GetJobRequest {
+  // The job. A job that ends and has changed nothing is `NOT_FOUND` from then on.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/job",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListJobs.
+message ListJobsRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which jobs to list, as a CEL expression.
+  //
+  // Supported:
+  // - Names of values: `type`, `state`. With `==`, `!=` and `in`.
+  // - Time: `create_time`. With `==`, `!=`, `<`, `<=`, `>`, `>=` and `timestamp("2026-12-01T00:00:00Z")`.
+  // - Path: `resource`. With `==`, `!=`, `in` and `startsWith()`.
+  // - Yes or no: `requested`. With `==` and `!=`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - What runs now: `state == "RUNNING"`
+  // - What was done to the library since a day:
+  //   `resource == "library" && create_time >= timestamp("2026-12-31T00:00:00Z")`
+  // - What failed with the indexers: `state == "FAILED" && resource.startsWith("indexers/")`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListJobs.
+message ListJobsResponse {
+  // One page of results.
+  repeated Job results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
