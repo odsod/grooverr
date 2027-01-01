@@ -105,6 +105,9 @@ const YEAR = helper.accessor(({ facts }) => String(facts.year ?? ""), {
   meta: { width: 2.5, align: "right", words: ({ facts }) => String(facts.year ?? "") },
 });
 
+/** The numbers that show at first. The others are there for who wants them. */
+const USUAL: PackNumber[] = ["plays", "players"];
+
 const numberColumn = (number: PackNumber) => {
   const { id, heading, text } = NUMBERS[number];
   const textOf = ({ facts }: PackLine) => {
@@ -114,41 +117,51 @@ const numberColumn = (number: PackNumber) => {
   return helper.accessor(textOf, {
     id,
     header: heading,
-    meta: { width: 7, words: textOf },
+    meta: { width: 7, words: textOf, ...(!USUAL.includes(number) && { isExtra: true }) },
     cell: ({ row }) => <NumberOfSite number={number} of={row.original.facts.numbers} />,
   });
 };
-const NUMBER_COLUMNS = {
-  plays: numberColumn("plays"),
-  players: numberColumn("players"),
-  popularity: numberColumn("popularity"),
-  etternaPlays: numberColumn("etternaPlays"),
-};
+
+const COLUMNS = helper.columns([
+  PICTURE_COLUMN,
+  NAME,
+  SONGS,
+  LEVELS,
+  numberColumn("plays"),
+  numberColumn("players"),
+  YEAR,
+  numberColumn("popularity"),
+  numberColumn("etternaPlays"),
+]);
 
 type PackTableOptions = {
   lines: PackLine[];
-  /** Which numbers show, the most important first. */
+  /** The numbers that there are: those of sites that are on. */
   numbers: PackNumber[];
   hasPictures?: boolean;
+  /** The `order_by` of the list. */
+  orderBy?: string | undefined;
 };
 
 /** The table of packs, the same in Library and in all of Discover. */
-export function usePackTable({ lines, numbers, hasPictures = false }: PackTableOptions) {
-  const [first, second] = numbers;
-  const columns = useMemo(
-    () =>
-      helper.columns([
-        ...(hasPictures ? [PICTURE_COLUMN] : []),
-        NAME,
-        SONGS,
-        LEVELS,
-        ...(first ? [NUMBER_COLUMNS[first]] : []),
-        ...(second ? [NUMBER_COLUMNS[second]] : []),
-        YEAR,
-      ]),
-    [first, second, hasPictures],
+export function usePackTable({ lines, numbers, hasPictures = false, orderBy }: PackTableOptions) {
+  const there = numbers.join();
+  const missing = useMemo(
+    () => [
+      ...(hasPictures ? [] : ["banner_url"]),
+      ...Object.entries(NUMBERS).flatMap(([number, { id }]) => (there.split(",").includes(number) ? [] : [id])),
+    ],
+    [there, hasPictures],
   );
-  return useColumns({ columns, rows: lines, getRowId: ({ path }) => path, actions: 8 });
+  return useColumns({
+    kind: "packs",
+    columns: COLUMNS,
+    missing,
+    rows: lines,
+    getRowId: ({ path }) => path,
+    actions: 8,
+    orderBy,
+  });
 }
 
 type PackRowProps = {

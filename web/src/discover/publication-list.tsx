@@ -21,11 +21,12 @@ type PublicationListProps = {
   /** The levels that a person looks for. */
   levels: LevelRange;
   numbers: PackNumber[];
+  orderBy: string | undefined;
   opened: Opened;
 };
 
 /** Packs of all sites that open to their songs, as in the library. */
-export function PublicationList({ publications, levels, numbers, opened }: PublicationListProps) {
+export function PublicationList({ publications, levels, numbers, orderBy, opened }: PublicationListProps) {
   const { ofPublication } = usePackFacts();
   const incomplete = useIncompletePacks();
   const ownOf = ({ pack }: Publication) => incomplete.find(({ path }) => path === pack);
@@ -34,10 +35,10 @@ export function PublicationList({ publications, levels, numbers, opened }: Publi
     facts: ofPublication(publication, ownOf(publication)),
     levels,
   }));
-  const { table, layout, measure } = usePackTable({ lines, numbers });
+  const { table, layout, menu, measure } = usePackTable({ lines, numbers, orderBy });
   return (
     <Table ref={measure} aria-label="Packs">
-      <TableHeading table={table} layout={layout} expands />
+      <TableHeading table={table} layout={layout} menu={menu} expands />
       {publications.map((publication) => {
         const { path } = publication;
         const isOpen = path === opened.pack;

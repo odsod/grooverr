@@ -25,7 +25,7 @@ test("go from series to pack to song, and find the same after a reload", async (
   const songs = page
     .getByRole("table", { name: "Songs of 10 Late Pack" })
     .getByRole("row")
-    .filter({ has: page.getByRole("button") });
+    .filter({ has: page.getByRole("cell") });
   await expect(songs).toHaveCount(2);
   await songs.getByRole("button", { name: "Paper Comet" }).click();
   const details = page.getByRole("region", { name: "Paper Comet" });
@@ -354,7 +354,7 @@ test("choose doubles for all songs, and find them the same at the next visit", a
     page
       .getByRole("table", { name: "Songs" })
       .getByRole("row")
-      .filter({ has: page.getByRole("button") }),
+      .filter({ has: page.getByRole("cell") }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "Singles" }).click();
   await expect(page.getByText("No hearts in singles yet")).toBeVisible();

@@ -233,7 +233,7 @@ export type Order = {
   orderBy?: string;
   /** The site that has the number. While it is off, nobody can sort by it. */
   site?: string;
-  /** The number of a pack that the order goes by, which the list then shows. */
+  /** The number of a pack that the order goes by. */
   number?: PackNumber;
 };
 
@@ -300,8 +300,7 @@ export function orderOf(kind: Kind, search: DiscoverSearch, off: string[]): Orde
   return orders.find(({ value }) => value === search.order) ?? orders[0] ?? BY_NAME;
 }
 
-/** The numbers that a list of packs shows: the one that it is sorted by, and then the first others of sites that are on. */
-export function numbersOf({ number }: Order, off: string[]): PackNumber[] {
-  const offered = ordersOf("packs", {}, off).map((order) => order.number);
-  return [...new Set([number, ...offered])].filter((each) => each !== undefined).slice(0, 2);
+/** The numbers of packs that there are: those of sites that are on. */
+export function numbersOf(off: string[]): PackNumber[] {
+  return ordersOf("packs", {}, off).flatMap(({ number }) => number ?? []);
 }

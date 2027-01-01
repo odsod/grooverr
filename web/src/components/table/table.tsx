@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 
 import { OPEN } from "@/components/row";
+import { ColumnMenu, type ColumnMenuProps } from "@/components/table/column-menu";
 import type { Features } from "@/components/table/features";
 import type { TableLayout } from "@/components/table/use-columns";
 
@@ -29,21 +30,23 @@ function placeOf(meta: Width | undefined): { className: string; style?: CSSPrope
 type TableHeadingProps<T extends RowData> = {
   table: ReactTable<Features, T>;
   layout: TableLayout;
+  menu: ColumnMenuProps;
   /** The rows open below themselves, and have a sign for it. */
   expands?: boolean;
   className?: string;
 };
 
 /** The names of the columns. A press sorts by one, and one more turns the order around. */
-export function TableHeading<T extends RowData>({ table, layout, expands, className }: TableHeadingProps<T>) {
+export function TableHeading<T extends RowData>({ table, layout, menu, expands, className }: TableHeadingProps<T>) {
   const headers = table.getFlatHeaders();
-  // The name alone says nothing new.
-  if (layout.isNarrow && !headers.some(({ column }) => column.getCanSort())) return null;
   return (
     <thead className={cn("block", className)}>
       <tr
         // In place of the sign and the buttons of the rows.
-        className={cn("flex h-8 items-center gap-3 border-b px-3 text-xs text-muted-foreground", expands && "pl-10")}
+        className={cn(
+          "relative flex h-8 items-center gap-3 border-b px-3 text-xs text-muted-foreground",
+          expands && "pl-10",
+        )}
         style={layout.actions > 0 ? { paddingRight: `${layout.actions + 1.5}rem` } : undefined}
       >
         {headers.map((header) => {
@@ -82,6 +85,9 @@ export function TableHeading<T extends RowData>({ table, layout, expands, classN
             </th>
           );
         })}
+        <th className="absolute right-2 p-0 font-normal">
+          <ColumnMenu {...menu} />
+        </th>
       </tr>
     </thead>
   );
@@ -107,7 +113,7 @@ type TableRowProps<T extends RowData> = {
 /** One row, with its cells in line with the heading. */
 export function TableRow<T extends RowData>(props: TableRowProps<T>) {
   const { row, layout, isOpen, onPress, expands = false, isFixed = false, actions, className, style, ref } = props;
-  const words = wordsOf(row);
+  const words = wordsOf(row, layout.withoutRoom);
   return (
     <tr
       ref={ref}
@@ -190,16 +196,13 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
 }
 
 /** What the line below the name says: the words of the name, and then of each column without room. */
-function wordsOf<T extends RowData>(row: Row<Features, T>): string {
-  return row
-    .getAllCells()
-    .map(({ column }) => {
-      const { meta } = column.columnDef;
-      const words = meta?.words?.(row.original) ?? "";
-      if (meta?.isName) return words;
-      // A line ends between two facts, and not in one.
-      return column.getIsVisible() ? "" : words.replaceAll(" ", "\u00A0");
-    })
-    .filter(Boolean)
-    .join(" · ");
+function wordsOf<T extends RowData>(row: Row<Features, T>, withoutRoom: string[]): string {
+  const cells = row.getAllCellsByColumnId();
+  const metas = row.getAllCells().map(({ column }) => column.columnDef.meta);
+  const ofName = metas.find((meta) => meta?.isName)?.words?.(row.original) ?? "";
+  // A line ends between two facts, and not in one.
+  const others = withoutRoom.map((id) =>
+    (cells[id]?.column.columnDef.meta?.words?.(row.original) ?? "").replaceAll(" ", "\u00A0"),
+  );
+  return [ofName, ...others].filter(Boolean).join(" · ");
 }

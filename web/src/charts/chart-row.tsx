@@ -8,9 +8,25 @@ import { LevelChip } from "@/components/level-chip";
 import type { Features } from "@/components/table/features";
 import { TableRow } from "@/components/table/table";
 import type { TableLayout } from "@/components/table/use-columns";
-import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { Chart, Chart_Stats } from "@/gen/api/grooverr/v1/chart_pb";
 
 const helper = createColumnHelper<Features, Chart>();
+
+/** A count of the steps, for who wants it. */
+function countColumn(field: string, header: string, unit: string, countOf: (stats: Chart_Stats) => number) {
+  const textOf = ({ stats }: Chart) => (stats ? countOf(stats).toLocaleString("en") : "");
+  return helper.accessor((chart) => textOf(chart) || UNKNOWN, {
+    id: `stats.${field}`,
+    header,
+    enableSorting: false,
+    meta: {
+      width: 5,
+      align: "right",
+      isExtra: true,
+      words: (chart) => known(textOf(chart), `${textOf(chart)} ${unit}`),
+    },
+  });
+}
 
 export const CHART_COLUMNS = helper.columns([
   helper.accessor(({ steps: [steps] }) => String(steps?.level ?? ""), {
@@ -59,6 +75,17 @@ export const CHART_COLUMNS = helper.columns([
       words: (chart) => known(peakText(chart) || UNKNOWN, `peak ${peakText(chart)}`),
     },
   }),
+  helper.accessor(({ steps: [steps] }) => steps?.stepArtists.join(", ") ?? "", {
+    id: "steps.step_artists",
+    header: "Step artist",
+    enableSorting: false,
+    meta: { width: 9, isExtra: true, words: ({ steps: [steps] }) => steps?.stepArtists.join(", ") ?? "" },
+    cell: ({ getValue }) => <span className="block truncate">{getValue()}</span>,
+  }),
+  countColumn("step_count", "Steps", "steps", ({ stepCount }) => stepCount),
+  countColumn("timed_stream_measure_count", "Stream", "measures of stream", (stats) => stats.timedStreamMeasureCount),
+  countColumn("jump_count", "Jumps", "jumps", ({ jumpCount }) => jumpCount),
+  countColumn("crossover_count", "Crossovers", "crossovers", ({ crossoverCount }) => crossoverCount),
 ]);
 
 function peakText({ stats }: Chart): string {

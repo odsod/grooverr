@@ -1,5 +1,6 @@
 import {
   type CellData,
+  columnOrderingFeature,
   columnVisibilityFeature,
   type RowData,
   rowSortingFeature,
@@ -9,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 
 /** What our tables use of TanStack Table. The server sorts and filters, so there is no row model for it (ADR-0047). */
-export const features = tableFeatures({ columnVisibilityFeature, rowSortingFeature });
+export const features = tableFeatures({ columnOrderingFeature, columnVisibilityFeature, rowSortingFeature });
 export type Features = typeof features;
 
 declare module "@tanstack/react-table" {
@@ -26,6 +27,8 @@ declare module "@tanstack/react-table" {
     title?: string;
     /** A button beside the name of the column, that explains it. */
     hint?: ReactNode;
+    /** It shows only if a person wants it. */
+    isExtra?: true;
     /** The column that takes the room that is left, and the press on the row. */
     isName?: true;
     /** A few words for the line below the name, if the column has no room. Those of the name always show. Empty if nobody knows. */

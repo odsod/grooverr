@@ -33,7 +33,8 @@ type ChartListProps = {
 /** Many charts. Only those that show are in the page, so that the length of the list does not matter. */
 export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, onOpen, onMore }: ChartListProps) {
   const scroller = useRef<HTMLDivElement>(null);
-  const { table, layout, measure } = useColumns({
+  const { table, layout, menu, measure } = useColumns({
+    kind: "charts",
     columns: CHART_COLUMNS,
     rows: charts,
     getRowId: ({ path }) => path,
@@ -70,7 +71,7 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground"
     >
       <Table ref={measure} aria-label="Charts" aria-rowcount={total + 1}>
-        <TableHeading table={table} layout={layout} className="sticky top-0 z-10 bg-card" />
+        <TableHeading table={table} layout={layout} menu={menu} className="sticky top-0 z-10 bg-card" />
         <tbody className="relative block" style={{ height: rows.getTotalSize() }}>
           {items.map(({ index, start }) => {
             const line = lines[index];

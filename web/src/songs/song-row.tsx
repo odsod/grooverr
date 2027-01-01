@@ -77,6 +77,7 @@ const COLUMNS = helper.columns([
 /** The table of songs of the library, the same in a pack, a search and Picks. */
 export function useSongTable({ songs, ...rest }: SongTableOptions) {
   return useColumns({
+    kind: "songs",
     columns: COLUMNS,
     rows: songs.map((each) => ({ ...each, ...rest })),
     getRowId: ({ song }) => song.path,
@@ -86,10 +87,10 @@ export function useSongTable({ songs, ...rest }: SongTableOptions) {
 
 /** Songs without parts. */
 export function SongTable({ name, ...options }: SongTableOptions & { name: string }) {
-  const { table, layout, measure } = useSongTable(options);
+  const { table, layout, menu, measure } = useSongTable(options);
   return (
     <Table ref={measure} aria-label={name}>
-      <TableHeading table={table} layout={layout} />
+      <TableHeading table={table} layout={layout} menu={menu} />
       <tbody className="block">
         {table.getRowModel().rows.map((row) => (
           <SongRow key={row.id} row={row} layout={layout} />

@@ -214,7 +214,7 @@ test("each number of a site is an order, and the list shows the number", async (
   const order = page.getByLabel("Order");
   const first = packs(page)
     .getByRole("row")
-    .filter({ has: page.getByRole("button") })
+    .filter({ has: page.getByRole("cell") })
     .first();
   for (const [name, title, number] of [
     ["Most players", "Lantern Nights", "129 players this week"],

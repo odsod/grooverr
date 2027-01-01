@@ -60,10 +60,10 @@ type ListProps = {
 
 function List({ packs, hasPictures = false, open, actionOf = () => get }: ListProps) {
   const lines = packs.map((facts) => ({ path: facts.name, facts, picture: "", levels: { min: 9, max: 11 } }));
-  const { table, layout, measure } = usePackTable({ lines, numbers: NUMBERS, hasPictures });
+  const { table, layout, menu, measure } = usePackTable({ lines, numbers: NUMBERS, hasPictures });
   return (
     <Table ref={measure} aria-label="Packs" className="rounded-lg border bg-card text-card-foreground">
-      <TableHeading table={table} layout={layout} expands />
+      <TableHeading table={table} layout={layout} menu={menu} expands />
       {table.getRowModel().rows.map((row) => (
         <PackRow
           key={row.id}

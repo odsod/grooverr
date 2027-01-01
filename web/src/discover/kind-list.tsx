@@ -67,7 +67,8 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
         <PublicationList
           publications={resultsOf(lists.packs.data).slice(0, count)}
           levels={search}
-          numbers={numbersOf(order, off)}
+          numbers={numbersOf(off)}
+          orderBy={order.orderBy}
           opened={opened}
         />
       )}

@@ -23,11 +23,11 @@ type PackTreeProps = {
 
 /** From series to pack to song, all in one list. As in the game, only one pack is open. */
 export function PackTree({ groups, closed = [], onToggle, open, onChange }: PackTreeProps) {
-  const { table, layout, measure, publications } = useLibraryPacks(groups.flatMap(({ packs }) => packs));
+  const { table, layout, menu, measure, publications } = useLibraryPacks(groups.flatMap(({ packs }) => packs));
   return (
     <ListBox>
       <Table ref={measure} aria-label="Packs">
-        <TableHeading table={table} layout={layout} expands />
+        <TableHeading table={table} layout={layout} menu={menu} expands />
         {groups.map(({ path, name, packs }) => (
           <TableFold
             key={path}
@@ -63,10 +63,10 @@ type PackListProps = {
 
 /** A few packs without their songs, which need more room than there is here. */
 export function PackList({ packs, onOpen }: PackListProps) {
-  const { table, layout, measure, publications } = useLibraryPacks(packs);
+  const { table, layout, menu, measure, publications } = useLibraryPacks(packs);
   return (
     <Table ref={measure} aria-label="Packs">
-      <TableHeading table={table} layout={layout} expands />
+      <TableHeading table={table} layout={layout} menu={menu} expands />
       {packs.map((pack) => (
         <LibraryPack
           key={pack.path}

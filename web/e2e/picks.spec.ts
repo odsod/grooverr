@@ -43,7 +43,7 @@ test("hearts show, and leave the list when they are taken back", async ({ page, 
   const songs = page
     .getByRole("table", { name: "Songs" })
     .getByRole("row")
-    .filter({ has: page.getByRole("button") });
+    .filter({ has: page.getByRole("cell") });
   await expect(songs).toHaveCount(1);
   await songs.getByRole("button", { name: "Neon Harbor" }).click();
   await page.getByRole("button", { name: "Heart on this chart" }).click();

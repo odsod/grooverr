@@ -35,7 +35,8 @@ const COLUMNS = helper.columns([
 function Songs({ isSorted, isFixed }: { isSorted: boolean; isFixed: boolean }) {
   const [open, setOpen] = useState("Neon Harbor");
   const [orderBy, setOrderBy] = useState("-max_bpm");
-  const { table, layout, measure } = useColumns({
+  const { table, layout, menu, measure } = useColumns({
+    kind: "fixture",
     columns: COLUMNS,
     rows: SONGS,
     getRowId: ({ title }) => title,
@@ -44,7 +45,7 @@ function Songs({ isSorted, isFixed }: { isSorted: boolean; isFixed: boolean }) {
   });
   return (
     <Table ref={measure} aria-label="Songs" className="rounded-lg border bg-card text-card-foreground">
-      <TableHeading table={table} layout={layout} />
+      <TableHeading table={table} layout={layout} menu={menu} />
       <tbody className="block">
         {table.getRowModel().rows.map((row) => (
           <TableRow

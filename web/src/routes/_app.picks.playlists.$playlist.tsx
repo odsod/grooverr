@@ -46,7 +46,7 @@ function PlaylistOf({ path }: { path: string }) {
   const inOrder = entries.flatMap(({ line }) => found.get(line.value ?? "") ?? []);
   useSongList(inOrder, chart, open);
   // A song can be in the list more than once, but it has one row in the table.
-  const { table, layout, measure } = useSongTable({
+  const { table, layout, menu, measure } = useSongTable({
     songs: songs.data ?? [],
     open: chart,
     onOpen: open,
@@ -119,7 +119,7 @@ function PlaylistOf({ path }: { path: string }) {
       {isReady && lines.length > 0 && !isEditing && (
         <ListBox>
           <Table ref={measure} aria-label="Songs">
-            <TableHeading table={table} layout={layout} />
+            <TableHeading table={table} layout={layout} menu={menu} />
             {sections.map((section, index) => (
               // Two sections can have the same heading.
               <TableSection key={index} name={section.displayName}>
