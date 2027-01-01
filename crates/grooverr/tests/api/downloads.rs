@@ -143,6 +143,75 @@ async fn an_outer_songs_folder_is_taken_off() {
     );
 }
 
+/// The files of the library after an upload of an archive with these, or the message of its problem.
+async fn files_after(names: &[&str]) -> Result<Vec<String>, String> {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let made = upload(server.editor(), "deep.zip", archive_of(names)).await;
+    let path = made.unwrap()["path"].as_str().unwrap().to_owned();
+    let done = async || get_download(&server, &path).await;
+    let is_done =
+        async || ["SUCCEEDED", "FAILED"].contains(&done().await["state"].as_str().unwrap());
+    server.until(is_done).await;
+    let done = done().await;
+    let files = files_under(&server.packs()).into_keys().collect::<Vec<_>>();
+    if done["state"] == "SUCCEEDED" {
+        return Ok(files);
+    }
+    assert_eq!(files, Vec::<String>::new());
+    assert_eq!(done["problems"][0]["reason"], "ARCHIVE_REFUSED", "{done}");
+    Err(done["problems"][0]["message"].as_str().unwrap().to_owned())
+}
+
+#[tokio::test]
+async fn simfiles_deeper_than_the_songs_are_files_of_the_pack() {
+    let all = [
+        "Pack/Extras/Three/song.sm",
+        "Pack/One/FileBackup/old.sm",
+        "Pack/One/song.sm",
+        "Pack/Two/song.sm",
+    ];
+    assert_eq!(files_after(&all).await.unwrap(), all);
+    // The order in the archive says nothing.
+    let single = ["Solo/Old/Older/old.sm", "Solo/song.sm"];
+    let files = ["Singles/Solo/Old/Older/old.sm", "Singles/Solo/song.sm"];
+    assert_eq!(files_after(&single).await.unwrap(), files);
+}
+
+#[tokio::test]
+async fn what_is_beside_the_songs_is_left_out() {
+    for song in ["Pack/One/song.sm", "Songs/Pack/One/song.sm"] {
+        let names = [song, "Themes/Blue/theme.ini", "smzip.ctl"];
+        assert_eq!(files_after(&names).await.unwrap(), ["Pack/One/song.sm"]);
+    }
+    let single = ["Solo/song.sm", "Pictures/me.png", "readme.txt"];
+    assert_eq!(
+        files_after(&single).await.unwrap(),
+        ["Singles/Solo/song.sm"]
+    );
+}
+
+#[tokio::test]
+async fn an_archive_that_is_not_clear_adds_nothing() {
+    for (names, why) in [
+        (
+            &["A/One/song.sm", "B/Two/song.sm"][..],
+            "more than one pack",
+        ),
+        (
+            &["A/One/song.sm", "B/More/Two/song.sm"],
+            "more than one pack",
+        ),
+        (&["Solo/song.sm", "B/Two/song.sm"], "more than one pack"),
+        (&["One/song.sm", "Two/song.sm"], "no folder of a pack"),
+        (&["Site/Year/Pack/One/song.sm"], "too deep"),
+        (&["song.sm", "song.ogg"], "in no folder"),
+    ] {
+        let message = files_after(names).await.expect_err("it is not clear");
+        assert!(message.contains(why), "{names:?}: {message}");
+    }
+}
+
 #[tokio::test]
 async fn discovery_ac3_stop_leaves_no_partial_song() {
     let server = TestServer::start().await;
@@ -272,14 +341,6 @@ fn refused_archives() -> Vec<(String, Vec<u8>)> {
             (
                 "second root in Songs",
                 ["Songs/Pack/One/a.sm", "Songs/Other/Two/a.sm"],
-            ),
-            (
-                "folder beside the pack",
-                ["Pack/One/a.sm", "Themes/x/theme.ini"],
-            ),
-            (
-                "folder beside Songs",
-                ["Songs/Pack/One/a.sm", "Themes/x/theme.ini"],
             ),
             ("two depths", ["Pack/One/a.sm", "Two/a.sm"]),
             ("too deep", ["Pack/One/a.sm", "Series/Pack/One/a.sm"]),

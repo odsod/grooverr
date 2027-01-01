@@ -874,8 +874,11 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
         })
         .await;
     assert!(site.requests().len() > asked);
+    // The pack can be there before the last of the lists.
+    server
+        .until(|| async { site_state(&server).await == "ACTIVE" })
+        .await;
     let active = server.call("GetSite", json!({"path": SMO})).await;
-    assert_eq!(active["state"], "ACTIVE", "{active}");
     assert!(active.get("retryTime").is_none(), "{active}");
 }
 

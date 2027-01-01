@@ -26,7 +26,8 @@ date: 2026-12-30
 1. Take off an outer `Songs/`.
 2. **The songs are the folders with a simfile that are nearest to the top,** all as `Song/` or all as `Pack/Song/`.
 3. All in the folder of the pack, or of a song that has no pack folder, comes along as it is. **A simfile in a deeper folder is only a file,** as in the games.
-4. All beside it is left out, such as a readme, `smzip.ctl` or a theme.
+4. All beside it is left out, such as a readme, `smzip.ctl` or a theme. Only if the archive of a release has no pack folder, loose files beside the songs come along, because they are those of
+   the pack, such as its banner.
 
 - The rule is the same for sites, links and uploads. No site has a rule of its own.
 - **A release gives the name of the pack folder:** its own name for a pack, and the name of its pack for a song. So the library has the pack under the name that it has in the
@@ -37,7 +38,7 @@ date: 2026-12-30
 ### What is refused
 
 - An archive without a simfile, with only `.dwi` files of which none can be converted ([ADR-0044](0044-convert-dwi.md)), or with songs still deeper than `Pack/Song/`.
-- **Two packs in one archive.** One download is one pack.
+- **Two packs in one archive,** also if one of them is deeper. One download is one pack. So a simfile beside the pack is never left out without a word.
 - Several songs without a pack folder in a link or an upload, because nothing names the pack.
 - **What is not safe:** a path that leads outside, a link, a special file, two entries with one path, or more files or bytes than the limits. Then nothing is written.
 
