@@ -126,7 +126,9 @@ test("filters work without words, and a search that finds nothing says so", asyn
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByRole("tab", { name: "Songs 4" })).toBeVisible();
   await page.getByRole("tab", { name: "Charts 8" }).click();
-  await expect(page.getByTestId("charts").getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row")).toHaveCount(
+    8,
+  );
 });
 
 test("an event and a tag that no pack has together find nothing, also no charts", async ({ page, grooverr }) => {
@@ -150,7 +152,7 @@ test("the table of charts sorts by a column, and turns the order around", async 
   await grooverr.setUp();
   await page.goto("/library?show=charts&sort=level");
   await logIn(page);
-  const first = page.getByTestId("charts").getByRole("listitem").first();
+  const first = page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row").first();
   await expect(first).toContainText("Little Lanterns");
   await page.getByRole("button", { name: "Level ↑" }).click();
   await expect(first).toContainText("Glass Runner");
@@ -175,7 +177,7 @@ test("see what charts play like, and find them by it", async ({ page, grooverr, 
   await expect.poll(count, { timeout: 15_000 }).toBe(6);
   await page.goto("/library?show=charts&sort=-stats.movement_rating");
   await logIn(page);
-  const rows = page.getByTestId("charts").getByRole("listitem");
+  const rows = page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row");
   await expect(rows.nth(0)).toContainText("Brackets");
   await expect(rows.nth(1)).toContainText("Stream");
   if (!isMobile) {

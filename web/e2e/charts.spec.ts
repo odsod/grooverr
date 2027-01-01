@@ -9,6 +9,10 @@ test.beforeEach(({ page }) => {
 
 const openMenu = (page: Page) => page.getByRole("banner").getByRole("button").click();
 
+/** Without the heading. */
+const charts = (page: Page) =>
+  page.getByRole("table", { name: "Charts" }).getByRole("rowgroup").last().getByRole("row");
+
 test("the first person makes the first user in one form, and gets to the songs", async ({ page, grooverr }) => {
   await page.goto(grooverr.url);
   await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
@@ -33,7 +37,7 @@ test("a login leads to the page that was asked for", async ({ page, grooverr }) 
   await expect(page.getByRole("alert")).toContainText("The name or the password is wrong");
   await logIn(page);
   await expect(page).toHaveURL(/\/library\?/);
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(charts(page)).toHaveCount(3);
 });
 
 test("a login does not lead to another site", async ({ page, grooverr }) => {
@@ -47,10 +51,10 @@ test("a logout in one tab ends the other tab too", async ({ page, context, groov
   await grooverr.setUp();
   await page.goto("/library?show=charts");
   await logIn(page);
-  await expect(page.getByRole("listitem")).toHaveCount(6);
+  await expect(charts(page)).toHaveCount(6);
   const other = await context.newPage();
   await other.goto("/library?show=charts");
-  await expect(other.getByRole("listitem")).toHaveCount(6);
+  await expect(charts(other)).toHaveCount(6);
 
   await openMenu(page);
   await page.getByRole("menuitem", { name: "Log out" }).click();
@@ -69,7 +73,7 @@ test("find a chart with the filter, and set a heart that the server keeps", asyn
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Level 9–12" })).toBeVisible();
   await page.getByLabel("Search the library").fill("glass");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(charts(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Heart on Glass Runner" }).click();
   await expect(page.getByRole("button", { name: "Heart on Glass Runner" })).toHaveAttribute("aria-pressed", "true");
   const count = async () => (await grooverr.call("FavoriteService/ListFavorites", { parent: "players/me" })).totalSize;
@@ -83,7 +87,7 @@ test("the keyboard moves in the list, opens a chart and sets a heart", async ({ 
   await grooverr.setUp();
   await page.goto("/library?show=charts");
   await logIn(page);
-  await expect(page.getByRole("listitem")).toHaveCount(6);
+  await expect(charts(page)).toHaveCount(6);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("j");
   await expect(page.getByRole("region", { name: "Glass Runner" })).toBeVisible();
@@ -112,7 +116,7 @@ test.describe("a long list", () => {
     await expect(page.getByRole("tab", { name: "Charts 1,200" })).toBeVisible();
     await page.getByTestId("charts").evaluate((list) => list.scrollTo(0, list.scrollHeight));
     await expect(page.getByText("Song 599").last()).toBeVisible();
-    expect(await page.getByRole("listitem").count()).toBeLessThan(60);
+    expect(await charts(page).count()).toBeLessThan(60);
   });
 });
 

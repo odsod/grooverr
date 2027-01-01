@@ -1,11 +1,15 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
-import { ChartRow, COLUMNS, ROW_HEIGHT } from "@/charts/chart-row";
-import { MovementHint } from "@/charts/movement-hint";
+import { CHART_COLUMNS, ChartRow } from "@/charts/chart-row";
+import { Table, TableHeading } from "@/components/table/table";
+import { useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
-import type { ChartSort, SortField } from "@/library/search";
+
+/** In pixels. The list needs them before it draws a row. */
+const ROW_HEIGHT = 48;
+const HEADING_HEIGHT = 32;
+const PLACE = "absolute inset-x-0 top-0";
 
 /** The next charts are asked for when so few are left, so that nobody waits while they scroll. */
 const AHEAD = 100;
@@ -18,8 +22,8 @@ type ChartListProps = {
   open: string | undefined;
   hearts: ReadonlySet<string> | undefined;
   /** Without `onSort`, the order cannot change. */
-  sort?: ChartSort | undefined;
-  onSort?: (sort: ChartSort) => void;
+  sort?: string | undefined;
+  onSort?: (sort: string) => void;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onOpen: (chart: Chart) => void;
   /** Asks for the next charts. Not there while they come, or if there are no more. */
@@ -29,11 +33,22 @@ type ChartListProps = {
 /** Many charts. Only those that show are in the page, so that the length of the list does not matter. */
 export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, onOpen, onMore }: ChartListProps) {
   const scroller = useRef<HTMLDivElement>(null);
+  const { table, layout, measure } = useColumns({
+    columns: CHART_COLUMNS,
+    rows: charts,
+    getRowId: ({ path }) => path,
+    actions: 2.25,
+    orderBy: sort,
+    onOrderBy: onSort,
+  });
   const rows = useVirtualizer({
     count: total,
     getScrollElement: () => scroller.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 10,
+    // The heading stays above the rows.
+    scrollMargin: HEADING_HEIGHT,
+    scrollPaddingStart: HEADING_HEIGHT,
   });
   const items = rows.getVirtualItems();
 
@@ -47,96 +62,48 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
     if (openIndex >= 0) rows.scrollToIndex(openIndex);
   }, [openIndex, rows]);
 
+  const lines = table.getRowModel().rows;
   return (
-    <div className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card text-card-foreground">
-      <div className={`${COLUMNS} h-8 shrink-0 border-b text-xs text-muted-foreground`}>
-        <SortButton name="Level" field="level" sort={sort} onSort={onSort} />
-        <div className="hidden items-center justify-end gap-1 md:flex">
-          <SortButton name="Plays like" field="stats.movement_rating" sort={sort} onSort={onSort} />
-          <MovementHint />
-        </div>
-        <SortButton name="Song" field="display_name" sort={sort} onSort={onSort} />
-        <SortButton name="BPM" field="max_bpm" sort={sort} onSort={onSort} className="hidden text-right md:block" />
-        <SortButton
-          name="Length"
-          field="length_seconds"
-          sort={sort}
-          onSort={onSort}
-          className="hidden text-right md:block"
-        />
-        <SortButton
-          name="Peak"
-          title="The most notes in one second"
-          field="stats.peak_notes_per_second"
-          sort={sort}
-          onSort={onSort}
-          className="hidden text-right md:block"
-        />
-      </div>
-      <div ref={scroller} data-testid="charts" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <ul className="relative" style={{ height: rows.getTotalSize() }}>
+    <div
+      ref={scroller}
+      data-testid="charts"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground"
+    >
+      <Table ref={measure} aria-label="Charts" aria-rowcount={total + 1}>
+        <TableHeading table={table} layout={layout} className="sticky top-0 z-10 bg-card" />
+        <tbody className="relative block" style={{ height: rows.getTotalSize() }}>
           {items.map(({ index, start }) => {
-            const chart = charts[index];
+            const line = lines[index];
+            const top = start - HEADING_HEIGHT;
+            if (!line)
+              return (
+                <tr
+                  key={index}
+                  className={`block ${PLACE}`}
+                  style={{ height: ROW_HEIGHT, transform: `translateY(${top}px)` }}
+                >
+                  <td className="block p-2">
+                    <output aria-label="Loading" className="block h-7 animate-pulse rounded-md bg-muted" />
+                  </td>
+                </tr>
+              );
             return (
-              <li
+              <ChartRow
                 key={index}
-                aria-setsize={total}
-                aria-posinset={index + 1}
-                className="absolute inset-x-0 top-0 p-px"
-                style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
-              >
-                {chart ? (
-                  <ChartRow
-                    chart={chart}
-                    isOpen={chart.path === open}
-                    heart={hearts?.has(chart.path) ?? false}
-                    onHeart={onHeart}
-                    onOpen={onOpen}
-                  />
-                ) : (
-                  <div className="m-2 h-7 animate-pulse rounded-md bg-muted" />
-                )}
-              </li>
+                row={line}
+                layout={layout}
+                isOpen={line.id === open}
+                heart={hearts?.has(line.id) ?? false}
+                onHeart={onHeart}
+                onOpen={onOpen}
+                className={PLACE}
+                top={top}
+                height={ROW_HEIGHT}
+              />
             );
           })}
-        </ul>
-      </div>
+        </tbody>
+      </Table>
     </div>
-  );
-}
-
-type SortButtonProps = {
-  name: string;
-  title?: string;
-  field: SortField;
-  sort: ChartSort | undefined;
-  onSort: ((sort: ChartSort) => void) | undefined;
-  className?: string;
-};
-
-/** The name of a column. A press sorts by it, and one more turns the order around. */
-function SortButton({ name, title, field, sort, onSort, className }: SortButtonProps) {
-  if (!onSort)
-    return (
-      <span title={title} className={className}>
-        {name}
-      </span>
-    );
-  const isUp = sort === field;
-  const isDown = sort === `-${field}`;
-  return (
-    <button
-      type="button"
-      title={title}
-      onClick={() => onSort(isUp ? `-${field}` : field)}
-      className={cn(
-        "cursor-pointer text-left whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        (isUp || isDown) && "text-foreground",
-        className,
-      )}
-    >
-      {name} {isUp && "↑"}
-      {isDown && "↓"}
-    </button>
   );
 }

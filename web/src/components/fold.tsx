@@ -12,24 +12,48 @@ type FoldProps = {
 };
 
 /** A part of a list that folds. Its name stays at the top while the rows scroll by. */
-export function Fold({ name, note, isOpen, onToggle, children }: FoldProps) {
+export function Fold({ children, ...heading }: FoldProps) {
   return (
-    <section aria-label={name}>
-      <h2 className="sticky top-0 z-20">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          disabled={!onToggle}
-          onClick={onToggle}
-          className="group flex h-9 w-full cursor-pointer items-center gap-2 border-b bg-secondary px-3 text-left font-display text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
-        >
-          <ChevronRightIcon className="size-4 transition-transform group-aria-expanded:rotate-90" />
-          <span className="min-w-0 flex-1 truncate text-base">{name}</span>
-          <span className="text-muted-foreground tabular-nums">{note}</span>
-        </button>
-      </h2>
-      {isOpen && <ul>{children}</ul>}
+    <section aria-label={heading.name}>
+      <div className="sticky top-0 z-20">
+        <FoldHeading {...heading} />
+      </div>
+      {heading.isOpen && <ul>{children}</ul>}
     </section>
+  );
+}
+
+/** The same in a table. Its rows are parts of the same table, so that they have its headings. */
+export function TableFold({ children, ...heading }: FoldProps) {
+  return (
+    <>
+      <tbody className="sticky top-0 z-20 block">
+        <tr className="block">
+          <th scope="rowgroup" className="block p-0 text-left font-normal">
+            <FoldHeading {...heading} />
+          </th>
+        </tr>
+      </tbody>
+      {heading.isOpen && children}
+    </>
+  );
+}
+
+function FoldHeading({ name, note, isOpen, onToggle }: Omit<FoldProps, "children">) {
+  return (
+    <h2>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        disabled={!onToggle}
+        onClick={onToggle}
+        className="group flex h-9 w-full cursor-pointer items-center gap-2 border-b bg-secondary px-3 text-left font-display text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+      >
+        <ChevronRightIcon className="size-4 transition-transform group-aria-expanded:rotate-90" />
+        <span className="min-w-0 flex-1 truncate text-base">{name}</span>
+        <span className="text-muted-foreground tabular-nums">{note}</span>
+      </button>
+    </h2>
   );
 }
 

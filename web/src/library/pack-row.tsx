@@ -1,12 +1,14 @@
 import { Link } from "@tanstack/react-router";
+import type { Row } from "@tanstack/react-table";
 import { CompassIcon } from "lucide-react";
 
 import { change } from "@/api/message";
 import { ErrorNotice } from "@/components/notice";
-import { type PackFacts, PackRow } from "@/components/pack-row";
+import { type PackLine, PackRow } from "@/components/pack-row";
+import type { Features } from "@/components/table/features";
+import type { TableLayout } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { GetButton } from "@/discover/get-button";
-import { LIBRARY_NUMBERS } from "@/discover/pack-facts";
 import { Fact, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
@@ -19,7 +21,8 @@ import { useSongList } from "@/songs/use-song-list";
 
 type LibraryPackProps = {
   pack: Pack;
-  facts: PackFacts;
+  row: Row<Features, PackLine>;
+  layout: TableLayout;
   /** What the sites know about it. Not set if none has it, or until it is read. */
   publication: Publication | undefined;
   isOpen: boolean;
@@ -30,13 +33,13 @@ type LibraryPackProps = {
 };
 
 /** A pack of the library, and its songs if it is open. */
-export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart, onChart }: LibraryPackProps) {
+export function LibraryPack(props: LibraryPackProps) {
+  const { pack, row, layout, publication, isOpen, onToggle, chart, onChart } = props;
   const get = useGet();
   return (
     <PackRow
-      facts={facts}
-      picture={pack.bannerUrl}
-      numbers={LIBRARY_NUMBERS}
+      row={row}
+      layout={layout}
       isOpen={isOpen}
       onToggle={onToggle}
       action={
@@ -60,7 +63,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
       {get.error && <ErrorNotice error={get.error} />}
       {publication && (
         <div className="grid gap-3 border-b p-3">
-          <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })}>
+          <PublicationFacts publication={change(PublicationSchema, publication, { levels: row.original.facts.levels })}>
             <Fact name="Source">
               <PackRelease publication={publication} />
             </Fact>

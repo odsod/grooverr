@@ -1,7 +1,8 @@
 import { counted } from "@/components/counted";
-import { Fold } from "@/components/fold";
-import { PackHeadings } from "@/components/pack-row";
+import { TableFold } from "@/components/fold";
+import { usePackTable } from "@/components/pack-row";
 import { ListBox } from "@/components/page";
+import { Table, TableHeading } from "@/components/table/table";
 import { LIBRARY_NUMBERS, usePackFacts } from "@/discover/pack-facts";
 import { usePublicationsOfLibrary } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
@@ -22,56 +23,76 @@ type PackTreeProps = {
 
 /** From series to pack to song, all in one list. As in the game, only one pack is open. */
 export function PackTree({ groups, closed = [], onToggle, open, onChange }: PackTreeProps) {
+  const { table, layout, measure, publications } = useLibraryPacks(groups.flatMap(({ packs }) => packs));
   return (
     <ListBox>
-      <div className="@container">
-        <PackHeadings numbers={LIBRARY_NUMBERS} />
+      <Table ref={measure} aria-label="Packs">
+        <TableHeading table={table} layout={layout} expands />
         {groups.map(({ path, name, packs }) => (
-          <Fold
+          <TableFold
             key={path}
             name={name}
             note={counted(packs.length, "pack")}
             isOpen={!closed.includes(path)}
             onToggle={onToggle && (() => onToggle(path))}
           >
-            <LibraryPacks
-              packs={packs}
-              open={open}
-              onToggle={(pack) => onChange({ pack: pack === open.pack ? undefined : pack, chart: undefined })}
-              onChart={(chart) => onChange({ chart })}
-            />
-          </Fold>
+            {packs.map((pack) => (
+              <LibraryPack
+                key={pack.path}
+                pack={pack}
+                row={table.getRow(pack.path)}
+                layout={layout}
+                publication={publications?.get(pack.path)}
+                isOpen={pack.path === open.pack}
+                onToggle={() => onChange({ pack: pack.path === open.pack ? undefined : pack.path, chart: undefined })}
+                chart={open.chart}
+                onChart={(chart) => onChange({ chart })}
+              />
+            ))}
+          </TableFold>
         ))}
-      </div>
+      </Table>
     </ListBox>
   );
 }
 
-type LibraryPacksProps = {
+type PackListProps = {
   packs: Pack[];
-  open: Pick<LibrarySearch, "pack" | "chart">;
-  onToggle: (pack: string) => void;
-  onChart: (chart: string) => void;
+  onOpen: (pack: string) => void;
 };
 
+/** A few packs without their songs, which need more room than there is here. */
+export function PackList({ packs, onOpen }: PackListProps) {
+  const { table, layout, measure, publications } = useLibraryPacks(packs);
+  return (
+    <Table ref={measure} aria-label="Packs">
+      <TableHeading table={table} layout={layout} expands />
+      {packs.map((pack) => (
+        <LibraryPack
+          key={pack.path}
+          pack={pack}
+          row={table.getRow(pack.path)}
+          layout={layout}
+          publication={publications?.get(pack.path)}
+          isOpen={false}
+          onToggle={() => onOpen(pack.path)}
+          chart={undefined}
+          onChart={() => {}}
+        />
+      ))}
+    </Table>
+  );
+}
+
 /** The rows are there at once, and what the sites know comes when it is read. */
-export function LibraryPacks({ packs, open, onToggle, onChart }: LibraryPacksProps) {
+function useLibraryPacks(packs: Pack[]) {
   const publications = usePublicationsOfLibrary();
   const { ofPack } = usePackFacts();
   const { stepsType } = usePlayStyle();
-  return packs.map((pack) => {
-    const publication = publications?.get(pack.path);
-    return (
-      <LibraryPack
-        key={pack.path}
-        pack={pack}
-        facts={ofPack(pack, publication, stepsType)}
-        publication={publication}
-        isOpen={pack.path === open.pack}
-        onToggle={() => onToggle(pack.path)}
-        chart={open.chart}
-        onChart={onChart}
-      />
-    );
-  });
+  const lines = packs.map((pack) => ({
+    path: pack.path,
+    facts: ofPack(pack, publications?.get(pack.path), stepsType),
+    picture: pack.bannerUrl,
+  }));
+  return { publications, ...usePackTable({ lines, numbers: LIBRARY_NUMBERS, hasPictures: true }) };
 }

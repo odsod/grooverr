@@ -1,22 +1,40 @@
 import { Link } from "@tanstack/react-router";
+import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef } from "react";
 
 import { counted } from "@/components/counted";
 import { LevelBars, levelsText } from "@/components/level-bars";
-import { OPEN, ROW } from "@/components/row";
+import type { Features } from "@/components/table/features";
+import { TableRow } from "@/components/table/table";
+import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import { WeeklyLine } from "@/components/weekly-line";
 import type { DiscoverSearch } from "@/discover/search";
 import type { LevelCount } from "@/gen/api/grooverr/v1/level_count_pb";
 import type { LevelRange } from "@/songs/levels";
 
-/** The numbers of sites that a list can show. Its column is small, so `text` says the whole of it. */
+/** The numbers of sites that a list can show, with the names of their fields. */
 const NUMBERS = {
-  plays: { heading: "Plays this week", text: (value: number) => `${counted(value, "play")} this week` },
-  players: { heading: "Players this week", text: (value: number) => `${counted(value, "player")} this week` },
-  popularity: { heading: "Popularity", text: (value: number) => `popularity ${rounded(value)}` },
-  etternaPlays: { heading: "Plays on Etterna", text: (value: number) => `${counted(value, "play")} on Etterna` },
+  plays: {
+    id: "arrowcloud_weekly_play_count",
+    heading: "Plays this week",
+    text: (value: number) => `${counted(value, "play")} this week`,
+  },
+  players: {
+    id: "arrowcloud_weekly_player_count",
+    heading: "Players this week",
+    text: (value: number) => `${counted(value, "player")} this week`,
+  },
+  popularity: {
+    id: "arrowcloud_popularity",
+    heading: "Popularity",
+    text: (value: number) => `popularity ${rounded(value)}`,
+  },
+  etternaPlays: {
+    id: "etterna_online_play_count",
+    heading: "Plays on Etterna",
+    text: (value: number) => `${counted(value, "play")} on Etterna`,
+  },
 };
 export type PackNumber = keyof typeof NUMBERS;
 /** With the number of each week, oldest first, if the site has it. */
@@ -40,48 +58,102 @@ export type PackFacts = {
   year?: number | undefined;
 };
 
-/** The columns of a wide list. A narrow one has the most important of them below the name, and the opened pack says the rest. */
-const SONGS = "hidden w-20 shrink-0 text-right tabular-nums @3xl:block";
-const LEVELS = "hidden w-40 shrink-0 @3xl:flex";
-const NUMBER = "hidden w-28 shrink-0 items-center gap-2";
-const YEAR = "hidden w-10 shrink-0 text-right tabular-nums @5xl:block";
-const ACTION = "relative ml-auto flex shrink-0 justify-end @3xl:w-32";
+/** One pack in a list. */
+export type PackLine = {
+  path: string;
+  facts: PackFacts;
+  /** The address of its picture, or empty if it has none. Not set in a list without pictures. */
+  picture?: string;
+  /** The levels that a person looks for. */
+  levels?: LevelRange;
+};
 
-/** The first number has room sooner than the second. */
-function numberFrom(index: number) {
-  return cn(NUMBER, index === 0 ? "@5xl:flex" : "@6xl:flex");
-}
+const helper = createColumnHelper<Features, PackLine>();
 
-function rounded(value: number): string {
-  return value.toLocaleString("en", { maximumFractionDigits: 0 });
-}
+const NAME = helper.accessor(({ facts }) => facts.name, {
+  id: "display_name",
+  header: "Pack",
+  enableHiding: false,
+  meta: { width: 14, isName: true, below: ({ facts }) => <PackMarks facts={facts} /> },
+});
 
-/** The names of the columns. The list around it is a `@container`, because the room of the list decides, and not the window. */
-export function PackHeadings({ numbers }: { numbers: PackNumber[] }) {
-  return (
-    <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @3xl:flex">
-      <span className="flex-1">Pack</span>
-      <span className={SONGS}>Songs</span>
-      <span className={LEVELS}>Levels</span>
-      {numbers.map((number, index) => (
-        <span key={number} className={numberFrom(index)}>
-          {NUMBERS[number].heading}
-        </span>
-      ))}
-      <span className={YEAR}>Year</span>
-      <span className={ACTION} />
-    </div>
+/** Only in Library, because no site gives one. */
+const PICTURE_COLUMN = helper.accessor(({ picture }) => picture ?? "", {
+  id: "banner_url",
+  header: "",
+  enableHiding: false,
+  meta: { width: 5.75 },
+  cell: ({ row }) => <Picture url={row.original.picture ?? ""} name={row.original.facts.name} />,
+});
+
+const SONGS = helper.accessor(({ facts }) => songsText(facts), {
+  id: "song_count",
+  header: "Songs",
+  meta: { width: 5, align: "right", words: ({ facts }) => songsText(facts, true) },
+});
+
+const LEVELS = helper.accessor(({ facts }) => levelsText(facts.levels), {
+  id: "levels",
+  header: "Levels",
+  meta: { width: 10, words: ({ facts }) => levelsText(facts.levels) },
+  cell: ({ row }) => <LevelBars levels={row.original.facts.levels} {...row.original.levels} />,
+});
+
+const YEAR = helper.accessor(({ facts }) => String(facts.year ?? ""), {
+  id: "publish_time",
+  header: "Year",
+  meta: { width: 2.5, align: "right", words: ({ facts }) => String(facts.year ?? "") },
+});
+
+const numberColumn = (number: PackNumber) => {
+  const { id, heading, text } = NUMBERS[number];
+  const textOf = ({ facts }: PackLine) => {
+    const found = facts.numbers[number];
+    return found ? text(found.value) : "";
+  };
+  return helper.accessor(textOf, {
+    id,
+    header: heading,
+    meta: { width: 7, words: textOf },
+    cell: ({ row }) => <NumberOfSite number={number} of={row.original.facts.numbers} />,
+  });
+};
+const NUMBER_COLUMNS = {
+  plays: numberColumn("plays"),
+  players: numberColumn("players"),
+  popularity: numberColumn("popularity"),
+  etternaPlays: numberColumn("etternaPlays"),
+};
+
+type PackTableOptions = {
+  lines: PackLine[];
+  /** Which numbers show, the most important first. */
+  numbers: PackNumber[];
+  hasPictures?: boolean;
+};
+
+/** The table of packs, the same in Library and in all of Discover. */
+export function usePackTable({ lines, numbers, hasPictures = false }: PackTableOptions) {
+  const [first, second] = numbers;
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        ...(hasPictures ? [PICTURE_COLUMN] : []),
+        NAME,
+        SONGS,
+        LEVELS,
+        ...(first ? [NUMBER_COLUMNS[first]] : []),
+        ...(second ? [NUMBER_COLUMNS[second]] : []),
+        YEAR,
+      ]),
+    [first, second, hasPictures],
   );
+  return useColumns({ columns, rows: lines, getRowId: ({ path }) => path, actions: 8 });
 }
 
 type PackRowProps = {
-  facts: PackFacts;
-  /** The levels that a person looks for. */
-  levels?: LevelRange;
-  /** The address of its picture, or empty if it has none. Not set in a list without pictures. */
-  picture?: string;
-  /** Which numbers show, the most important first. */
-  numbers: PackNumber[];
+  row: Row<Features, PackLine>;
+  layout: TableLayout;
   isOpen: boolean;
   onToggle: () => void;
   /** What a person can do with it. */
@@ -91,68 +163,53 @@ type PackRowProps = {
 };
 
 /** A pack, the same in Library and in all of Discover. */
-export function PackRow({ facts, levels = {}, picture, numbers, isOpen, onToggle, action, children }: PackRowProps) {
-  const { name, event, tags, stepArtists, year } = facts;
-  const range = levelsText(facts.levels);
-  const [first] = numbers;
-  const firstNumber = first && facts.numbers[first];
-  const row = useRef<HTMLLIElement>(null);
+export function PackRow({ row, layout, isOpen, onToggle, action, children }: PackRowProps) {
+  const place = useRef<HTMLTableSectionElement>(null);
   // It stays below the heading of its list while its songs scroll by. The pack that closes can be above this one, so the row would jump away.
   useEffect(() => {
-    if (isOpen) row.current?.scrollIntoView({ block: "nearest" });
+    if (isOpen) place.current?.scrollIntoView({ block: "nearest" });
   }, [isOpen]);
   return (
-    <li ref={row} className="scroll-mt-9">
-      <div
-        className={cn(
-          ROW,
-          "flex-wrap gap-2 @3xl:flex-nowrap @3xl:gap-3",
-          isOpen && "sticky top-9 z-10 rounded-none bg-accent",
-        )}
-      >
-        <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-90")} />
-        {picture !== undefined && <Picture url={picture} name={name} />}
-        <div className="min-w-36 flex-1">
-          <button type="button" aria-expanded={isOpen} onClick={onToggle} className={cn(OPEN, "block w-full")}>
-            {/* Many names in a series start the same, so a phone shows two lines. */}
-            <span className="line-clamp-2 leading-tight font-medium wrap-anywhere @3xl:line-clamp-1">{name}</span>
-          </button>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 overflow-hidden text-xs text-muted-foreground @3xl:flex-nowrap @3xl:gap-1.5">
-            {event && <EventBadge {...event} />}
-            <span className="truncate tabular-nums @3xl:hidden">
-              <SongCount facts={facts} />
-              {range !== "" && ` · ${range}`}
-            </span>
-            {first && firstNumber && (
-              <span className="shrink-0 tabular-nums @5xl:hidden">{NUMBERS[first].text(firstNumber.value)}</span>
-            )}
-            {tags.map((tag) => (
-              <Tag key={tag} className="hidden @3xl:inline-block">
-                {tag}
-              </Tag>
-            ))}
-            <span className="relative hidden min-w-0 truncate @3xl:block">
-              <StepArtistLinks stepArtists={stepArtists} />
-            </span>
-          </div>
-        </div>
-        <span className={SONGS}>
-          <SongCount facts={facts} />
-        </span>
-        <span className={LEVELS}>
-          <LevelBars levels={facts.levels} {...levels} />
-        </span>
-        {numbers.map((number, index) => (
-          <span key={number} className={numberFrom(index)}>
-            <NumberOfSite number={number} of={facts.numbers} />
-          </span>
-        ))}
-        <span className={YEAR}>{year}</span>
-        <span className={ACTION}>{action}</span>
-      </div>
-      {isOpen && <div className="border-l-4 border-primary">{children}</div>}
-    </li>
+    <tbody ref={place} className="block scroll-mt-9">
+      <TableRow
+        row={row}
+        layout={layout}
+        expands
+        isOpen={isOpen}
+        onPress={onToggle}
+        actions={action}
+        className={cn("min-h-14", isOpen && "sticky top-9 z-10 rounded-none bg-accent")}
+      />
+      {isOpen && (
+        <tr className="block border-l-4 border-primary">
+          <td className="block p-0">{children}</td>
+        </tr>
+      )}
+    </tbody>
   );
+}
+
+/** What others say of a pack, below its name. A narrow row has only its event. */
+function PackMarks({ facts: { event, tags, stepArtists } }: { facts: PackFacts }) {
+  return (
+    <>
+      {event && <EventBadge {...event} />}
+      {tags.map((tag) => (
+        <Tag key={tag} className="hidden @3xl:inline-block">
+          {tag}
+        </Tag>
+      ))}
+      {stepArtists.length > 0 && (
+        <span className="relative hidden min-w-0 truncate @3xl:block">
+          <StepArtistLinks stepArtists={stepArtists} />
+        </span>
+      )}
+    </>
+  );
+}
+
+function rounded(value: number): string {
+  return value.toLocaleString("en", { maximumFractionDigits: 0 });
 }
 
 /** A number, and how it changed. */
@@ -161,7 +218,7 @@ function NumberOfSite({ number, of }: { number: PackNumber; of: PackNumbers }) {
   if (!found) return null;
   const { heading, text } = NUMBERS[number];
   return (
-    <>
+    <span className="flex items-center gap-2">
       <span aria-hidden className="min-w-12 text-right tabular-nums">
         {rounded(found.value)}
       </span>
@@ -169,22 +226,17 @@ function NumberOfSite({ number, of }: { number: PackNumber; of: PackNumbers }) {
       <span className="flex-1">
         {found.byWeek && <WeeklyLine label={heading.replace("this", "each")} values={found.byWeek} />}
       </span>
-    </>
+    </span>
   );
 }
 
-/** Such as `24 songs`, or what is missing. A wide row has the word in the name of its column. */
-function SongCount({ facts: { songCount, isIncomplete, publishedSongCount } }: { facts: PackFacts }) {
+/** Such as `24`, `7 of 24`, or what is missing. With the word, such as `24 songs`. */
+function songsText({ songCount, isIncomplete, publishedSongCount }: PackFacts, hasWord = false): string {
   if (isIncomplete && (songCount === undefined || publishedSongCount === undefined)) return "Songs missing";
-  if (songCount === undefined) return null;
-  const all = isIncomplete ? publishedSongCount : songCount;
-  return (
-    <>
-      {isIncomplete && `${songCount.toLocaleString("en")} of `}
-      {all?.toLocaleString("en")}
-      <span className="@3xl:sr-only"> {all === 1 ? "song" : "songs"}</span>
-    </>
-  );
+  if (songCount === undefined) return "";
+  const all = isIncomplete ? (publishedSongCount ?? songCount) : songCount;
+  const some = isIncomplete ? `${songCount.toLocaleString("en")} of ` : "";
+  return some + (hasWord ? counted(all, "song") : all.toLocaleString("en"));
 }
 
 /** The way to the packs of an event, stronger while it is on. */

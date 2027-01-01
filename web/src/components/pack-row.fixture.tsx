@@ -1,7 +1,9 @@
 import { create } from "@bufbuild/protobuf";
 import { CompassIcon, DownloadIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { type PackFacts, PackHeadings, type PackNumber, PackRow } from "@/components/pack-row";
+import { type PackFacts, type PackNumber, PackRow, usePackTable } from "@/components/pack-row";
+import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
 import { LevelCountSchema } from "@/gen/api/grooverr/v1/level_count_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
@@ -49,78 +51,60 @@ const inDiscover = (
   </Button>
 );
 
-function List({ children }: { children: React.ReactNode }) {
+type ListProps = {
+  packs: PackFacts[];
+  hasPictures?: boolean;
+  open?: string;
+  actionOf?: (facts: PackFacts) => ReactNode;
+};
+
+function List({ packs, hasPictures = false, open, actionOf = () => get }: ListProps) {
+  const lines = packs.map((facts) => ({ path: facts.name, facts, picture: "", levels: { min: 9, max: 11 } }));
+  const { table, layout, measure } = usePackTable({ lines, numbers: NUMBERS, hasPictures });
   return (
-    <div className="@container rounded-lg border bg-card text-card-foreground">
-      <PackHeadings numbers={NUMBERS} />
-      <ul>{children}</ul>
-    </div>
+    <Table ref={measure} aria-label="Packs" className="rounded-lg border bg-card text-card-foreground">
+      <TableHeading table={table} layout={layout} expands />
+      {table.getRowModel().rows.map((row) => (
+        <PackRow
+          key={row.id}
+          row={row}
+          layout={layout}
+          isOpen={row.id === open}
+          onToggle={nothing}
+          action={actionOf(row.original.facts)}
+        >
+          <p className="border-b p-3">What is in it.</p>
+        </PackRow>
+      ))}
+    </Table>
   );
 }
 
-const rows = (
-  <>
-    <PackRow facts={full} numbers={NUMBERS} isOpen={false} onToggle={nothing} action={get}>
-      {null}
-    </PackRow>
-    <PackRow
-      facts={{ ...full, name: "Lantern Nights 2025", event: { ...event, name: "Lantern Cup 2025", isOn: false } }}
-      levels={{ min: 9, max: 11 }}
-      numbers={NUMBERS}
-      isOpen
-      onToggle={nothing}
-      action={get}
-    >
-      <p className="border-b p-3">What is in it.</p>
-    </PackRow>
-    <PackRow facts={unknown} numbers={NUMBERS} isOpen={false} onToggle={nothing} action={get}>
-      {null}
-    </PackRow>
-  </>
-);
+const last = { ...full, name: "Lantern Nights 2025", event: { ...event, name: "Lantern Cup 2025", isOn: false } };
+const discovered = [full, last, unknown];
+const owned = [
+  full,
+  { ...full, name: "Copper Garden", songCount: 7, publishedSongCount: 24, isIncomplete: true },
+  { ...unknown, name: "Tide Pack", songCount: 7, isIncomplete: true },
+  { ...unknown, name: "Moss & Machines", songCount: 12 },
+];
+const long = { ...full, name: "A Pack Whose Name Is Much Too Long for a Phone", songCount: 7, isIncomplete: true };
 
-/** Wide, in Library, and as narrow as on a phone. */
+/** Wide, in Library, beside an open chart, and as narrow as on a phone. */
 export default (
   <div className="grid gap-4">
     <div className="w-300">
-      <List>{rows}</List>
+      <List packs={discovered} open={last.name} />
     </div>
     <div className="w-300">
-      <List>
-        {[
-          full,
-          { ...full, name: "Copper Garden", songCount: 7, publishedSongCount: 24, isIncomplete: true },
-          { ...unknown, name: "Tide Pack", songCount: 7, isIncomplete: true },
-          { ...unknown, name: "Moss & Machines", songCount: 12 },
-        ].map((facts) => (
-          <PackRow
-            key={facts.name}
-            facts={facts}
-            picture=""
-            numbers={NUMBERS}
-            isOpen={false}
-            onToggle={nothing}
-            action={facts.isIncomplete ? get : inDiscover}
-          >
-            {null}
-          </PackRow>
-        ))}
-      </List>
+      <List packs={owned} hasPictures actionOf={({ isIncomplete }) => (isIncomplete ? get : inDiscover)} />
+    </div>
+    <div className="w-200">
+      <List packs={owned} hasPictures />
     </div>
     <div className="w-90">
-      <List>
-        {rows}
-        <PackRow
-          facts={{ ...full, name: "A Pack Whose Name Is Much Too Long for a Phone", songCount: 7, isIncomplete: true }}
-          picture=""
-          numbers={NUMBERS}
-          isOpen={false}
-          onToggle={nothing}
-          action={get}
-        >
-          {null}
-        </PackRow>
-      </List>
+      <List packs={discovered} open={last.name} />
+      <List packs={[long]} hasPictures />
     </div>
   </div>
 );

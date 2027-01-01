@@ -31,10 +31,8 @@ const FIELDS = [
   "length_seconds",
   "stats.peak_notes_per_second",
   "stats.movement_rating",
-] as const;
-export type SortField = (typeof FIELDS)[number];
-export type ChartSort = SortField | `-${SortField}`;
-const SORTS = FIELDS.flatMap((field): ChartSort[] => [field, `-${field}`]);
+];
+const SORTS = FIELDS.flatMap((field) => [field, `-${field}`]);
 
 /** Easier charts have no `movement_rating`. */
 export const LOWEST_MOVEMENT = 7;
@@ -56,7 +54,8 @@ export type LibrarySearch = LevelRange & {
   tag?: string | undefined;
   /** Which type of result shows. It is there in each search, also in one without words. */
   show?: (typeof TYPES)[number] | undefined;
-  sort?: ChartSort | undefined;
+  /** The `order_by` of the charts. */
+  sort?: string | undefined;
   pack?: string | undefined;
   chart?: string | undefined;
 };
