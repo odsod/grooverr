@@ -67,6 +67,9 @@ understood, built and tested without what comes later.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
 - **A resource can count its own contents**, such as the songs of a pack, **and the publications that name it**, as Event and StepArtist do. A number names nothing, and
   without it a list of hundreds would need a call for each line.
+- **A chart, a song and a pack count their plays** in `play_count`, so that their lists sort and filter by it. It is for all players together, and says
+  nothing of who played. A play of a course counts only for the course. A chart has one number, also if several packs have it, and a song or a pack adds up its
+  different charts.
 - **A number is on the resource if lists sort, filter or compare by it, and no site must be asked for it.** All else is in a singleton, such as
   `publications/{id}/stats`, which asks a site.
 - **A song can name other songs**, such as its copies. The server finds them, so no client must write

@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-31
+updated: 2027-01-01
 design:
   - ../adr/0004-original-files.md
   - ../adr/0010-sync-correction.md
@@ -29,6 +29,7 @@ design:
   feet, on the scale of ITG, where 12.0 to 12.9 is a 12. The level of the step artist always stays.
 - A (?) beside "Plays like" → what it means, and credit to the author of the method, with a link to their article.
 - Sort charts by what they play like, or filter charts and songs by it → charts from different games are together if they are equally hard.
+- Packs, songs and charts show how often all players of this server have played them. Sort charts by it → the most played are first.
 - Copy a pack into it by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
   the next day.
 - A pack that is there only in part is marked as incomplete.
@@ -62,6 +63,14 @@ design:
 - More than zero, but less than half a percent → the text is "<1%".
 - Zero is on a small ring, at 10% of the way from the center to the edge, so that the shape stays whole. An axis at zero has no dot.
 - On a phone, the radar is behind "More", with the other numbers.
+
+### Columns
+
+- Open the menu in the heading of a table → all its columns are there. Show, hide or move one → the table changes at once, and is the same after a reload in
+  this browser.
+- "Set back" → the columns of Grooverr are there again.
+- Each kind of row has one choice, in all places that show it. The name always stays.
+- There is no room for all columns → the last ones go to the line below the name, as a few words.
 
 ### Corrections
 
@@ -168,6 +177,11 @@ design:
 34. **AC-34** Each axis has a popup with its explanation and its counts. It opens with the mouse, by touch and with the keyboard, and Escape closes it. _Check: page
     flow._
 35. **AC-35** Measures of 8 steps are stream at 240 BPM, and not at 239 BPM. In a song that changes its tempo, only the fast measures are. _Check: system test._
+36. **AC-36** A person hides, shows and moves a column, with the mouse and with the keyboard only → the table shows it so, also after a reload, and "Set back"
+    undoes all of it. _Check: page flow._
+37. **AC-37** On a screen 360 px wide, no table scrolls sideways, and the first columns without room are in the line below the name. _Check: page flow._
+38. **AC-38** Two players played a chart that is in two packs, one of them without passing → its number of plays is 2 in both packs. A song and a pack add up their
+    different charts, and a play of a course adds nothing. _Check: system test._
 
 ## Boundaries
 
