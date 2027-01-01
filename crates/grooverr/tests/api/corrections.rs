@@ -6,7 +6,7 @@ use grooverr::server::caller::Caller;
 use grooverr_core::id;
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, files::tree, songs::TestSong};
+use crate::support::{Failure, TestServer, files::tree, songs::TestSong};
 
 #[tokio::test]
 async fn corrections_update_pack_writes_pack_ini_and_clears() {
@@ -128,7 +128,7 @@ async fn library_ac1_names_series_year_sync_restore_is_identical() {
     let before = tree(&server.packs());
     let packs = server.list("ListPacks", json!({})).await;
     for pack in &packs {
-        let path = pack["path"].as_str().unwrap();
+        let path = pack["path"].as_str().unwrap().to_owned();
         let changed = server
             .editor()
             .call(
@@ -145,11 +145,7 @@ async fn library_ac1_names_series_year_sync_restore_is_identical() {
             .await
             .unwrap();
         assert_eq!(changed["displayName"], "Changed");
-        let corrected = server
-            .editor()
-            .call("CorrectPackSync", json!({"path": path}))
-            .await
-            .unwrap();
+        let corrected = server.fix_pack(&path).await.unwrap();
         assert_eq!(corrected["sync"], "NULL_SYNC");
         assert_eq!(corrected["corrected"], true);
         let restored = server
@@ -186,23 +182,15 @@ async fn library_ac2_offsets_move_once_and_hashes_stay() {
         .collect::<std::collections::BTreeSet<_>>();
 
     let sm_path = song_path_in("Pack", "Sm");
-    let sm = server
-        .editor()
-        .call("CorrectSongSync", json!({"path": sm_path}))
-        .await
-        .unwrap();
+    let sm = set_offset(&server, &sm_path, 0.0).await.unwrap();
     assert_eq!(sm["corrected"], true);
-    assert_eq!(sm["sync"], "NULL_SYNC");
+    assert_eq!(sm["offsetSeconds"], 0.0);
     let sm_bytes = fs::read(pack.join("Sm/song.sm")).unwrap();
     assert!(String::from_utf8_lossy(&sm_bytes).contains("#OFFSET:0.000;"));
     let ssc_before = fs::read(ssc_dir.join("song.ssc")).unwrap();
     assert!(String::from_utf8_lossy(&ssc_before).contains("#OFFSET:0.100;"));
 
-    let corrected = server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path}))
-        .await
-        .unwrap();
+    let corrected = server.fix_pack(&pack_path).await.unwrap();
     assert_eq!(corrected["sync"], "NULL_SYNC");
     assert_eq!(fs::read(pack.join("Sm/song.sm")).unwrap(), sm_bytes);
     let ssc = fs::read_to_string(ssc_dir.join("song.ssc")).unwrap();
@@ -213,11 +201,7 @@ async fn library_ac2_offsets_move_once_and_hashes_stay() {
         fs::read(pack.join("._grooverr/Ssc/song.ssc")).unwrap(),
         ssc_before
     );
-    let again = server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path}))
-        .await
-        .unwrap();
+    let again = server.fix_pack(&pack_path).await.unwrap();
     assert_eq!(again["corrected"], true);
     assert_eq!(fs::read(pack.join("Sm/song.sm")).unwrap(), sm_bytes);
     assert_eq!(fs::read(ssc_dir.join("song.ssc")).unwrap(), ssc_bytes);
@@ -231,15 +215,14 @@ async fn library_ac2_offsets_move_once_and_hashes_stay() {
 
 #[tokio::test]
 async fn library_ac3_stop_after_each_change() {
-    for action in ["update", "correct", "restore"] {
+    for action in ["update", "correct", "correct again", "restore"] {
         let reference = setup_for(action).await;
+        prepare(&reference, action).await;
         let expected_tree = run_action(&reference, action).await;
         let expected_state = pack_state(&reference, action).await;
         for changes in 0.. {
             let server = setup_for(action).await;
-            if action == "restore" {
-                prepare_restore(&server).await;
-            }
+            prepare(&server, action).await;
             server.running.app.files.stop_after(changes);
             let result = call_action(&server, action).await;
             if result.is_ok() {
@@ -273,11 +256,7 @@ async fn library_ac4_database_deleted_keeps_and_restores() {
         )
         .await
         .unwrap();
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path("Pack")}))
-        .await
-        .unwrap();
+    server.fix_pack(&pack_path("Pack")).await.unwrap();
     let before = pack_state(&server, "correct").await;
     let folder = server.stop().await;
     fs::remove_dir_all(folder.path().join("config")).unwrap();
@@ -309,11 +288,7 @@ async fn restore_pack_handles_originals_not_in_the_index() {
     }
     server.refresh().await;
     let path = pack_path("Pack");
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": path}))
-        .await
-        .unwrap();
+    server.fix_pack(&path).await.unwrap();
     let original = fs::read(pack.join("._grooverr/Unindexed/song.sm")).unwrap();
     fs::remove_file(pack.join("Unindexed/song.sm")).unwrap();
     fs::remove_dir_all(pack.join("Gone")).unwrap();
@@ -340,12 +315,7 @@ async fn restore_pack_handles_originals_not_in_the_index() {
 async fn library_ac7_changed_file_waits_for_force() {
     let server = setup_for("correct").await;
     let original = fs::read(server.packs().join("Pack/Song/song.sm")).unwrap();
-    server
-        .editor()
-        .call(
-            "CorrectSongSync",
-            json!({"path": song_path("Pack", "Song")}),
-        )
+    set_offset(&server, &song_path("Pack", "Song"), 0.0)
         .await
         .unwrap();
     let corrected = fs::read(server.packs().join("Pack/Song/song.sm")).unwrap();
@@ -356,16 +326,12 @@ async fn library_ac7_changed_file_waits_for_force() {
     fs::write(&file, text.as_bytes()).unwrap();
     let changed = fs::read(&file).unwrap();
 
-    server
-        .editor()
-        .call(
-            "CorrectSongSync",
-            json!({"path": song_path("Pack", "Song")}),
-        )
+    set_offset(&server, &song_path("Pack", "Song"), 0.0)
         .await
         .unwrap();
-    assert_eq!(fs::read(&file).unwrap(), changed);
+    assert_eq!(fs::read(&file).unwrap(), corrected);
 
+    fs::write(&file, text.as_bytes()).unwrap();
     let failure = server
         .editor()
         .call("RestoreSong", json!({"path": song_path("Pack", "Song")}))
@@ -399,11 +365,7 @@ async fn library_ac8_readonly_folder_changes_nothing() {
     ];
     set_mode(&folders, 0o555);
     server.refresh().await;
-    let failure = server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path("Pack")}))
-        .await
-        .unwrap_err();
+    let failure = server.fix_pack(&pack_path("Pack")).await.unwrap_err();
     assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
     let problem = &failure.json["details"][1]["debug"];
     assert_eq!(problem["reason"], "STORAGE_FAILED");
@@ -419,11 +381,7 @@ async fn library_ac8_readonly_folder_changes_nothing() {
 async fn library_ac12_renamed_pack_stays_corrected_and_restores() {
     let server = setup_for("correct").await;
     let original = fs::read(server.packs().join("Pack/Song/song.sm")).unwrap();
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path("Pack")}))
-        .await
-        .unwrap();
+    server.fix_pack(&pack_path("Pack")).await.unwrap();
     fs::rename(server.packs().join("Pack"), server.packs().join("Renamed")).unwrap();
     server.refresh().await;
     let pack = server
@@ -435,11 +393,7 @@ async fn library_ac12_renamed_pack_stays_corrected_and_restores() {
     assert_eq!(pack["corrected"], true);
     let path = pack["path"].as_str().unwrap().to_owned();
     let before = tree(&server.packs());
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": path}))
-        .await
-        .unwrap();
+    server.fix_pack(&path).await.unwrap();
     assert_eq!(tree(&server.packs()), before);
     server
         .editor()
@@ -475,12 +429,7 @@ async fn hardlink_and_folder_times_are_kept() {
         .await
         .unwrap();
 
-    server
-        .editor()
-        .call(
-            "CorrectSongSync",
-            json!({"path": song_path("Pack", "Song")}),
-        )
+    set_offset(&server, &song_path("Pack", "Song"), 0.0)
         .await
         .unwrap();
     assert_eq!(fs::read(&link).unwrap(), old);
@@ -512,9 +461,7 @@ async fn mixed_pack_changes_only_one_song() {
     TestSong::new("Two").write(&pack);
     server.refresh().await;
     let two_before = fs::read(pack.join("Two/song.sm")).unwrap();
-    server
-        .editor()
-        .call("CorrectSongSync", json!({"path": song_path("Pack", "One")}))
+    set_offset(&server, &song_path("Pack", "One"), 0.0)
         .await
         .unwrap();
     assert_eq!(fs::read(pack.join("Two/song.sm")).unwrap(), two_before);
@@ -733,6 +680,12 @@ fn has_half_file(tree: &crate::support::files::Tree) -> bool {
         .any(|path| path.to_string_lossy().ends_with(".grooverr-part"))
 }
 
+/// Writes the offset of a song.
+async fn set_offset(server: &TestServer, path: &str, offset: f64) -> Result<Json, Failure> {
+    let request = json!({"path": path, "song": {"offset_seconds": offset}});
+    server.editor().call("UpdateSong", request).await
+}
+
 async fn setup_for(action: &str) -> TestServer {
     let server = TestServer::start().await;
     let pack = server.packs().join("Pack");
@@ -746,7 +699,15 @@ async fn setup_for(action: &str) -> TestServer {
     server
 }
 
-async fn prepare_restore(server: &TestServer) {
+async fn prepare(server: &TestServer, action: &str) {
+    if action == "correct again" {
+        set_offset(server, &song_path("Pack", "Song"), 0.002)
+            .await
+            .unwrap();
+    }
+    if action != "restore" {
+        return;
+    }
     server
         .editor()
         .call(
@@ -755,14 +716,10 @@ async fn prepare_restore(server: &TestServer) {
         )
         .await
         .unwrap();
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack_path("Pack")}))
-        .await
-        .unwrap();
+    server.fix_pack(&pack_path("Pack")).await.unwrap();
 }
 
-async fn call_action(server: &TestServer, action: &str) -> Result<Json, crate::support::Failure> {
+async fn call_action(server: &TestServer, action: &str) -> Result<Json, Failure> {
     match action {
         "update" => {
             server
@@ -771,17 +728,12 @@ async fn call_action(server: &TestServer, action: &str) -> Result<Json, crate::s
                     "UpdatePack",
                     json!({
                         "path": pack_path("Pack"),
-                        "pack": {"display_name": "Changed", "year": 2020},
+                        "pack": {"display_name": "Changed", "year": 2020, "sync": "NULL_SYNC"},
                     }),
                 )
                 .await
         }
-        "correct" => {
-            server
-                .editor()
-                .call("CorrectPackSync", json!({"path": pack_path("Pack")}))
-                .await
-        }
+        "correct" | "correct again" => set_offset(server, &song_path("Pack", "Song"), -0.007).await,
         "restore" => {
             server
                 .editor()
@@ -817,7 +769,7 @@ async fn pack_state(server: &TestServer, action: &str) -> Json {
         "year": pack["year"],
         "sync": pack["sync"],
         "corrected": pack["corrected"],
-        "songSync": song["sync"],
+        "songOffset": song["offsetSeconds"],
         "songCorrected": song["corrected"],
     })
 }
@@ -838,14 +790,9 @@ async fn assert_index_matches_files(server: &TestServer, _action: &str) {
     let original = pack_dir.join("._grooverr/Song/song.sm");
     let song_corrected = original.is_file() && fs::read(&present).ok() != fs::read(&original).ok();
     assert_eq!(song["corrected"], song_corrected, "{song}");
-    let expected_sync = if song_corrected {
-        "NULL_SYNC"
-    } else if pack["sync"] != "SYNC_UNKNOWN" {
-        pack["sync"].as_str().unwrap()
-    } else {
-        "SYNC_UNKNOWN"
-    };
-    assert_eq!(song["sync"], expected_sync, "{song}");
+    let text = fs::read_to_string(&present).unwrap();
+    let offset = format!("#OFFSET:{:.3};", song["offsetSeconds"].as_f64().unwrap());
+    assert!(text.contains(&offset), "{song} {text}");
     let present_ini = pack_dir.join("Pack.ini");
     let original_ini = pack_dir.join("._grooverr/Pack.ini");
     let ini_corrected = original_ini.is_file()

@@ -1173,7 +1173,6 @@ async fn release_download_writes_origin_and_survives_restart() {
         .await;
     assert_eq!(songs.len(), 2);
     for song in &songs {
-        assert_eq!(song["sync"], "NULL_SYNC", "{song}");
         assert_eq!(song["corrected"], false, "{song}");
         assert_eq!(song["pageUrl"], page, "{song}");
     }

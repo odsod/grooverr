@@ -9,9 +9,9 @@
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
-/// site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
-/// the original of every file that it changes.
+/// The files say all about it. `sync_measurement` says if the steps are in time with the music, and has the offset that Grooverr suggests. To correct the sync,
+/// write `offset_seconds` with UpdateSong; RestoreSong brings the original back. Grooverr keeps the original of every file that it
+/// changes.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -187,7 +187,8 @@ pub struct Song {
     )]
     pub display_bpm: ::core::option::Option<::buffa::alloc::string::String>,
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
+    /// half a second into it. Lower it, and the steps come later in the music. UpdateSong writes it to the simfile, to 1 ms. If charts have
+    /// offsets of their own, those move by the same amount. Clear it with UpdateSong to go back to what the maker wrote.
     ///
     /// Field 21: `offset_seconds`
     #[serde(
@@ -218,16 +219,19 @@ pub struct Song {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub copy_songs: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
-    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
-    /// `SYNC_UNKNOWN`.
+    /// What Grooverr measured from the music, and the offset that it suggests. Not set if the song is not measured yet. If
+    /// `sync_measurement_enabled` of the library is off, what was measured before stays.
     ///
-    /// Field 24: `sync`
+    /// Field 24: `sync_measurement`
     #[serde(
-        rename = "sync",
-        with = "::buffa::json_helpers::opt_enum",
-        skip_serializing_if = "::core::option::Option::is_none"
+        rename = "syncMeasurement",
+        alias = "sync_measurement",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
-    pub sync: ::core::option::Option<::buffa::EnumValue<Sync>>,
+    pub sync_measurement: ::buffa::MessageField<
+        song::SyncMeasurement,
+        ::buffa::Inline<song::SyncMeasurement>,
+    >,
     /// Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back.
     ///
     /// Field 25: `corrected`
@@ -323,7 +327,7 @@ impl ::core::fmt::Debug for Song {
             .field("offset_seconds", &self.offset_seconds)
             .field("has_lua", &self.has_lua)
             .field("copy_songs", &self.copy_songs)
-            .field("sync", &self.sync)
+            .field("sync_measurement", &self.sync_measurement)
             .field("corrected", &self.corrected)
             .field("page_url", &self.page_url)
             .field("banner_url", &self.banner_url)
@@ -515,13 +519,6 @@ impl Song {
     ///Sets [`Self::has_lua`] to `Some(value)`, consuming and returning `self`.
     pub fn with_has_lua(mut self, value: bool) -> Self {
         self.has_lua = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::sync`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_sync(mut self, value: impl Into<::buffa::EnumValue<Sync>>) -> Self {
-        self.sync = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -747,8 +744,13 @@ impl ::buffa::Message for Song {
         for v in &self.copy_songs {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.sync {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        if self.sync_measurement.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.sync_measurement.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         if self.corrected.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
@@ -865,8 +867,13 @@ impl ::buffa::Message for Song {
         for v in &self.copy_songs {
             ::buffa::types::put_string_field(23u32, v, buf);
         }
-        if let Some(ref v) = self.sync {
-            ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
+        if self.sync_measurement.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                24u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.sync_measurement.write_to(__cache, buf);
         }
         if let Some(v) = self.corrected {
             ::buffa::types::put_bool_field(25u32, v, buf);
@@ -1151,11 +1158,13 @@ impl ::buffa::Message for Song {
             24u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
-                    ::buffa::encoding::WireType::Varint,
+                    ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                self.sync = ::core::option::Option::Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
-                );
+                ::buffa::Message::merge_length_delimited(
+                    self.sync_measurement.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
             }
             25u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -1266,7 +1275,7 @@ impl ::buffa::Message for Song {
         self.offset_seconds = ::core::option::Option::None;
         self.has_lua = ::core::option::Option::None;
         self.copy_songs.clear();
-        self.sync = ::core::option::Option::None;
+        self.sync_measurement = ::buffa::MessageField::none();
         self.corrected = ::core::option::Option::None;
         self.page_url = ::core::option::Option::None;
         self.banner_url = ::core::option::Option::None;
@@ -1306,3 +1315,520 @@ pub const __SONG_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
     from_json: ::buffa::type_registry::any_from_json::<Song>,
     is_wkt: false,
 };
+pub mod song {
+    #[allow(unused_imports)]
+    use super::*;
+    /// How far the steps are from the sound, measured with `null-or-die`, as DeadSync does. It is advice: the kind of sound can move
+    /// it by some ms. Many songs of a pack that agree say more than one.
+    #[derive(Clone, PartialEq, Default)]
+    #[derive(::serde::Serialize, ::serde::Deserialize)]
+    #[serde(default)]
+    pub struct SyncMeasurement {
+        /// What the numbers below mean. Not set if there are `problems`.
+        ///
+        /// Field 1: `state`
+        #[serde(
+            rename = "state",
+            with = "::buffa::json_helpers::opt_enum",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub state: ::core::option::Option<
+            ::buffa::EnumValue<super::song::sync_measurement::State>,
+        >,
+        /// Why the song cannot be measured, such as `INVALID_FILE` if its music cannot be read. Empty if it was measured.
+        ///
+        /// Field 2: `problems`
+        #[serde(
+            rename = "problems",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+            deserialize_with = "::buffa::json_helpers::null_as_default"
+        )]
+        pub problems: ::buffa::alloc::vec::Vec<super::Problem>,
+        /// The suggestion: the `offset_seconds` of the song that puts the steps on the sound, to 1 ms. Not set if there are `problems`.
+        ///
+        /// Field 3: `offset_seconds`
+        #[serde(
+            rename = "offsetSeconds",
+            alias = "offset_seconds",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub offset_seconds: ::core::option::Option<f64>,
+        /// How long the steps are before the sound now, in seconds. Near 0.009 is ITG sync, near 0 is right, and below 0 the steps are
+        /// after the sound. Not set if there are `problems`.
+        ///
+        /// Field 4: `bias_seconds`
+        #[serde(
+            rename = "biasSeconds",
+            alias = "bias_seconds",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub bias_seconds: ::core::option::Option<f64>,
+        /// How clear the result is, from 0 to 1. A high number does not mean that the suggestion is right. Not
+        /// set if there are `problems`.
+        ///
+        /// Field 5: `confidence`
+        #[serde(
+            rename = "confidence",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub confidence: ::core::option::Option<f64>,
+        #[serde(skip)]
+        #[doc(hidden)]
+        pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    }
+    impl ::core::fmt::Debug for SyncMeasurement {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.debug_struct("SyncMeasurement")
+                .field("state", &self.state)
+                .field("problems", &self.problems)
+                .field("offset_seconds", &self.offset_seconds)
+                .field("bias_seconds", &self.bias_seconds)
+                .field("confidence", &self.confidence)
+                .finish()
+        }
+    }
+    impl SyncMeasurement {
+        /// Protobuf type URL for this message, for use with `Any::pack` and
+        /// `Any::unpack_if`.
+        ///
+        /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+        pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Song.SyncMeasurement";
+    }
+    impl SyncMeasurement {
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::state`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_state(
+            mut self,
+            value: impl Into<::buffa::EnumValue<super::song::sync_measurement::State>>,
+        ) -> Self {
+            self.state = Some(value.into());
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::offset_seconds`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_offset_seconds(mut self, value: f64) -> Self {
+            self.offset_seconds = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::bias_seconds`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_bias_seconds(mut self, value: f64) -> Self {
+            self.bias_seconds = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::confidence`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_confidence(mut self, value: f64) -> Self {
+            self.confidence = Some(value);
+            self
+        }
+    }
+    ::buffa::impl_default_instance!(SyncMeasurement);
+    impl ::buffa_descriptor::reflect::Reflectable for SyncMeasurement {
+        /// Bridge-mode reflective handle: encodes `self` and decodes
+        /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+        /// against the package's embedded descriptor pool.
+        ///
+        /// # Performance
+        ///
+        /// One full encode/decode round-trip plus a heap allocation per
+        /// call. Hold onto the returned handle for repeated field reads
+        /// rather than calling `reflect()` per field.
+        ///
+        /// # Panics
+        ///
+        /// Panics if the embedded `FileDescriptorSet` is malformed or
+        /// `Self::FULL_NAME` is not registered. Both indicate codegen
+        /// emitted inconsistent output, not consumer misuse — except
+        /// when this type was re-exported from a different
+        /// `buffa-build` invocation, whose pool is a different
+        /// instance. Each `generate_reflection(true)` codegen run
+        /// embeds its own pool; do not mix `reflect()` calls across
+        /// independently-generated crates.
+        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+            let pool = __buffa::reflect::descriptor_pool();
+            let idx = pool
+                .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                        < Self as ::buffa::MessageName > ::FULL_NAME,
+                    )
+                });
+            ::buffa_descriptor::reflect::ReflectCow::Owned(
+                ::buffa::alloc::boxed::Box::new(
+                    ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                        self,
+                        ::buffa::alloc::sync::Arc::clone(pool),
+                        idx,
+                    ),
+                ),
+            )
+        }
+    }
+    impl ::buffa_descriptor::reflect::ReflectElement for SyncMeasurement {
+        /// Bridge-mode element reflection: each call snapshots this
+        /// element through [`Reflectable::reflect`]
+        /// (one encode/decode round-trip plus an allocation).
+        ///
+        /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::Reflectable::reflect(self),
+            )
+        }
+    }
+    impl ::buffa::MessageName for SyncMeasurement {
+        const PACKAGE: &'static str = "grooverr.v1";
+        const NAME: &'static str = "Song.SyncMeasurement";
+        const FULL_NAME: &'static str = "grooverr.v1.Song.SyncMeasurement";
+        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Song.SyncMeasurement";
+    }
+    impl ::buffa::Message for SyncMeasurement {
+        /// Returns the total encoded size in bytes.
+        ///
+        /// Accumulates in `u64` (which cannot overflow for in-memory
+        /// data) and saturates to `u32` at return, so a message whose
+        /// encoded size exceeds the 2 GiB protobuf limit yields a value
+        /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+        /// points reject, never a silently wrapped size.
+        #[allow(clippy::let_and_return)]
+        fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            let mut size = 0u64;
+            if let Some(ref v) = self.state {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+            }
+            for v in &self.problems {
+                let __slot = __cache.reserve();
+                let inner_size = v.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
+            if self.offset_seconds.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.bias_seconds.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.confidence.is_some() {
+                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            size += self.__buffa_unknown_fields.encoded_len() as u64;
+            ::buffa::saturate_size(size)
+        }
+        fn write_to(
+            &self,
+            __cache: &mut ::buffa::SizeCache,
+            buf: &mut impl ::buffa::EncodeSink,
+        ) {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            if let Some(ref v) = self.state {
+                ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
+            }
+            for v in &self.problems {
+                ::buffa::types::put_len_delimited_header(
+                    2u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                v.write_to(__cache, buf);
+            }
+            if let Some(v) = self.offset_seconds {
+                ::buffa::types::put_double_field(3u32, v, buf);
+            }
+            if let Some(v) = self.bias_seconds {
+                ::buffa::types::put_double_field(4u32, v, buf);
+            }
+            if let Some(v) = self.confidence {
+                ::buffa::types::put_double_field(5u32, v, buf);
+            }
+            self.__buffa_unknown_fields.write_to(buf);
+        }
+        fn merge_field(
+            &mut self,
+            tag: ::buffa::encoding::Tag,
+            buf: &mut impl ::buffa::bytes::Buf,
+            ctx: ::buffa::DecodeContext<'_>,
+        ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+            #[allow(unused_imports)]
+            use ::buffa::bytes::Buf as _;
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match tag.field_number() {
+                1u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.state = ::core::option::Option::Some(
+                        ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                    );
+                }
+                2u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    let mut elem = ::core::default::Default::default();
+                    ctx.register_element_memory(
+                        ::buffa::__private::element_footprint(&elem),
+                    )?;
+                    ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                    self.problems.push(elem);
+                }
+                3u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.offset_seconds = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
+                4u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.bias_seconds = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
+                5u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.confidence = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
+                _ => {
+                    self.__buffa_unknown_fields
+                        .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                }
+            }
+            ::core::result::Result::Ok(())
+        }
+        fn clear(&mut self) {
+            self.state = ::core::option::Option::None;
+            self.problems.clear();
+            self.offset_seconds = ::core::option::Option::None;
+            self.bias_seconds = ::core::option::Option::None;
+            self.confidence = ::core::option::Option::None;
+            self.__buffa_unknown_fields.clear();
+        }
+    }
+    impl ::buffa::ExtensionSet for SyncMeasurement {
+        const PROTO_FQN: &'static str = "grooverr.v1.Song.SyncMeasurement";
+        fn unknown_fields(&self) -> &::buffa::UnknownFields {
+            &self.__buffa_unknown_fields
+        }
+        fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+            &mut self.__buffa_unknown_fields
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for SyncMeasurement {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    #[doc(hidden)]
+    pub const __SYNC_MEASUREMENT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/grooverr.v1.Song.SyncMeasurement",
+        to_json: ::buffa::type_registry::any_to_json::<SyncMeasurement>,
+        from_json: ::buffa::type_registry::any_from_json::<SyncMeasurement>,
+        is_wkt: false,
+    };
+    pub mod sync_measurement {
+        #[allow(unused_imports)]
+        use super::*;
+        /// If the steps are in time with the music.
+        #[allow(non_camel_case_types)]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+        #[repr(i32)]
+        pub enum State {
+            /// Never used.
+            STATE_UNSPECIFIED = 0i32,
+            /// The steps are at most 4 ms from the sound.
+            IN_SYNC = 1i32,
+            /// The steps are more than 4 ms before or after the sound. `offset_seconds` corrects it.
+            OUT_OF_SYNC = 2i32,
+            /// The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
+            /// sync: those are often wrong.
+            UNCERTAIN = 3i32,
+        }
+        impl State {
+            ///Idiomatic alias for [`Self::STATE_UNSPECIFIED`]; `Debug` prints the variant name.
+            #[allow(non_upper_case_globals)]
+            pub const StateUnspecified: Self = Self::STATE_UNSPECIFIED;
+            ///Idiomatic alias for [`Self::IN_SYNC`]; `Debug` prints the variant name.
+            #[allow(non_upper_case_globals)]
+            pub const InSync: Self = Self::IN_SYNC;
+            ///Idiomatic alias for [`Self::OUT_OF_SYNC`]; `Debug` prints the variant name.
+            #[allow(non_upper_case_globals)]
+            pub const OutOfSync: Self = Self::OUT_OF_SYNC;
+            ///Idiomatic alias for [`Self::UNCERTAIN`]; `Debug` prints the variant name.
+            #[allow(non_upper_case_globals)]
+            pub const Uncertain: Self = Self::UNCERTAIN;
+        }
+        impl ::core::default::Default for State {
+            fn default() -> Self {
+                Self::STATE_UNSPECIFIED
+            }
+        }
+        impl ::serde::Serialize for State {
+            fn serialize<S: ::serde::Serializer>(
+                &self,
+                s: S,
+            ) -> ::core::result::Result<S::Ok, S::Error> {
+                s.serialize_str(::buffa::Enumeration::proto_name(self))
+            }
+        }
+        impl<'de> ::serde::Deserialize<'de> for State {
+            fn deserialize<D: ::serde::Deserializer<'de>>(
+                d: D,
+            ) -> ::core::result::Result<Self, D::Error> {
+                struct _V;
+                impl ::serde::de::Visitor<'_> for _V {
+                    type Value = State;
+                    fn expecting(
+                        &self,
+                        f: &mut ::core::fmt::Formatter<'_>,
+                    ) -> ::core::fmt::Result {
+                        f.write_str(
+                            concat!("a string, integer, or null for ", stringify!(State)),
+                        )
+                    }
+                    fn visit_str<E: ::serde::de::Error>(
+                        self,
+                        v: &str,
+                    ) -> ::core::result::Result<State, E> {
+                        <State as ::buffa::Enumeration>::from_proto_name(v)
+                            .ok_or_else(|| {
+                                ::serde::de::Error::unknown_variant(v, &[])
+                            })
+                    }
+                    fn visit_i64<E: ::serde::de::Error>(
+                        self,
+                        v: i64,
+                    ) -> ::core::result::Result<State, E> {
+                        let v32 = i32::try_from(v)
+                            .map_err(|_| {
+                                ::serde::de::Error::custom(
+                                    ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                                )
+                            })?;
+                        <State as ::buffa::Enumeration>::from_i32(v32)
+                            .ok_or_else(|| {
+                                ::serde::de::Error::custom(
+                                    ::buffa::alloc::format!("unknown enum value {v32}"),
+                                )
+                            })
+                    }
+                    fn visit_u64<E: ::serde::de::Error>(
+                        self,
+                        v: u64,
+                    ) -> ::core::result::Result<State, E> {
+                        let v32 = i32::try_from(v)
+                            .map_err(|_| {
+                                ::serde::de::Error::custom(
+                                    ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                                )
+                            })?;
+                        <State as ::buffa::Enumeration>::from_i32(v32)
+                            .ok_or_else(|| {
+                                ::serde::de::Error::custom(
+                                    ::buffa::alloc::format!("unknown enum value {v32}"),
+                                )
+                            })
+                    }
+                    fn visit_unit<E: ::serde::de::Error>(
+                        self,
+                    ) -> ::core::result::Result<State, E> {
+                        ::core::result::Result::Ok(::core::default::Default::default())
+                    }
+                }
+                d.deserialize_any(_V)
+            }
+        }
+        impl ::buffa::json_helpers::ProtoElemJson for State {
+            fn serialize_proto_json<S: ::serde::Serializer>(
+                v: &Self,
+                s: S,
+            ) -> ::core::result::Result<S::Ok, S::Error> {
+                ::serde::Serialize::serialize(v, s)
+            }
+            fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+                d: D,
+            ) -> ::core::result::Result<Self, D::Error> {
+                <Self as ::serde::Deserialize>::deserialize(d)
+            }
+        }
+        impl ::buffa::Enumeration for State {
+            fn from_i32(value: i32) -> ::core::option::Option<Self> {
+                match value {
+                    0i32 => ::core::option::Option::Some(Self::STATE_UNSPECIFIED),
+                    1i32 => ::core::option::Option::Some(Self::IN_SYNC),
+                    2i32 => ::core::option::Option::Some(Self::OUT_OF_SYNC),
+                    3i32 => ::core::option::Option::Some(Self::UNCERTAIN),
+                    _ => ::core::option::Option::None,
+                }
+            }
+            fn to_i32(&self) -> i32 {
+                *self as i32
+            }
+            fn proto_name(&self) -> &'static str {
+                match self {
+                    Self::STATE_UNSPECIFIED => "STATE_UNSPECIFIED",
+                    Self::IN_SYNC => "IN_SYNC",
+                    Self::OUT_OF_SYNC => "OUT_OF_SYNC",
+                    Self::UNCERTAIN => "UNCERTAIN",
+                }
+            }
+            fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+                match name {
+                    "STATE_UNSPECIFIED" => {
+                        ::core::option::Option::Some(Self::STATE_UNSPECIFIED)
+                    }
+                    "IN_SYNC" => ::core::option::Option::Some(Self::IN_SYNC),
+                    "OUT_OF_SYNC" => ::core::option::Option::Some(Self::OUT_OF_SYNC),
+                    "UNCERTAIN" => ::core::option::Option::Some(Self::UNCERTAIN),
+                    _ => ::core::option::Option::None,
+                }
+            }
+            fn values() -> &'static [Self] {
+                &[
+                    Self::STATE_UNSPECIFIED,
+                    Self::IN_SYNC,
+                    Self::OUT_OF_SYNC,
+                    Self::UNCERTAIN,
+                ]
+            }
+        }
+    }
+    #[doc(inline)]
+    pub use super::__buffa::view::song::SyncMeasurementView;
+    #[doc(inline)]
+    pub use super::__buffa::view::song::SyncMeasurementOwnedView;
+}

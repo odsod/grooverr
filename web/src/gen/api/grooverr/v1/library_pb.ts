@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library.proto.
  */
 export const file_grooverr_v1_library: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSLeBQoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDIlIKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASDAoIQ1JFQVRJTkcQARIKCgZBQ1RJVkUQAhIMCghVUERBVElORxADEgoKBkZBSUxFRBAEOoICukjGARrDAQoQbGlicmFyeS5wcm9ibGVtcxJQYHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBlbHNlIG9ubHkgYFdST05HX0RJUkVDVE9SWWAaXXRoaXMuc3RhdGUgPT0gNCA/IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCA6IHRoaXMucHJvYmxlbXMuYWxsKHByb2JsZW0sIHByb2JsZW0ucmVhc29uID09IDE0KZJPNQoWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIHbGlicmFyeRoHbGlicmFyeSIJbGlicmFyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSLBBgoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEigKGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZBgMIAEoCEIGik8DGgEBIlIKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASDAoIQ1JFQVRJTkcQARIKCgZBQ1RJVkUQAhIMCghVUERBVElORxADEgoKBkZBSUxFRBAEOoICukjGARrDAQoQbGlicmFyeS5wcm9ibGVtcxJQYHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBlbHNlIG9ubHkgYFdST05HX0RJUkVDVE9SWWAaXXRoaXMuc3RhdGUgPT0gNCA/IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCA6IHRoaXMucHJvYmxlbXMuYWxsKHByb2JsZW0sIHByb2JsZW0ucmVhc29uID09IDE0KZJPNQoWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIHbGlicmFyeRoHbGlicmFyeSIJbGlicmFyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
 
 /**
  * All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
@@ -31,7 +31,8 @@ export const file_grooverr_v1_library: GenFile = /*@__PURE__*/
  * Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
  * To read it now, such as when a new song does not show, call RefreshLibrary.
  *
- * The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it.
+ * The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it. UpdateLibrary only changes what Grooverr does
+ * with the songs, such as `sync_measurement_enabled`.
  *
  * @generated from message grooverr.v1.Library
  */
@@ -42,6 +43,13 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * @generated from field: string path = 1;
    */
   path: string;
+
+  /**
+   * When UpdateLibrary last changed it. Not set if nobody has.
+   *
+   * @generated from field: google.protobuf.Timestamp update_time = 11;
+   */
+  updateTime?: Timestamp | undefined;
 
   /**
    * If it can be read, and if Grooverr is reading it.
@@ -106,6 +114,15 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * @generated from field: int64 free_bytes = 10;
    */
   freeBytes: bigint;
+
+  /**
+   * Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
+   * hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
+   * always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
+   *
+   * @generated from field: bool sync_measurement_enabled = 12;
+   */
+  syncMeasurementEnabled: boolean;
 };
 
 /**

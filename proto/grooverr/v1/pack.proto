@@ -77,8 +77,16 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 1
   ];
-  // The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
-  Sync sync = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The sync that `Pack.ini` says its songs have (`SyncOffset`). `SYNC_UNKNOWN` if it says nothing. For `ITG_SYNC`, a game takes 9 ms off while it
+  // plays: ITGmania always, and also if the pack says nothing, and DeadSync only if "Pack.ini Offsets" is on. So write `NULL_SYNC` when
+  // the songs are right. UpdatePack writes it to `Pack.ini`.
+  Sync sync = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
   // Grooverr changed its `Pack.ini` or one of its songs, and has the originals. RestorePack can go back.
   bool corrected = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many songs it has.

@@ -74,7 +74,9 @@ pub struct PackView<'a> {
     ///
     /// Field 12: `year`
     pub year: ::core::option::Option<i32>,
-    /// The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
+    /// The sync that `Pack.ini` says its songs have (`SyncOffset`). `SYNC_UNKNOWN` if it says nothing. For `ITG_SYNC`, a game takes 9 ms off while it
+    /// plays: ITGmania always, and also if the pack says nothing, and DeadSync only if "Pack.ini Offsets" is on. So write `NULL_SYNC` when
+    /// the songs are right. UpdatePack writes it to `Pack.ini`.
     ///
     /// Field 13: `sync`
     pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
@@ -1003,7 +1005,9 @@ impl PackOwnedView {
     pub fn year(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().year
     }
-    /// The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
+    /// The sync that `Pack.ini` says its songs have (`SyncOffset`). `SYNC_UNKNOWN` if it says nothing. For `ITG_SYNC`, a game takes 9 ms off while it
+    /// plays: ITGmania always, and also if the pack says nothing, and DeadSync only if "Pack.ini Offsets" is on. So write `NULL_SYNC` when
+    /// the songs are right. UpdatePack writes it to `Pack.ini`.
     ///
     /// Field 13: `sync`
     #[must_use]

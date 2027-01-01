@@ -1,11 +1,14 @@
-//! Files that have other values than the maker wrote: simfiles with another `#OFFSET`, and `Pack.ini` (ADR-0010).
+//! Files that have other values than the maker wrote: simfiles with another `#OFFSET`, and `Pack.ini` (ADR-0051).
 
 use std::path::Path;
 
 use deadsync_simfile::sync_offset::shift_simfile_offsets;
+use rssp::parse::{extract_sections, parse_offset_seconds};
 
 /// ITG packs are made for a game that plays this much too late.
 pub const ITG_OFFSET_SECONDS: f32 = 0.009;
+
+const OFFSET_TAG: &[u8] = b"#OFFSET:";
 
 /// A simfile whose offset cannot be moved.
 #[derive(Debug, thiserror::Error)]
@@ -43,17 +46,54 @@ pub fn move_offsets(simfile: &[u8], seconds: f32) -> Result<Vec<u8>, OffsetError
     Ok(moved)
 }
 
+/// The `#OFFSET` of the song, as DeadSync reads it: 0 if it has none.
+///
+/// # Errors
+///
+/// If it is not a simfile.
+pub fn offset_in(simfile: &[u8], extension: &str) -> Result<f64, OffsetError> {
+    let tags =
+        extract_sections(simfile, extension).map_err(|error| OffsetError(error.to_string()))?;
+    Ok(parse_offset_seconds(tags.offset))
+}
+
+/// If two simfiles are the same but for the values of their `#OFFSET`.
+#[must_use]
+pub fn differ_only_in_offsets(one: &[u8], other: &[u8]) -> bool {
+    without_offsets(one) == without_offsets(other)
+}
+
+/// The simfile without its `#OFFSET`, each with the end of its line: [`move_offsets`] adds such a line if there is none.
+fn without_offsets(simfile: &[u8]) -> Vec<u8> {
+    let simfile = close_offsets(simfile);
+    let mut kept = Vec::with_capacity(simfile.len());
+    let mut rest = simfile.as_slice();
+    while let Some((first, after)) = rest.split_first() {
+        let start = rest.get(..OFFSET_TAG.len()).unwrap_or_default();
+        let is_tag = start.eq_ignore_ascii_case(OFFSET_TAG);
+        let end = is_tag.then(|| rest.iter().position(|byte| *byte == b';'));
+        if let Some(end) = end.flatten() {
+            rest = &rest[end + 1..];
+            rest = rest.strip_prefix(b"\r").unwrap_or(rest);
+            rest = rest.strip_prefix(b"\n").unwrap_or(rest);
+        } else {
+            kept.push(*first);
+            rest = after;
+        }
+    }
+    kept
+}
+
 /// Adds the `;` that some simfiles lack after an offset. DeadSync ends the value at the next line with a `#` when it reads the
 /// file, but not when it corrects it.
 fn close_offsets(simfile: &[u8]) -> Vec<u8> {
-    const TAG: &[u8] = b"#OFFSET:";
     let mut closed = Vec::with_capacity(simfile.len() + 1);
     let mut lines = simfile.split_inclusive(|byte| *byte == b'\n').peekable();
     while let Some(line) = lines.next() {
         let has_tag = line
             .trim_ascii_start()
-            .get(..TAG.len())
-            .is_some_and(|start| start.eq_ignore_ascii_case(TAG));
+            .get(..OFFSET_TAG.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(OFFSET_TAG));
         let next_is_tag = lines
             .peek()
             .is_some_and(|next| next.trim_ascii_start().starts_with(b"#"));
@@ -237,6 +277,26 @@ mod tests {
             move_offsets(b"#OFFSET:-0.017\r\n#SAMPLESTART:68.713;\r\n", 0.009).unwrap(),
             b"#OFFSET:-0.008;\r\n#SAMPLESTART:68.713;\r\n"
         );
+    }
+
+    #[test]
+    fn other_offsets_are_no_other_simfile() {
+        let simfile =
+            "\u{feff}#TITLE:A;\r\n#OFFSET:0.009;\r\n#NOTEDATA:;\r\n#offset: -0.1;\r\n".as_bytes();
+        assert!((offset_in(simfile, "ssc").unwrap() - 0.009).abs() < 1e-6);
+        let moved = move_offsets(simfile, 0.5).unwrap();
+        assert!(differ_only_in_offsets(simfile, &moved));
+        let other = String::from_utf8(moved)
+            .unwrap()
+            .replace("TITLE:A", "TITLE:B");
+        assert!(!differ_only_in_offsets(simfile, other.as_bytes()));
+        // One that gets its first offset.
+        let simfile = b"#TITLE:A;\n";
+        assert!(offset_in(simfile, "sm").unwrap().abs() < 1e-9);
+        assert!(differ_only_in_offsets(
+            simfile,
+            &move_offsets(simfile, 0.009).unwrap()
+        ));
     }
 
     #[test]

@@ -7,6 +7,8 @@ sources:
   - https://github.com/itgmania/itgmania/issues/266
   - https://github.com/telperion/nine-or-null
   - https://github.com/pnn64/null-or-die
+  - https://github.com/pnn64/deadsync
+  - https://github.com/itgmania/itgmania
 ---
 
 # The 9 ms sync bias
@@ -108,3 +110,67 @@ These pairs have the same chart hash, so **the hash does not depend on
 - If players can feel 9 ms, and which convention new packs use most.
 - Sync drift from audio drivers and decoders. ITGmania pull request 1534 describes
   several cases.
+
+## The same file in both games (2027-01-01)
+
+From [DeadSync: sync](deadsync-sync.md) and [ITGmania: sync](itgmania-sync.md). "Right" is as a NULL song plays with no pack offset. The others
+are 9 ms off.
+
+| The notes of the song are        | `Pack.ini` says | DeadSync, default | DeadSync, "Pack.ini Offsets" on | ITGmania, default |
+| -------------------------------- | --------------- | ----------------- | ------------------------------- | ----------------- |
+| NULL                             | `NULL`          | Right             | Right                           | Right             |
+| NULL                             | Nothing         | Right             | Right                           | **9 ms off**      |
+| NULL, such as one corrected song | `ITG`           | Right             | **9 ms off**                    | **9 ms off**      |
+| ITG                              | `ITG`           | **9 ms off**      | Right                           | Right             |
+| ITG                              | Nothing         | **9 ms off**      | **9 ms off**                    | Right             |
+
+- **Only one state is right everywhere:** all songs of the pack are NULL, and `Pack.ini` says so.
+- So a file with a corrected offset needs the record too, or it is wrong in ITGmania.
+
+## null-or-die (2027-01-01)
+
+Version 0.2.1, commit `79aa21a32fd8be07dde2c01ed6fb23496e333bf0`. It finds where the sound gets louder near each beat, and gives that time in ms and
+a confidence. Its command line says NULL from -4 to 4 ms, ITG from 5 to 13 ms, and unclear for all else or below 80%.
+
+Our commit of DeadSync (`c0bff877`) uses an older one: version 0.2.0, commit `86083b25`. Both gave the same numbers for the [real songs](#real-songs).
+
+**Test:** two sounds on each beat of 120 BPM, for 2 minutes, in Ogg. One starts at once, the other rises for 30 ms. Each has four files that differ only in
+`#OFFSET`. `null-or-die analyze` with default options:
+
+| `#OFFSET` | Sharp sound      | Soft sound       |
+| --------- | ---------------- | ---------------- |
+| 0 ms      | -5.3 ms, unclear | -1.5 ms, NULL    |
+| 5 ms      | -0.2 ms, NULL    | 3.6 ms, NULL     |
+| 9 ms      | 3.8 ms, **NULL** | 7.6 ms, ITG      |
+| 20 ms     | 14.7 ms, unclear | 18.5 ms, unclear |
+
+- **Differences are exact:** 9 ms more in the file gives 9.1 ms more in the result.
+- **The zero point depends on the sound.** Here it moved by 4 ms, about half of the distance between the two conventions.
+- **Confidence does not say that the name is right.** All eight have 91 to 93%, also the sharp sound with ITG sync that it calls NULL. It says only
+  that the peak is clear.
+- So one song is weak evidence. Many songs of one pack that agree are better, if their sounds are not all alike.
+- **It is fast:** all 8 files took 1.2 s on one core of a desktop computer, decoding included. That is 0.15 s for 2 minutes of music in mono.
+
+### Real songs
+
+**Test:** published packs, songs picked by chance. First chart of the song, default options, decoded with `deadlib-audio-decode` as DeadSync does. A result is clear from a
+confidence of 0.8. The last three columns are of the clear ones.
+
+| Songs                                                            | Measured | Clear | Median  | Middle 80%      | -4 to 4 ms | 5 to 13 ms |
+| ---------------------------------------------------------------- | -------- | ----- | ------- | --------------- | ---------- | ---------- |
+| ITL Online 2025 and its Unlocks, 60 each: `Pack.ini` says `ITG`  | 120      | 98%   | 9.1 ms  | 8.2 to 10.2 ms  | 0%         | 99%        |
+| Up to 3 of each pack whose `Pack.ini` says `NULL`                | 264      | 78%   | 0.0 ms  | -0.5 to 0.9 ms  | 96%        | 3%         |
+| In The Groove and In The Groove 2, as StepMania packs, 40 each   | 80       | 70%   | 0.0 ms  | -1.9 to 3.2 ms  | 100%       | 0%         |
+| Songs with MP3. None of their packs was checked for what it says | 125      | 56%   | -0.2 ms | -8.3 to 19.6 ms | 50%        | 10%        |
+
+- **The two conventions are clearly apart.** No clear song of a pack that says ITG measures as NULL.
+- **The measured value is good enough to write.** Of the songs that say NULL, the middle 80% are within 1 ms of 0. The zero point moves less than with made sounds.
+- **A label can be wrong, or the measurement:** In The Groove H4X! says `NULL`, and its 3 songs measure about 12 ms.
+- **A pack from In The Groove is not always ITG sync.** These two measure as NULL.
+- **Every third to fifth song is not clear,** and with MP3 nearly every second one.
+- **Songs with MP3 spread much more.** It can be the songs or the measurement: nobody knows their true sync.
+  The project of `null-or-die` has an [open report](https://github.com/pnn64/null-or-die/issues/3) that its results for MP3 are off, perhaps because each decoder counts the start of the
+  file differently. We decode as DeadSync does, and the median is near 0, so there is no fixed error here. A single MP3 is still weak evidence.
+  [Issue #199](https://github.com/odsod/grooverr/issues/199) follows it up.
+- **Time:** about 0.35 s of one core for each song, decoding included. So 10 000 songs take about an hour, if the disk is fast enough.
+- **Some files cannot be decoded:** 16 of 281 songs of the packs that say `NULL`, mostly with "linear playback end granule". If DeadSync plays them was not checked.

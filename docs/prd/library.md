@@ -3,7 +3,7 @@ status: accepted
 updated: 2027-01-01
 design:
   - ../adr/0004-original-files.md
-  - ../adr/0010-sync-correction.md
+  - ../adr/0051-measured-sync.md
   - ../adr/0025-refreshing-the-library.md
   - ../adr/0034-order-of-the-series.md
   - ../adr/0006-file-sync-is-external.md
@@ -90,12 +90,38 @@ design:
   and its next start. All others follow by name. Hearts on them stay, for all players.
 - Ask an agent for an order of the series → it shows the new order and how many packs change, and does it after a yes.
 - Download a pack of a series that has a place → it is in that series.
-- The sync of a song is unknown → the song is marked.
-- A user says that a pack or a song has ITG sync → it plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
 - A song or a pack is in an old format that the game does not read → an Editor or an agent converts it, and the game shows it after the sync and "Reload
   Songs/Courses". The old file stays.
 - A pack or song that Grooverr changed is marked → restore it, and all is as it was.
 - Corrections need the Editor role.
+
+### Sync of the songs
+
+The page speaks of the arrows and the music, so that it is clear to a player who does not know the words below. NULL, ITG, offsets and `Pack.ini` are only in "Details" of a song and
+"Advanced" of a pack.
+
+- Grooverr measures each song from its music, in the background → the song says "In sync", or how early or late its arrows are, such as "Arrows 9 ms early". It can also say "Not
+  sure", "Not checked yet" or "Cannot check". The page says that this is an estimate.
+- Open "Details" of a song → its offset, the measured one, how clear the measurement is, if it is probably ITG, and what its pack says. Type an offset of your own → the page says how
+  the arrows move, before it is set.
+- A pack says how many of its songs are out of sync. If its songs are right, but the pack does not say NULL, it says that they are late in ITGmania.
+- Filter songs by "Out of sync", "In sync" or "Not sure" → only those are in the list.
+- An MP3 measures as out of sync → it says "Not sure", because such values are often wrong. "Fix sync" on a pack names it, and changes it only if the person ticks it.
+- Songs are being measured → the sign in the top bar and the page "Background work" say how many are done.
+- "Fix sync" on a pack → the songs that are out of sync, each with a tick. Agree → these songs get the measured offset, or none, and the pack says NULL. The other songs are
+  behind one press.
+- "Advanced" there → all songs, with the offset they have and the new one. Take the measured ones, take 9 ms off, type an offset, or change only the pack.
+- Songs of the pack are not sure, not checked, or off and not chosen → the page names them before the person agrees. It says that they do not change, and that ITGmania will play their
+  arrows 9 ms earlier than before, if the pack did not say NULL.
+- All songs of a pack are right already → "Fix sync" says so, and only the pack changes.
+- "Fix sync" on one song, or an offset of your own → only that song changes. Do it again with another offset → the last one counts.
+- The pack of that song does not say NULL → the page first says that the song will be 9 ms late in ITGmania, and offers to fix the whole pack. The person can still change only the
+  song. The pack then keeps what it says, because another label would move all its songs.
+- Play the preview of a song → the arrows are as early or late as in its file, and after a fix they are in time with the music.
+- After a fix → an undo at once, and "Restore original" on the song and the pack at any time. For the pack it asks first, because its name, series, year and banner go
+  back too.
+- A corrected pack plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
+- An Admin turns the measuring off in Settings → it stops, and what was measured stays. Turn it on → only what is missing is measured. It is on at first.
 
 ### Files that go and come
 
@@ -108,6 +134,10 @@ design:
 - The game can read no song of a pack → the pack is listed, and each song says why. If the pack itself cannot be read, the health issues name it.
 - Something on the server needs a person, such as a disk that is gone or a site that has changed → an Admin sees a sign with a red dot in the top bar of each
   page. A press says what is wrong, what to do, and the way there. It goes when the cause is corrected.
+- A song cannot be measured, such as one without music → it says why, and the others are measured. It can still get another offset.
+- The songs of a pack are fixed, but its `Pack.ini` cannot be written → the page says that the songs are fixed and the pack is not, and offers to try again. Until then, ITGmania plays
+  them 9 ms late.
+- A song is not measured yet → the page says so, and never shows zero.
 - An old song cannot be converted → it stays as it is and says why. The others of its pack are converted.
 - What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
   A filter by it does not find the chart.
@@ -116,7 +146,7 @@ design:
 - The steps of a chart are not counted, or it has none → the page says so in place of the radar, and shows no empty shape.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
 - A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
-- A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
+- A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone until a person chooses another one. To restore the original asks first, because the
   sync of the player goes.
 - Work in the background fails → the list says why. If a person must correct something, it is also a health issue.
 - The server stops in the middle of a correction or a new order → no file is broken. Do the same again, and the rest follows.
@@ -127,8 +157,8 @@ design:
 
 1. **AC-1** After corrections of the name, series, year and sync of a pack, and a restore, each of its files is
    byte-identical to before, and no file is left over. _Check: system test, validate._
-2. **AC-2** For a song with ITG sync, every offset is exactly 9 ms lower than in the original, to 1 ms, also after a second
-   correction, and the chart hashes are the same. _Check: system test, validate._
+2. **AC-2** A song gets another offset → every offset in its files moves by the same amount, to 1 ms, also those of single charts, the same call again
+   changes nothing, and the chart hashes are the same. _Check: system test, validate._
 3. **AC-3** A correction or a restore that is stopped at any point leaves only complete files. The same call again ends as if
    nothing had happened. _Check: system test._
 4. **AC-4** The database is deleted and Grooverr starts again → names, series, years and sync are the same, and a restore works.
@@ -136,7 +166,7 @@ design:
 5. **AC-5** DeadSync and Grooverr list the same songs and chart hashes for the same folder. _Check: system test, validate._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
-7. **AC-7** A corrected song gets another offset from the game → a correction changes nothing, and a restore fails until it is forced. _Check:
+7. **AC-7** A corrected song gets another offset from the game → a restore fails until it is forced, and another correction writes the offset that the person chose. _Check:
    system test._
 8. **AC-8** In a library that cannot be written, a correction fails with the name of the folder, and no file changes. _Check: system test._
 9. **AC-9** Three packs that share a song: Grooverr lists the song once. _Check: system test._
@@ -201,6 +231,25 @@ design:
 42. **AC-42** The server stops during a refresh → after the next start, no job of before runs, and the new one brings the rest. _Check: system test._
 43. **AC-43** A site that fails ten times for the same reason is one job. _Check: system test._
 44. **AC-44** While the library is read, the sign is in the top bar, and it is gone when the library is read. _Check: page flow._
+45. **AC-45** For the same song, Grooverr and DeadSync measure the same value, to 0.1 ms. _Check: system test._
+46. **AC-46** Two files of a song whose offsets are 9 ms apart measure 9 ms apart, to 0.5 ms. _Check: system test._
+47. **AC-47** A song gets the suggested offset → it has exactly that offset, and a restore gives the original, also if the database was deleted in between. _Check: system
+    test._
+48. **AC-48** A song gets one offset and then another → its file is the same as with only the second one. _Check: system test._
+49. **AC-49** Three songs of a pack get offsets on the page → each has its own, and `Pack.ini` says `NULL`. If one of the songs cannot be written, no file changes. _Check: system test, page
+    flow._
+50. **AC-50** All songs are measured → no file of the library has changed. _Check: system test._
+51. **AC-51** One new song comes into a measured library → only that song is measured, and a job says so. _Check: system test._
+52. **AC-52** The server stops while it measures → after the next start, no song that was done is measured again. _Check: system test._
+53. **AC-53** An Admin turns the measuring off → it stops after the song it is at, and no new song is measured until it is on again, also after a
+    restart. _Check: system test, page flow._
+54. **AC-54** A song without music says why it has no measurement, and the job does not fail. _Check: system test._
+
+55. **AC-55** One song gets an offset on the page, in a pack that does not say NULL → the page warns before the change, and the pack keeps what it says. In a pack that says NULL, there
+    is no warning. _Check: page flow._
+56. **AC-56** A pack is corrected with one song that is not certain and one that is not measured → the page names both before the change, and both keep their offset. _Check: page
+    flow._
+57. **AC-57** A song and a pack are out of sync → the page says it without the words NULL, ITG, offset or `Pack.ini`, until "Details" or "Advanced" is open. _Check: page flow._
 
 ## Boundaries
 

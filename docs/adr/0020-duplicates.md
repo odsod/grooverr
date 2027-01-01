@@ -42,7 +42,7 @@ date: 2026-12-28
 - **The game** shows each copy in its own pack, so packs stay whole.
 - **Playlists** name one copy, the one that the user chose.
 - **Sync** is decided for each copy, because it can differ
-  ([ADR-0010](0010-sync-correction.md)).
+  ([ADR-0051](0051-measured-sync.md)).
 
 ### What a user sees in Grooverr
 

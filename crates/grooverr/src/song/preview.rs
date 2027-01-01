@@ -2,9 +2,8 @@
 
 use std::path::PathBuf;
 
-use grooverr_deadsync::correct::ITG_OFFSET_SECONDS;
 use grooverr_deadsync::preview::read_preview;
-use grooverr_proto::v1::{Problem, SongPreview, Steps, Sync, problem::Reason};
+use grooverr_proto::v1::{Problem, SongPreview, Steps, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::{
@@ -12,7 +11,7 @@ use crate::{
     server::{
         error::{self, Error},
         files::relative_in,
-        media, problems, row,
+        media, problems,
         work::blocking,
     },
 };
@@ -23,7 +22,6 @@ struct Found {
     has_music: bool,
     sample_offset_seconds: Option<f64>,
     sample_length_seconds: Option<f64>,
-    sync: Option<Sync>,
 }
 
 /// Reads one song's preview.
@@ -43,13 +41,12 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     let Some(found) = found else {
         return Err(error::not_found(&path));
     };
-    let delta = delta(found.sync);
     let root = &app.config.packs_dir;
     let simfile = root.join(&found.simfile);
     if relative_in(root, &simfile).is_none() {
         return Err(error::not_found(&path));
     }
-    let steps = read_steps(simfile, delta).await?;
+    let steps = read_steps(simfile).await?;
     Ok(SongPreview {
         path: Some(path),
         audio_url: found.has_music.then(|| media::url(&found.path, "audio")),
@@ -60,18 +57,10 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     })
 }
 
-pub(crate) fn delta(sync: Option<Sync>) -> f32 {
-    if sync == Some(Sync::ITG_SYNC) {
-        -ITG_OFFSET_SECONDS
-    } else {
-        0.0
-    }
-}
-
-pub(crate) async fn read_steps(simfile: PathBuf, delta: f32) -> Result<Vec<Steps>, Error> {
+pub(crate) async fn read_steps(simfile: PathBuf) -> Result<Vec<Steps>, Error> {
     let shown_file = simfile.display().to_string();
     blocking(move || {
-        read_preview(&simfile, delta).map_err(|cause| {
+        read_preview(&simfile).map_err(|cause| {
             error::blocked_by_problem(Problem {
                 file: Some(shown_file),
                 ..problems::new(Reason::INVALID_FILE, format!("{cause}."))
@@ -82,7 +71,7 @@ pub(crate) async fn read_steps(simfile: PathBuf, delta: f32) -> Result<Vec<Steps
 }
 
 fn find(conn: &Connection, path: &str) -> Result<Option<Found>, Error> {
-    let sql = "SELECT path, simfile, music IS NOT NULL AS has_music, sample_start_seconds, sample_length_seconds, sync
+    let sql = "SELECT path, simfile, music IS NOT NULL AS has_music, sample_start_seconds, sample_length_seconds
         FROM song WHERE path = ?";
     let found = conn
         .query_row(sql, [path], |row| {
@@ -92,7 +81,6 @@ fn find(conn: &Connection, path: &str) -> Result<Option<Found>, Error> {
                 has_music: row.get("has_music")?,
                 sample_offset_seconds: row.get("sample_start_seconds")?,
                 sample_length_seconds: row.get("sample_length_seconds")?,
-                sync: row::value::<Sync>(row, "sync")?.and_then(|value| value.as_known()),
             })
         })
         .optional()?;

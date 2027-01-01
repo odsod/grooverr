@@ -2,8 +2,8 @@
 // @generated from file grooverr/v1/song.proto (package grooverr.v1, edition 2024)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
@@ -12,15 +12,13 @@ import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Problem } from "./problem_pb";
 import { file_grooverr_v1_problem } from "./problem_pb";
 import { file_grooverr_v1_rules } from "./rules_pb";
-import type { Sync } from "./sync_pb";
-import { file_grooverr_v1_sync } from "./sync_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/song.proto.
  */
 export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSK1CgoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEDEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxInCgRzeW5jGBggASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgZIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBogASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgbIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYHCABKAlCDrpIBXIDOgEvik8DGgEDEiMKC2NkdGl0bGVfdXJsGB0gASgJQg66SAVyAzoBL4pPAxoBAxIiCgpqYWNrZXRfdXJsGB4gASgJQg66SAVyAzoBL4pPAxoBAxIhCgpwbGF5X2NvdW50GB8gASgFQg26SAQaAigAik8DGgEDOuABukiBARp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbZJPWAoTZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIfcGFja3Mve3BhY2tfaWR9L3NvbmdzL3tzb25nX2lkfRoEc29uZyIFc29uZ3MqE2dyb292ZXJyLmRhbmNlL3BhY2tiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSKlDwoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEBEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxJDChBzeW5jX21lYXN1cmVtZW50GBggASgLMiEuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jTWVhc3VyZW1lbnRCBopPAxoBAxIZCgljb3JyZWN0ZWQYGSABKAhCBopPAxoBAxIhCghwYWdlX3VybBgaIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYGyABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBwgASgJQg66SAVyAzoBL4pPAxoBAxIjCgtjZHRpdGxlX3VybBgdIAEoCUIOukgFcgM6AS+KTwMaAQMSIgoKamFja2V0X3VybBgeIAEoCUIOukgFcgM6AS+KTwMaAQMSIQoKcGxheV9jb3VudBgfIAEoBUINukgEGgIoAIpPAxoBAxrRBAoPU3luY01lYXN1cmVtZW50EkgKBXN0YXRlGAEgASgOMicuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jTWVhc3VyZW1lbnQuU3RhdGVCELpIB4IBBBABIACKTwMaAQMSJgoIcHJvYmxlbXMYAiADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtEh8KDm9mZnNldF9zZWNvbmRzGAMgASgBQge6SAQSAkABEh0KDGJpYXNfc2Vjb25kcxgEIAEoAUIHukgEEgJAARItCgpjb25maWRlbmNlGAUgASgBQhm6SBYSFEABGQAAAAAAAPA/KQAAAAAAAAAAIksKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCwoHSU5fU1lOQxABEg8KC09VVF9PRl9TWU5DEAISDQoJVU5DRVJUQUlOEAM6jwK6SIsCGogCChdzeW5jX21lYXN1cmVtZW50LnZhbHVlcxJoYHN0YXRlYCwgYG9mZnNldF9zZWNvbmRzYCwgYGJpYXNfc2Vjb25kc2AgYW5kIGBjb25maWRlbmNlYCBhcmUgc2V0IGlmIGBwcm9ibGVtc2AgaXMgZW1wdHksIGFuZCBvbmx5IHRoZW4aggFbaGFzKHRoaXMuc3RhdGUpLCBoYXModGhpcy5vZmZzZXRfc2Vjb25kcyksIGhhcyh0aGlzLmJpYXNfc2Vjb25kcyksIGhhcyh0aGlzLmNvbmZpZGVuY2UpXS5hbGwoeCwgeCA9PSAodGhpcy5wcm9ibGVtcy5zaXplKCkgPT0gMCkpOuABukiBARp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbZJPWAoTZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIfcGFja3Mve3BhY2tfaWR9L3NvbmdzL3tzb25nX2lkfRoEc29uZyIFc29uZ3MqE2dyb292ZXJyLmRhbmNlL3BhY2tiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
@@ -31,9 +29,9 @@ export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
  *
  * The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
  *
- * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
- * site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
- * the original of every file that it changes.
+ * The files say all about it. `sync_measurement` says if the steps are in time with the music, and has the offset that Grooverr suggests. To correct the sync,
+ * write `offset_seconds` with UpdateSong; RestoreSong brings the original back. Grooverr keeps the original of every file that it
+ * changes.
  *
  * @generated from message grooverr.v1.Song
  */
@@ -186,7 +184,8 @@ export type Song = Message<"grooverr.v1.Song"> & {
 
   /**
    * `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-   * half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
+   * half a second into it. Lower it, and the steps come later in the music. UpdateSong writes it to the simfile, to 1 ms. If charts have
+   * offsets of their own, those move by the same amount. Clear it with UpdateSong to go back to what the maker wrote.
    *
    * @generated from field: double offset_seconds = 21;
    */
@@ -209,12 +208,12 @@ export type Song = Message<"grooverr.v1.Song"> & {
   copySongs: string[];
 
   /**
-   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
-   * `SYNC_UNKNOWN`.
+   * What Grooverr measured from the music, and the offset that it suggests. Not set if the song is not measured yet. If
+   * `sync_measurement_enabled` of the library is off, what was measured before stays.
    *
-   * @generated from field: grooverr.v1.Sync sync = 24;
+   * @generated from field: grooverr.v1.Song.SyncMeasurement sync_measurement = 24;
    */
-  sync: Sync;
+  syncMeasurement?: Song_SyncMeasurement | undefined;
 
   /**
    * Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back.
@@ -274,4 +273,98 @@ export type Song = Message<"grooverr.v1.Song"> & {
  */
 export const SongSchema: GenMessage<Song> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_song, 0);
+
+/**
+ * How far the steps are from the sound, measured with `null-or-die`, as DeadSync does. It is advice: the kind of sound can move
+ * it by some ms. Many songs of a pack that agree say more than one.
+ *
+ * @generated from message grooverr.v1.Song.SyncMeasurement
+ */
+export type Song_SyncMeasurement = Message<"grooverr.v1.Song.SyncMeasurement"> & {
+  /**
+   * What the numbers below mean. Not set if there are `problems`.
+   *
+   * @generated from field: grooverr.v1.Song.SyncMeasurement.State state = 1;
+   */
+  state: Song_SyncMeasurement_State;
+
+  /**
+   * Why the song cannot be measured, such as `INVALID_FILE` if its music cannot be read. Empty if it was measured.
+   *
+   * @generated from field: repeated grooverr.v1.Problem problems = 2;
+   */
+  problems: Problem[];
+
+  /**
+   * The suggestion: the `offset_seconds` of the song that puts the steps on the sound, to 1 ms. Not set if there are `problems`.
+   *
+   * @generated from field: double offset_seconds = 3;
+   */
+  offsetSeconds: number;
+
+  /**
+   * How long the steps are before the sound now, in seconds. Near 0.009 is ITG sync, near 0 is right, and below 0 the steps are
+   * after the sound. Not set if there are `problems`.
+   *
+   * @generated from field: double bias_seconds = 4;
+   */
+  biasSeconds: number;
+
+  /**
+   * How clear the result is, from 0 to 1. A high number does not mean that the suggestion is right. Not
+   * set if there are `problems`.
+   *
+   * @generated from field: double confidence = 5;
+   */
+  confidence: number;
+};
+
+/**
+ * Describes the message grooverr.v1.Song.SyncMeasurement.
+ * Use `create(Song_SyncMeasurementSchema)` to create a new message.
+ */
+export const Song_SyncMeasurementSchema: GenMessage<Song_SyncMeasurement> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song, 0, 0);
+
+/**
+ * If the steps are in time with the music.
+ *
+ * @generated from enum grooverr.v1.Song.SyncMeasurement.State
+ */
+export enum Song_SyncMeasurement_State {
+  /**
+   * Never used.
+   *
+   * @generated from enum value: STATE_UNSPECIFIED = 0;
+   */
+  STATE_UNSPECIFIED = 0,
+
+  /**
+   * The steps are at most 4 ms from the sound.
+   *
+   * @generated from enum value: IN_SYNC = 1;
+   */
+  IN_SYNC = 1,
+
+  /**
+   * The steps are more than 4 ms before or after the sound. `offset_seconds` corrects it.
+   *
+   * @generated from enum value: OUT_OF_SYNC = 2;
+   */
+  OUT_OF_SYNC = 2,
+
+  /**
+   * The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
+   * sync: those are often wrong.
+   *
+   * @generated from enum value: UNCERTAIN = 3;
+   */
+  UNCERTAIN = 3,
+}
+
+/**
+ * Describes the enum grooverr.v1.Song.SyncMeasurement.State.
+ */
+export const Song_SyncMeasurement_StateSchema: GenEnum<Song_SyncMeasurement_State> = /*@__PURE__*/
+  enumDesc(file_grooverr_v1_song, 0, 0, 0);
 

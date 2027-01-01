@@ -13,9 +13,8 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id, text::fold};
 use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
-    BatchCorrectPackSyncsRequest, BatchCorrectPackSyncsResponse, BatchRestorePacksRequest,
-    BatchRestorePacksResponse, BatchUpdatePacksRequest, BatchUpdatePacksResponse,
-    ConvertPackRequest, CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount,
+    BatchRestorePacksRequest, BatchRestorePacksResponse, BatchUpdatePacksRequest,
+    BatchUpdatePacksResponse, ConvertPackRequest, DeletePackRequest, GetPackRequest, LevelCount,
     ListPacksRequest, ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync,
     UpdatePackRequest, UploadPackBannerRequest, pack::View,
 };
@@ -295,49 +294,6 @@ impl PackService for App {
         Response::ok(only(packs))
     }
 
-    async fn correct_pack_sync(
-        &self,
-        ctx: RequestContext,
-        request: ServiceRequest<'_, CorrectPackSyncRequest>,
-    ) -> ServiceResult<Pack> {
-        let path = request.to_owned_message().path.expect("required");
-        let root = self.config.packs_dir.clone();
-        let plan = move |conn: &Connection| {
-            let layout = originals::load_pack(conn, &root, &path)?;
-            let planned = originals::plan_correct_packs(&[layout])?;
-            Ok((vec![path], planned))
-        };
-        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
-        Response::ok(only(packs))
-    }
-
-    async fn batch_correct_pack_syncs(
-        &self,
-        ctx: RequestContext,
-        request: ServiceRequest<'_, BatchCorrectPackSyncsRequest>,
-    ) -> ServiceResult<BatchCorrectPackSyncsResponse> {
-        let requests = request.to_owned_message().requests.into_iter();
-        let paths = requests.map(|request| request.path.expect("required"));
-        let paths = paths.collect::<Vec<_>>();
-        let root = self.config.packs_dir.clone();
-        let plan = move |conn: &Connection| {
-            let mut mistakes = Mistakes::default();
-            mistakes.add_missing_paths(conn, "pack", &paths)?;
-            mistakes.check()?;
-            let layouts = paths
-                .iter()
-                .map(|path| originals::load_pack(conn, &root, path));
-            let layouts = layouts.collect::<Result<Vec<_>, _>>()?;
-            let planned = originals::plan_correct_packs(&layouts)?;
-            Ok((paths, planned))
-        };
-        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
-        Response::ok(BatchCorrectPackSyncsResponse {
-            results: basic(packs),
-            ..BatchCorrectPackSyncsResponse::default()
-        })
-    }
-
     async fn convert_pack(
         &self,
         ctx: RequestContext,
@@ -574,6 +530,9 @@ fn preview_one(conn: &Connection, update: &Update, corrected: Option<bool>) -> R
     if update.has("year") {
         pack.year = new.year;
     }
+    if update.has("sync") {
+        pack.sync = new.sync.or(Some(Sync::SYNC_UNKNOWN.into()));
+    }
     // As the refresh reads it.
     let is_name = |title: &String| {
         Some(title) == pack.display_name.as_ref() || Some(title) == pack.folder_name.as_ref()
@@ -585,7 +544,7 @@ fn preview_one(conn: &Connection, update: &Update, corrected: Option<bool>) -> R
         .map(|name| split(name).1);
     let slug = id::from_name_alone(pack.display_name.as_deref().unwrap_or_default());
     let sql = "UPDATE pack SET display_name = ?2, series = ?3, series_display_name = ?4, sort_title = ?5, year = ?6, slug = ?7,
-            corrected = ifnull(?8, corrected) WHERE path = ?1";
+            corrected = ifnull(?8, corrected), sync = ?9 WHERE path = ?1";
     conn.prepare_cached(sql)?.execute(params![
         path,
         pack.display_name,
@@ -595,8 +554,15 @@ fn preview_one(conn: &Connection, update: &Update, corrected: Option<bool>) -> R
         pack.year,
         slug,
         corrected,
+        row::name(stated_sync(&pack)),
     ])?;
     get(conn, path)
+}
+
+fn stated_sync(pack: &Pack) -> Sync {
+    pack.sync
+        .and_then(|sync| sync.as_known())
+        .unwrap_or(Sync::SYNC_UNKNOWN)
 }
 
 fn series_path(name: &str) -> String {
@@ -776,7 +742,7 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-/// Writes what the files say about a pack, new or changed. Call [`apply_origin_and_sync`] after it.
+/// Writes what the files say about a pack, new or changed. Call [`apply_origin`] after it.
 ///
 /// # Errors
 ///
@@ -817,11 +783,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         series,
         series_name,
         pack.year,
-        row::name(
-            pack.sync
-                .and_then(|sync| sync.as_known())
-                .unwrap_or(Sync::SYNC_UNKNOWN)
-        ),
+        row::name(stated_sync(pack)),
         pack.corrected.unwrap_or_default(),
         found.banner,
         found.background,
@@ -838,12 +800,12 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     Ok(())
 }
 
-/// Adds what comes from the download to a pack and its songs, and works out the sync of each song.
+/// Adds what comes from the download to a pack and its songs.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn apply_origin_and_sync(conn: &Connection, folder_name: &str) -> Result<(), Error> {
+pub fn apply_origin(conn: &Connection, folder_name: &str) -> Result<(), Error> {
     let sql = "UPDATE pack SET
             page_url = origin.page_url,
             release = origin.release,
@@ -856,19 +818,11 @@ pub fn apply_origin_and_sync(conn: &Connection, folder_name: &str) -> Result<(),
     conn.prepare_cached(sql)?.execute([folder_name])?;
     let sql = "UPDATE song SET
             page_url = coalesce(source.song_page_url, source.pack_page_url),
-            create_time = coalesce(source.song_create_time, source.pack_create_time, source.folder_time),
-            sync = CASE
-                WHEN song.sync_corrected THEN 'NULL_SYNC'
-                WHEN source.pack_sync <> 'SYNC_UNKNOWN' THEN source.pack_sync
-                WHEN coalesce(source.song_sync, source.pack_origin_sync) IS NOT NULL
-                THEN coalesce(source.song_sync, source.pack_origin_sync)
-                ELSE 'SYNC_UNKNOWN' END
+            create_time = coalesce(source.song_create_time, source.pack_create_time, source.folder_time)
         FROM (
-            SELECT song.id AS id, song.folder_time AS folder_time, pack.sync AS pack_sync,
+            SELECT song.id AS id, song.folder_time AS folder_time,
                 pack_origin.page_url AS pack_page_url, pack_origin.create_time AS pack_create_time,
-                pack_origin.sync AS pack_origin_sync,
-                song_origin.page_url AS song_page_url, song_origin.create_time AS song_create_time,
-                song_origin.sync AS song_sync
+                song_origin.page_url AS song_page_url, song_origin.create_time AS song_create_time
             FROM song JOIN pack ON pack.id = song.pack
                 LEFT JOIN origin pack_origin
                     ON pack_origin.pack_folder = pack.folder_name AND pack_origin.song_folder IS NULL

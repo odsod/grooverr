@@ -342,8 +342,8 @@ fn writes(
     let old_song = format!("{old_pack}/songs/{}", id::from_name("Old"));
     writes.extend([
         (
-            "CorrectSongSync",
-            json!({"path": song}),
+            "UpdateSong",
+            json!({"path": song, "song": {"offset_seconds": 0.0}}),
             vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
         ),
         (
@@ -367,8 +367,8 @@ fn writes(
             vec![format!("UPDATE {old_pack}"), format!("UPDATE {old_song}")],
         ),
         (
-            "BatchCorrectSongSyncs",
-            json!({"requests": [{"path": song}]}),
+            "BatchUpdateSongs",
+            json!({"requests": [{"path": song, "song": {"offset_seconds": 0.0}}]}),
             vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
         ),
         (
@@ -386,6 +386,11 @@ fn writes(
                 format!("UPDATE {song_pack}"),
                 format!("UPDATE {doomed_pack}"),
             ],
+        ),
+        (
+            "UpdateLibrary",
+            json!({"path": "library", "library": {"sync_measurement_enabled": false}}),
+            vec!["UPDATE library".to_owned()],
         ),
         (
             "DeleteSong",
@@ -408,12 +413,9 @@ fn writes(
             vec![format!("UPDATE {doomed_pack}")],
         ),
         (
-            "CorrectPackSync",
-            json!({"path": doomed_pack}),
-            vec![
-                format!("UPDATE {doomed_pack}"),
-                format!("UPDATE {doomed_song}"),
-            ],
+            "UpdateSong",
+            json!({"path": doomed_song, "song": {"offset_seconds": 0.0}}),
+            vec![format!("UPDATE {doomed_song}")],
         ),
         (
             "RestorePack",
@@ -424,8 +426,8 @@ fn writes(
             ],
         ),
         (
-            "BatchCorrectPackSyncs",
-            json!({"requests": [{"path": doomed_pack}]}),
+            "BatchUpdateSongs",
+            json!({"requests": [{"path": doomed_song, "song": {"offset_seconds": 0.0}}]}),
             vec![
                 format!("UPDATE {doomed_pack}"),
                 format!("UPDATE {doomed_song}"),

@@ -68,6 +68,9 @@ deadsync-rules = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-score = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-simfile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 rssp = { git = "https://github.com/pnn64/rssp", branch = "main" }
+# It measures the sync. The commit is that of the `Cargo.lock` of our commit of DeadSync (ADR-0051). With another one, `METHOD` in
+# `sync.rs` of `grooverr-deadsync` goes up.
+null-or-die-core = { git = "https://github.com/pnn64/null-or-die", rev = "86083b25" }
 
 [workspace.lints.rust]
 ambiguous_negative_literals = "warn"
@@ -117,7 +120,7 @@ multiple_crate_versions = "allow"
 # Line numbers in a panic are enough, and linking is much faster.
 debug = "line-tables-only"
 
-# Without these, each test would wait for passwords and simfiles.
+# Without these, each test would wait for passwords, simfiles and music.
 [profile.dev.package."*"]
 opt-level = 1
 
@@ -126,3 +129,4 @@ opt-level = 3
 
 [profile.dev.package.blake2]
 opt-level = 3
+

@@ -1,6 +1,6 @@
 # Song
 
-Used by: [BatchCorrectSongSyncs](/docs/BatchCorrectSongSyncs), [BatchRestoreSongs](/docs/BatchRestoreSongs), [ConvertSong](/docs/ConvertSong), [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
+Used by: [BatchRestoreSongs](/docs/BatchRestoreSongs), [BatchUpdateSongs](/docs/BatchUpdateSongs), [ConvertSong](/docs/ConvertSong), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong), [UpdateSong](/docs/UpdateSong)
 
 ```ts
 /** `packs/{pack_id}/songs/{song_id}` */
@@ -17,9 +17,9 @@ type PackPath = string;
  *
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
- * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
- * site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
- * the original of every file that it changes.
+ * The files say all about it. `syncMeasurement` says if the steps are in time with the music, and has the offset that Grooverr suggests. To correct the sync,
+ * write `offsetSeconds` with UpdateSong; RestoreSong brings the original back. Grooverr keeps the original of every file that it
+ * changes.
  * `maxBpm` must not be lower than `minBpm`.
  */
 interface Song {
@@ -81,9 +81,10 @@ interface Song {
   readonly displayBpm?: string;
   /**
    * `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-   * half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
+   * half a second into it. Lower it, and the steps come later in the music. UpdateSong writes it to the simfile, to 1 ms. If charts have
+   * offsets of their own, those move by the same amount. Clear it with UpdateSong to go back to what the maker wrote.
    */
-  readonly offsetSeconds?: number;
+  offsetSeconds?: number;
   /**
    * It has effects written in Lua: a small program in the folder of the song that runs while it is played. The simfile
    * names it in `BGCHANGES`, `FGCHANGES` or `BACKGROUND`. It can show pictures and text, and move, turn or hide the
@@ -93,10 +94,10 @@ interface Song {
   /** The same song in other packs: songs that share at least one chart. No duplicates. */
   readonly copySongs?: SongPath[];
   /**
-   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
-   * `SYNC_UNKNOWN`.
+   * What Grooverr measured from the music, and the offset that it suggests. Not set if the song is not measured yet. If
+   * `syncMeasurementEnabled` of the library is off, what was measured before stays.
    */
-  readonly sync?: Sync;
+  readonly syncMeasurement?: SongSyncMeasurement;
   /** Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back. */
   readonly corrected?: boolean;
   /** The page on the web where it came from, if Grooverr downloaded it. Must start with `http://` or `https://`. */
@@ -139,18 +140,46 @@ interface Problem {
   directory?: string;
 }
 
-/** How the notes of a song line up with its music. */
-type Sync =
-  /** Nobody has said. The song stays as it is. */
-  | "SYNC_UNKNOWN"
-  /** Exact, as in StepMania: `NULL` in `Pack.ini`. */
-  | "NULL_SYNC"
-  /** 9 ms late, as in In The Groove: `ITG` in `Pack.ini`. */
-  | "ITG_SYNC";
+/**
+ * How far the steps are from the sound, measured with `null-or-die`, as DeadSync does. It is advice: the kind of sound can move
+ * it by some ms. Many songs of a pack that agree say more than one.
+ * `state`, `offsetSeconds`, `biasSeconds` and `confidence` are set if `problems` is empty, and only then.
+ */
+interface SongSyncMeasurement {
+  /** What the numbers below mean. Not set if there are `problems`. */
+  readonly state?: SongSyncMeasurementState;
+  /** Why the song cannot be measured, such as `INVALID_FILE` if its music cannot be read. Empty if it was measured. */
+  problems?: Problem[];
+  /** The suggestion: the `offsetSeconds` of the song that puts the steps on the sound, to 1 ms. Not set if there are `problems`. */
+  offsetSeconds?: number;
+  /**
+   * How long the steps are before the sound now, in seconds. Near 0.009 is ITG sync, near 0 is right, and below 0 the steps are
+   * after the sound. Not set if there are `problems`.
+   */
+  biasSeconds?: number;
+  /**
+   * How clear the result is, from 0 to 1. A high number does not mean that the suggestion is right. Not
+   * set if there are `problems`.
+   * 0 to 1.
+   */
+  confidence?: number;
+}
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
   | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "SITE_BLOCKED" | "SITE_CHANGED" | "ARCHIVE_REFUSED"
   | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY"
   | "SITE_PLAYER_MISSING" | "WRONG_DIRECTORY";
+
+/** If the steps are in time with the music. */
+type SongSyncMeasurementState =
+  /** The steps are at most 4 ms from the sound. */
+  | "IN_SYNC"
+  /** The steps are more than 4 ms before or after the sound. `offsetSeconds` corrects it. */
+  | "OUT_OF_SYNC"
+  /**
+   * The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
+   * sync: those are often wrong.
+   */
+  | "UNCERTAIN";
 ```

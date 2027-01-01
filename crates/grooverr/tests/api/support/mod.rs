@@ -239,6 +239,29 @@ impl TestServer {
         answer["results"].as_array().cloned().unwrap_or_default()
     }
 
+    /// Takes ITG sync off all songs of a pack that do not have another offset yet, and says so in the pack.
+    pub async fn fix_pack(&self, path: &str) -> Result<Json, Failure> {
+        let all = json!({"parent": path, "include_copies": true, "max_page_size": 1000});
+        let mut requests = Vec::new();
+        for song in self.list("ListSongs", all).await {
+            let Some(offset) = song["offsetSeconds"].as_f64() else {
+                continue;
+            };
+            let itg = if song["corrected"] == true {
+                0.0
+            } else {
+                0.009
+            };
+            requests.push(json!({"path": song["path"], "song": {"offset_seconds": offset - itg}}));
+        }
+        if !requests.is_empty() {
+            let requests = json!({"requests": requests});
+            self.editor().call("BatchUpdateSongs", requests).await?;
+        }
+        let pack = json!({"path": path, "pack": {"sync": "NULL_SYNC"}});
+        self.editor().call("UpdatePack", pack).await
+    }
+
     /// The library, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
     pub async fn library(&self) -> Json {
         loop {

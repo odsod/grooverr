@@ -25,6 +25,12 @@ allow = [
   "Zlib",
 ]
 
+# Its repository has the license, but the crate does not name it. If the file changes, the check fails.
+[[licenses.clarify]]
+crate = "null-or-die-core"
+expression = "MIT"
+license-files = [{ path = "../../LICENSE", hash = 0x0681c067 }]
+
 [bans]
 multiple-versions = "allow"
 wildcards = "deny"
@@ -33,4 +39,4 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = ["https://github.com/pnn64/deadsync", "https://github.com/pnn64/rssp"]
+allow-git = ["https://github.com/pnn64/deadsync", "https://github.com/pnn64/null-or-die", "https://github.com/pnn64/rssp"]

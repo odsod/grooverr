@@ -6,8 +6,10 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
+import type { FieldMask } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
 import { file_grooverr_v1_access } from "./access_pb";
-import type { LibrarySchema } from "./library_pb";
+import type { Library, LibrarySchema } from "./library_pb";
 import { file_grooverr_v1_library } from "./library_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -15,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library_service.proto.
  */
 export const file_grooverr_v1_library_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiJLChVSZWZyZXNoTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECMrYBCg5MaWJyYXJ5U2VydmljZRJNCgpHZXRMaWJyYXJ5Eh4uZ3Jvb3ZlcnIudjEuR2V0TGlicmFyeVJlcXVlc3QaFC5ncm9vdmVyci52MS5MaWJyYXJ5IgmQAgGKtRgCCAESVQoOUmVmcmVzaExpYnJhcnkSIi5ncm9vdmVyci52MS5SZWZyZXNoTGlicmFyeVJlcXVlc3QaFC5ncm9vdmVyci52MS5MaWJyYXJ5IgmQAgKKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_library]);
+  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiLYAQoUVXBkYXRlTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECEjMKB2xpYnJhcnkYAiABKAsyFC5ncm9vdmVyci52MS5MaWJyYXJ5Qgy6SAPIAQGKTwMaAQISVwoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQia6SB3iARoSGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZIpPAxoBASJLChVSZWZyZXNoTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECMosCCg5MaWJyYXJ5U2VydmljZRJNCgpHZXRMaWJyYXJ5Eh4uZ3Jvb3ZlcnIudjEuR2V0TGlicmFyeVJlcXVlc3QaFC5ncm9vdmVyci52MS5MaWJyYXJ5IgmQAgGKtRgCCAESUwoNVXBkYXRlTGlicmFyeRIhLmdyb292ZXJyLnYxLlVwZGF0ZUxpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggDElUKDlJlZnJlc2hMaWJyYXJ5EiIuZ3Jvb3ZlcnIudjEuUmVmcmVzaExpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_library]);
 
 /**
  * The request of GetLibrary.
@@ -39,6 +41,42 @@ export const GetLibraryRequestSchema: GenMessage<GetLibraryRequest> = /*@__PURE_
   messageDesc(file_grooverr_v1_library_service, 0);
 
 /**
+ * The request of UpdateLibrary.
+ *
+ * @generated from message grooverr.v1.UpdateLibraryRequest
+ */
+export type UpdateLibraryRequest = Message<"grooverr.v1.UpdateLibraryRequest"> & {
+  /**
+   * Always `library`.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * The new values.
+   *
+   * @generated from field: grooverr.v1.Library library = 2;
+   */
+  library?: Library | undefined;
+
+  /**
+   * The fields to write. If not set, those that `library` has. To go back to on, name `sync_measurement_enabled` here and leave it out of
+   * `library`.
+   *
+   * @generated from field: google.protobuf.FieldMask update_mask = 3;
+   */
+  updateMask?: FieldMask | undefined;
+};
+
+/**
+ * Describes the message grooverr.v1.UpdateLibraryRequest.
+ * Use `create(UpdateLibraryRequestSchema)` to create a new message.
+ */
+export const UpdateLibraryRequestSchema: GenMessage<UpdateLibraryRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_library_service, 1);
+
+/**
  * The request of RefreshLibrary.
  *
  * @generated from message grooverr.v1.RefreshLibraryRequest
@@ -57,10 +95,10 @@ export type RefreshLibraryRequest = Message<"grooverr.v1.RefreshLibraryRequest">
  * Use `create(RefreshLibraryRequestSchema)` to create a new message.
  */
 export const RefreshLibraryRequestSchema: GenMessage<RefreshLibraryRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_library_service, 1);
+  messageDesc(file_grooverr_v1_library_service, 2);
 
 /**
- * See if the library can be read, and look for new songs now.
+ * See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
  *
  * @generated from service grooverr.v1.LibraryService
  */
@@ -73,6 +111,16 @@ export const LibraryService: GenService<{
   getLibrary: {
     methodKind: "unary";
     input: typeof GetLibraryRequestSchema;
+    output: typeof LibrarySchema;
+  },
+  /**
+   * Turns the measuring of the sync on or off. Off stops it after the song that it is at, and on measures what is missing.
+   *
+   * @generated from rpc grooverr.v1.LibraryService.UpdateLibrary
+   */
+  updateLibrary: {
+    methodKind: "unary";
+    input: typeof UpdateLibraryRequestSchema;
     output: typeof LibrarySchema;
   },
   /**

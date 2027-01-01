@@ -62,7 +62,8 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
     { type: "all", name: "All", total: undefined },
     { type: "packs", name: "Packs", total: packs.length },
     { type: "songs", name: "Songs", total: songs.data?.pages[0]?.totalSize },
-    { type: "charts", name: "Charts", total: charts.data?.totalSize },
+    // Nobody can find charts by the sync of their song.
+    ...(asked.sync ? [] : [{ type: "charts", name: "Charts", total: charts.data?.totalSize } as const]),
   ] as const;
   return (
     <>

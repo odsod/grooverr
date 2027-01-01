@@ -22,4 +22,5 @@ sources:
 | [Songs](deadsync-songs.md)                     | Song folders, `Pack.ini`, scans, and why songs cannot be hidden |
 | [Profiles](deadsync-profiles.md)               | Playlists, hearts, scores, and songs that share a chart         |
 | [Content browser](deadsync-content-browser.md) | "Find Content", "Rip Packs" and single songs                    |
+| [Sync](deadsync-sync.md)                       | How the sync is set, changed and measured                       |
 | [Code](deadsync-code.md)                       | Layers, dependencies, tests, and the reuse of crates            |

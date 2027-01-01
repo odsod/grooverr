@@ -14,21 +14,17 @@ pub type OwnedListSongsRequestView = ::buffa::view::OwnedView<
 pub type OwnedListSongsResponseView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::ListSongsResponseView<'static>,
 >;
-///Shorthand for `OwnedView<CorrectSongSyncRequestView<'static>>`.
-pub type OwnedCorrectSongSyncRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::CorrectSongSyncRequestView<'static>,
+///Shorthand for `OwnedView<UpdateSongRequestView<'static>>`.
+pub type OwnedUpdateSongRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::UpdateSongRequestView<'static>,
 >;
-///Shorthand for `OwnedView<BatchCorrectSongSyncsRequestView<'static>>`.
-pub type OwnedBatchCorrectSongSyncsRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
-        'static,
-    >,
+///Shorthand for `OwnedView<BatchUpdateSongsRequestView<'static>>`.
+pub type OwnedBatchUpdateSongsRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsRequestView<'static>,
 >;
-///Shorthand for `OwnedView<BatchCorrectSongSyncsResponseView<'static>>`.
-pub type OwnedBatchCorrectSongSyncsResponseView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
-        'static,
-    >,
+///Shorthand for `OwnedView<BatchUpdateSongsResponseView<'static>>`.
+pub type OwnedBatchUpdateSongsResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsResponseView<'static>,
 >;
 ///Shorthand for `OwnedView<ConvertSongRequestView<'static>>`.
 pub type OwnedConvertSongRequestView = ::buffa::view::OwnedView<
@@ -126,10 +122,8 @@ for ::buffa::view::OwnedView<
         )
     }
 }
-impl ::connectrpc::Encodable<
-    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
->
-for crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchUpdateSongsResponse>
+for crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsResponseView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -137,13 +131,9 @@ for crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseV
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<
-    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
->
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchUpdateSongsResponse>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
-        'static,
-    >,
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsResponseView<'static>,
 > {
     fn encode(
         &self,
@@ -248,15 +238,15 @@ pub const SONG_SERVICE_LIST_SONGS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `CorrectSongSync` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SONG_SERVICE_CORRECT_SONG_SYNC_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SongService/CorrectSongSync",
+/// Static [`Spec`](::connectrpc::Spec) for the `UpdateSong` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SONG_SERVICE_UPDATE_SONG_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SongService/UpdateSong",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `BatchCorrectSongSyncs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SongService/BatchCorrectSongSyncs",
+/// Static [`Spec`](::connectrpc::Spec) for the `BatchUpdateSongs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SONG_SERVICE_BATCH_UPDATE_SONGS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SongService/BatchUpdateSongs",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
@@ -391,9 +381,12 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Corrects a song for ITG sync: all offsets in all `.ssc` and `.sm` files of its folder move 9 ms lower. The original
-    /// of each file is kept. DeadSync shows a changed offset only after "Reload Songs/Courses". To call it again changes
-    /// nothing.
+    /// Corrects the sync of a song: writes its `offset_seconds` to all `.ssc` and `.sm` files of its folder. The original of each file is
+    /// kept, so RestoreSong can go back. DeadSync shows a changed offset only after "Reload Songs/Courses".
+    ///
+    /// `sync_measurement` has an offset to suggest. Show the person the present and the new one before you write it. For a song that is known to
+    /// have ITG sync, write 0.009 less than it has. When all songs of a pack are right, write `NULL_SYNC` to the `sync` of the pack with
+    /// UpdatePack: else ITGmania can play them 9 ms off.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -402,12 +395,12 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn correct_song_sync<'a>(
+    fn update_song<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::CorrectSongSyncRequest,
+            crate::messages::grooverr::v1::UpdateSongRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -416,8 +409,7 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Corrects many songs as CorrectSongSync does, also in different packs: all or none. An error names each request that is
-    /// wrong. For all songs of a pack, use CorrectPackSync.
+    /// Corrects many songs as UpdateSong does, such as all of a pack: all or none. An error names each request that is wrong.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -426,17 +418,17 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn batch_correct_song_syncs<'a>(
+    fn batch_update_songs<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+            crate::messages::grooverr::v1::BatchUpdateSongsRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+                crate::messages::grooverr::v1::BatchUpdateSongsResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -651,13 +643,13 @@ impl<S: SongService> SongServiceExt for S {
             .with_spec(SONG_SERVICE_LIST_SONGS_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
-                "CorrectSongSync",
+                "UpdateSong",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::CorrectSongSyncRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::UpdateSongRequestView<
                                 'static,
                             >,
                         >,
@@ -666,25 +658,25 @@ impl<S: SongService> SongServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::CorrectSongSyncRequest,
+                                crate::messages::grooverr::v1::UpdateSongRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.correct_song_sync(ctx, sreq)
+                            svc.update_song(ctx, sreq)
                                 .await?
                                 .encode::<crate::messages::grooverr::v1::Song>(format)
                         }
                     })
                 },
             )
-            .with_spec(SONG_SERVICE_CORRECT_SONG_SYNC_SPEC)
+            .with_spec(SONG_SERVICE_UPDATE_SONG_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
-                "BatchCorrectSongSyncs",
+                "BatchUpdateSongs",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsRequestView<
                                 'static,
                             >,
                         >,
@@ -693,18 +685,18 @@ impl<S: SongService> SongServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                                crate::messages::grooverr::v1::BatchUpdateSongsRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.batch_correct_song_syncs(ctx, sreq)
+                            svc.batch_update_songs(ctx, sreq)
                                 .await?
                                 .encode::<
-                                    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+                                    crate::messages::grooverr::v1::BatchUpdateSongsResponse,
                                 >(format)
                         }
                     })
                 },
             )
-            .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC)
+            .with_spec(SONG_SERVICE_BATCH_UPDATE_SONGS_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
                 "ConvertSong",
@@ -910,16 +902,16 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         .with_spec(SONG_SERVICE_LIST_SONGS_SPEC),
                 )
             }
-            "CorrectSongSync" => {
+            "UpdateSong" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(SONG_SERVICE_CORRECT_SONG_SYNC_SPEC),
+                        .with_spec(SONG_SERVICE_UPDATE_SONG_SPEC),
                 )
             }
-            "BatchCorrectSongSyncs" => {
+            "BatchUpdateSongs" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC),
+                        .with_spec(SONG_SERVICE_BATCH_UPDATE_SONGS_SPEC),
                 )
             }
             "ConvertSong" => {
@@ -1010,45 +1002,45 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         >(format)
                 })
             }
-            "CorrectSongSync" => {
+            "UpdateSong" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::CorrectSongSyncRequest,
+                        crate::messages::grooverr::v1::UpdateSongRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::CorrectSongSyncRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::UpdateSongRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::CorrectSongSyncRequest,
+                        crate::messages::grooverr::v1::UpdateSongRequest,
                     >::from_parts(&req, &body);
-                    svc.correct_song_sync(ctx, req)
+                    svc.update_song(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Song>(format)
                 })
             }
-            "BatchCorrectSongSyncs" => {
+            "BatchUpdateSongs" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                        crate::messages::grooverr::v1::BatchUpdateSongsRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                        crate::messages::grooverr::v1::BatchUpdateSongsRequest,
                     >::from_parts(&req, &body);
-                    svc.batch_correct_song_syncs(ctx, req)
+                    svc.batch_update_songs(ctx, req)
                         .await?
                         .encode::<
-                            crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+                            crate::messages::grooverr::v1::BatchUpdateSongsResponse,
                         >(format)
                 })
             }
@@ -1375,10 +1367,10 @@ where
             )
             .await
     }
-    /// Call the CorrectSongSync RPC. Sends a request to /grooverr.v1.SongService/CorrectSongSync.
-    pub async fn correct_song_sync(
+    /// Call the UpdateSong RPC. Sends a request to /grooverr.v1.SongService/UpdateSong.
+    pub async fn update_song(
         &self,
-        request: crate::messages::grooverr::v1::CorrectSongSyncRequest,
+        request: crate::messages::grooverr::v1::UpdateSongRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
@@ -1387,16 +1379,16 @@ where
         >,
         ::connectrpc::ConnectError,
     > {
-        self.correct_song_sync_with_options(
+        self.update_song_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the CorrectSongSync RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn correct_song_sync_with_options(
+    /// Call the UpdateSong RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn update_song_with_options(
         &self,
-        request: crate::messages::grooverr::v1::CorrectSongSyncRequest,
+        request: crate::messages::grooverr::v1::UpdateSongRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
@@ -1409,42 +1401,42 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SONG_SERVICE_CORRECT_SONG_SYNC_SPEC
+                SONG_SERVICE_UPDATE_SONG_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the BatchCorrectSongSyncs RPC. Sends a request to /grooverr.v1.SongService/BatchCorrectSongSyncs.
-    pub async fn batch_correct_song_syncs(
+    /// Call the BatchUpdateSongs RPC. Sends a request to /grooverr.v1.SongService/BatchUpdateSongs.
+    pub async fn batch_update_songs(
         &self,
-        request: crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+        request: crate::messages::grooverr::v1::BatchUpdateSongsRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+                crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsResponseView<
                     'static,
                 >,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.batch_correct_song_syncs_with_options(
+        self.batch_update_songs_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the BatchCorrectSongSyncs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn batch_correct_song_syncs_with_options(
+    /// Call the BatchUpdateSongs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn batch_update_songs_with_options(
         &self,
-        request: crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+        request: crate::messages::grooverr::v1::BatchUpdateSongsRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+                crate::messages::grooverr::v1::__buffa::view::BatchUpdateSongsResponseView<
                     'static,
                 >,
             >,
@@ -1454,7 +1446,7 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC
+                SONG_SERVICE_BATCH_UPDATE_SONGS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

@@ -425,7 +425,7 @@ fn link(
             ON CONFLICT DO UPDATE SET release = excluded.release, complete = excluded.complete
             RETURNING pack_folder";
     let folder = conn.query_row(sql, params![pack, release], |row| row.get::<_, String>(0))?;
-    pack::apply_origin_and_sync(conn, &folder)?;
+    pack::apply_origin(conn, &folder)?;
     if publication.pack_release.as_deref() != release {
         let name = publication.display_name.as_deref().unwrap_or_default();
         changes.update(path, name, vec!["pack_release".to_owned()]);

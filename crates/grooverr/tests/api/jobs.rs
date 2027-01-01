@@ -64,7 +64,11 @@ async fn library_ac41_a_job_says_what_a_refresh_changed_and_one_without_a_change
                 .any(|job| job["newSongCount"] == 1)
         })
         .await;
-    let by_itself = jobs(&server, r#"!requested && state != "RUNNING""#).await;
+    let by_itself = jobs(
+        &server,
+        r#"type == "LIBRARY_REFRESH" && !requested && state != "RUNNING""#,
+    )
+    .await;
     assert_eq!(by_itself.len(), 1, "{by_itself:?}");
     let job = &by_itself[0];
     assert_eq!(job["type"], "LIBRARY_REFRESH");
@@ -85,7 +89,11 @@ async fn library_ac41_a_job_says_what_a_refresh_changed_and_one_without_a_change
 
     // One that nobody asked for, and that changes nothing.
     let paths = async || {
-        let all = jobs(&server, r#"state != "RUNNING""#).await;
+        let all = jobs(
+            &server,
+            r#"type == "LIBRARY_REFRESH" && state != "RUNNING""#,
+        )
+        .await;
         all.iter()
             .map(|job| job["path"].clone())
             .collect::<Vec<_>>()

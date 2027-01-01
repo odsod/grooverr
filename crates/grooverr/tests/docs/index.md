@@ -65,7 +65,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [JobService](/docs/JobService): See what Grooverr does by itself in the background, and what it did in the last 30 days.
-- [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
+- [LibraryService](/docs/LibraryService): See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
 - [PlayService](/docs/PlayService): See what players have played, when, and how well.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.

@@ -1238,6 +1238,7 @@ dependencies = [
  "grooverr-dwi",
  "grooverr-proto",
  "movement-rating",
+ "null-or-die-core",
  "rssp",
  "tempfile",
  "thiserror",
@@ -2022,6 +2023,11 @@ checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "null-or-die-core"
+version = "0.2.0"
+source = "git+https://github.com/pnn64/null-or-die?rev=86083b25#86083b2527379399152512bfa923739d3ef5353b"
 
 [[package]]
 name = "num-conv"

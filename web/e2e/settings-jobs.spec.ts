@@ -37,8 +37,10 @@ test("the page has what Grooverr did by itself, and what somebody asked for", as
   await page.getByRole("button", { name: "alice" }).click();
   await page.getByRole("menuitem", { name: "Background work" }).click();
   const lines = page.getByRole("list", { name: "Background work" }).getByRole("listitem");
-  await expect(lines).toHaveCount(2);
-  await expect(lines.nth(0)).toContainText("Read the library because somebody asked");
-  await expect(lines.nth(0)).toContainText("Nothing new");
-  await expect(lines.nth(1)).toContainText("3 songs new");
+  await expect(lines.filter({ hasText: "Checked the sync of songs" })).toContainText("3 songs");
+  const reads = lines.filter({ hasText: "Read the library" });
+  await expect(reads).toHaveCount(2);
+  await expect(reads.nth(0)).toContainText("Read the library because somebody asked");
+  await expect(reads.nth(0)).toContainText("Nothing new");
+  await expect(reads.nth(1)).toContainText("3 songs new");
 });

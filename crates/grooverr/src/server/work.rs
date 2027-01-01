@@ -31,6 +31,8 @@ pub struct Signals {
     pub small_folders: Signal,
     /// There is a download to do.
     pub downloads: Signal,
+    /// A song may have no measurement of its sync.
+    pub measurement: Signal,
     /// The catalogue may need to be made again.
     pub catalogue: Signal,
     /// The records of a play changed.
@@ -48,6 +50,7 @@ impl Default for Signals {
             folder_change: Signal::default(),
             small_folders: Signal::default(),
             downloads: Signal::default(),
+            measurement: Signal::default(),
             catalogue: Signal::default(),
             plays: Signal::default(),
             sites: grooverr_sites::sites()

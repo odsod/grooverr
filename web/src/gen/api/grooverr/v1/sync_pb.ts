@@ -41,7 +41,7 @@ export enum Sync {
   NULL_SYNC = 2,
 
   /**
-   * 9 ms late, as in In The Groove: `ITG` in `Pack.ini`.
+   * The notes are 9 ms before the sound, as in In The Groove: `ITG` in `Pack.ini`.
    *
    * @generated from enum value: ITG_SYNC = 3;
    */

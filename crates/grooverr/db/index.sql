@@ -91,13 +91,11 @@ CREATE TABLE song (
   max_bpm REAL,
   display_bpm TEXT,
   offset_seconds REAL,
+  -- A `SyncMeasurement` as JSON, made from the lasting table and the offset. Not set until the song is measured.
+  sync_measurement TEXT,
   has_lua INTEGER,
-  -- The sync that counts. `pack::apply_origin_and_sync` writes it.
-  sync TEXT NOT NULL,
   -- If Grooverr changed a simfile of this song, and has the original.
   corrected INTEGER NOT NULL DEFAULT 0,
-  -- If the sync is corrected, and not only the format.
-  sync_corrected INTEGER NOT NULL DEFAULT 0,
   -- If an original of the simfile is kept.
   original INTEGER NOT NULL DEFAULT 0,
   page_url TEXT,
@@ -117,6 +115,7 @@ CREATE TABLE song (
 
 CREATE INDEX song_pack ON song (pack);
 CREATE INDEX song_copies ON song (copies);
+CREATE INDEX song_not_measured ON song (id) WHERE sync_measurement IS NULL;
 -- Playlists and courses name a song without regard to capitals.
 CREATE INDEX song_folder_name ON song (folder_name COLLATE NOCASE, pack_folder COLLATE NOCASE);
 

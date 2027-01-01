@@ -287,19 +287,13 @@ async fn correct_packs(
             server.running.app.files.stop_after(1);
             armed = true;
         }
-        let mut result = server
-            .editor()
-            .call("CorrectPackSync", json!({"path": path}))
-            .await;
+        let mut result = server.fix_pack(&path).await;
         if armed && !stopped && result.as_ref().is_err_and(is_stopped) {
             println!("Stopped the server on purpose while correcting {folder_name}");
             server = server.started_again().await;
             stopped = true;
             armed = false;
-            result = server
-                .editor()
-                .call("CorrectPackSync", json!({"path": path}))
-                .await;
+            result = server.fix_pack(&path).await;
         }
         match result {
             Ok(_) => {
@@ -460,7 +454,7 @@ async fn api_snapshot(
         "folderName",
         "displayName",
         "artist",
-        "sync",
+        "offsetSeconds",
         "corrected",
     ];
     let packs = packs

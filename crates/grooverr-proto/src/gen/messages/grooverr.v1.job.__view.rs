@@ -60,11 +60,11 @@ pub struct JobView<'a> {
     ///
     /// Field 8: `requested`
     pub requested: ::core::option::Option<bool>,
-    /// The progress: how many songs of the library, or lists of a site, are read.
+    /// The progress: how many songs of the library are read or measured, or lists of a site are read.
     ///
     /// Field 9: `done_count`
     pub done_count: ::core::option::Option<i32>,
-    /// How many there are to read. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
+    /// How many there are to do. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
     /// the library.
     ///
     /// Field 10: `total_count`
@@ -668,14 +668,14 @@ impl JobOwnedView {
     pub fn requested(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().requested
     }
-    /// The progress: how many songs of the library, or lists of a site, are read.
+    /// The progress: how many songs of the library are read or measured, or lists of a site are read.
     ///
     /// Field 9: `done_count`
     #[must_use]
     pub fn done_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().done_count
     }
-    /// How many there are to read. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
+    /// How many there are to do. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
     /// the library.
     ///
     /// Field 10: `total_count`

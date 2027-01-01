@@ -236,7 +236,9 @@ pub struct ListSongsRequest {
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+    /// - Name of a value: `sync_measurement.state`. With `==`, `!=` and `in`, such as `sync_measurement.state == "OUT_OF_SYNC"`.
+    /// - What was measured, as numbers: `sync_measurement.bias_seconds` and `sync_measurement.confidence`. Like the state, they find no song
+    ///   without a measurement.
     /// - True or false: `has_lua`, `corrected`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
@@ -265,7 +267,9 @@ pub struct ListSongsRequest {
     /// - Songs that cannot be read: `problems.size() > 0`
     /// - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
     /// - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
-    /// - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+    /// - Songs whose steps are not in time with the music: `sync_measurement.state == "OUT_OF_SYNC"`
+    /// - Songs that probably have ITG sync:
+    ///   `sync_measurement.state == "OUT_OF_SYNC" && sync_measurement.bias_seconds >= 0.005 && sync_measurement.bias_seconds <= 0.013`
     /// - Songs that Grooverr corrected: `corrected`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///
@@ -1075,33 +1079,58 @@ pub const __CONVERT_SONG_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry 
     from_json: ::buffa::type_registry::any_from_json::<ConvertSongRequest>,
     is_wkt: false,
 };
-/// The request of CorrectSongSync.
+/// The request of UpdateSong.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
-pub struct CorrectSongSyncRequest {
+pub struct UpdateSongRequest {
     /// The song.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The new values.
+    ///
+    /// Field 2: `song`
+    #[serde(
+        rename = "song",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub song: ::buffa::MessageField<Song, ::buffa::Inline<Song>>,
+    /// The fields to write. If not set, those that `song` has. To go back to the offset that the maker wrote, name `offset_seconds` here and
+    /// leave it out of `song`.
+    ///
+    /// Field 3: `update_mask`
+    #[serde(
+        rename = "updateMask",
+        alias = "update_mask",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub update_mask: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::FieldMask,
+        ::buffa::Inline<::buffa_types::google::protobuf::FieldMask>,
+    >,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
-impl ::core::fmt::Debug for CorrectSongSyncRequest {
+impl ::core::fmt::Debug for UpdateSongRequest {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("CorrectSongSyncRequest").field("path", &self.path).finish()
+        f.debug_struct("UpdateSongRequest")
+            .field("path", &self.path)
+            .field("song", &self.song)
+            .field("update_mask", &self.update_mask)
+            .finish()
     }
 }
-impl CorrectSongSyncRequest {
+impl UpdateSongRequest {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.CorrectSongSyncRequest";
+    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.UpdateSongRequest";
 }
-impl CorrectSongSyncRequest {
+impl UpdateSongRequest {
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::path`] to `Some(value)`, consuming and returning `self`.
@@ -1113,8 +1142,8 @@ impl CorrectSongSyncRequest {
         self
     }
 }
-::buffa::impl_default_instance!(CorrectSongSyncRequest);
-impl ::buffa_descriptor::reflect::Reflectable for CorrectSongSyncRequest {
+::buffa::impl_default_instance!(UpdateSongRequest);
+impl ::buffa_descriptor::reflect::Reflectable for UpdateSongRequest {
     /// Bridge-mode reflective handle: encodes `self` and decodes
     /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
     /// against the package's embedded descriptor pool.
@@ -1156,7 +1185,7 @@ impl ::buffa_descriptor::reflect::Reflectable for CorrectSongSyncRequest {
         )
     }
 }
-impl ::buffa_descriptor::reflect::ReflectElement for CorrectSongSyncRequest {
+impl ::buffa_descriptor::reflect::ReflectElement for UpdateSongRequest {
     /// Bridge-mode element reflection: each call snapshots this
     /// element through [`Reflectable::reflect`]
     /// (one encode/decode round-trip plus an allocation).
@@ -1168,13 +1197,13 @@ impl ::buffa_descriptor::reflect::ReflectElement for CorrectSongSyncRequest {
         )
     }
 }
-impl ::buffa::MessageName for CorrectSongSyncRequest {
+impl ::buffa::MessageName for UpdateSongRequest {
     const PACKAGE: &'static str = "grooverr.v1";
-    const NAME: &'static str = "CorrectSongSyncRequest";
-    const FULL_NAME: &'static str = "grooverr.v1.CorrectSongSyncRequest";
-    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.CorrectSongSyncRequest";
+    const NAME: &'static str = "UpdateSongRequest";
+    const FULL_NAME: &'static str = "grooverr.v1.UpdateSongRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.UpdateSongRequest";
 }
-impl ::buffa::Message for CorrectSongSyncRequest {
+impl ::buffa::Message for UpdateSongRequest {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -1183,25 +1212,57 @@ impl ::buffa::Message for CorrectSongSyncRequest {
     /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
     /// points reject, never a silently wrapped size.
     #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
         if let Some(ref v) = self.path {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if self.song.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.song.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.update_mask.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.update_mask.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
         &self,
-        _cache: &mut ::buffa::SizeCache,
+        __cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         if let Some(ref v) = self.path {
             ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if self.song.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.song.write_to(__cache, buf);
+        }
+        if self.update_mask.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.update_mask.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1226,6 +1287,28 @@ impl ::buffa::Message for CorrectSongSyncRequest {
                     buf,
                 )?;
             }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.song.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.update_mask.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1235,11 +1318,13 @@ impl ::buffa::Message for CorrectSongSyncRequest {
     }
     fn clear(&mut self) {
         self.path = ::core::option::Option::None;
+        self.song = ::buffa::MessageField::none();
+        self.update_mask = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for CorrectSongSyncRequest {
-    const PROTO_FQN: &'static str = "grooverr.v1.CorrectSongSyncRequest";
+impl ::buffa::ExtensionSet for UpdateSongRequest {
+    const PROTO_FQN: &'static str = "grooverr.v1.UpdateSongRequest";
     fn unknown_fields(&self) -> &::buffa::UnknownFields {
         &self.__buffa_unknown_fields
     }
@@ -1247,7 +1332,7 @@ impl ::buffa::ExtensionSet for CorrectSongSyncRequest {
         &mut self.__buffa_unknown_fields
     }
 }
-impl ::buffa::json_helpers::ProtoElemJson for CorrectSongSyncRequest {
+impl ::buffa::json_helpers::ProtoElemJson for UpdateSongRequest {
     fn serialize_proto_json<S: ::serde::Serializer>(
         v: &Self,
         s: S,
@@ -1261,17 +1346,17 @@ impl ::buffa::json_helpers::ProtoElemJson for CorrectSongSyncRequest {
     }
 }
 #[doc(hidden)]
-pub const __CORRECT_SONG_SYNC_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/grooverr.v1.CorrectSongSyncRequest",
-    to_json: ::buffa::type_registry::any_to_json::<CorrectSongSyncRequest>,
-    from_json: ::buffa::type_registry::any_from_json::<CorrectSongSyncRequest>,
+pub const __UPDATE_SONG_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/grooverr.v1.UpdateSongRequest",
+    to_json: ::buffa::type_registry::any_to_json::<UpdateSongRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<UpdateSongRequest>,
     is_wkt: false,
 };
-/// The request of BatchCorrectSongSyncs.
+/// The request of BatchUpdateSongs.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
-pub struct BatchCorrectSongSyncsRequest {
+pub struct BatchUpdateSongsRequest {
     /// One for each song.
     ///
     /// Field 1: `requests`
@@ -1280,27 +1365,27 @@ pub struct BatchCorrectSongSyncsRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub requests: ::buffa::alloc::vec::Vec<CorrectSongSyncRequest>,
+    pub requests: ::buffa::alloc::vec::Vec<UpdateSongRequest>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
-impl ::core::fmt::Debug for BatchCorrectSongSyncsRequest {
+impl ::core::fmt::Debug for BatchUpdateSongsRequest {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("BatchCorrectSongSyncsRequest")
+        f.debug_struct("BatchUpdateSongsRequest")
             .field("requests", &self.requests)
             .finish()
     }
 }
-impl BatchCorrectSongSyncsRequest {
+impl BatchUpdateSongsRequest {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsRequest";
+    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchUpdateSongsRequest";
 }
-::buffa::impl_default_instance!(BatchCorrectSongSyncsRequest);
-impl ::buffa_descriptor::reflect::Reflectable for BatchCorrectSongSyncsRequest {
+::buffa::impl_default_instance!(BatchUpdateSongsRequest);
+impl ::buffa_descriptor::reflect::Reflectable for BatchUpdateSongsRequest {
     /// Bridge-mode reflective handle: encodes `self` and decodes
     /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
     /// against the package's embedded descriptor pool.
@@ -1342,7 +1427,7 @@ impl ::buffa_descriptor::reflect::Reflectable for BatchCorrectSongSyncsRequest {
         )
     }
 }
-impl ::buffa_descriptor::reflect::ReflectElement for BatchCorrectSongSyncsRequest {
+impl ::buffa_descriptor::reflect::ReflectElement for BatchUpdateSongsRequest {
     /// Bridge-mode element reflection: each call snapshots this
     /// element through [`Reflectable::reflect`]
     /// (one encode/decode round-trip plus an allocation).
@@ -1354,13 +1439,13 @@ impl ::buffa_descriptor::reflect::ReflectElement for BatchCorrectSongSyncsReques
         )
     }
 }
-impl ::buffa::MessageName for BatchCorrectSongSyncsRequest {
+impl ::buffa::MessageName for BatchUpdateSongsRequest {
     const PACKAGE: &'static str = "grooverr.v1";
-    const NAME: &'static str = "BatchCorrectSongSyncsRequest";
-    const FULL_NAME: &'static str = "grooverr.v1.BatchCorrectSongSyncsRequest";
-    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsRequest";
+    const NAME: &'static str = "BatchUpdateSongsRequest";
+    const FULL_NAME: &'static str = "grooverr.v1.BatchUpdateSongsRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchUpdateSongsRequest";
 }
-impl ::buffa::Message for BatchCorrectSongSyncsRequest {
+impl ::buffa::Message for BatchUpdateSongsRequest {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -1436,8 +1521,8 @@ impl ::buffa::Message for BatchCorrectSongSyncsRequest {
         self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for BatchCorrectSongSyncsRequest {
-    const PROTO_FQN: &'static str = "grooverr.v1.BatchCorrectSongSyncsRequest";
+impl ::buffa::ExtensionSet for BatchUpdateSongsRequest {
+    const PROTO_FQN: &'static str = "grooverr.v1.BatchUpdateSongsRequest";
     fn unknown_fields(&self) -> &::buffa::UnknownFields {
         &self.__buffa_unknown_fields
     }
@@ -1445,7 +1530,7 @@ impl ::buffa::ExtensionSet for BatchCorrectSongSyncsRequest {
         &mut self.__buffa_unknown_fields
     }
 }
-impl ::buffa::json_helpers::ProtoElemJson for BatchCorrectSongSyncsRequest {
+impl ::buffa::json_helpers::ProtoElemJson for BatchUpdateSongsRequest {
     fn serialize_proto_json<S: ::serde::Serializer>(
         v: &Self,
         s: S,
@@ -1459,17 +1544,17 @@ impl ::buffa::json_helpers::ProtoElemJson for BatchCorrectSongSyncsRequest {
     }
 }
 #[doc(hidden)]
-pub const __BATCH_CORRECT_SONG_SYNCS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsRequest",
-    to_json: ::buffa::type_registry::any_to_json::<BatchCorrectSongSyncsRequest>,
-    from_json: ::buffa::type_registry::any_from_json::<BatchCorrectSongSyncsRequest>,
+pub const __BATCH_UPDATE_SONGS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/grooverr.v1.BatchUpdateSongsRequest",
+    to_json: ::buffa::type_registry::any_to_json::<BatchUpdateSongsRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<BatchUpdateSongsRequest>,
     is_wkt: false,
 };
-/// The answer of BatchCorrectSongSyncs.
+/// The answer of BatchUpdateSongs.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
-pub struct BatchCorrectSongSyncsResponse {
+pub struct BatchUpdateSongsResponse {
     /// The songs after the change, in the order of the requests.
     ///
     /// Field 1: `results`
@@ -1483,22 +1568,22 @@ pub struct BatchCorrectSongSyncsResponse {
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
-impl ::core::fmt::Debug for BatchCorrectSongSyncsResponse {
+impl ::core::fmt::Debug for BatchUpdateSongsResponse {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("BatchCorrectSongSyncsResponse")
+        f.debug_struct("BatchUpdateSongsResponse")
             .field("results", &self.results)
             .finish()
     }
 }
-impl BatchCorrectSongSyncsResponse {
+impl BatchUpdateSongsResponse {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsResponse";
+    pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchUpdateSongsResponse";
 }
-::buffa::impl_default_instance!(BatchCorrectSongSyncsResponse);
-impl ::buffa_descriptor::reflect::Reflectable for BatchCorrectSongSyncsResponse {
+::buffa::impl_default_instance!(BatchUpdateSongsResponse);
+impl ::buffa_descriptor::reflect::Reflectable for BatchUpdateSongsResponse {
     /// Bridge-mode reflective handle: encodes `self` and decodes
     /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
     /// against the package's embedded descriptor pool.
@@ -1540,7 +1625,7 @@ impl ::buffa_descriptor::reflect::Reflectable for BatchCorrectSongSyncsResponse 
         )
     }
 }
-impl ::buffa_descriptor::reflect::ReflectElement for BatchCorrectSongSyncsResponse {
+impl ::buffa_descriptor::reflect::ReflectElement for BatchUpdateSongsResponse {
     /// Bridge-mode element reflection: each call snapshots this
     /// element through [`Reflectable::reflect`]
     /// (one encode/decode round-trip plus an allocation).
@@ -1552,13 +1637,13 @@ impl ::buffa_descriptor::reflect::ReflectElement for BatchCorrectSongSyncsRespon
         )
     }
 }
-impl ::buffa::MessageName for BatchCorrectSongSyncsResponse {
+impl ::buffa::MessageName for BatchUpdateSongsResponse {
     const PACKAGE: &'static str = "grooverr.v1";
-    const NAME: &'static str = "BatchCorrectSongSyncsResponse";
-    const FULL_NAME: &'static str = "grooverr.v1.BatchCorrectSongSyncsResponse";
-    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsResponse";
+    const NAME: &'static str = "BatchUpdateSongsResponse";
+    const FULL_NAME: &'static str = "grooverr.v1.BatchUpdateSongsResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.BatchUpdateSongsResponse";
 }
-impl ::buffa::Message for BatchCorrectSongSyncsResponse {
+impl ::buffa::Message for BatchUpdateSongsResponse {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -1634,8 +1719,8 @@ impl ::buffa::Message for BatchCorrectSongSyncsResponse {
         self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for BatchCorrectSongSyncsResponse {
-    const PROTO_FQN: &'static str = "grooverr.v1.BatchCorrectSongSyncsResponse";
+impl ::buffa::ExtensionSet for BatchUpdateSongsResponse {
+    const PROTO_FQN: &'static str = "grooverr.v1.BatchUpdateSongsResponse";
     fn unknown_fields(&self) -> &::buffa::UnknownFields {
         &self.__buffa_unknown_fields
     }
@@ -1643,7 +1728,7 @@ impl ::buffa::ExtensionSet for BatchCorrectSongSyncsResponse {
         &mut self.__buffa_unknown_fields
     }
 }
-impl ::buffa::json_helpers::ProtoElemJson for BatchCorrectSongSyncsResponse {
+impl ::buffa::json_helpers::ProtoElemJson for BatchUpdateSongsResponse {
     fn serialize_proto_json<S: ::serde::Serializer>(
         v: &Self,
         s: S,
@@ -1657,10 +1742,10 @@ impl ::buffa::json_helpers::ProtoElemJson for BatchCorrectSongSyncsResponse {
     }
 }
 #[doc(hidden)]
-pub const __BATCH_CORRECT_SONG_SYNCS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/grooverr.v1.BatchCorrectSongSyncsResponse",
-    to_json: ::buffa::type_registry::any_to_json::<BatchCorrectSongSyncsResponse>,
-    from_json: ::buffa::type_registry::any_from_json::<BatchCorrectSongSyncsResponse>,
+pub const __BATCH_UPDATE_SONGS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/grooverr.v1.BatchUpdateSongsResponse",
+    to_json: ::buffa::type_registry::any_to_json::<BatchUpdateSongsResponse>,
+    from_json: ::buffa::type_registry::any_from_json::<BatchUpdateSongsResponse>,
     is_wkt: false,
 };
 /// The request of RestoreSong.

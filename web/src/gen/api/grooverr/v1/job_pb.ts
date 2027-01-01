@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/job.proto.
  */
 export const file_grooverr_v1_job: GenFile = /*@__PURE__*/
-  fileDesc("ChVncm9vdmVyci92MS9qb2IucHJvdG8SC2dyb292ZXJyLnYxIvIJCgNKb2ISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEisKBHR5cGUYAyABKA4yFS5ncm9vdmVyci52MS5Kb2IuVHlwZUIGik8DGgEDEi0KBXN0YXRlGAQgASgOMhYuZ3Jvb3ZlcnIudjEuSm9iLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSNAoIZW5kX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSRQoIcmVzb3VyY2UYByABKAlCM4pPMBIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZRoBAxIZCglyZXF1ZXN0ZWQYCCABKAhCBopPAxoBAxIhCgpkb25lX2NvdW50GAkgASgFQg26SAQaAigAik8DGgEDEiIKC3RvdGFsX2NvdW50GAogASgFQg26SAQaAigAik8DGgEDEiUKDm5ld19zb25nX2NvdW50GAsgASgFQg26SAQaAigAik8DGgEDEikKEmNoYW5nZWRfc29uZ19jb3VudBgMIAEoBUINukgEGgIoAIpPAxoBAxIpChJkZWxldGVkX3NvbmdfY291bnQYDSABKAVCDbpIBBoCKACKTwMaAQMiQwoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASEwoPTElCUkFSWV9SRUZSRVNIEAESEAoMU0lURV9SRUZSRVNIEAIiUwoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABILCgdSVU5OSU5HEAESDQoJU1VDQ0VFREVEEAISCgoGRkFJTEVEEAMSCwoHU1RPUFBFRBAEOpkEukjkAxp/Cgxqb2IucHJvYmxlbXMSPmBwcm9ibGVtc2AgaGFzIHNvbWV0aGluZyBpZiBgc3RhdGVgIGlzIGBGQUlMRURgLCBhbmQgb25seSB0aGVuGi8odGhpcy5zdGF0ZSA9PSAzKSA9PSAodGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwKRqAAQoMam9iLmVuZF90aW1lEjRgZW5kX3RpbWVgIGlzIHNldCwgZXhjZXB0IHdoaWxlIGBzdGF0ZWAgaXMgYFJVTk5JTkdgGjp0aGlzLnN0YXRlID09IDAgfHwgaGFzKHRoaXMuZW5kX3RpbWUpID09ICh0aGlzLnN0YXRlICE9IDEpGt0BCglqb2Iuc29uZ3MSWm9ubHkgYExJQlJBUllfUkVGUkVTSGAgaGFzIGBuZXdfc29uZ19jb3VudGAsIGBjaGFuZ2VkX3NvbmdfY291bnRgIGFuZCBgZGVsZXRlZF9zb25nX2NvdW50YBp0dGhpcy50eXBlIGluIFswLCAxXSB8fCAoIWhhcyh0aGlzLm5ld19zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuY2hhbmdlZF9zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuZGVsZXRlZF9zb25nX2NvdW50KSmSTy4KEmdyb292ZXJyLmRhbmNlL2pvYhINam9icy97am9iX2lkfRoDam9iIgRqb2JzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("ChVncm9vdmVyci92MS9qb2IucHJvdG8SC2dyb292ZXJyLnYxIpAKCgNKb2ISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEisKBHR5cGUYAyABKA4yFS5ncm9vdmVyci52MS5Kb2IuVHlwZUIGik8DGgEDEi0KBXN0YXRlGAQgASgOMhYuZ3Jvb3ZlcnIudjEuSm9iLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSNAoIZW5kX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSRQoIcmVzb3VyY2UYByABKAlCM4pPMBIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZRoBAxIZCglyZXF1ZXN0ZWQYCCABKAhCBopPAxoBAxIhCgpkb25lX2NvdW50GAkgASgFQg26SAQaAigAik8DGgEDEiIKC3RvdGFsX2NvdW50GAogASgFQg26SAQaAigAik8DGgEDEiUKDm5ld19zb25nX2NvdW50GAsgASgFQg26SAQaAigAik8DGgEDEikKEmNoYW5nZWRfc29uZ19jb3VudBgMIAEoBUINukgEGgIoAIpPAxoBAxIpChJkZWxldGVkX3NvbmdfY291bnQYDSABKAVCDbpIBBoCKACKTwMaAQMiYQoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASEwoPTElCUkFSWV9SRUZSRVNIEAESEAoMU0lURV9SRUZSRVNIEAISHAoYTElCUkFSWV9TWU5DX01FQVNVUkVNRU5UEAMiUwoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABILCgdSVU5OSU5HEAESDQoJU1VDQ0VFREVEEAISCgoGRkFJTEVEEAMSCwoHU1RPUFBFRBAEOpkEukjkAxp/Cgxqb2IucHJvYmxlbXMSPmBwcm9ibGVtc2AgaGFzIHNvbWV0aGluZyBpZiBgc3RhdGVgIGlzIGBGQUlMRURgLCBhbmQgb25seSB0aGVuGi8odGhpcy5zdGF0ZSA9PSAzKSA9PSAodGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwKRqAAQoMam9iLmVuZF90aW1lEjRgZW5kX3RpbWVgIGlzIHNldCwgZXhjZXB0IHdoaWxlIGBzdGF0ZWAgaXMgYFJVTk5JTkdgGjp0aGlzLnN0YXRlID09IDAgfHwgaGFzKHRoaXMuZW5kX3RpbWUpID09ICh0aGlzLnN0YXRlICE9IDEpGt0BCglqb2Iuc29uZ3MSWm9ubHkgYExJQlJBUllfUkVGUkVTSGAgaGFzIGBuZXdfc29uZ19jb3VudGAsIGBjaGFuZ2VkX3NvbmdfY291bnRgIGFuZCBgZGVsZXRlZF9zb25nX2NvdW50YBp0dGhpcy50eXBlIGluIFswLCAxXSB8fCAoIWhhcyh0aGlzLm5ld19zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuY2hhbmdlZF9zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuZGVsZXRlZF9zb25nX2NvdW50KSmSTy4KEmdyb292ZXJyLmRhbmNlL2pvYhINam9icy97am9iX2lkfRoDam9iIgRqb2JzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
 
 /**
  * Work that Grooverr does or did by itself in the background, such as to read the library or a site: when, how far it
@@ -99,14 +99,14 @@ export type Job = Message<"grooverr.v1.Job"> & {
   requested: boolean;
 
   /**
-   * The progress: how many songs of the library, or lists of a site, are read.
+   * The progress: how many songs of the library are read or measured, or lists of a site are read.
    *
    * @generated from field: int32 done_count = 9;
    */
   doneCount: number;
 
   /**
-   * How many there are to read. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
+   * How many there are to do. Not set if Grooverr does not know it, as for a site, or not yet, as while it looks for changes in
    * the library.
    *
    * @generated from field: int32 total_count = 10;
@@ -169,6 +169,14 @@ export enum Job_Type {
    * @generated from enum value: SITE_REFRESH = 2;
    */
   SITE_REFRESH = 2,
+
+  /**
+   * Measures the sync of the songs that have no `sync_measurement` yet. `resource` is the library. A song that cannot be measured says why itself,
+   * and does not fail the job.
+   *
+   * @generated from enum value: LIBRARY_SYNC_MEASUREMENT = 3;
+   */
+  LIBRARY_SYNC_MEASUREMENT = 3,
 }
 
 /**
@@ -213,7 +221,8 @@ export enum Job_State {
   FAILED = 3,
 
   /**
-   * The server stopped before the end. After its next start, a new job does the rest.
+   * It ended before all was done: the server stopped, or somebody turned the work off. After the next start, or when it is on again, a new job does
+   * the rest.
    *
    * @generated from enum value: STOPPED = 4;
    */

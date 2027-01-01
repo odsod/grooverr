@@ -30,34 +30,34 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Resource       | Path                                 | Standard methods                                | Custom methods                                                                              |
-| -------------- | ------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Series         | `series/{id}`                        | Get, List                                       | OrderSeries                                                                                 |
-| Pack           | `packs/{id}`                         | Get, List, Update, Delete                       | UploadPackBanner, ConvertPack. CorrectPackSync, RestorePack and Update, all also in a batch |
-| Song           | `packs/{id}/songs/{id}`              | Get, List, Delete                               | ConvertSong. CorrectSongSync, RestoreSong, both also in a batch                             |
-| Chart          | `charts/{id}`                        | Get, List                                       |                                                                                             |
-| SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                                             |
-| Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                                             |
-| Library        | `library`                            | Get                                             | RefreshLibrary                                                                              |
-| Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                                             |
-| Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                                             |
-| Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch                |
-| Play           | `players/{id}/plays/{id}`            | Get, List, Delete                               |                                                                                             |
-| PlayerStats    | `players/{id}/stats`                 | Get                                             |                                                                                             |
-| User           | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                                             |
-| UserAccess     | `users/{id}/access`                  | Get, Update                                     |                                                                                             |
-| ApiKey         | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                                             |
-| Session        | `users/{id}/sessions/{id}`           | Get, List, Create, Delete                       |                                                                                             |
-| Site           | `sites/{id}`                         | Get, List, Update                               | TestSite, RefreshSite. Update also in a batch                                               |
-| SitePlayer     | `sites/{id}/players/{id}`            | Get, List, Update                               | RefreshSitePlayer                                                                           |
-| SitePlay       | `sites/{id}/players/{id}/plays/{id}` | Get, List                                       |                                                                                             |
-| Release        | `sites/{id}/releases/{id}`           | Get, List                                       |                                                                                             |
-| ReleasePreview | `sites/{id}/releases/{id}/preview`   | Get                                             |                                                                                             |
-| Publication    | `publications/{id}`                  | Get, List                                       | LinkPublication                                                                             |
-| Download       | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                                       |
-| HealthIssue    | `health-issues/{id}`                 | Get, List                                       |                                                                                             |
-| Job            | `jobs/{id}`                          | Get, List                                       |                                                                                             |
-| Activity       | `activities/{id}`                    | Get, List                                       |                                                                                             |
+| Resource       | Path                                 | Standard methods                                | Custom methods                                                               |
+| -------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Series         | `series/{id}`                        | Get, List                                       | OrderSeries                                                                  |
+| Pack           | `packs/{id}`                         | Get, List, Update, Delete                       | UploadPackBanner, ConvertPack. RestorePack and Update, both also in a batch  |
+| Song           | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       | ConvertSong. RestoreSong and Update, both also in a batch                    |
+| Chart          | `charts/{id}`                        | Get, List                                       |                                                                              |
+| SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
+| Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
+| Library        | `library`                            | Get, Update                                     | RefreshLibrary                                                               |
+| Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
+| Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
+| Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+| Play           | `players/{id}/plays/{id}`            | Get, List, Delete                               |                                                                              |
+| PlayerStats    | `players/{id}/stats`                 | Get                                             |                                                                              |
+| User           | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
+| UserAccess     | `users/{id}/access`                  | Get, Update                                     |                                                                              |
+| ApiKey         | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
+| Session        | `users/{id}/sessions/{id}`           | Get, List, Create, Delete                       |                                                                              |
+| Site           | `sites/{id}`                         | Get, List, Update                               | TestSite, RefreshSite. Update also in a batch                                |
+| SitePlayer     | `sites/{id}/players/{id}`            | Get, List, Update                               | RefreshSitePlayer                                                            |
+| SitePlay       | `sites/{id}/players/{id}/plays/{id}` | Get, List                                       |                                                                              |
+| Release        | `sites/{id}/releases/{id}`           | Get, List                                       |                                                                              |
+| ReleasePreview | `sites/{id}/releases/{id}/preview`   | Get                                             |                                                                              |
+| Publication    | `publications/{id}`                  | Get, List                                       | LinkPublication                                                              |
+| Download       | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                        |
+| HealthIssue    | `health-issues/{id}`                 | Get, List                                       |                                                                              |
+| Job            | `jobs/{id}`                          | Get, List                                       |                                                                              |
+| Activity       | `activities/{id}`                    | Get, List                                       |                                                                              |
 
 ### Order
 
@@ -175,14 +175,14 @@ How an ID is made from a name:
 
 **A method has a batch if one task often changes many things, and all or nothing can be kept.**
 
-| Batch                                        | The task                                                |
-| -------------------------------------------- | ------------------------------------------------------- |
-| BatchUpdatePacks                             | Put packs into series, with an order in each            |
-| BatchCorrectPackSyncs, BatchCorrectSongSyncs | Correct all that a search with ITG sync finds           |
-| BatchRestorePacks, BatchRestoreSongs         | Take a batch back                                       |
-| BatchCreateDownloads                         | Get all packs of an event                               |
-| BatchUpdateSites                             | A new order of the sites, never saved only in part      |
-| Those of Favorite and Playlist               | A heart on all charts of a song, a search to a playlist |
+| Batch                                | The task                                                |
+| ------------------------------------ | ------------------------------------------------------- |
+| BatchUpdatePacks                     | Put packs into series, with an order in each            |
+| BatchUpdateSongs                     | Correct the sync of all songs of a pack                 |
+| BatchRestorePacks, BatchRestoreSongs | Take a batch back                                       |
+| BatchCreateDownloads                 | Get all packs of an event                               |
+| BatchUpdateSites                     | A new order of the sites, never saved only in part      |
+| Those of Favorite and Playlist       | A heart on all charts of a song, a search to a playlist |
 
 These have none:
 
@@ -195,11 +195,9 @@ These have none:
 
 ### Other custom methods
 
-- **Rename**, **Refresh**, **Test**, **Retry**, **Correct**, **Convert** and **Restore** are actions. An update must not have such effects.
+- **Rename**, **Refresh**, **Test**, **Retry**, **Convert** and **Restore** are actions. An update must not have such effects.
 - **OrderSeries is on the whole collection,** because the place of one series is only its place among the others
   ([ADR-0034](0034-order-of-the-series.md)).
-- **CorrectPackSync and not a field:** a user says that the songs have ITG sync, and then they do not have it any more. A field that reads
-  as something else than what was written would be wrong.
 - **UploadPackBanner and not a field:** `banner_url` says where to read the image, and what is written is the image itself. It is in the call,
   because an address that the server reads could be one inside the network of its owner.
 
@@ -208,13 +206,13 @@ These have none:
 **An agent can manage the whole library with the API.** The API checks what it gets, and a file does not. So what
 has no method here has a reason:
 
-| Not possible            | Because                                                                                              |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| Change a play           | The game writes them. A changed play is not a play                                                   |
-| Steps, titles and audio | They are the work of the maker. Only the sync can be corrected ([ADR-0010](0010-sync-correction.md)) |
-| Charts                  | They are the content of songs                                                                        |
-| Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                            |
-| Port, and all folders   | They are set where the server is started ([ADR-0018](0018-deployment.md))                            |
+| Not possible            | Because                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Change a play           | The game writes them. A changed play is not a play                                                 |
+| Steps, titles and audio | They are the work of the maker. Only the sync can be corrected ([ADR-0051](0051-measured-sync.md)) |
+| Charts                  | They are the content of songs                                                                      |
+| Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                          |
+| Port, and all folders   | They are set where the server is started ([ADR-0018](0018-deployment.md))                          |
 
 - **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).

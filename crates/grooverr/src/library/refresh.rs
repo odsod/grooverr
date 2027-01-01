@@ -132,6 +132,7 @@ async fn refresh(app: &App, progress: &Progress) -> Result<(End, Songs), Error> 
         return Ok((End::Stopped, songs));
     }
     app.db.write(&server, |tx, _| finish(tx)).await?;
+    app.signals.measurement.wake();
     let end = failure.map_or(End::Done, |problem| End::Failed(vec![problem]));
     Ok((end, songs))
 }
@@ -288,7 +289,6 @@ fn song_on_disk(
         place: relative_in(directory, &song.folder)?,
         simfile: relative_in(directory, &song.simfile)?,
         corrected: state.corrected,
-        sync_corrected: state.sync_corrected,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
             simfile_time: time::of_file(&simfile),
@@ -345,7 +345,7 @@ fn compare(
     let mut todo = Vec::new();
     for (pack, songs) in found.packs {
         pack::insert(conn, &pack)?;
-        pack::apply_origin_and_sync(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
+        pack::apply_origin(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
         for (song, folder_name) in songs {
             let before = old.remove(&song.path);
             let is_new = before.is_none();
@@ -487,13 +487,13 @@ fn save(conn: &Connection, directory: &Path, batch: Vec<Read>) -> Result<(), Err
         packs.insert(found.pack_folder);
     }
     for pack in &packs {
-        pack::apply_origin_and_sync(conn, pack)?;
+        pack::apply_origin(conn, pack)?;
     }
     Ok(())
 }
 
-/// Songs by their path, with the sync and if they are corrected.
-type OldSongs = HashMap<String, (Option<String>, bool)>;
+/// Songs by their path, with the offset and if they are corrected.
+type OldSongs = HashMap<String, (Option<f64>, bool)>;
 
 /// The file of its banner. Its address is the same for each image.
 const BANNER_FILE: &str = "SELECT banner FROM pack WHERE path = ?";
@@ -545,7 +545,8 @@ pub(crate) async fn reload_packs(
         move |tx: &rusqlite::Transaction<'_>, _: &mut _| compare(tx, &root, found, Some(&wanted));
     let compared = app.db.write(&Caller::server(), compare).await?;
     let batch = read_batch(directory.clone(), compared.todo).await?;
-    app.db
+    let packs = app
+        .db
         .write(caller, move |tx, changes| {
             if !batch.is_empty() {
                 save(tx, &directory, batch)?;
@@ -557,7 +558,9 @@ pub(crate) async fn reload_packs(
             }
             Ok(packs)
         })
-        .await
+        .await?;
+    app.signals.measurement.wake();
+    Ok(packs)
 }
 
 /// The songs of a pack as they are. Adds its folders to `places`: two folders can be one pack, if their names differ only in
@@ -570,7 +573,7 @@ fn before_change(
     let place = "SELECT place FROM pack WHERE path = ?";
     places.insert(conn.query_row(place, [path], |row| row.get(0))?);
     let mut songs = conn.prepare_cached(
-        "SELECT path, place, sync, corrected FROM song
+        "SELECT path, place, offset_seconds, corrected FROM song
             WHERE pack = (SELECT id FROM pack WHERE path = ?)",
     )?;
     let mut songs = songs.query([path])?;
@@ -581,7 +584,7 @@ fn before_change(
         places.extend(pack.map(ToOwned::to_owned));
         old_songs.insert(
             song.get("path")?,
-            (song.get("sync")?, song.get("corrected")?),
+            (song.get("offset_seconds")?, song.get("corrected")?),
         );
     }
     Ok(old_songs)
@@ -651,25 +654,25 @@ fn record_pack_changes(
         );
     }
     let mut songs = tx.prepare(
-        "SELECT path, display_name, sync, corrected FROM song
+        "SELECT path, display_name, offset_seconds, corrected FROM song
             WHERE pack = (SELECT id FROM pack WHERE path = ?) ORDER BY path",
     )?;
     let songs = songs.query_map([pack_path], |row| {
         Ok((
             row.get::<_, String>(0)?,
             row.get::<_, Option<String>>(1)?,
-            row.get::<_, Option<String>>(2)?,
+            row.get::<_, Option<f64>>(2)?,
             row.get::<_, bool>(3)?,
         ))
     })?;
     for song in songs {
-        let (path, display_name, sync, corrected) = song?;
-        let Some((old_sync, old_corrected)) = old_songs.get(&path) else {
+        let (path, display_name, offset, corrected) = song?;
+        let Some((old_offset, old_corrected)) = old_songs.get(&path) else {
             continue;
         };
         let mut fields = Vec::new();
-        if old_sync != &sync {
-            fields.push("sync");
+        if old_offset != &offset {
+            fields.push("offset_seconds");
         }
         if old_corrected != &corrected {
             fields.push("corrected");

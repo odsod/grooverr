@@ -190,8 +190,6 @@ CREATE TABLE origin (
   page_url TEXT,
   -- Of a pack: the path of the release that its files are from.
   release TEXT,
-  -- What the site says about the sync.
-  sync TEXT,
   -- If the pack has all songs that were published. Not set if we do not know.
   complete INTEGER,
   create_time TEXT NOT NULL
@@ -268,3 +266,23 @@ CREATE TABLE job (
 
 CREATE INDEX job_create_time ON job (create_time);
 CREATE INDEX job_resource ON job (resource, type);
+
+-- What somebody chose for the library. One row, or none until the first choice.
+CREATE TABLE library_choice (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  sync_measurement_enabled INTEGER NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT;
+
+-- The measured sync of songs (ADR-0051). All of it can be lost, but to measure a library again can take hours.
+CREATE TABLE sync_measurement (
+  -- The hash of the simfile and its music. So another name of a pack changes nothing.
+  files TEXT NOT NULL PRIMARY KEY,
+  -- The version of the method. A song with an older one is measured again.
+  method INTEGER NOT NULL,
+  -- Not set if there is a `failure`.
+  bias_seconds REAL,
+  confidence REAL,
+  -- Why it cannot be measured: the end of a sentence about the file.
+  failure TEXT
+) STRICT, WITHOUT ROWID;

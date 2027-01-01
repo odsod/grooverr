@@ -12,7 +12,7 @@ pub enum Sync {
     SYNC_UNKNOWN = 1i32,
     /// Exact, as in StepMania: `NULL` in `Pack.ini`.
     NULL_SYNC = 2i32,
-    /// 9 ms late, as in In The Groove: `ITG` in `Pack.ini`.
+    /// The notes are 9 ms before the sound, as in In The Groove: `ITG` in `Pack.ini`.
     ITG_SYNC = 3i32,
 }
 impl Sync {

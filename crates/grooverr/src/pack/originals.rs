@@ -13,13 +13,16 @@ use std::{
 
 use grooverr_core::id::sha256;
 use grooverr_deadsync::{
-    correct::{ITG_OFFSET_SECONDS, edit_pack_ini, is_simfile, move_offsets, series_in},
+    correct::{
+        ITG_OFFSET_SECONDS, differ_only_in_offsets, edit_pack_ini, is_simfile, move_offsets,
+        offset_in, series_in,
+    },
     dwi::{Converted, convert},
     scan::song_simfile,
     series::split,
     song::ReadError,
 };
-use grooverr_proto::v1::{Pack, Problem, problem::Reason};
+use grooverr_proto::v1::{Pack, Problem, Sync, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::server::{
@@ -29,6 +32,8 @@ use crate::server::{
 };
 
 const HIDDEN: &str = "._grooverr";
+/// Beside the originals of a song: how much we moved its offsets. Without it, a change of the game looks like ours.
+const MOVED: &str = "moved-offset.json";
 /// How the name of a banner starts that is ours. Its hash follows, so another image is another file.
 const BANNER: &str = "grooverr-banner-";
 
@@ -68,28 +73,16 @@ pub(crate) struct SongState {
     pub original: bool,
     /// The file differs from it.
     pub corrected: bool,
-    /// Its sync is corrected, and not only its format.
-    pub sync_corrected: bool,
 }
 
 pub(crate) fn song_state(pack_dir: &Path, relative_simfile: &Path, present: &Path) -> SongState {
     let original = original_path(pack_dir, relative_simfile);
     let kept = original.is_file();
     let corrected = kept && is_corrected(present, &original);
-    let is_made = fs::metadata(&original).is_ok_and(|about| about.len() == 0);
-    let sync_corrected = corrected && (!is_made || has_moved_offsets(present));
     SongState {
         original: kept,
         corrected,
-        sync_corrected,
     }
-}
-
-/// If a simfile that we made is as [`append_correct_song`] leaves it.
-fn has_moved_offsets(present: &Path) -> bool {
-    let made = present.parent().and_then(|song| convert(song).ok());
-    let moved = made.and_then(|made| move_offsets(&made.content, -ITG_OFFSET_SECONDS).ok());
-    moved.is_some() && moved == fs::read(present).ok()
 }
 
 /// The simfile without a correction of its sync: its original, or what we made of the `.dwi` beside it.
@@ -332,53 +325,151 @@ fn read_file(path: &Path) -> Result<Vec<u8>, Error> {
     fs::read(path).map_err(|error| storage(path, &error))
 }
 
-fn append_correct_song(planned: &mut Planned, song: &Song) -> Result<(), Error> {
-    let Some(files) = list(&song.dir).map_err(|error| storage(&song.dir, &error))? else {
-        return Ok(());
-    };
-    for present in files {
+/// A simfile of a song, as it is now.
+struct Simfile {
+    present: PathBuf,
+    bytes: Vec<u8>,
+    original: PathBuf,
+    /// Its original, or what we made of the `.dwi`. Without one, the file is as its maker wrote it.
+    uncorrected: Option<Vec<u8>>,
+}
+
+impl Simfile {
+    /// As its maker wrote it.
+    fn first(&self) -> &[u8] {
+        self.uncorrected.as_ref().unwrap_or(&self.bytes)
+    }
+}
+
+/// The simfiles that a game can read. An empty file has no sync, and an empty original would say that we made the file.
+fn simfiles(song: &Song) -> Result<Vec<Simfile>, Error> {
+    let files = list(&song.dir).map_err(|error| storage(&song.dir, &error))?;
+    let mut simfiles = Vec::new();
+    for present in files.into_iter().flatten() {
         let Some(name) = present.file_name() else {
             continue;
         };
         if !present.is_file() || !is_simfile(Path::new(name)) {
             continue;
         }
-        let relative = song.relative_dir.join(name);
-        let original = original_path(&song.pack_dir, &relative);
-        let present_bytes = read_file(&present)?;
-        // An empty original would say that we made the file, and an empty file has no sync.
-        if present_bytes.is_empty() {
+        let original = original_path(&song.pack_dir, &song.relative_dir.join(name));
+        let bytes = read_file(&present)?;
+        if bytes.is_empty() {
             continue;
         }
-        let (original_bytes, keep_original) = if original.is_file() {
-            (uncorrected(&present, &original)?, false)
+        let kept = if original.is_file() {
+            Some(uncorrected(&present, &original)?)
         } else {
-            (present_bytes.clone(), true)
+            None
         };
-        if !keep_original && present_bytes != original_bytes {
+        simfiles.push(Simfile {
+            present,
+            bytes,
+            original,
+            uncorrected: kept,
+        });
+    }
+    Ok(simfiles)
+}
+
+/// Writes another offset into all simfiles of a song, or without one, that of its maker.
+///
+/// It starts from the original, so only the last of two corrections counts. If a person changed more than the offset since then, it
+/// starts from their file, and keeps their work.
+fn append_offset(planned: &mut Planned, song: &Song, offset: Option<f64>) -> Result<(), Error> {
+    let simfiles = simfiles(song)?;
+    let main = song_simfile(&song.dir);
+    let Some(main) = simfiles
+        .iter()
+        .find(|file| Some(&file.present) == main.as_ref())
+    else {
+        return Err(invalid_simfile(
+            &song.dir,
+            "has no simfile that the game reads. If it has a `.dwi`, ConvertSong makes one of it.",
+        ));
+    };
+    let first_offset = offset_of(&main.present, main.first())?;
+    let offset = offset.unwrap_or(first_offset);
+    let moved = seconds_between(first_offset, offset);
+    let moved_now = seconds_between(offset_of(&main.present, &main.bytes)?, offset);
+    let mut ops = Vec::new();
+    for file in &simfiles {
+        let (base, seconds) = if differ_only_in_offsets(&file.bytes, file.first()) {
+            (file.first(), moved)
+        } else {
+            (file.bytes.as_slice(), moved_now)
+        };
+        let corrected = if seconds == 0.0 {
+            base.to_vec()
+        } else {
+            move_offsets(base, seconds).map_err(|error| {
+                let what = format!("has an offset that cannot be corrected: {error}.");
+                invalid_simfile(&file.present, &what)
+            })?
+        };
+        if corrected == file.bytes {
             continue;
         }
-        let corrected = move_offsets(&original_bytes, -ITG_OFFSET_SECONDS).map_err(|error| {
-            invalid_simfile(
-                &present,
-                &format!("has an offset that cannot be corrected: {error}."),
-            )
-        })?;
-        if keep_original {
-            if let Some(parent) = original.parent() {
-                planned.ops.push(Op::CreateDir(parent.to_owned()));
-            }
-            planned.ops.push(Op::Write {
-                path: original,
-                bytes: original_bytes,
+        if file.uncorrected.is_none() {
+            let dir = file.original.parent().unwrap_or(&file.original);
+            ops.push(Op::CreateDir(dir.to_owned()));
+            ops.push(Op::Write {
+                path: file.original.clone(),
+                bytes: file.bytes.clone(),
             });
         }
-        planned.ops.push(Op::Write {
-            path: present,
+        ops.push(Op::Write {
+            path: file.present.clone(),
             bytes: corrected,
         });
     }
+    let is_kept = !ops.is_empty() || simfiles.iter().any(|file| file.uncorrected.is_some());
+    let original_dir = original_path(&song.pack_dir, &song.relative_dir);
+    let record = original_dir.join(MOVED);
+    if is_kept && moved == 0.0 {
+        ops.push(Op::Delete(record));
+    } else if is_kept && moved_seconds(&original_dir) != Some(moved) {
+        // Before the simfiles, so that a restore knows the new ones.
+        let text = format!(
+            "{}
+",
+            serde_json::json!({ "moved_seconds": moved })
+        );
+        planned.ops.push(Op::CreateDir(original_dir));
+        planned.ops.push(Op::Write {
+            path: record,
+            bytes: text.into_bytes(),
+        });
+    }
+    planned.ops.extend(ops);
     Ok(())
+}
+
+fn offset_of(file: &Path, simfile: &[u8]) -> Result<f64, Error> {
+    let extension = file.extension().unwrap_or_default().to_string_lossy();
+    offset_in(simfile, &extension).map_err(|error| invalid_simfile(file, &format!("{error}.")))
+}
+
+/// What to add to an offset. A file has whole milliseconds, so less than half of one is nothing.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "DeadSync has offsets as `f32`"
+)]
+fn seconds_between(from: f64, to: f64) -> f32 {
+    let seconds = (to - from) as f32;
+    if seconds.abs() < 0.000_5 {
+        0.0
+    } else {
+        seconds
+    }
+}
+
+/// How much we moved the offsets of a song, by the folder with its originals. Nothing if no file says so.
+#[expect(clippy::cast_possible_truncation, reason = "it was an `f32`")]
+fn moved_seconds(original_dir: &Path) -> Option<f32> {
+    let record = fs::read(original_dir.join(MOVED)).ok()?;
+    let record = serde_json::from_slice::<serde_json::Value>(&record).ok()?;
+    Some(record.get("moved_seconds")?.as_f64()? as f32)
 }
 
 fn pack_ini_paths(pack_dir: &Path) -> Result<(Option<PathBuf>, Option<PathBuf>), Error> {
@@ -476,12 +567,15 @@ fn append_restore_file(
         let Ok(uncorrected) = uncorrected(present, original) else {
             return Err(file_changed(present));
         };
-        let corrected = move_offsets(&uncorrected, -ITG_OFFSET_SECONDS).map_err(|error| {
-            invalid_simfile(
-                original,
-                &format!("has an offset that cannot be corrected: {error}."),
-            )
-        })?;
+        // Before there was a record, we only took this much off.
+        let moved = original.parent().and_then(moved_seconds);
+        let corrected =
+            move_offsets(&uncorrected, moved.unwrap_or(-ITG_OFFSET_SECONDS)).map_err(|error| {
+                invalid_simfile(
+                    original,
+                    &format!("has an offset that cannot be corrected: {error}."),
+                )
+            })?;
         if present_bytes != &uncorrected && present_bytes != &corrected {
             return Err(file_changed(present));
         }
@@ -573,6 +667,14 @@ pub(crate) fn append_update_pack(
     if has("year") {
         values.push(("Year", new.year.map_or_default(|year| year.to_string())));
     }
+    if has("sync") {
+        let sync = match new.sync.and_then(|sync| sync.as_known()) {
+            Some(Sync::NULL_SYNC) => "NULL",
+            Some(Sync::ITG_SYNC) => "ITG",
+            _ => "",
+        };
+        values.push(("SyncOffset", sync.to_owned()));
+    }
     let corrected = append_pack_ini(planned, &layout.pack_dir, &values)?;
     if corrected.is_some() {
         keep_layout_times(planned, layout);
@@ -652,34 +754,17 @@ pub(crate) fn plan_new_pack(
     Ok(planned)
 }
 
-/// Plans `CorrectPackSync` for some packs: every song of a pack first, then its `Pack.ini`.
-pub(crate) fn plan_correct_packs(layouts: &[Layout]) -> Result<Planned, Error> {
+/// Plans `UpdateSong` for some songs, each with its new offset, or without one, that of its maker.
+pub(crate) fn plan_offsets(songs: &[(Layout, Option<f64>)]) -> Result<Planned, Error> {
     let mut planned = Planned::new();
-    for layout in layouts {
-        append_correct(&mut planned, layout)?;
-        let sync = [("SyncOffset", "NULL".to_owned())];
-        append_pack_ini(&mut planned, &layout.pack_dir, &sync)?;
+    for (layout, offset) in songs {
+        check_layout(layout)?;
+        for song in &layout.songs {
+            append_offset(&mut planned, song, *offset)?;
+        }
         keep_layout_times(&mut planned, layout);
     }
     Ok(planned)
-}
-
-/// Plans `CorrectSongSync` for some songs: all simfiles of each.
-pub(crate) fn plan_correct_songs(layouts: &[Layout]) -> Result<Planned, Error> {
-    let mut planned = Planned::new();
-    for layout in layouts {
-        append_correct(&mut planned, layout)?;
-        keep_layout_times(&mut planned, layout);
-    }
-    Ok(planned)
-}
-
-fn append_correct(planned: &mut Planned, layout: &Layout) -> Result<(), Error> {
-    check_layout(layout)?;
-    for song in &layout.songs {
-        append_correct_song(planned, song)?;
-    }
-    Ok(())
 }
 
 /// Plans `ConvertSong`: an `.sm` beside its `.dwi`. A song that the game can read already stays as it is.

@@ -22,6 +22,13 @@ export const LENGTHS = {
   marathon: { name: "5 minutes and up", filter: "length_seconds >= 300" },
 };
 
+/** The states of the sync, in the words of the page. */
+export const SYNCS = {
+  out: { name: "Out of sync", filter: 'sync_measurement.state == "OUT_OF_SYNC"' },
+  in: { name: "In sync", filter: 'sync_measurement.state == "IN_SYNC"' },
+  unsure: { name: "Not sure", filter: 'sync_measurement.state == "UNCERTAIN"' },
+};
+
 const PLAYED = { yes: 'played_by("players/me")', no: '!played_by("players/me")' };
 
 /** The orders of ListCharts that the list offers. `-` has the highest first. */
@@ -50,6 +57,8 @@ export type LibrarySearch = LevelRange &
     bpm?: keyof typeof BPMS | undefined;
     length?: keyof typeof LENGTHS | undefined;
     played?: keyof typeof PLAYED | undefined;
+    /** If the arrows are in time with the music. Only songs have it. */
+    sync?: keyof typeof SYNCS | undefined;
     /** Only those with a heart. */
     heart?: true | undefined;
     /** The path of the event that the pack belongs to. */
@@ -69,6 +78,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
   const bpm = keyOf(BPMS, search.bpm);
   const length = keyOf(LENGTHS, search.length);
   const played = keyOf(PLAYED, search.played);
+  const sync = keyOf(SYNCS, search.sync);
   const show = TYPES.find((type) => type === search.show);
   const sort = SORTS.find((each) => each === search.sort);
   const min = readLevel(search.min);
@@ -85,6 +95,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
     ...(bpm && { bpm }),
     ...(length && { length }),
     ...(played && { played }),
+    ...(sync && { sync }),
     ...(search.heart === true && { heart: true as const }),
     ...(typeof event === "string" && { event }),
     ...(typeof tag === "string" && { tag }),
@@ -130,7 +141,9 @@ export type SongSearch = LibrarySearch & { packs?: string[] | undefined };
 
 /** The charts of one style that fit the search, as the `filter` of ListCharts. */
 export function chartFilter(search: SongSearch, stepsType: StepsType): string {
-  const { min, max, packs } = search;
+  const { min, max, packs, sync } = search;
+  // A chart does not know the sync of its song.
+  if (sync) return "false";
   // `()` around no pack is not CEL.
   if (packs?.length === 0) return "false";
   const parts = [
@@ -149,12 +162,13 @@ export function chartFilter(search: SongSearch, stepsType: StepsType): string {
 
 /** The songs that fit the search, as the `filter` of ListSongs. One level that fits is enough. */
 export function songFilter(search: SongSearch, stepsType: StepsType): string {
-  const { min, max, packs } = search;
+  const { min, max, packs, sync } = search;
   const steps = [`s.steps_type == "${StepsType[stepsType]}"`];
   if (min !== undefined) steps.push(`s.level >= ${min}`);
   if (max !== undefined) steps.push(`s.level <= ${max}`);
   steps.push(...movementFilters(search, stepsType, "s.stats"));
   const parts = [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search)];
+  if (sync) parts.push(SYNCS[sync].filter);
   if (packs) parts.push(`pack in [${packs.map(quote).join(", ")}]`);
   return parts.join(" && ");
 }
@@ -168,6 +182,7 @@ export const NO_FILTERS = {
   bpm: undefined,
   length: undefined,
   played: undefined,
+  sync: undefined,
   heart: undefined,
   event: undefined,
   tag: undefined,
@@ -175,7 +190,7 @@ export const NO_FILTERS = {
 
 /** What a search asks for, in words, and the change that takes each of it away. */
 export function labelsOf(search: LibrarySearch, eventName: (path: string) => string) {
-  const { q, min, max, likeMin, likeMax, bpm, length, played, heart, event, tag } = search;
+  const { q, min, max, likeMin, likeMax, bpm, length, played, sync, heart, event, tag } = search;
   const labels: { text: string | undefined | false; without: LibrarySearch }[] = [
     { text: q, without: { q: undefined } },
     { text: rangeText("Level", min, max), without: { min: undefined, max: undefined } },
@@ -183,6 +198,7 @@ export function labelsOf(search: LibrarySearch, eventName: (path: string) => str
     { text: bpm && BPMS[bpm].name, without: { bpm: undefined } },
     { text: length && LENGTHS[length].name, without: { length: undefined } },
     { text: played && (played === "yes" ? "Played" : "Not played"), without: { played: undefined } },
+    { text: sync && SYNCS[sync].name, without: { sync: undefined } },
     { text: heart && "Hearts", without: { heart: undefined } },
     { text: event && eventName(event), without: { event: undefined } },
     { text: tag, without: { tag: undefined } },
@@ -197,8 +213,8 @@ function rangeText(name: string, min: number | undefined, max: number | undefine
 
 /** If it has a filter that is about songs and charts, so that no pack fits. */
 export function hasSongFilter(search: LibrarySearch): boolean {
-  const { min, max, likeMin, likeMax, bpm, length, played, heart } = search;
-  return [min, max, likeMin, likeMax, bpm, length, played, heart].some((value) => value !== undefined);
+  const { min, max, likeMin, likeMax, bpm, length, played, sync, heart } = search;
+  return [min, max, likeMin, likeMax, bpm, length, played, sync, heart].some((value) => value !== undefined);
 }
 
 export function hasPackFilter({ event, tag }: LibrarySearch): boolean {

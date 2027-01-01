@@ -23,15 +23,25 @@ export function durationText(milliseconds: number): string {
   return parts.slice(0, 2).join(" ");
 }
 
+/** What it does, or did. `site` is the name of the site that it is about. */
+export function jobName({ state, type }: Job, site: string): string {
+  const isRunning = state === Job_State.RUNNING;
+  if (type === Job_Type.LIBRARY_SYNC_MEASUREMENT) return `${isRunning ? "Checking" : "Checked"} the sync of songs`;
+  return `${isRunning ? "Reading" : "Read"} ${type === Job_Type.LIBRARY_REFRESH ? "the library" : site}`;
+}
+
 /** How far it is, or what came of it. Why it failed is in its problems. */
 export function resultText(job: Job): string {
   const { state, type, doneCount, totalCount, newSongCount, changedSongCount, deletedSongCount } = job;
   if (state === Job_State.FAILED) return "Failed";
   const isLibrary = type === Job_Type.LIBRARY_REFRESH;
-  if (state === Job_State.RUNNING && isLibrary)
-    return isFieldSet(job, JobSchema.field.totalCount) && totalCount > 0
-      ? `${doneCount.toLocaleString("en")} of ${counted(totalCount, "song")}`
-      : "Looking for changes";
+  const isSync = type === Job_Type.LIBRARY_SYNC_MEASUREMENT;
+  if (state === Job_State.RUNNING && (isLibrary || isSync)) {
+    if (isFieldSet(job, JobSchema.field.totalCount) && totalCount > 0)
+      return `${doneCount.toLocaleString("en")} of ${counted(totalCount, "song")}`;
+    return isSync ? "Looking for songs" : "Looking for changes";
+  }
+  if (isSync) return counted(doneCount, "song") + (state === Job_State.STOPPED ? ". Stopped before the end" : "");
   const songs = [
     newSongCount > 0 && `${counted(newSongCount, "song")} new`,
     changedSongCount > 0 && `${counted(changedSongCount, "song")} changed`,

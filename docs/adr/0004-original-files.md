@@ -9,7 +9,7 @@ date: 2026-12-29
 
 - Songs are published as packs. A pack must stay whole, so that we can check it against its source.
 - Packs have mistakes that a player notices: no series, a wrong name, or a sync that is 9 ms off
-  ([ADR-0010](0010-sync-correction.md)).
+  ([ADR-0051](0051-measured-sync.md)).
 - DeadSync reads `Pack.ini` and simfiles, and nothing else that could hold a correction.
 - Packs disappear from the internet. What a player has must stay safe.
 - The first design never changed a pack. It made a second folder for the game, a **projection**, with hardlinks and corrected
@@ -37,26 +37,27 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 
 ### Corrections
 
-| Correction                       | File                                          | Call                             |
-| -------------------------------- | --------------------------------------------- | -------------------------------- |
-| Name, series, sort title or year | `Pack.ini`                                    | UpdatePack, BatchUpdatePacks     |
-| Banner                           | A new image, and `Pack.ini`                   | UploadPackBanner                 |
-| Order of the series              | `Pack.ini` of each pack                       | OrderSeries                      |
-| An old `.dwi`                    | A new `.sm` ([ADR-0044](0044-convert-dwi.md)) | ConvertPack, ConvertSong         |
-| ITG sync                         | All simfiles of a song and `Pack.ini`         | CorrectPackSync, CorrectSongSync |
-| Back to the original             | All of these                                  | RestorePack, RestoreSong         |
+| Correction                       | File                                                                                  | Call                         |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------- |
+| Name, series, sort title or year | `Pack.ini`                                                                            | UpdatePack, BatchUpdatePacks |
+| Banner                           | A new image, and `Pack.ini`                                                           | UploadPackBanner             |
+| Order of the series              | `Pack.ini` of each pack                                                               | OrderSeries                  |
+| An old `.dwi`                    | A new `.sm` ([ADR-0044](0044-convert-dwi.md))                                         | ConvertPack, ConvertSong     |
+| Sync of a song                   | All simfiles of the song ([ADR-0051](0051-measured-sync.md#how-an-offset-is-written)) | UpdateSong, BatchUpdateSongs |
+| Sync that a pack states          | `Pack.ini`                                                                            | UpdatePack, BatchUpdatePacks |
+| Back to the original             | All of these                                                                          | RestorePack, RestoreSong     |
 
 ### Rules
 
 1. **Keep first, then change.** The original is written, complete, before the file is replaced. It is never written again.
-2. **A simfile is corrected once.** The new one is made from the original, or from the `.dwi` ([ADR-0044](0044-convert-dwi.md)). If the file is already different from its original,
-   there is nothing to do.
+2. **A simfile is always corrected from its original,** or from what we make of the `.dwi` ([ADR-0044](0044-convert-dwi.md)). So two corrections give the same file as only the
+   second one ([ADR-0051](0051-measured-sync.md#how-an-offset-is-written)). Only if a person changed more than the offset since, it starts from their file.
 3. **`Pack.ini` can be edited again and again.** Each edit changes only its own lines, and the first original stays.
 4. **A pack without a `Pack.ini`** gets one. Its original is an empty file, and to restore it deletes ours.
 5. **A banner is a new file,** `grooverr-banner-<hash>.png` or `.jpg`, and `Banner=` in `Pack.ini` names it. Its original is an empty file
    too, so to restore the pack deletes it. Another banner takes the place of ours, and never of an image of the pack.
-6. **Work of a person is not lost.** The game can save another offset in a corrected simfile. Then to correct does nothing, and to restore
-   fails with `FILE_CHANGED`, until the user says `force`.
+6. **Work of a person is not lost.** The game can save another offset in a corrected simfile. Then to restore fails with `FILE_CHANGED`, until the user says `force`. Another offset that a
+   person chooses is written, because they saw the present one.
 7. **Whole files only.** A file is written beside the old one and renamed over it. So a hardlink to it in another folder, such as that of a
    torrent client, keeps the old content.
 8. **To correct a pack: the songs first, then `Pack.ini`. To restore: `Pack.ini` first.** So each state in between is true. A call that

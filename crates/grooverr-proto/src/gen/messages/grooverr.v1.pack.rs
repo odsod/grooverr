@@ -127,7 +127,9 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub year: ::core::option::Option<i32>,
-    /// The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
+    /// The sync that `Pack.ini` says its songs have (`SyncOffset`). `SYNC_UNKNOWN` if it says nothing. For `ITG_SYNC`, a game takes 9 ms off while it
+    /// plays: ITGmania always, and also if the pack says nothing, and DeadSync only if "Pack.ini Offsets" is on. So write `NULL_SYNC` when
+    /// the songs are right. UpdatePack writes it to `Pack.ini`.
     ///
     /// Field 13: `sync`
     #[serde(

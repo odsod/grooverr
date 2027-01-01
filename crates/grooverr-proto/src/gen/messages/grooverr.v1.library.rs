@@ -12,7 +12,8 @@
 /// Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
 /// To read it now, such as when a new song does not show, call RefreshLibrary.
 ///
-/// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it.
+/// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it. UpdateLibrary only changes what Grooverr does
+/// with the songs, such as `sync_measurement_enabled`.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -22,6 +23,18 @@ pub struct Library {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
+    /// When UpdateLibrary last changed it. Not set if nobody has.
+    ///
+    /// Field 11: `update_time`
+    #[serde(
+        rename = "updateTime",
+        alias = "update_time",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub update_time: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::Timestamp,
+        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+    >,
     /// If it can be read, and if Grooverr is reading it.
     ///
     /// Field 2: `state`
@@ -109,6 +122,17 @@ pub struct Library {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub free_bytes: ::core::option::Option<i64>,
+    /// Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
+    /// hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
+    /// always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
+    ///
+    /// Field 12: `sync_measurement_enabled`
+    #[serde(
+        rename = "syncMeasurementEnabled",
+        alias = "sync_measurement_enabled",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub sync_measurement_enabled: ::core::option::Option<bool>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -117,6 +141,7 @@ impl ::core::fmt::Debug for Library {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("Library")
             .field("path", &self.path)
+            .field("update_time", &self.update_time)
             .field("state", &self.state)
             .field("problems", &self.problems)
             .field("directory", &self.directory)
@@ -126,6 +151,7 @@ impl ::core::fmt::Debug for Library {
             .field("pending_song_count", &self.pending_song_count)
             .field("refresh_time", &self.refresh_time)
             .field("free_bytes", &self.free_bytes)
+            .field("sync_measurement_enabled", &self.sync_measurement_enabled)
             .finish()
     }
 }
@@ -200,6 +226,13 @@ impl Library {
     ///Sets [`Self::free_bytes`] to `Some(value)`, consuming and returning `self`.
     pub fn with_free_bytes(mut self, value: i64) -> Self {
         self.free_bytes = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::sync_measurement_enabled`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_sync_measurement_enabled(mut self, value: bool) -> Self {
+        self.sync_measurement_enabled = Some(value);
         self
     }
 }
@@ -317,6 +350,17 @@ impl ::buffa::Message for Library {
         if let Some(v) = self.free_bytes {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        if self.update_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.update_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if self.sync_measurement_enabled.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -366,6 +410,17 @@ impl ::buffa::Message for Library {
         }
         if let Some(v) = self.free_bytes {
             ::buffa::types::put_int64_field(10u32, v, buf);
+        }
+        if self.update_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                11u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.update_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.sync_measurement_enabled {
+            ::buffa::types::put_bool_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -479,6 +534,26 @@ impl ::buffa::Message for Library {
                     ::buffa::types::decode_int64(buf)?,
                 );
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.update_time.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.sync_measurement_enabled = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -497,6 +572,8 @@ impl ::buffa::Message for Library {
         self.pending_song_count = ::core::option::Option::None;
         self.refresh_time = ::buffa::MessageField::none();
         self.free_bytes = ::core::option::Option::None;
+        self.update_time = ::buffa::MessageField::none();
+        self.sync_measurement_enabled = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
