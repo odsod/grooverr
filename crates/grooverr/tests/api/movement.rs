@@ -1,6 +1,9 @@
 //! What a chart plays like (ADR-0043).
 
-use grooverr::{library::refresh, server::start::start};
+use grooverr::{
+    library::refresh,
+    server::{start::start, work::Progress},
+};
 use rusqlite::Connection;
 use serde_json::{Value as Json, json};
 
@@ -141,7 +144,9 @@ async fn library_ac26_an_update_brings_the_ratings_and_keeps_all_else() {
     .unwrap();
     drop(conn);
     let running = start(config(folder.path())).await.unwrap();
-    refresh::run(&running.app).await.unwrap();
+    refresh::run(&running.app, &Progress::default())
+        .await
+        .unwrap();
     running.app.read_small_folders().await.unwrap();
     let member = member.at(&running);
     assert_eq!(kept(&member).await, before);

@@ -5,7 +5,7 @@ use rusqlite::{Connection, params};
 
 use crate::server::error::Error;
 
-use super::site::lists;
+use super::refresh_indexer::lists;
 pub(crate) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>, Error> {
     let mut found = Vec::new();
     for info in indexers() {

@@ -73,6 +73,7 @@ const MODULES: &[&str] = &[
     "indexer_play",
     "download",
     "health_issue",
+    "job",
     "activity",
 ];
 

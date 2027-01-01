@@ -10,6 +10,7 @@ design:
   - ../adr/0043-movement-rating.md
   - ../adr/0044-convert-dwi.md
   - ../adr/0049-signs-in-the-top-bar.md
+  - ../adr/0050-jobs.md
 ---
 
 # PRD: Library
@@ -40,6 +41,8 @@ design:
 - Open a song → its copies in other packs show, with what differs.
 - Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
 - Refresh the library → it starts at once, and the page shows the progress.
+- Grooverr reads the library or a site by itself → a sign in the top bar of each page says so. A press says what it reads, how far it is, and what it did before.
+- Open "Background work" → what Grooverr did by itself in the last 30 days: when, how long, how many songs are new, changed or gone, and what failed.
 
 ### Grooverr Radar
 
@@ -115,6 +118,7 @@ design:
 - A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
   sync of the player goes.
+- Work in the background fails → the list says why. If a person must correct something, it is also a health issue.
 - The server stops in the middle of a correction or a new order → no file is broken. Do the same again, and the rest follows.
 - The database is lost → names, series and sync are as before, because they are in the files.
 - The game machine is off → changes wait, and arrive when it is on again.
@@ -192,6 +196,11 @@ design:
     lowers it, and a chart with one step has no average. A song shows the range of its charts. _Check: system test, page flow._
 40. **AC-40** A site that has changed → the top bar shows it to an Admin on each page, and to nobody else. A download that failed does not count there.
     _Check: page flow._
+41. **AC-41** A new song is copied into the library → one job says that one song is new. A refresh that changes nothing and that nobody asked for leaves no job.
+    _Check: system test._
+42. **AC-42** The server stops during a refresh → after the next start, no job of before runs, and the new one brings the rest. _Check: system test._
+43. **AC-43** A site that fails ten times for the same reason is one job. _Check: system test._
+44. **AC-44** While the library is read, the sign is in the top bar, and it is gone when the library is read. _Check: page flow._
 
 ## Boundaries
 

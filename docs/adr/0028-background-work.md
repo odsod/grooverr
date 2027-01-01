@@ -31,7 +31,7 @@ date: 2026-12-28
 
 - **To wake is a signal with nothing in it.** The worker looks at what is there and at what must be there, and does the
   difference. So a signal that is lost, or comes twice, does no harm, and nothing is queued.
-- **A site is read one list at a time.** After each one the worker looks again at what is due. So a signal gets its turn soon, a slow or blocked site
+- **One round reads all that is due of a site, one list at a time.** After each list it looks again at what is due. So what somebody asks for meanwhile gets its turn soon, a slow or blocked site
   holds up no other one, and a new start goes on where the last one stopped.
 - **A signal during the work** leads to one more round after it. Ten signals also lead to one.
 - **What must survive a restart is in the database,** and never only in the signal: the row of a
@@ -62,7 +62,7 @@ date: 2026-12-28
 ### A table of jobs, as in crates.io
 
 - It fits work that has an order and an end. Ours is to compare again, and a job from yesterday says nothing about today. The
-  downloads have such a table already.
+  downloads have such a table already. What was done is in a log, which no worker reads ([ADR-0050](0050-jobs.md)).
 
 ### A library for actors or schedules
 

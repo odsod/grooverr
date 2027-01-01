@@ -467,3 +467,29 @@ async fn discovery_ac30_ac35_from_a_play_to_the_song_in_the_library() {
         "{after}"
     );
 }
+
+#[tokio::test]
+async fn a_reading_of_a_player_is_a_job_that_says_if_somebody_asked() {
+    let cloud = cloud().await;
+    let server = server_with(&cloud, false).await;
+    let jobs = async || {
+        let filter = r#"type == "INDEXER_REFRESH" && state == "SUCCEEDED""#;
+        server.list("ListJobs", json!({"filter": filter})).await
+    };
+    monitor(&server, BOB, true).await;
+    read(&server, BOB).await;
+    server.until(async || jobs().await.len() == 1).await;
+    let first = jobs().await.remove(0);
+    assert_eq!(
+        (&first["resource"], &first["requested"]),
+        (&json!(INDEXER), &json!(false))
+    );
+
+    server
+        .editor()
+        .call("RefreshIndexerPlayer", json!({"path": BOB}))
+        .await
+        .unwrap();
+    server.until(async || jobs().await.len() == 2).await;
+    assert_eq!(jobs().await[0]["requested"], true);
+}

@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
-use grooverr::library::refresh;
+use grooverr::{library::refresh, server::work::Progress};
 use grooverr_proto::v1::Pack;
 use serde_json::{Value as Json, json};
 
@@ -324,7 +324,9 @@ async fn a_stop_in_a_refresh_loses_nothing() {
         .await;
     let member = server.member().clone();
     let (running, _folder) = server.restart().await;
-    refresh::run(&running.app).await.unwrap();
+    refresh::run(&running.app, &Progress::default())
+        .await
+        .unwrap();
     let all = json!({"parent": "packs/-"});
     let songs = member.at(&running).call("ListSongs", all).await.unwrap();
     assert_eq!(songs["totalSize"], SONGS);

@@ -56,6 +56,7 @@ custom method only where none fits.** No call stands without a resource.
 | Publication    | `publications/{id}`                     | Get, List                                       | LinkPublication                                                                             |
 | Download       | `downloads/{id}`                        | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                                       |
 | HealthIssue    | `health-issues/{id}`                    | Get, List                                       |                                                                                             |
+| Job            | `jobs/{id}`                             | Get, List                                       |                                                                                             |
 | Activity       | `activities/{id}`                       | Get, List                                       |                                                                                             |
 
 ### Order
@@ -63,7 +64,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Indexer → IndexerPlayer → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → IndexerPlay → Download → HealthIssue → Activity`
+`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Indexer → IndexerPlayer → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → IndexerPlay → Download → HealthIssue → Job → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -133,7 +134,7 @@ guess or look up where a call is.
 | IndexerPlayer, IndexerPlay                      | Its ID at the indexer                                                          |                           |
 | Release                                         | Its ID at the indexer                                                          | `pack-1234`               |
 | Event, StepArtist, Publication, PublicationSong | The slug of the name alone ([ADR-0037](0037-one-catalogue.md#one-way-to-join)) | `g-rosewood`              |
-| Download, Session, Activity                     | A number                                                                       | `42`                      |
+| Download, Session, Job, Activity                | A number                                                                       | `42`                      |
 
 How an ID is made from a name:
 

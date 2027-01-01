@@ -12,14 +12,17 @@ type SignProps = {
   /** How many this person must correct. */
   wrong?: number;
   /** What a screen reader says for `wrong`, such as "failed". */
-  wrongWord: string;
+  wrongWord?: string;
+  /** If not, it goes away as soon as its panel is closed. */
+  isThere?: boolean;
   /** The panel that opens below it. */
   children: ReactNode;
 };
 
 /** A sign in the top bar for what goes on in all of Grooverr, with a panel that says more. It is gray, and only its dot has a color (ADR-0049). */
-export function Sign({ name, icon: Icon, working = 0, wrong = 0, wrongWord, children }: SignProps) {
+export function Sign({ name, icon: Icon, working = 0, wrong = 0, wrongWord, isThere = true, children }: SignProps) {
   const [isOpen, setIsOpen] = useState(false);
+  if (!isThere && !isOpen) return null;
   const label = [name, working > 0 && `${working} at work`, wrong > 0 && `${wrong} ${wrongWord}`];
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>

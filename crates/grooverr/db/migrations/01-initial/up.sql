@@ -247,3 +247,24 @@ CREATE TABLE activity_change (
 ) STRICT, WITHOUT ROWID;
 
 CREATE INDEX activity_change_resource ON activity_change (resource);
+
+-- A log of the work in the background, and never what there is to do (ADR-0050).
+CREATE TABLE job (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  path TEXT NOT NULL GENERATED ALWAYS AS ('jobs/' || id) STORED UNIQUE,
+  type TEXT NOT NULL,
+  state TEXT NOT NULL,
+  problems TEXT NOT NULL DEFAULT '[]',
+  resource TEXT NOT NULL,
+  requested INTEGER NOT NULL,
+  done_count INTEGER NOT NULL,
+  total_count INTEGER,
+  new_song_count INTEGER,
+  changed_song_count INTEGER,
+  deleted_song_count INTEGER,
+  create_time TEXT NOT NULL,
+  end_time TEXT
+) STRICT;
+
+CREATE INDEX job_create_time ON job (create_time);
+CREATE INDEX job_resource ON job (resource, type);

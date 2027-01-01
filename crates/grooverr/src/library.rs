@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// There is only one.
-const PATH: &str = "library";
+pub(crate) const PATH: &str = "library";
 
 #[expect(
     refining_impl_trait,

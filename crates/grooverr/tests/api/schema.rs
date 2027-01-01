@@ -587,6 +587,7 @@ const FILTERS: &[&str] = &[
     "ListDownloads",
     "ListFavorites",
     "ListHealthIssues",
+    "ListJobs",
     "ListPacks",
     "ListPlaylists",
     "ListPublications",

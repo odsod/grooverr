@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    indexer["Indexer"] ~~~ indexerplayer["Player of a site"] ~~~ indexerplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"]
+    indexer["Indexer"] ~~~ indexerplayer["Player of a site"] ~~~ indexerplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"] ~~~ job["Job"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -31,7 +31,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,play files
-  class indexer,indexerplayer,indexerplay,release,publication,download,origin,user,apikey,session,activity db
+  class indexer,indexerplayer,indexerplay,release,publication,download,origin,job,user,apikey,session,activity db
 ```
 
 **Blue** lives in files, and **yellow** in the database.
@@ -107,7 +107,8 @@ erDiagram
 ## Discovery
 
 How songs get here ([ADR-0009](adr/0009-indexers.md)), what is good
-([ADR-0042](adr/0042-numbers-of-sites.md)), and the catalogue of both ([ADR-0037](adr/0037-one-catalogue.md)).
+([ADR-0042](adr/0042-numbers-of-sites.md)), the catalogue of both ([ADR-0037](adr/0037-one-catalogue.md)), and what
+Grooverr did by itself to find them ([ADR-0050](adr/0050-jobs.md)).
 
 ```mermaid
 erDiagram
@@ -120,6 +121,8 @@ erDiagram
   ORIGIN["Origin"]
   SITEPLAYER["Player of a site"]
   SITEPLAY["Play on a site"]
+  JOB["Job"]
+  LIBRARY["The library (Library)"]
   INDEXER ||--o{ RELEASE : offers
   INDEXER ||--o{ SITEPLAYER : knows
   SITEPLAYER ||--o{ SITEPLAY : has
@@ -132,6 +135,8 @@ erDiagram
   USER ||--o{ DOWNLOAD : "asks for"
   ORIGIN |o--|| PACK : "tells where from"
   RELEASE |o--o{ ORIGIN : "is named by"
+  JOB }o--o| INDEXER : "reads"
+  JOB }o--o| LIBRARY : "or reads"
 ```
 
 | Entity               | Is                                                                                                                                  | Identity                          | Home     |
@@ -143,6 +148,7 @@ erDiagram
 | **Publication**      | A pack as its makers published it, joined from all sites                                                                            | Its name                          | Database |
 | **Download**         | A release, link or uploaded file on its way into the library                                                                        | Number                            | Database |
 | **Origin**           | The release or page that a pack or song came from, and if it is all there                                                           | Pack or song                      | Database |
+| **Job**              | Work that Grooverr did or does by itself, and what came of it. A log, and not a queue                                               | Number                            | Database |
 
 ## Access
 

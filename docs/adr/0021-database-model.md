@@ -74,6 +74,7 @@ date: 2026-12-28
 | `created`         | A course, playlist, player or favorite that a call made | Type, file or name, time                                                                                                       |
 | `activity`        | A call that wrote something                             | User, API key, method, time. Kept for a year                                                                                   |
 | `activity_change` | What an activity did to one resource                    | Activity, create, update or delete, path, name at that time, names of fields                                                   |
+| `job`             | A round of work in the background that is worth a line  | Type, state, problems, library or indexer, counts, times. Kept for 30 days ([ADR-0050](0050-jobs.md))                          |
 
 - A row in `created` moves with a new name of the playlist, and goes when a refresh finds that the thing is gone. So
   a new file with an old name does not get an old time.

@@ -22,6 +22,7 @@ mod favorites;
 mod health;
 mod indexer_players;
 mod indexers;
+mod jobs;
 mod library;
 mod log;
 mod movement;

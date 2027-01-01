@@ -6,6 +6,7 @@ import {
   HistoryIcon,
   KeyboardIcon,
   LogOutIcon,
+  RefreshCwIcon,
   UserIcon,
   UsersIcon,
 } from "lucide-react";
@@ -109,6 +110,12 @@ export function TopBar({ user, signs, onHelp, onLogout }: TopBarProps) {
               <Link to="/settings/activity">
                 <HistoryIcon />
                 Activity
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/settings/jobs">
+                <RefreshCwIcon />
+                Background work
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

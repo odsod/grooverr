@@ -10,6 +10,7 @@ include!("grooverr.v1.health_issue_service.__connect.rs");
 include!("grooverr.v1.indexer_play_service.__connect.rs");
 include!("grooverr.v1.indexer_player_service.__connect.rs");
 include!("grooverr.v1.indexer_service.__connect.rs");
+include!("grooverr.v1.job_service.__connect.rs");
 include!("grooverr.v1.library_service.__connect.rs");
 include!("grooverr.v1.pack_service.__connect.rs");
 include!("grooverr.v1.play_service.__connect.rs");

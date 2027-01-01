@@ -2,7 +2,7 @@
 
 mod corrections;
 mod join;
-pub(crate) mod site;
+pub(crate) mod refresh_indexer;
 mod unreachable;
 
 use std::{
@@ -64,7 +64,7 @@ pub(crate) fn pack_due(
     path: &str,
     with_plays: bool,
     cache: Duration,
-) -> Result<Option<site::Reading>, Error> {
+) -> Result<Option<refresh_indexer::Reading>, Error> {
     let since = time::before_now(cache.max(PLAYS_KEPT));
     let mut statement = conn.prepare(
         "WITH pack AS MATERIALIZED (
@@ -90,12 +90,12 @@ pub(crate) fn pack_due(
     let due = statement.query_row(params![path, since, with_plays], |row| {
         let id = row.get(0)?;
         Ok(if row.get(3)? {
-            site::Reading::Charts {
+            refresh_indexer::Reading::Charts {
                 id,
                 updated_at: row.get(1)?,
             }
         } else {
-            site::Reading::Plays {
+            refresh_indexer::Reading::Plays {
                 id,
                 expected: row.get(2)?,
             }
