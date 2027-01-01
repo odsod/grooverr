@@ -87,8 +87,9 @@ export type Play = Message<"grooverr.v1.Play"> & {
     case: "unresolvedChart";
   } | {
     /**
-     * Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
-     * because the game does not save the name.
+     * Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash of the path
+     * that the course has on the machine of the game, because the game does not save the name. If the course is in the
+     * library, the setting `GROOVERR_GAME_COURSES_DIRS` lacks the folder of that game.
      *
      * @generated from field: string unresolved_course = 7;
      */

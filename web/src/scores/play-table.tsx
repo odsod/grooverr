@@ -203,7 +203,7 @@ export function PlayTable({ plays, open, onOpen }: PlayTableProps) {
 
 function nameOf({ play }: PlayWithWin): string {
   if (play.displayName) return play.displayName;
-  return play.type === Play_Type.COURSE ? "A course that is gone" : "A song that is not in the library";
+  return play.type === Play_Type.COURSE ? "A course that Grooverr does not know" : "A song that is not in the library";
 }
 
 function scoreOf({ play }: PlayWithWin): string {

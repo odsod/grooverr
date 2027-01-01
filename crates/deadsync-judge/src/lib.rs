@@ -22,6 +22,7 @@ use deadsync_simfile::{
         ScanPaths, init_paths, load_gameplay_charts, scan_and_load_songs_with_progress_counts,
     },
     course::{CourseFile, parse_course_file},
+    course_selection::course_score_hash,
     playlist::{PlaylistSongSource, build_playlist_song_lookup, for_each_playlist_section},
     runtime::RuntimeSongConfig,
     runtime_cache::get_song_cache,
@@ -337,6 +338,12 @@ impl Default for ScoreFile {
             hands: 0,
         }
     }
+}
+
+/// The name under which the game keeps the scores of a course file, from the full path that the game has for it.
+#[must_use]
+pub fn course_hash(file: &str) -> String {
+    course_score_hash(Path::new(file))
 }
 
 /// Writes one local score file with DeadSync's own encoder, as the game does. Gives its path.

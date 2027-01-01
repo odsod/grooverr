@@ -6,7 +6,10 @@ use std::{
 };
 
 use deadsync_judge::ScoreFile;
-use grooverr::{library::refresh, server::start::start};
+use grooverr::{
+    library::refresh,
+    server::{config::Config, start::start},
+};
 use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
@@ -262,6 +265,73 @@ async fn plays_show_what_the_file_says() {
         (&json!("INVALID_FILE"), &json!(bad.display().to_string()))
     );
     assert_eq!(player["problems"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn players_ac23_a_play_of_a_course_shows_which_one() {
+    let folder = tempfile::tempdir().unwrap();
+    let courses = folder.path().join("courses");
+    fs::create_dir_all(courses.join("Ours")).unwrap();
+    for (file, name) in [
+        ("Weekend.crs", "Weekend"),
+        ("Ours/Long.crs", "The Long One"),
+    ] {
+        let text = format!("#COURSE:{name};\n#SONG:Pack/Song:Hard:;\n");
+        fs::write(courses.join(file), text).unwrap();
+    }
+    let linux = "/home/ann/.local/share/deadsync/courses";
+    let windows = r"C:\Games\DeadSync\courses";
+    let settings = Config {
+        game_courses_dirs: vec![linux.to_owned(), windows.to_owned()],
+        ..config(folder.path())
+    };
+    let server = TestServer::with(start(settings).await.unwrap(), folder).await;
+    let (_, profile) = server.player("Ann", "users/member").await;
+    // The hash of the whole path of the file, as each game sees it.
+    let here = courses.join("Weekend.crs");
+    let files = [
+        (format!("{linux}/Weekend.crs"), "Weekend"),
+        (format!(r"{windows}\Ours\Long.crs"), "The Long One"),
+        (here.to_str().unwrap().to_owned(), "Weekend"),
+        (format!("{linux}/Gone.crs"), ""),
+    ];
+    for (time, (file, _)) in (0_i64..).zip(&files) {
+        let score = ScoreFile {
+            played_at_ms: 1_767_225_600_000 + time * 1000,
+            ..ScoreFile::default()
+        };
+        let hash = deadsync_judge::course_hash(file);
+        deadsync_judge::write_score(&profile, &hash, &score).unwrap();
+    }
+    server.read_small_folders().await;
+    let list = async |filter: &str| {
+        let plays = json!({"parent": "players/me", "filter": filter, "order_by": "play_time"});
+        server.list("ListPlays", plays).await
+    };
+
+    let plays = list("").await;
+    let names = plays.iter().map(|play| play["displayName"].as_str());
+    let names = names.map(Option::unwrap_or_default).collect::<Vec<_>>();
+    assert_eq!(names, files.each_ref().map(|(_, name)| *name));
+    let known = server.list("ListCourses", json!({})).await;
+    let weekend = known
+        .iter()
+        .find(|course| course["displayName"] == "Weekend");
+    let weekend = &weekend.unwrap()["path"];
+    assert_eq!(plays[0]["course"], *weekend);
+    assert!(plays[0].get("unresolvedCourse").is_none());
+    assert!(plays[3].get("course").is_none());
+    assert!(plays[3].get("unresolvedCourse").is_some());
+
+    assert_eq!(list(&format!("course == {weekend}")).await.len(), 2);
+    assert_eq!(list("display_name == \"The Long One\"").await, plays[1..2]);
+    assert_eq!(list("unresolved_course != null").await, plays[3..]);
+
+    // A course that is gone keeps its plays.
+    fs::remove_file(here).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(list("unresolved_course != null").await.len(), 3);
+    assert_eq!(list("").await.len(), 4);
 }
 
 #[tokio::test]

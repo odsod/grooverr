@@ -28,6 +28,8 @@ pub struct Config {
     pub packs_dir: PathBuf,
     /// The courses.
     pub courses_dir: PathBuf,
+    /// The same folder as the games see it, each on its own machine. DeadSync keeps the score of a course under it.
+    pub game_courses_dirs: Vec<String>,
     /// The playlists for everybody.
     pub playlists_dir: PathBuf,
     /// The profiles of the players.
@@ -81,6 +83,9 @@ impl Config {
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
             courses_dir: data("GROOVERR_COURSES_DIR", "courses"),
+            game_courses_dirs: game_folders(
+                env::var("GROOVERR_GAME_COURSES_DIRS").ok().as_deref(),
+            )?,
             playlists_dir: data("GROOVERR_PLAYLISTS_DIR", "playlists"),
             profiles_dir: data("GROOVERR_PROFILES_DIR", "profiles"),
             packs_dir: data("GROOVERR_PACKS_DIR", "packs"),
@@ -106,6 +111,31 @@ fn site_cache(hours: Option<&str>) -> Result<Duration> {
     let hours = hours.filter(|hours| (1..=720).contains(hours));
     let hours = hours.context("GROOVERR_SITE_CACHE_HOURS must be a whole number from 1 to 720")?;
     Ok(Duration::from_hours(hours))
+}
+
+/// Full paths of Linux, macOS or Windows, because the game can run on another system.
+fn game_folders(folders: Option<&str>) -> Result<Vec<String>> {
+    let folders = folders.unwrap_or_default().split(';').map(str::trim);
+    let folders = folders.filter(|folder| !folder.is_empty());
+    let full = |folder: &str| {
+        let drive = folder
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphabetic);
+        folder.starts_with('/')
+            || folder.starts_with(r"\\")
+            || drive && folder[1..].starts_with(r":\")
+    };
+    let mut found = Vec::new();
+    for folder in folders {
+        if !full(folder) {
+            anyhow::bail!(
+                "GROOVERR_GAME_COURSES_DIRS must have full paths with `;` between them, and `{folder}` is not one"
+            );
+        }
+        found.push(folder.to_owned());
+    }
+    Ok(found)
 }
 
 /// If the sites are read in the background.
@@ -169,6 +199,24 @@ mod tests {
         assert_eq!(hours(Some("720")), Some(720));
         for wrong in ["", "0", "721", "-1", "1.5", "day"] {
             assert_eq!(hours(Some(wrong)), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn the_folders_of_the_games_are_full_paths_of_any_system() {
+        let folders = |text: Option<&str>| game_folders(text).ok();
+        assert_eq!(folders(None), Some(vec![]));
+        assert_eq!(folders(Some("")), Some(vec![]));
+        let two = [
+            "/home/ann/.local/share/deadsync/courses",
+            r"C:\Games\DeadSync\courses",
+        ];
+        assert_eq!(
+            folders(Some(&two.join("; "))),
+            Some(two.map(str::to_owned).to_vec())
+        );
+        for wrong in ["courses", "~/courses", "/a;courses", "C:courses", "é"] {
+            assert_eq!(folders(Some(wrong)), None, "{wrong}");
         }
     }
 

@@ -37,6 +37,8 @@ services:
       - /path/to/deadsync/courses:/data/courses
       - /path/to/deadsync/playlists:/data/playlists
       - /path/to/deadsync/save/profiles:/data/profiles
+    # The folder of the courses as the game sees it, to show which course a play was of.
+    #environment: ["GROOVERR_GAME_COURSES_DIRS=/path/to/deadsync/courses"]
     # Only for a host with SELinux, such as Fedora.
     #security_opt: ["label=disable"]
     # It finishes the file that it writes.
@@ -115,19 +117,22 @@ Grooverr reads all your plays in the background, the newest first, and looks for
 
 Everything has a default. With Docker, change the port and the folders in `compose.yaml`, and not with these variables.
 
-| Variable                    | Default                        | Is                                                                                                        |
-| --------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `GROOVERR_PORT`             | `9481`                         | The port of the page and the API                                                                          |
-| `GROOVERR_CONFIG_DIR`       | `/config` in the image         | The folder of the database                                                                                |
-| `GROOVERR_DATA_DIR`         | `/data` in the image           | The folder that has the next four                                                                         |
-| `GROOVERR_PACKS_DIR`        | `packs` in the data folder     | The packs                                                                                                 |
-| `GROOVERR_COURSES_DIR`      | `courses` in the data folder   | The courses                                                                                               |
-| `GROOVERR_PLAYLISTS_DIR`    | `playlists` in the data folder | The playlists for everybody                                                                               |
-| `GROOVERR_PROFILES_DIR`     | `profiles` in the data folder  | The players                                                                                               |
-| `GROOVERR_UMASK`            | `002`                          | Who can use new files. With `002`, the group can write them too                                           |
-| `GROOVERR_SITE_CACHE_HOURS` | `24`                           | How long the answer of a site is good, from 1 to 720 hours                                                |
-| `GROOVERR_CATALOGUE`        | `on`                           | With `off`, a site is asked only when somebody looks for something, and Discover has no list of all packs |
-| `GROOVERR_LOG`              | `info`                         | How much is in the log, such as `warn` or `debug`                                                         |
+| Variable                     | Default                        | Is                                                                                                        |
+| ---------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `GROOVERR_PORT`              | `9481`                         | The port of the page and the API                                                                          |
+| `GROOVERR_CONFIG_DIR`        | `/config` in the image         | The folder of the database                                                                                |
+| `GROOVERR_DATA_DIR`          | `/data` in the image           | The folder that has the next four                                                                         |
+| `GROOVERR_PACKS_DIR`         | `packs` in the data folder     | The packs                                                                                                 |
+| `GROOVERR_COURSES_DIR`       | `courses` in the data folder   | The courses                                                                                               |
+| `GROOVERR_GAME_COURSES_DIRS` |                                | The same folder as the games see it, so that a play of a course says which one                            |
+| `GROOVERR_PLAYLISTS_DIR`     | `playlists` in the data folder | The playlists for everybody                                                                               |
+| `GROOVERR_PROFILES_DIR`      | `profiles` in the data folder  | The players                                                                                               |
+| `GROOVERR_UMASK`             | `002`                          | Who can use new files. With `002`, the group can write them too                                           |
+| `GROOVERR_SITE_CACHE_HOURS`  | `24`                           | How long the answer of a site is good, from 1 to 720 hours                                                |
+| `GROOVERR_CATALOGUE`         | `on`                           | With `off`, a site is asked only when somebody looks for something, and Discover has no list of all packs |
+| `GROOVERR_LOG`               | `info`                         | How much is in the log, such as `warn` or `debug`                                                         |
+
+**To see which course a play was of,** set `GROOVERR_GAME_COURSES_DIRS` to the full path of the `courses` folder as the game sees it, such as `/home/alice/.local/share/deadsync/courses` or `C:\Games\DeadSync\courses`. Put `;` between the paths of several machines. The game keeps the score of a course under the path of its file, and that path is another one in Docker and on another machine. Without this, Grooverr shows the score, but not the course.
 
 Without the image, a service of systemd has the database in `/var/lib/grooverr` and the rest in `data` in it. A program that you start yourself uses `~/.local/state/grooverr` and `~/.local/share/grooverr`.
 

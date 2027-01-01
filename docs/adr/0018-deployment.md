@@ -89,6 +89,8 @@ date: 2026-12-28
   It is a whole number from 1 to 720, and 24 by default. It belongs to no resource, and a resource for one number is too much.
 - Another is `GROOVERR_CATALOGUE`. With `off`, no lists of packs are read from the sites in the background, and there is no catalogue ([ADR-0037](0037-one-catalogue.md#reading-the-sites)). The tests
   of the page use it, so that they ask no real site. The players that somebody chose are still read ([ADR-0046](0046-players-of-sites.md#reading)).
+- A third is `GROOVERR_GAME_COURSES_DIRS`: the folder of the courses as each game sees it, as full paths with `;` between them
+  ([ADR-0005](0005-player-data.md#the-score-of-a-course)). It is a variable because it is a folder, as the others.
 - The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PACKS_DIR`,
   `GROOVERR_COURSES_DIR`, `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
   `GROOVERR_LOG`.
