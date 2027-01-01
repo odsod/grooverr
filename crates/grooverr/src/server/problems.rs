@@ -44,6 +44,15 @@ pub fn storage_failed(directory: &str, what: &str) -> Problem {
     }
 }
 
+/// `WRONG_DIRECTORY`: the directory of the packs is probably another one. `what` goes on after its name.
+#[must_use]
+pub fn wrong_directory(directory: &str, what: &str) -> Problem {
+    Problem {
+        directory: Some(directory.to_owned()),
+        ..new(Reason::WRONG_DIRECTORY, format!("`{directory}` {what}."))
+    }
+}
+
 /// `SONGS_IGNORED`: the game leaves out songs that are too deep in a pack. `reason` is what DeadSync says.
 #[must_use]
 pub fn songs_ignored(directory: &str, reason: &str) -> Problem {

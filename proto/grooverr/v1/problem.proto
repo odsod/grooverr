@@ -55,18 +55,22 @@ message Problem {
     // A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
     // away: from `indexer_players` of a Player, or with `monitored`.
     INDEXER_PLAYER_MISSING = 13;
+    // The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
+    // because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
+    // start Grooverr again.
+    WRONG_DIRECTORY = 14;
   }
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
   // For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
-  // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
+  // For `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY`: the full path of the directory on the server.
   string directory = 4 [(buf.validate.field).string.min_len = 1];
   // With numbers, because the generator of the rules cannot read the names of an enum.
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason in [1, 12]) && has(this.directory) == (this.reason in [2, 10]))"
+    message: "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY` have a `directory`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason in [1, 12]) && has(this.directory) == (this.reason in [2, 10, 14]))"
   };
 }

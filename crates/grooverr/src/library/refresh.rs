@@ -19,6 +19,7 @@ use grooverr_proto::v1::{Pack, Problem, Song, library::State, problem::Reason};
 use rusqlite::{Connection, params};
 use tokio::sync::mpsc;
 
+use super::misplaced;
 use crate::{
     app::{self, App},
     chart, pack,
@@ -43,6 +44,8 @@ const PROBLEMS: &str = "refresh";
 struct Found {
     /// Why it cannot be read.
     failure: Option<Problem>,
+    /// It can be read, but is probably the wrong one.
+    misplaced: Option<Problem>,
     writable: bool,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
     /// Directories that are there but could not be read. The songs in them are not gone.
@@ -112,8 +115,10 @@ async fn refresh(app: &App, progress: &Progress) -> Result<(End, Songs), Error> 
         let failure = failure.clone();
         let compare = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
             let writable = found.writable;
+            let misplaced = found.misplaced.clone();
             let compared = compare(tx, &directory, found, None)?;
-            save_state(tx, failure.as_ref(), writable, compared.todo.len())?;
+            let (failure, misplaced) = (failure.as_ref(), misplaced.as_ref());
+            save_state(tx, failure, misplaced, writable, compared.todo.len())?;
             Ok(compared)
         };
         app.db.write(&server, compare).await?
@@ -168,6 +173,7 @@ fn look(directory: &Path, had_songs: bool) -> Found {
     }
     Found {
         writable,
+        misplaced: misplaced::find(directory, &scanned),
         ..on_disk(directory, scanned)
     }
 }
@@ -372,6 +378,7 @@ fn compare(
 fn save_state(
     conn: &Connection,
     failure: Option<&Problem>,
+    misplaced: Option<&Problem>,
     writable: bool,
     pending: usize,
 ) -> Result<(), Error> {
@@ -380,7 +387,7 @@ fn save_state(
         params![
             failure.is_some(),
             row::name(State::FAILED),
-            problems::to_json(failure.map_or(&[], std::slice::from_ref))?,
+            problems::to_json(failure.or(misplaced).map_or(&[], std::slice::from_ref))?,
             writable,
             i64::try_from(pending).unwrap_or(i64::MAX),
         ],
@@ -708,7 +715,7 @@ mod tests {
             begin(tx)?;
             assert_eq!(library::get(tx, &directory)?.writable, None);
             let found = look(&directory, false);
-            save_state(tx, found.failure.as_ref(), found.writable, 0)?;
+            save_state(tx, found.failure.as_ref(), None, found.writable, 0)?;
             assert_eq!(library::get(tx, &directory)?.writable, Some(true));
             Ok(())
         };

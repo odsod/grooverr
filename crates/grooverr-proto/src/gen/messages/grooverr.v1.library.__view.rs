@@ -23,7 +23,7 @@ pub struct LibraryView<'a> {
     ///
     /// Field 2: `state`
     pub state: ::core::option::Option<::buffa::EnumValue<super::super::library::State>>,
-    /// For `FAILED`: why.
+    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
     ///
     /// Field 3: `problems`
     pub problems: ::buffa::RepeatedView<
@@ -498,7 +498,7 @@ impl LibraryOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::library::State>> {
         self.0.reborrow().state
     }
-    /// For `FAILED`: why.
+    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
     ///
     /// Field 3: `problems`
     #[must_use]

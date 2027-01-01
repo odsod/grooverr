@@ -1,5 +1,6 @@
 //! `LibraryService`: the directory with all songs. The long work, to read it, is in [`refresh`].
 
+mod misplaced;
 pub mod refresh;
 pub mod watch;
 
@@ -8,6 +9,7 @@ use std::path::Path;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     GetLibraryRequest, Library, LibraryService, RefreshLibraryRequest, library::State,
+    problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row};
 use rustix::fs::statvfs;
@@ -83,10 +85,11 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Library> {
         _ if refresh_time.is_none() => State::CREATING,
         _ => State::UPDATING,
     };
-    let problems = match state {
-        State::FAILED => row::problems(row)?,
-        _ => Vec::new(),
-    };
+    let mut problems = row::problems(row)?;
+    if state != State::FAILED {
+        // While it is read again, nobody knows if an older failure is still there.
+        problems.retain(|problem| problem.reason == Some(Reason::WRONG_DIRECTORY.into()));
+    }
     Ok(Library {
         state: Some(state.into()),
         problems,

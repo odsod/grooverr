@@ -28,7 +28,7 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
+    /// For `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY`: the full path of the directory on the server.
     ///
     /// Field 4: `directory`
     #[serde(
@@ -354,6 +354,10 @@ pub mod problem {
         /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
         /// away: from `indexer_players` of a Player, or with `monitored`.
         INDEXER_PLAYER_MISSING = 13i32,
+        /// The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
+        /// because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
+        /// start Grooverr again.
+        WRONG_DIRECTORY = 14i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -398,6 +402,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::INDEXER_PLAYER_MISSING`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const IndexerPlayerMissing: Self = Self::INDEXER_PLAYER_MISSING;
+        ///Idiomatic alias for [`Self::WRONG_DIRECTORY`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const WrongDirectory: Self = Self::WRONG_DIRECTORY;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -507,6 +514,7 @@ pub mod problem {
                 11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
                 13i32 => ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING),
+                14i32 => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 _ => ::core::option::Option::None,
             }
         }
@@ -529,6 +537,7 @@ pub mod problem {
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
                 Self::CONFLICT_COPY => "CONFLICT_COPY",
                 Self::INDEXER_PLAYER_MISSING => "INDEXER_PLAYER_MISSING",
+                Self::WRONG_DIRECTORY => "WRONG_DIRECTORY",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -553,6 +562,7 @@ pub mod problem {
                 "INDEXER_PLAYER_MISSING" => {
                     ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING)
                 }
+                "WRONG_DIRECTORY" => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 _ => ::core::option::Option::None,
             }
         }
@@ -572,6 +582,7 @@ pub mod problem {
                 Self::LINK_UNSUPPORTED,
                 Self::CONFLICT_COPY,
                 Self::INDEXER_PLAYER_MISSING,
+                Self::WRONG_DIRECTORY,
             ]
         }
     }

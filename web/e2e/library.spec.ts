@@ -363,6 +363,20 @@ test("choose doubles for all songs, and find them the same at the next visit", a
 test.describe("without packs", () => {
   test.use({ songs: { list: [] } });
 
+  test("existing library AC-10: a folder that is one pack says so, in place of the prompt", async ({
+    page,
+    grooverr,
+  }) => {
+    await grooverr.addFiles({ "packs/Slow Tide/slow-tide.sm": Buffer.from(SLOW_TIDE) });
+    await grooverr.setUp();
+    await page.goto("/library");
+    await logIn(page);
+    await expect(page.getByRole("alert")).toContainText("is too low: the folders in it are songs", { timeout: 15_000 });
+    await expect(page.getByLabel("Prompt for a coding agent")).toBeHidden();
+    await page.goto("/settings/health");
+    await expect(page.getByRole("list", { name: "To correct" })).toContainText("The packs folder is the wrong one");
+  });
+
   test("first library AC-1: an Editor gets a prompt for an agent, until there are songs", async ({
     page,
     grooverr,

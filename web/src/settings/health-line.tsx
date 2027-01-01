@@ -50,6 +50,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "A file was changed in two places",
     help: "Set again what is missing, and then delete the copy.",
   },
+  [Problem_Reason.WRONG_DIRECTORY]: {
+    title: "The packs folder is the wrong one",
+    help: "Set GROOVERR_PACKS_DIR to the right folder, or connect that one to the container. Then start Grooverr again.",
+  },
   [Problem_Reason.INDEXER_PLAYER_MISSING]: {
     title: "A player is not on the site any more",
     help: "Link the new one, or take this one away.",
