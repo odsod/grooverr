@@ -182,8 +182,8 @@ async function writeSong(folder: string, { title, artist, easy, hard }: TestSong
 }
 
 /** Fills the login, from any page that asked for it. */
-export async function logIn(page: Page) {
-  await page.getByLabel("Name").fill("alice");
+export async function logIn(page: Page, name = "alice") {
+  await page.getByLabel("Name").fill(name);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 }

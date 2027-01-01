@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-01
 ---
 
@@ -13,20 +13,23 @@ date: 2027-01-01
 
 ## Decision
 
-**Beside the user are signs for what goes on in all of Grooverr. Each says one thing, with an icon and a number, and a press opens a panel with more.**
+**Beside the user are signs for what goes on in all of Grooverr. Each is a gray icon, and a press opens a panel with more.**
 
-| Sign          | Shows                     | Is there                                          | Its panel has                                                            |
-| ------------- | ------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Downloads** | How many are at work      | Always, because it also takes a zip file          | The list, with progress, stop, clear and retry, and the choice of a file |
-|               | How many failed, in red   | For those who can correct it: Editors and Admins  |                                                                          |
-| **Health**    | How many things are wrong | Only for an Admin, and only if something is wrong | What is wrong, what to do, and the way there                             |
+| Sign          | Shows                   | Is there                                          | Its panel has                                                            |
+| ------------- | ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Downloads** | How many are at work    | Always, because it also takes a zip file          | The list, with progress, stop, clear and retry, and the choice of a file |
+|               | A red dot if one failed | For those who can correct it: Editors and Admins  |                                                                          |
+| **Health**    | A red dot               | Only for an Admin, and only if something is wrong | What is wrong, what to do, and the way there                             |
 
 ### Rules for a sign
 
 - **It is about all of Grooverr,** and not about the page that is open.
-- **Red is only for who can correct it.** For others it would stay red, and they could do nothing.
+- **The only color is a small red dot,** which says that this person must do something. All else there, also the user, is gray. Several colors beside each other are
+  noise, and a red number beside another number reads as one number.
+- **The dot is only for who can correct it.** For others it would stay, and they could do nothing.
 - **A thing counts in one sign.** A download that failed is a health issue in the API, so that an agent finds all with one call. The page counts
   and lists it only in Downloads.
+- **How many are wrong is in the panel,** and in the words for a screen reader.
 - **Nothing tells good news.** A download that is done takes its number away, and no message comes up.
 - **The panel is a short look, and the page stays behind it.** What needs more room has a page in the settings, and the panel leads there.
 - **A screen reader gets the same** as words, such as "Downloads, 2 at work, 1 failed".

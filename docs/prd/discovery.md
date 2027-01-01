@@ -62,8 +62,8 @@ design:
 - A site blocks programs → its packs stay, with the age of its lists. The indexer says so, and when Grooverr asks again. A download from it stops at once, and names the page of the file.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
-- A download has failed → the top bar shows how many in red on each page, until an Editor retries or clears them. A Member sees the reason in the queue, and no red
-  number.
+- A download has failed → the top bar shows a red dot on the downloads on each page, until an Editor retries or clears them. A Member sees the reason in the queue, and no red
+  dot.
 - A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
 - An archive has no songs, none that the game can play, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the library.
@@ -111,7 +111,7 @@ design:
 31. **AC-33** A player who was read today is not asked for again by itself within 24 hours, also after a new start. _Check: system test._
 32. **AC-34** What a player of a site played has each play once, the last first, also those without a result. _Check: system test._
 33. **AC-35** A play of a song that the library does not have, but the catalogue does, leads to a download of it. _Check: system test and page flow._
-34. **AC-36** A download that was started in Discover shows its progress in the top bar of Library, and one that failed shows there in red for an Editor and not for a
+34. **AC-36** A download that was started in Discover shows its progress in the top bar of Library, and one that failed shows there as a red dot for an Editor and not for a
     Member. _Check: page flow._
 
 ## Boundaries

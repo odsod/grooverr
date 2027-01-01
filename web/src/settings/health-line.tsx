@@ -93,8 +93,6 @@ function PlaceOf({ resource }: { resource: string }) {
       <Link to="/settings/account">Account</Link>
     ) : kind === "indexers" ? (
       <Link to="/settings/sites">Sites</Link>
-    ) : kind === "downloads" ? (
-      <Link to="/discover">Discover</Link>
     ) : kind === "users" ? (
       <Link to="/settings/people">People</Link>
     ) : kind === "library" ? (

@@ -8,12 +8,13 @@ import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
 import { PlaceBar } from "@/components/places";
 import { ShortcutList } from "@/components/shortcut-list";
 import { TopBar } from "@/components/top-bar";
+import { DownloadsSign } from "@/discover/downloads-sign";
 import { useDownloadWatch } from "@/discover/use-downloads";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
 import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
-import { useHealth } from "@/settings/use-health";
+import { HealthSign } from "@/settings/health-sign";
 import { useLibraryWatch } from "@/settings/use-library-state";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
@@ -45,9 +46,6 @@ function App() {
   // Another tab can log out, or log in as somebody else.
   const { data: me } = useSuspenseQuery({ ...meQuery, refetchOnWindowFocus: "always" });
   const [helpIsOpen, setHelpIsOpen] = useState(false);
-  // Who cannot correct it needs no sign.
-  const isAdmin = me.role === Role.ADMIN;
-  const { problems } = useHealth();
   useDownloadWatch();
   useLibraryWatch();
   useHotkey(shortcuts.help, () => setHelpIsOpen(true));
@@ -73,7 +71,13 @@ function App() {
     <div className="backdrop flex h-dvh flex-col">
       <TopBar
         user={me}
-        problemCount={isAdmin ? (problems?.length ?? 0) : 0}
+        signs={
+          <>
+            <DownloadsSign />
+            {/* Who cannot correct it needs no sign. */}
+            {me.role === Role.ADMIN && <HealthSign />}
+          </>
+        }
         onHelp={() => setHelpIsOpen(true)}
         onLogout={() => logout.mutate({ path: "users/me/sessions/current" })}
       />

@@ -103,8 +103,8 @@ design:
 
 - A simfile cannot be read → the song is listed with the reason.
 - The game can read no song of a pack → the pack is listed, and each song says why. If the pack itself cannot be read, the health issues name it.
-- Something on the server needs a person, such as a disk that is gone or a site that has changed → an Admin sees in the top bar of each page how many things are
-  wrong. A press says what, what to do, and the way there. It goes when the cause is corrected.
+- Something on the server needs a person, such as a disk that is gone or a site that has changed → an Admin sees a sign with a red dot in the top bar of each
+  page. A press says what is wrong, what to do, and the way there. It goes when the cause is corrected.
 - An old song cannot be converted → it stays as it is and says why. The others of its pack are converted.
 - What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
   A filter by it does not find the chart.

@@ -9,7 +9,6 @@ import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
 import { DownloadProgress } from "@/discover/download-progress";
-import { DownloadsButton } from "@/discover/downloads-button";
 import type { Opened } from "@/discover/publication-list";
 import { Results } from "@/discover/results";
 import { type DiscoverSearch, isLink, readDiscoverSearch } from "@/discover/search";
@@ -62,7 +61,6 @@ function Discover() {
       tools={
         <>
           <div className="ml-auto flex gap-1 md:order-last md:ml-0 md:gap-2">
-            <DownloadsButton onGet={onGet} isSending={get.isPending && "file" in get.variables} />
             <Button
               variant="ghost"
               size="icon"

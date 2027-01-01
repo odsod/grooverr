@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { type Grooverr, logIn, SLOW_TIDE, test } from "./server.ts";
+import { type Grooverr, logIn, PASSWORD, SLOW_TIDE, test } from "./server.ts";
 import { makeUpSites, zipOf } from "./sites.ts";
 
 const STATS = "PublicationService/GetPublicationStats";
@@ -775,4 +775,37 @@ test("AC-35: watch a player of a site, see what they played last, and get a pack
   await expect(rows(page)).toHaveText(["Lantern Nights"]);
   await label(page, "Played by Kite").click();
   await expect(rows(page)).toHaveCount(4);
+});
+
+test("AC-36: a download shows in the top bar of each place, and its failure only for who can correct it", async ({
+  page,
+  browser,
+  grooverr,
+}) => {
+  await openDiscover(page, grooverr);
+  await page.getByRole("button", { name: "Get Lantern Nights", exact: true }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "Downloads, 1 at work" }).click();
+  const panel = page.getByRole("dialog", { name: "Downloads" });
+  await expect(panel.getByText("40 %")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Try Lantern Nights again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Downloads, 1 failed", includeHidden: true })).toBeVisible();
+
+  // This one fails on the server, so that somebody else sees it too.
+  await panel
+    .locator("input[type=file]")
+    .setInputFiles({ name: "empty.zip", mimeType: "application/zip", buffer: zipOf({ "readme.txt": "Nothing" }) });
+  const failed = async () => JSON.stringify(await grooverr.call("DownloadService/ListDownloads", {}));
+  await expect.poll(failed).toContain("FAILED");
+  // The list of all that is wrong leaves it to the downloads.
+  await expect(page.getByRole("button", { name: /^Health/ })).toBeHidden();
+  await grooverr.call("UserService/CreateUser", { id: "bob", user: { password: PASSWORD } });
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(`${grooverr.url}/library`);
+  await logIn(other, "bob");
+  await other.getByRole("button", { name: "Downloads", exact: true }).click();
+  const list = other.getByRole("dialog", { name: "Downloads" });
+  await expect(list).toContainText("empty.zip");
+  await expect(other.getByRole("button", { name: /^Downloads, / })).toBeHidden();
+  await expect(list.getByRole("button", { name: "Clear empty.zip" })).toBeHidden();
 });
