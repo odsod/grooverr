@@ -336,7 +336,10 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   await expect(songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ })).toHaveText("Hard 6");
   await songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ }).click();
   // In the panel, the heart is on the chart in doubles.
+  // A new page would stop a call that is still on its way.
+  const saved = page.waitForResponse("**/*.FavoriteService/CreateFavorite");
   await page.getByRole("button", { name: "Heart on this chart" }).click();
+  await saved;
   await page.getByRole("searchbox").fill("Paper");
   await expect(page.getByRole("tab", { name: /Charts/ })).toContainText("1");
 
