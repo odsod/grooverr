@@ -29,7 +29,8 @@ and its `Guid` is the identity.
 | `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never opens them: they hold login keys                       |
 
 - A heart is on a chart, a pack or a series, as in the game. A heart on a song is one on each chart of it and of its copies ([ADR-0020](0020-duplicates.md)).
-- The database holds no player data, except hearts, names and initials that the game may overwrite.
+- The database holds no player data, except hearts, names and initials that the game may overwrite, and what has to do with the
+  [players of sites](0046-players-of-sites.md#in-the-database).
 - **A new player** is a new folder with a `profile.ini`. The game makes the other files itself when it loads the
   profile, also those with login keys. So Grooverr does not touch them.
 - **A new name** changes only `DisplayName`, and new initials only `PlayerInitials`. The folder keeps its name.

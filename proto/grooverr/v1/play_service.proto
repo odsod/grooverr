@@ -1,0 +1,119 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/play.proto";
+
+// See what players have played, when, and how well.
+service PlayService {
+  // Gets a play.
+  rpc GetPlay(GetPlayRequest) returns (Play) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Finds plays, such as by level, grade or time, or all plays of a chart.
+  rpc ListPlays(ListPlaysRequest) returns (ListPlaysResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+  // The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
+  // closed, because a game that runs can still show the old best score.
+  //
+  // What a site has stays there, but Grooverr does not show that play again, also if the site gets it later.
+  rpc DeletePlay(DeletePlayRequest) returns (google.protobuf.Empty) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
+  }
+}
+
+// The request of GetPlay.
+message GetPlayRequest {
+  // The play.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/play",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListPlays.
+message ListPlaysRequest {
+  // The player, or `players/-` for all players.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/play",
+    (buf.validate.field).required = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which plays to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`, `unresolved_chart`, `unresolved_course`. With `==`, `!=`, `in`, `contains()` and
+  //   `startsWith()`. Capitals count.
+  // - Paths: `chart`, `course`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+  // - Names of values: `type`, `steps_type` and `grade`. With `==`, `!=` and `in`, such as
+  //   `steps_type == "DANCE_SINGLE"`.
+  // - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
+  //   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
+  //   `<=`, `>` and `>=`.
+  // - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - True or false: `passed`, `from_game`.
+  // - List of paths: `indexers`. With `in` and `size()`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Passed at level 7 or higher: `level >= 7 && passed`
+  // - Only courses: `type == "COURSE"`
+  // - Plays of charts that the library does not have: `unresolved_chart != null`
+  // - Passed without a miss: `passed && judgments.miss_count == 0`
+  // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
+  // - Plays that only a site has: `!from_game`
+  // - Since a day, also those that only a site has: `play_time >= timestamp("2026-12-01T00:00:00Z") ||
+  //   play_time == null && receive_time >= timestamp("2026-12-01T00:00:00Z")`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-score_percent`. What is not known comes last. If not set, the last play first: by `play_time`, or by `receive_time` where that is
+  // not set.
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `receive_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
+      expression: "this.matches('^(-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent))*)?$')"
+    }
+  ];
+}
+
+// The answer of ListPlays.
+message ListPlaysResponse {
+  // One page of results.
+  repeated Play results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of DeletePlay.
+message DeletePlayRequest {
+  // The play.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/play",
+    (buf.validate.field).required = true
+  ];
+}

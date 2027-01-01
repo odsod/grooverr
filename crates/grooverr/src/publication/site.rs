@@ -9,6 +9,7 @@ use rusqlite::{Connection, params};
 use crate::{
     app::App,
     indexer::{self, FetchError, answer},
+    indexer_player::reading::{self, NextPage},
     publication_stats, release,
     server::{error::Error, time},
 };
@@ -20,6 +21,7 @@ pub(crate) enum Reading {
     Sheet,
     Charts { id: String, updated_at: String },
     Plays { id: String, expected: i32 },
+    Player(NextPage),
 }
 
 enum Plan {
@@ -41,14 +43,15 @@ pub(crate) fn lists(info: &Info) -> Vec<&'static str> {
 
 /// Reads one due list, or waits until the next is due or the site can be asked again.
 pub(crate) async fn run(app: &App, path: &str) -> Result<Option<Duration>, Error> {
-    let (since, cache) = (
+    let (since, cache, catalogue) = (
         time::before_now(app.config.site_cache),
         app.config.site_cache,
+        app.config.catalogue,
     );
     let wanted = path.to_owned();
     let reading = match app
         .db
-        .read(move |conn| plan(conn, &wanted, &since, cache))
+        .read(move |conn| plan(conn, &wanted, &since, cache, catalogue))
         .await?
     {
         Plan::Wait(wait) => return Ok(wait),
@@ -70,7 +73,13 @@ pub(crate) async fn run(app: &App, path: &str) -> Result<Option<Duration>, Error
     Ok(Some(Duration::ZERO))
 }
 
-fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<Plan, Error> {
+fn plan(
+    conn: &Connection,
+    path: &str,
+    since: &str,
+    cache: Duration,
+    catalogue: bool,
+) -> Result<Plan, Error> {
     let Some(info) = indexer::info_of(path) else {
         return Ok(Plan::Wait(None));
     };
@@ -81,6 +90,20 @@ fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<P
     }
     if let Some(wait) = retry_wait(&indexer) {
         return Ok(Plan::Wait(Some(wait)));
+    }
+    // Somebody waits for these, and the lists of packs are long.
+    if let Some(next) = reading::due(conn, path, since)? {
+        return Ok(Plan::Reading(Reading::Player(next)));
+    }
+    let now = jiff::Timestamp::now();
+    let left = |read: jiff::Timestamp| {
+        let due = read.saturating_add(cache).unwrap_or(jiff::Timestamp::MAX);
+        Duration::try_from(due.duration_since(now)).unwrap_or(Duration::ZERO)
+    };
+    let oldest = reading::oldest(conn, path)?.and_then(|time| time.parse().ok());
+    let mut wait = oldest.map(left);
+    if !catalogue {
+        return Ok(Plan::Wait(wait));
     }
     let mut statement = conn.prepare(
         "SELECT site_answer.query, site_answer.read_time FROM site_answer
@@ -93,20 +116,18 @@ fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<P
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?
         .collect::<Result<HashMap<_, _>, _>>()?;
-    let mut wait: Option<Duration> = None;
-    let now = jiff::Timestamp::now();
     for query in lists(info) {
         let Some(time) = fresh.get(query) else {
             return Ok(Plan::Reading(reading_of(query)));
         };
         if let Ok(time) = time.parse::<jiff::Timestamp>() {
-            let due = time.saturating_add(cache).unwrap_or(jiff::Timestamp::MAX);
-            let left = Duration::try_from(due.duration_since(now)).unwrap_or(Duration::ZERO);
+            let left = left(time);
             wait = Some(wait.map_or(left, |old| old.min(left)));
         }
     }
     if info.gives(Provides::CHARTS)
-        && let Some(reading) = super::pack_due(conn, path, info.gives(Provides::PLAYS), cache)?
+        && let Some(reading) =
+            super::pack_due(conn, path, info.gives(Provides::PLAY_COUNTS), cache)?
     {
         return Ok(Plan::Reading(reading));
     }
@@ -131,6 +152,7 @@ fn retry_wait(indexer: &Indexer) -> Option<Duration> {
 
 async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError> {
     match reading {
+        Reading::Player(next) => reading::read(app, next).await?,
         Reading::AllPacks => {
             release::ask_one(app, path, Want::AllPacks).await?;
             super::remove_missing_packs(app, path).await?;

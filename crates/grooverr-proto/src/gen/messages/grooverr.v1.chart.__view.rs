@@ -61,7 +61,7 @@ pub struct ChartView<'a> {
         super::super::__buffa::view::chart::StatsView<'a>,
     >,
     /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
-    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    /// passed. The plays of a course do not count. To see who played it, use ListPlays.
     ///
     /// Field 12: `play_count`
     pub play_count: ::core::option::Option<i32>,
@@ -645,7 +645,7 @@ impl ChartOwnedView {
         &self.0.reborrow().stats
     }
     /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
-    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    /// passed. The plays of a course do not count. To see who played it, use ListPlays.
     ///
     /// Field 12: `play_count`
     #[must_use]

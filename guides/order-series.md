@@ -10,7 +10,7 @@ Page: `/docs/ListSeries`
 
 `ListSeries` gives them in the order of the game. Those with a `position` come first. `packCount` and `songCount` say how large each is.
 
-If the person wants an order by what they play or like, look at `/docs/ListScores,ListFavorites` too.
+If the person wants an order by what they play or like, look at `/docs/ListPlays,ListFavorites` too.
 
 ## 2. Propose an order
 

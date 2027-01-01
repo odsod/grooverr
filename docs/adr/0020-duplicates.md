@@ -34,7 +34,7 @@ date: 2026-12-28
 - **Hearts:** a song has a heart if any chart of it or of its copies has one. To set
   one is to set it on all charts of all copies, so that each copy shows it in the game too. To
   remove it is to clear the same charts. Each is a batch call ([ADR-0022](0022-api-schema.md#one-or-many)).
-- **Scores** belong to the chart, and show on every copy that has it.
+- **Plays** belong to the chart, and show on every copy that has it.
 
 ### What stays separate
 

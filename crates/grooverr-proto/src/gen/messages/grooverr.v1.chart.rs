@@ -109,7 +109,7 @@ pub struct Chart {
     )]
     pub stats: ::buffa::MessageField<chart::Stats, ::buffa::Inline<chart::Stats>>,
     /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
-    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    /// passed. The plays of a course do not count. To see who played it, use ListPlays.
     ///
     /// Field 12: `play_count`
     #[serde(

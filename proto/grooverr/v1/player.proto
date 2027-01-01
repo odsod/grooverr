@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A person who dances: a profile of the game, with their scores, hearts and playlists. The game or CreatePlayer
+// A person who dances: a profile of the game, with their plays, hearts and playlists. The game or CreatePlayer
 // makes it.
 //
 // It is not a User, who logs in to Grooverr. A user can have one player, and `players/me` is that one.
@@ -46,5 +46,12 @@ message Player {
       message: "must be 1 to 4 characters, each a capital letter `A` to `Z`, a digit, `?` or `!`, such as `ALCE`"
       expression: "this.matches('^[A-Z0-9?!]{1,4}$')"
     }
+  ];
+  // The same person on sites such as ArrowCloud, at most one of each indexer. Their plays there are among the plays of this player. Find them with
+  // ListIndexerPlayers.
+  repeated string indexer_players = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer-player",
+    (buf.validate.field).repeated.unique = true
   ];
 }

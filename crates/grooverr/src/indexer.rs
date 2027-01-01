@@ -242,10 +242,15 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
         .map(|info| format!("indexers/{}", info.id))
         .collect();
     let paths = serde_json::to_string(&known).map_err(|error| error::internal(&error))?;
-    for (table, column) in [("site_answer", "source"), ("indexer", "path")] {
+    for (table, column) in [
+        ("site_answer", "source"),
+        ("indexer_player", "path"),
+        ("indexer", "path"),
+    ] {
         let sql = format!(
             "DELETE FROM {table} WHERE {column} LIKE 'indexers/%'
-                AND {column} NOT IN (SELECT value FROM json_each(?))"
+                AND {column} NOT IN (SELECT value FROM json_each(?1))
+                AND NOT EXISTS (SELECT 1 FROM json_each(?1) WHERE {table}.{column} GLOB value || '/players/*')"
         );
         conn.execute(&sql, [&paths])?;
     }

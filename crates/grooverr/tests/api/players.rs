@@ -394,12 +394,12 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
         let favorites = server
             .list("ListFavorites", json!({"parent": &player}))
             .await;
-        let scores = server.list("ListScores", json!({"parent": &player})).await;
+        let plays = server.list("ListPlays", json!({"parent": &player})).await;
         (
             server.list("ListPlayers", json!({})).await,
             playlists,
             favorites,
-            scores,
+            plays,
         )
     };
     let before = all().await;

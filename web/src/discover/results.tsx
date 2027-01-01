@@ -11,8 +11,10 @@ import { FilterArea } from "@/discover/filter-area";
 import { activeEvents } from "@/discover/format";
 import { KindList, useKindLists } from "@/discover/kind-list";
 import { Nothing } from "@/discover/nothing";
+import { OpenedPlayer } from "@/discover/player-list";
 import type { Opened } from "@/discover/publication-list";
 import {
+  ANYBODY,
   type DiscoverSearch,
   filterOf,
   isNarrowed,
@@ -33,6 +35,7 @@ const KINDS: Record<Kind, { name: string; one: string }> = {
   packs: { name: "Packs", one: "pack" },
   songs: { name: "Songs", one: "song" },
   artists: { name: "Step artists", one: "step artist" },
+  players: { name: "Players", one: "player" },
 };
 
 type ResultsProps = {
@@ -51,11 +54,15 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
   const { lists, totals, unreachable } = useKindLists({ search, off });
   const { reading, down } = useCatalogue();
   const kinds = kindsOf(search);
-  const { show: asked = "all", q, event, tag } = search;
+  const { show: asked = "all", q, event, tag, player } = search;
   const show = asked === "all" || kinds.includes(asked) ? asked : "all";
   const tabs = [
     { type: "all" as const, name: "All", total: undefined },
-    ...kinds.map((kind) => ({ type: kind, name: KINDS[kind].name, total: totals[kind] })),
+    ...kinds.map((kind) => {
+      // Nobody is watched at first, and this tab is where that starts.
+      const isStart = kind === "players" && q === undefined && totals.players === 0;
+      return { type: kind, name: KINDS[kind].name, total: isStart ? undefined : totals[kind] };
+    }),
   ];
   const isEmpty = show === "all" && kinds.every((kind) => totals[kind] === 0);
   // Without words and filters, only the events that matter now show.
@@ -77,6 +84,7 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
         }))}
       />
       {event !== undefined && <OpenedEvent path={event} />}
+      {player !== undefined && player !== ANYBODY && <OpenedPlayer path={player} />}
       {/* The page says the others for each list. */}
       <Unreachable sites={unreachable.filter((site) => !reading.includes(site) && !down.includes(site))} />
       {leavesOutUnknown(search) && show !== "events" && (
@@ -118,6 +126,8 @@ export function Results({ search, off, opened, hasFilterArea, onChange }: Result
                   </Few>
                 )
               );
+            // Most homes watch nobody.
+            if (kind === "players" && !totals.players) return null;
             return (
               // Until it is known how many there are, the place is there.
               <Few key={kind} name={KINDS[kind].name} total={totals[kind] ?? 1} onAll={onAll}>

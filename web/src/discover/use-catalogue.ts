@@ -5,8 +5,8 @@ import { useEffect, useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
-import { isCatalogue } from "@/api/from-sites";
-import type { Names } from "@/discover/search";
+import { isCatalogue, isReadAgain } from "@/api/from-sites";
+import { ANYBODY, type Names } from "@/discover/search";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
 import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
@@ -14,6 +14,7 @@ import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_s
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
+import { isReading as isPlayerRead, useSitePlayers } from "@/players/use-site-players";
 import { SITES, useSites } from "@/settings/use-sites";
 
 /** The catalogue changes once a day, and a list that somebody reads must not move. */
@@ -169,14 +170,19 @@ export function resultsOf<Result>(data: { pages: { results: Result[] }[] } | und
   return data?.pages.flatMap(({ results }) => results) ?? [];
 }
 
+/** As a choice and in a label. */
+export const ANYONE = { path: ANYBODY, displayName: "anybody we watch" };
+
 /** The names by their paths. Until they are there, the ID says nearly the same. */
 export function useNames(): Names {
   const siteName = useSiteNames();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
+  const players = useSitePlayers(undefined).data?.results ?? [];
   return {
     event: nameIn(events),
     artist: nameIn(artists),
+    player: nameIn([ANYONE, ...players]),
     site: siteName,
   };
 }
@@ -218,4 +224,10 @@ export function useCatalogueWatch() {
     }, READING_MS);
     return () => clearInterval(timer);
   }, [isReading, queryClient]);
+  const arePlayersRead = useSitePlayers(undefined).data?.results.some(isPlayerRead) ?? false;
+  useEffect(() => {
+    if (!arePlayersRead) return undefined;
+    // All their plays are there now.
+    return () => void queryClient.invalidateQueries({ predicate: isReadAgain });
+  }, [arePlayersRead, queryClient]);
 }

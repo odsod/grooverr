@@ -3,7 +3,7 @@
 mod corrections;
 mod join;
 pub(crate) mod site;
-mod worker;
+mod unreachable;
 
 use std::{
     collections::{BTreeSet, HashMap},
@@ -40,7 +40,7 @@ use crate::{
     step_artist,
 };
 
-pub(crate) use worker::{run, unreachable};
+pub(crate) use unreachable::unreachable;
 
 /// Makes the event, step artist and publication tables again from the saved answers, in one transaction.
 pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
@@ -642,7 +642,7 @@ fn list(
         &order_values,
         from_row,
     )?;
-    let mut unreachable = worker::unreachable(conn, since)?;
+    let mut unreachable = unreachable::unreachable(conn, since)?;
     unreachable.append(&mut extra_unreachable);
     unreachable.sort();
     unreachable.dedup();

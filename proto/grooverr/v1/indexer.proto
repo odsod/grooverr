@@ -79,7 +79,7 @@ message Indexer {
     // How many charts a pack has at each level.
     LEVELS = 3;
     // The plays of each chart in the last days: see GetPublicationStats.
-    PLAYS = 4;
+    PLAY_COUNTS = 4;
     // The charts of a pack, which tell what pack a song is from.
     CHARTS = 5;
     // Words for a pack, such as `technical`.
@@ -88,6 +88,8 @@ message Indexer {
     EVENTS = 7;
     // Who made a pack.
     STEP_ARTISTS = 8;
+    // People and what they played: see IndexerPlayerService and IndexerPlayService.
+    PLAYERS = 9;
   }
 
   // When its lists were read: the oldest of them. Not set if none was read yet.

@@ -72,6 +72,8 @@ impl Reply {
 pub struct Asked {
     pub method: String,
     pub path: String,
+    /// The lines before the body.
+    pub headers: String,
     pub body: String,
     pub range: Option<String>,
 }
@@ -116,6 +118,7 @@ async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
     Some(Asked {
         method,
         path,
+        headers: head,
         body: String::from_utf8_lossy(&body).into_owned(),
         range,
     })

@@ -29,6 +29,8 @@ pub struct Signals {
     pub downloads: Signal,
     /// The catalogue may need to be made again.
     pub catalogue: Signal,
+    /// The records of a play changed.
+    pub plays: Signal,
     /// One signal for each site worker, by the ID of the indexer.
     pub sites: HashMap<&'static str, Signal>,
     /// The server stops. A worker looks at it after each small step.
@@ -43,6 +45,7 @@ impl Default for Signals {
             small_folders: Signal::default(),
             downloads: Signal::default(),
             catalogue: Signal::default(),
+            plays: Signal::default(),
             sites: grooverr_indexers::indexers()
                 .map(|info| (info.id, Signal::default()))
                 .collect(),

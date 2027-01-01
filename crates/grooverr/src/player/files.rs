@@ -8,6 +8,7 @@ use rusqlite::{Connection, Transaction, params};
 
 use crate::{
     app::App,
+    indexer_player::changed,
     server::{
         caller::Caller,
         created,
@@ -123,7 +124,8 @@ pub fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
             player.initials
         ],
     )?;
-    Ok(())
+    // The profile can be back, or the index new.
+    changed::links_of(conn, player.path.as_deref().unwrap_or_default())
 }
 
 /// A second edit before the game knew of the first one keeps the `old_value` of the first: the game still has that.

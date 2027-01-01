@@ -38,13 +38,10 @@ date: 2026-12-31
 - **Nothing is downloaded because of a number,** as in [ADR-0009](0009-indexers.md).
 - **No filter of the songs or charts of the library knows these numbers.** A person or an agent puts songs on a playlist.
 
-### No data about players
+### Data about players
 
-- **Grooverr does not save names or scores of players on these sites,** and no field can hold them. It asks for no leaderboard.
-- Lists of plays: see [ADR-0037](0037-one-catalogue.md#plays-of-a-chart).
+- What Grooverr can save about the players of a site: see [ADR-0046](0046-players-of-sites.md#what-may-be-saved).
 - Step artists are credited in the files that they publish, so their names stay.
-- Grooverr does not take the API key of a player: the key can send scores in their name, and the file with it is
-  never opened ([ADR-0005](0005-player-data.md)).
 
 ## Alternatives considered
 

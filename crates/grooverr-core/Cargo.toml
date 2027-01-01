@@ -17,3 +17,6 @@ grooverr-proto.workspace = true
 sha2.workspace = true
 slug.workspace = true
 unicode-normalization.workspace = true
+
+[dev-dependencies]
+fastrand.workspace = true

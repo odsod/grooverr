@@ -12,12 +12,12 @@ const LEVELS: &str = "WITH resolved AS (
         SELECT
             chart.steps_type AS steps_type,
             chart.level AS level,
-            score.passed AS passed,
-            score.score_percent AS percent,
-            score.play_time AS play_time
-        FROM score
-            JOIN chart ON score.type = 'CHART' AND chart.path = 'charts/' || score.hash
-        WHERE score.player = ?1
+            play.passed AS passed,
+            play.score_percent AS percent,
+            ifnull(play.play_time, play.receive_time) AS play_time
+        FROM play
+            JOIN chart ON play.type = 'CHART' AND chart.path = 'charts/' || play.hash
+        WHERE play.player = ?1
     ),
     levels AS (
         SELECT
@@ -80,10 +80,10 @@ const TOP_ARTISTS: &str = "WITH liked AS (
     ),
     played AS (
         SELECT song.artist AS artist
-        FROM score
-            JOIN chart ON score.type = 'CHART' AND chart.path = 'charts/' || score.hash
+        FROM play
+            JOIN chart ON play.type = 'CHART' AND chart.path = 'charts/' || play.hash
             JOIN song ON song.id = chart.song
-        WHERE score.player = ?1
+        WHERE play.player = ?1
     )
     SELECT artist, count(*) AS count
     FROM (
@@ -95,8 +95,8 @@ const TOP_ARTISTS: &str = "WITH liked AS (
     ORDER BY count DESC, artist COLLATE NOCASE, artist
     LIMIT 10";
 
-const LAST_PLAY: &str = "SELECT max(play_time) AS last_play_time
-    FROM score
+const LAST_PLAY: &str = "SELECT max(ifnull(play_time, receive_time)) AS last_play_time
+    FROM play
     WHERE player = ?1";
 
 /// Reads what a player dances and likes.

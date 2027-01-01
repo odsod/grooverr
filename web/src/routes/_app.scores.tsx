@@ -1,5 +1,5 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
@@ -12,9 +12,9 @@ import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { LevelChart } from "@/scores/level-chart";
+import { PlayTable } from "@/scores/play-table";
 import { findWins } from "@/scores/progress";
-import { ScoreTable } from "@/scores/score-table";
-import { useAllScores } from "@/scores/use-all-scores";
+import { useAllPlays } from "@/scores/use-all-plays";
 import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
 /** How many rows show at first. */
@@ -53,12 +53,12 @@ function Scores({ player }: { player: string }) {
 
   const stats = useQuery(PlayerService.method.getPlayerStats, { path: `${player}/stats` });
   const stepsType = doubles ? StepsType.DANCE_DOUBLE : StepsType.DANCE_SINGLE;
-  const list = useAllScores(player);
+  const list = useAllPlays(player);
   const [count, setCount] = useState(ROWS);
   // The wins need all plays, also those of another level.
   const all = useMemo(() => findWins(list.data ?? []), [list.data]);
   const plays =
-    level === undefined ? all : all.filter(({ score }) => score.level === level && score.stepsType === stepsType);
+    level === undefined ? all : all.filter(({ play }) => play.level === level && play.stepsType === stepsType);
   const error = stats.error ?? list.error;
   return (
     <Page
@@ -82,11 +82,18 @@ function Scores({ player }: { player: string }) {
         )}
         {list.isPending && <Loading />}
         {list.data && plays.length === 0 && (
-          <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
+          <Notice title="No plays yet">
+            A play shows here soon after the game has saved it. Plays on ArrowCloud show too, if you link your player
+            there in{" "}
+            <Link to="/settings/account" className="text-primary underline">
+              Account
+            </Link>
+            .
+          </Notice>
         )}
         {plays.length > 0 && (
           <div className="overflow-clip rounded-lg border bg-card text-card-foreground">
-            <ScoreTable plays={plays.slice(0, count)} open={chart} onOpen={open} />
+            <PlayTable plays={plays.slice(0, count)} open={chart} onOpen={open} />
             {plays.length > count && (
               <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
                 Show more

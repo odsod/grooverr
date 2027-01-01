@@ -98,6 +98,19 @@ get only those that I agree to.
 
 The agent makes a key for itself if it is on the same computer and can run the program of the server. Else make one in Settings, under "Account".
 
+## Link your player on ArrowCloud
+
+This is only if the game sends your scores to ArrowCloud. Your plays from there then show among your own, also those from before you had Grooverr.
+
+1. Open Settings, then Account, and search for your name under "You on other sites".
+2. Several people can have one name. Look at the number of plays and the page of each, and link yourself.
+
+Grooverr reads all your plays in the background, the newest first, and looks for new ones each day. "Refresh" looks at once.
+
+- **The game sends the scores, and Grooverr sends nothing.** Your key for ArrowCloud stays on the game machine. Do not copy it to the server.
+- A play that is also in the files of the game shows once.
+- The page needs a player for your user. An Admin sets it in Settings, People, and can link other players there.
+
 ## Settings
 
 Everything has a default. With Docker, change the port and the folders in `compose.yaml`, and not with these variables.

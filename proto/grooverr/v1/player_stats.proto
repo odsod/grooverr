@@ -10,10 +10,10 @@ import "grooverr/v1/steps_type.proto";
 
 // What a player dances and likes, in numbers. A player has exactly one.
 //
-// Use it to choose songs for somebody, with no need to read all their scores: it says at which levels they play, how
-// well, and what they like. For the plays themselves, use ListScores.
+// Use it to choose songs for somebody, with no need to read all their plays: it says at which levels they play, how
+// well, and what they like. For the plays themselves, use ListPlays.
 //
-// Grooverr calculates it from the scores and hearts, so nobody can change it. A player with no play has it too, with
+// Grooverr calculates it from the plays and hearts, so nobody can change it. A player with no play has it too, with
 // nothing in it.
 message PlayerStats {
   option (aep.api.resource) = {
@@ -49,7 +49,7 @@ message PlayerStats {
       message: "`pass_count` must not be higher than `play_count`, and `median_score_percent` is set only if there is a pass"
       expression: "this.pass_count <= this.play_count && has(this.median_score_percent) == (this.pass_count > 0)"
     };
-    // The last play at this level.
+    // The last play at this level. If only a site has it, when the site received it.
     google.protobuf.Timestamp last_play_time = 6;
   }
 
@@ -66,6 +66,6 @@ message PlayerStats {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // The last play.
+  // The last play. If only a site has it, when the site received it.
   google.protobuf.Timestamp last_play_time = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

@@ -129,7 +129,8 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   answer that its full list already gets, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
   was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and, for each song, only its title, artist and charts. A pack that the list no longer has loses its
   answer.
-- The table is made again with the publications.
+- The table is made again with the publications. So is a second one, with the songs of the catalogue that have each chart. It uses the same join as ListPublicationSongs, so both say the
+  same path. A play of a site finds its song there ([ADR-0046](0046-players-of-sites.md#the-catalogue)).
 - **The API has no new field for it.** `Song` comes before `Publication` in the order of resources (ADR-0022). A client asks with a filter:
   `ListPublications` has `has_song("packs/.../songs/...")`, and `ListSongs` has `in_publication("publications/...")`.
 - Without an order, `has_song()` gives the oldest `publish_time` first, because that is most likely the original pack. A date that no site
@@ -151,7 +152,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   players of each chart in the last 7 days. The numbers of two sites stay apart.
 - [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 10,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
-- This is the only use of a list of plays ([ADR-0042](0042-numbers-of-sites.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
+- What Grooverr can save about a player that a user chose: see [ADR-0046](0046-players-of-sites.md#what-may-be-saved). **Here Grooverr counts and forgets:** no name, ID or score of a
   player is saved, logged or in an answer.
 
 ### Plays of a song

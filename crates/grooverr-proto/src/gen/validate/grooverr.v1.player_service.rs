@@ -891,7 +891,11 @@ impl ::protovalidate_buffa::Validate for UpdatePlayerRequest {
                 )]
                 use ::buffa::Enumeration as _;
                 {
-                    const ALLOWED: &[&str] = &["display_name", "initials"];
+                    const ALLOWED: &[&str] = &[
+                        "display_name",
+                        "initials",
+                        "indexer_players",
+                    ];
                     let ok = ((inner))
                         .paths
                         .iter()
@@ -1057,7 +1061,11 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdatePlayerRequestView<
                 )]
                 use ::buffa::Enumeration as _;
                 {
-                    const ALLOWED: &[&str] = &["display_name", "initials"];
+                    const ALLOWED: &[&str] = &[
+                        "display_name",
+                        "initials",
+                        "indexer_players",
+                    ];
                     let ok = ((inner))
                         .paths
                         .iter()

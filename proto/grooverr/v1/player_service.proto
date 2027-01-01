@@ -32,8 +32,11 @@ service PlayerService {
   rpc CreatePlayer(CreatePlayerRequest) returns (Player) {
     option (access).role = ADMIN;
   }
-  // Changes the name or the initials of a player. The path and all that the player has stay. A new name does not change
+  // Changes the name or the initials of a player, or who they are on sites. The path and all that the player has stay. A new name does not change
   // the initials. Fails if another player has the name. Two players can have the same initials.
+  //
+  // For a new one in `indexer_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
+  // plays that only that site has are gone here. Ask the person before you choose one for them, because names on a site can be alike.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option (access).by_owner = {
       own: MEMBER
@@ -86,7 +89,7 @@ message GetPlayerStatsRequest {
 
 // The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
 message CreatePlayerRequest {
-  // The player: `display_name`, and `initials` if wanted.
+  // The player: `display_name`, and `initials` and `indexer_players` if wanted.
   Player player = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -112,13 +115,14 @@ message UpdatePlayerRequest {
     (buf.validate.field).required = true
   ];
   // The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-  // here and leave it out of `player`. The name cannot be cleared.
+  // here and leave it out of `player`. In the same way, name `indexer_players` to take all of them away. The name cannot be cleared.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
       in: [
         "display_name",
-        "initials"
+        "initials",
+        "indexer_players"
       ]
     }
   ];

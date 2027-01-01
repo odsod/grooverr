@@ -12,8 +12,8 @@ use deadsync_score::{
     parse_score_file_name,
 };
 use grooverr_proto::v1::{
-    Score,
-    score::{Grade, Judgments, Played, Type},
+    Play,
+    play::{Grade, Judgments, Played, Type},
 };
 
 /// One score file that cannot be read.
@@ -92,12 +92,12 @@ fn files(folder: &Path, descend: bool) -> io::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// Reads the header of one local score file into a score. Only the first 1024 bytes are read.
+/// Reads the header of one local score file into a play. Only the first 1024 bytes are read.
 ///
 /// # Errors
 ///
 /// If the file cannot be read, or its name or header is not valid.
-pub fn read_score_header(path: &Path, hash: &str, played_at_ms: i64) -> Result<Score, ReadError> {
+pub fn read_score_header(path: &Path, hash: &str, played_at_ms: i64) -> Result<Play, ReadError> {
     let kind = kind_of(hash).ok_or_else(|| ReadError::Content {
         file: path.to_owned(),
         reason: format!("`{hash}` is not a chart hash or a course hash"),
@@ -118,7 +118,7 @@ pub fn read_score_header(path: &Path, hash: &str, played_at_ms: i64) -> Result<S
         file: path.to_owned(),
         reason: "the header cannot be decoded".to_owned(),
     })?;
-    score(path, hash, kind, played_at_ms, &header)
+    play(path, hash, kind, played_at_ms, &header)
 }
 
 fn kind_of(hash: &str) -> Option<Type> {
@@ -137,13 +137,13 @@ fn kind_of(hash: &str) -> Option<Type> {
     }
 }
 
-fn score(
+fn play(
     path: &Path,
     hash: &str,
     kind: Type,
     played_at_ms: i64,
     header: &LocalScoreHeader,
-) -> Result<Score, ReadError> {
+) -> Result<Play, ReadError> {
     let invalid = |reason: String| ReadError::Content {
         file: path.to_owned(),
         reason,
@@ -185,7 +185,7 @@ fn score(
         Type::COURSE => Played::UnresolvedCourse(hash.to_owned()),
         _ => Played::UnresolvedChart(hash.to_owned()),
     };
-    Ok(Score {
+    Ok(Play {
         r#type: Some(kind.into()),
         played: Some(played),
         score_percent: Some(percent),
@@ -197,7 +197,7 @@ fn score(
         judgments: Some(judgments).into(),
         music_rate: Some(rate),
         play_time: Some(timestamp(played_at_ms)).into(),
-        ..Score::default()
+        ..Play::default()
     })
 }
 

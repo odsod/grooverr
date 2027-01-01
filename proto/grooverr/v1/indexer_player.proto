@@ -1,0 +1,82 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/rules.proto";
+
+// A person on a site, such as ArrowCloud, and what the site shows about them to everybody. It is not a Player, who has a profile of the game
+// here. One person on two sites is two of these.
+//
+// Grooverr reads the plays of one only if somebody chose them, in one of two ways:
+// - A Player has it in `indexer_players`: it is the same person, and each play with a result becomes a Play of theirs.
+// - It is `monitored`: Discover shows what they play, and the catalogue can be filtered by it, with `played_by()`.
+//
+// Each play is an IndexerPlay, for both.
+//
+// If neither is so any more, their plays are deleted here. Nobody can make or delete one, because they are on the site.
+message IndexerPlayer {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/indexer-player"
+    singular: "indexer-player"
+    plural: "indexer-players"
+    pattern: "indexers/{indexer_id}/players/{player_id}"
+    parent: "grooverr.dance/indexer"
+  };
+  // The ID is that of the site, and stays when the name changes. Find it with ListIndexerPlayers.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When a user last changed it. Not set if nobody has.
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name on the site. The person can change it there.
+  string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How far the reading of the plays is. Not set if nobody chose them, so Grooverr does not read their plays. If the site is down, see the `state`
+  // of the indexer.
+  State state = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How far the reading of the plays is.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // The plays are read for the first time, the newest first, and the old ones are not all here yet.
+    CREATING = 1;
+    // All plays are read, up to `read_time`.
+    ACTIVE = 2;
+    // Grooverr looks for new plays. Answers have what was read until now.
+    UPDATING = 3;
+    // The site does not have this player any more: `problems` says so. What was read stays until nobody has chosen them.
+    FAILED = 4;
+  }
+
+  // For `FAILED`: why.
+  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "indexer_player.problems"
+    message: "`problems` has something if `state` is `FAILED`, and only then"
+    expression: "(this.state == 4) == (this.problems.size() > 0)"
+  };
+  // The page of the player on the site, for a person to check that it is the right one.
+  string site_url = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
+  // The country that the player chose on the site, as two letters, such as `SE`. Not set if the site does not say.
+  string region_code = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+  // How many plays the site has of them, also those that Grooverr has not read. Not set if the site does not say.
+  int32 play_count = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // When the site received their last play. Not set if it has none, or does not say.
+  google.protobuf.Timestamp last_receive_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Grooverr reads what they play, for Discover. It is the same for all users of the server.
+  bool monitored = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // When their plays were last read to the end. Not set before the first time.
+  google.protobuf.Timestamp read_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

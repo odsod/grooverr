@@ -5,6 +5,8 @@ design:
   - ../adr/0005-player-data.md
   - ../adr/0006-file-sync-is-external.md
   - ../adr/0012-users-and-rights.md
+  - ../adr/0046-players-of-sites.md
+  - ../adr/0048-one-play-from-several-records.md
 ---
 
 # PRD: Players
@@ -50,6 +52,16 @@ design:
 - Somebody danced with the profile of another person → a user deletes the play, and it is gone from the history, the lines and
   the best scores. A user with the Editor role can do so for all players.
 
+### Plays from a site
+
+- Search for your name on a site, such as ArrowCloud, and choose yourself → the plays from there show among your own, the newest first. No login to the site is needed.
+- Play a song that the game also sends to the site → it shows once.
+- Each play says if it is from the game, from a site, or both. If only a site has it, it says when the site received it, because nobody knows when it was danced.
+- Plays that come to the site later → they are here within a day, or at once with a button.
+- Take the link away → the plays that only the site had are gone. Those of the game stay.
+- Delete a play that the site has too → it does not come back. On the site it stays.
+- The game does not show the plays of a site.
+
 ### Suggestions
 
 - An agent or a friend adds songs to a playlist, such as `Suggestions` → the player finds it in
@@ -72,6 +84,8 @@ design:
 - The player and Grooverr changed the same favorites while the machines were not connected, and a sync tool such as Syncthing kept
   both files → Grooverr names the second file and the songs that have a heart only there. The player sets them again, and deletes that file.
 - The same for a playlist or a name → Grooverr names the second file. It does not show as another playlist in Grooverr.
+- The site of a link is down → the plays that came before still show, and new ones come when it is back.
+- The linked player is gone from the site → the player says so.
 
 ## Acceptance criteria
 
@@ -85,7 +99,7 @@ design:
    and only when a user does. _Check: system
    test._
 5. **AC-5** The database is deleted and Grooverr starts again → all favorites,
-   playlists and scores are there. _Check: system test._
+   playlists and scores of the game are there. _Check: system test._
 6. **AC-6** The setup guide leaves the login keys for GrooveStats and ArrowCloud
    on the game machine. _Check: manual._
 7. **AC-7** A heart set on one copy of a song shows on all its copies, and is gone from
@@ -106,6 +120,13 @@ design:
     health issue and no playlist. The issue is gone within 60 s after the file is deleted. _Check: system test._
 15. **AC-15** An Admin gets a new password on the server while it runs → they log in with it and not with the old one, all their old logins have ended, and
     all API keys work as before. _Check: system test._
+16. **AC-16** A play that is in a file of the game and on a linked site shows once, whichever comes first. _Check: system test._
+17. **AC-17** Two plays of one chart in a row with the same result stay two plays. _Check: system test._
+18. **AC-18** A deleted play does not come back after the site is read again, also if the site got it after that. _Check: system test._
+19. **AC-19** After a link is taken away, only the plays from files of the game are left. _Check: system test._
+20. **AC-20** A first reading that is stopped at any point has all plays, each once, after the next start. _Check: system test._
+21. **AC-21** Grooverr asks for no login key of a site, and sends nothing to it about a play. _Check: system test._
+22. **AC-22** A play that only a site has shows when the site received it, and is never shown as danced at that time. _Check: system test and page flow._
 
 ## Boundaries
 
@@ -121,3 +142,4 @@ design:
 - An agent inside Grooverr. Agents are outside and use the API.
 - Correct the typical score for how hard each chart is within its level.
 - Send scores to GrooveStats or ArrowCloud. The game does that.
+- Prove that a player of a site is you. The plays there are public, and a link changes only what Grooverr shows.

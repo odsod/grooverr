@@ -1292,7 +1292,7 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
         ("ListSongs", json!({"parent": "packs/-"})),
         ("ListCharts", json!({})),
         ("ListReleases", json!({"parent": "indexers/-"})),
-        ("ListScores", json!({"parent": "players/-"})),
+        ("ListPlays", json!({"parent": "players/-"})),
         ("ListEvents", json!({})),
         ("ListStepArtists", json!({})),
         ("ListPublications", json!({})),

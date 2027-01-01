@@ -1216,6 +1216,7 @@ name = "grooverr-core"
 version = "0.0.0"
 dependencies = [
  "buffa",
+ "fastrand",
  "grooverr-proto",
  "sha2 0.10.9",
  "slug",

@@ -24,7 +24,7 @@ date: 2026-12-28
   from the first one that has a file, also if another one has more songs. One rule for all is simple to reason about, and a person can choose another site for one download.
 - Each has a test, and a state: it works, it waits after a failure, or its site has changed.
 - **A site that only says what is good is an indexer too,** without releases: see [ADR-0042](0042-numbers-of-sites.md).
-- **An indexer says once what it gives** (`provides`): releases, levels, plays, charts, tags, events or step artists. The server asks by that, and names no site.
+- **An indexer says once what it gives** (`provides`): releases, levels, plays, charts, tags, events, step artists or players. The server asks by that, and names no site.
 - Each result says if it is a pack or a song, and if it has a preview.
 - All indexers return the same kind of result, with an ID that is used to download
   it.

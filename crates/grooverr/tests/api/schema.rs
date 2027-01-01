@@ -114,7 +114,7 @@ fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
         }
         "DeleteFavorite" => json!({"path": favorite}),
         "BatchDeleteFavorites" => json!({"parent": player, "paths": [favorite]}),
-        "DeleteScore" => json!({"path": format!("{player}/scores/2026-12-28-c86adc")}),
+        "DeletePlay" => json!({"path": format!("{player}/plays/2026-12-28-c86adc")}),
         "CreatePlaylist" => json!({"playlist": {"display_name": "Mine", "player": player}}),
         "UpdatePlaylist" => {
             json!({"path": playlist, "playlist": {"display_name": "Mine", "etag": "x"}})
@@ -136,7 +136,7 @@ fn writes(
     player: &str,
     song: &str,
     chart: &str,
-    score: &str,
+    play: &str,
 ) -> Vec<(&'static str, Json, Vec<String>)> {
     // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
     let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -275,9 +275,9 @@ fn writes(
             &format!("DELETE {chart_favorite}"),
         ),
         (
-            "DeleteScore",
-            json!({"path": score}),
-            &format!("DELETE {score}"),
+            "DeletePlay",
+            json!({"path": play}),
+            &format!("DELETE {play}"),
         ),
         (
             "LinkPublication",
@@ -302,6 +302,16 @@ fn writes(
         (
             "RefreshIndexer",
             json!({"path": "indexers/stepmania-online"}),
+            "",
+        ),
+        (
+            "UpdateIndexerPlayer",
+            json!({"path": "indexers/arrowcloud/players/bob", "indexer_player": {"monitored": true}}),
+            "UPDATE indexers/arrowcloud/players/bob",
+        ),
+        (
+            "RefreshIndexerPlayer",
+            json!({"path": "indexers/arrowcloud/players/bob"}),
             "",
         ),
         (
@@ -510,9 +520,16 @@ async fn every_write_makes_an_activity() {
         )
         .await;
     let chart = chart[0]["path"].as_str().unwrap();
-    let score = server.list("ListScores", json!({"parent": player})).await;
-    let score = score[0]["path"].as_str().unwrap();
-    let writes = writes(&player, song_path, chart, score);
+    let play = server.list("ListPlays", json!({"parent": player})).await;
+    let play = play[0]["path"].as_str().unwrap();
+    // The site of the test does not answer, so the player is there already.
+    let known = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        let sql = "INSERT INTO indexer_player (path, display_name) VALUES ('indexers/arrowcloud/players/bob', 'Bob')";
+        Ok(tx.execute(sql, [])?)
+    };
+    let caller = grooverr::server::caller::Caller::server();
+    server.running.app.db.write(&caller, known).await.unwrap();
+    let writes = writes(&player, song_path, chart, play);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;
@@ -574,7 +591,7 @@ const FILTERS: &[&str] = &[
     "ListPlaylists",
     "ListPublications",
     "ListReleases",
-    "ListScores",
+    "ListPlays",
     "ListSeries",
     "ListSongs",
 ];
@@ -582,7 +599,7 @@ const FILTERS: &[&str] = &[
 fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
-        "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
+        "ListFavorites" | "ListPlays" => json!({"parent": "players/-", "filter": filter}),
         "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
         _ => json!({"filter": filter}),
     }

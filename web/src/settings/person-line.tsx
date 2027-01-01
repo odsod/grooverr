@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Player } from "@/gen/api/grooverr/v1/player_pb";
 import type { User } from "@/gen/api/grooverr/v1/user_pb";
+import { SiteLinks } from "@/players/site-links";
 import { PlayerSelect } from "@/settings/player-select";
 import { RoleSelect } from "@/settings/role-select";
 import type { usePeopleChanges } from "@/settings/use-people";
@@ -29,7 +30,7 @@ type PersonLineProps = {
 /** One who uses Grooverr: what they can do, and who they are in the game. */
 export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
   const { path, displayName, role, player, problems } = user;
-  const [dialog, setDialog] = useState<"password" | "delete">();
+  const [dialog, setDialog] = useState<"password" | "sites" | "delete">();
   const close = () => setDialog(undefined);
   return (
     <li className="grid gap-2 p-3">
@@ -56,6 +57,7 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
           />
         </div>
         {isMe ? (
+          // Theirs are on the account page.
           <span className="hidden size-9 sm:block" />
         ) : (
           <DropdownMenu>
@@ -66,6 +68,7 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setDialog("password")}>New password</DropdownMenuItem>
+              {player !== "" && <DropdownMenuItem onSelect={() => setDialog("sites")}>On other sites</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => setDialog("delete")}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -78,6 +81,12 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
       ))}
       <Dialog open={dialog !== undefined} onOpenChange={close}>
         {dialog === "password" && <NewPassword user={user} setPassword={changes.setPassword} onDone={close} />}
+        {dialog === "sites" && (
+          <DialogContent title={`${displayName} on other sites`}>
+            <p className="text-muted-foreground">The plays that the site has show in their scores.</p>
+            <SiteLinks player={player} />
+          </DialogContent>
+        )}
         {dialog === "delete" && (
           <DialogContent title={`Delete ${displayName}?`}>
             <p>

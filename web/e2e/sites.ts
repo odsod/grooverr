@@ -184,6 +184,15 @@ const STEP_ARTISTS = [
   },
 ];
 
+const KITE = `${CLOUD}/players/kite-1`;
+/** Two with one name, so that a person must look who is who. */
+const SITE_PLAYERS: Named[] = [
+  { path: KITE, displayName: "Kite", siteUrl: "https://example.com/kite-1", playCount: 1234 },
+  { path: `${CLOUD}/players/kite-2`, displayName: "Kite", siteUrl: "https://example.com/kite-2", playCount: 3 },
+].map((each) => ({ ...each, lastReceiveTime: "2026-02-28T12:00:00Z" }));
+/** What the first one played. */
+const PLAYED = ["slow-lantern", "lantern-nights"];
+
 const answer = (value: object) => (route: Route) => route.fulfill({ json: value });
 const listOf = (results: object[], unreachable: string[] = []) =>
   answer({ results, totalSize: results.length, unreachable });
@@ -197,6 +206,7 @@ function fits(filter: string, packs: Named[] = []) {
   const artist = /"(step-artists\/[^"]+)" in step_artists/.exec(filter)?.[1];
   const paths = /path in \[([^\]]*)\]/.exec(filter)?.[1];
   const site = /"(indexers\/[^"/]+)" in indexers/.exec(filter)?.[1];
+  const isPlayed = filter.includes("played_by(");
   const tag = /"([^"]+)" in tags/.exec(filter)?.[1];
   const range = /chart_count\((\d+), (\d+)\) >= (\d+)/.exec(filter)?.slice(1).map(Number);
   const songRange = /min_level <= (\d+) && max_level >= (\d+)/.exec(filter)?.slice(1).map(Number);
@@ -219,6 +229,7 @@ function fits(filter: string, packs: Named[] = []) {
       !filter.includes("!repeat") || each.repeat !== true,
       !filter.includes("songs_known") || each.songsKnown === true,
       site === undefined || JSON.stringify(each.releases).includes(`${site}/`),
+      !isPlayed || PLAYED.some((id) => each.path.endsWith(`/${id}`)),
       tag === undefined || JSON.stringify(pack.tags ?? []).includes(`"${tag}"`),
       range === undefined || charts >= enough,
       songRange === undefined || (Number(each.minLevel) <= highest && Number(each.maxLevel) >= lowest),
@@ -249,7 +260,7 @@ function trouble(isBlocked: boolean) {
 }
 
 /** What only this file knows, so the real server says 404 to it. */
-const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS].map(({ path }) => path));
+const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS, ...SITE_PLAYERS].map(({ path }) => path));
 
 /**
  * Stops the test if the real server does not take the request. It stops at the first path that it does not know, so what is made up
@@ -399,6 +410,49 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     const words = inFilter(String(filter), /search\(/);
     const found = STEP_ARTISTS.filter((each) => hasWords({ ...each, displayName: JSON.stringify(each) }, words));
     return listOf(found.toSorted(inOrder(orderBy)))(route);
+  });
+  const watched: string[] = [];
+  let links: string[] = [];
+  const sitePlayer = (each: Named) => {
+    const isRead = watched.includes(each.path) || links.includes(each.path);
+    const read = { state: "ACTIVE", readTime: "2026-03-01T12:00:00Z" };
+    return { ...each, monitored: watched.includes(each.path), ...(isRead && read) };
+  };
+  const findPlayer = (path: unknown) => SITE_PLAYERS.filter((each) => each.path === path).map(sitePlayer)[0] ?? {};
+  await on("IndexerPlayerService/ListIndexerPlayers", (route, { filter = "" }) => {
+    const words = inFilter(String(filter), /search\(/);
+    const found = SITE_PLAYERS.map(sitePlayer);
+    return listOf(found.filter((each) => (words === undefined ? each.monitored : hasWords(each, words))))(route);
+  });
+  await on("IndexerPlayerService/GetIndexerPlayer", (route, { path }) => answer(findPlayer(path))(route));
+  await on("IndexerPlayerService/RefreshIndexerPlayer", (route, { path }) => answer(findPlayer(path))(route));
+  await on("IndexerPlayerService/UpdateIndexerPlayer", (route, { path, indexerPlayer }) => {
+    const isOn = JSON.stringify(indexerPlayer).includes("true");
+    watched.splice(0, watched.length, ...watched.filter((each) => each !== path), ...(isOn ? [String(path)] : []));
+    return answer(findPlayer(path))(route);
+  });
+  await on("IndexerPlayService/ListIndexerPlays", (route) => {
+    const play = {
+      path: `${KITE}/plays/9`,
+      displayName: "Slow Lantern",
+      artist: "Mira Vale",
+      unresolvedChart: "4084bc61acb512d3",
+    };
+    const place = { publicationSong: "publications/lantern-nights/songs/slow-lantern", level: 9 };
+    const facts = { scorePercent: 93.4, receiveTime: "2026-02-28T12:00:00Z" };
+    return listOf([
+      { ...play, ...place, ...facts },
+      // The site says nothing but that it was played.
+      { path: `${KITE}/plays/8`, displayName: "Lost Comet", unresolvedChart: "5084bc61acb512d3" },
+    ])(route);
+  });
+  await on("PlayerService/GetPlayer", async (route) => {
+    const player: Json = await (await route.fetch()).json();
+    return answer({ ...player, indexerPlayers: links })(route);
+  });
+  await on("PlayerService/UpdatePlayer", (route, { path, player }) => {
+    links = SITE_PLAYERS.map((each) => each.path).filter((each) => JSON.stringify(player).includes(`"${each}"`));
+    return answer({ path, indexerPlayers: links })(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));

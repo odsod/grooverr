@@ -124,3 +124,51 @@ The base is `https://api.arrowcloud.dance`. All of these answered without a logi
 - **`/scores/recent` has the plays of all packs.** It gives 50 to a page and 10 pages, on purpose. On one morning, 500 plays went back 8 hours.
 - A list of plays cannot leave out fields, and the API does not compress. A play has about 6 kB, and most of that is about the chart.
 - New features are first talked about on their Discord.
+
+## Players and their plays (2027-01-01)
+
+Method: a few requests without a login, for two players with many plays, and the source at `662d497`. We kept no names.
+
+### Find a player
+
+- **`/users?search=<text>` finds all whose alias has the text,** with small or capital letters, 25 to a page and at most 100. Each has `id`, `alias`, `country`, `profileImageUrl`,
+  `createdAt`, `lastPlayedAt`, and `card` with the number of plays. Without `search` it lists all: 1,056 players.
+- `country` is the name of the country in the list, and `{id, name, code}` with an ISO 3166 code such as `SE` in `/user/<id>`.
+- **The ID of a player is a UUID,** and the source calls it `userId`. The name is the `alias`. It is unique, and a player can change it.
+
+### The plays of a player
+
+- **`/user/<id>?page=<n>&limit=<n>` lists all plays, the newest first.** `limit` is at most 100. `recentPlaysMeta` has `total` and `totalPages`. Other parameters in the source: `search`, `leaderboard`,
+  `minMeter`, `maxMeter`, `includeUnknown`, `orderBy` and `orderDirection`.
+- **The total is right:** it was the same as the plays of each year in `stats`, added up, for both: 1,301 and 8,420.
+- 100 plays were 0.7 to 1 MB and took 1 to 1.3 s. About 0.5 MB of that is the profile, and comes with each page.
+- A play has `playId`, the chart with its hash, `createdAt` and `leaderboards`. Each of those has the score, the grade, `musicRate`, all judgments, and holds, rolls and mines. Fantastic has two
+  windows, such as 15 ms and 23 ms.
+- **A play can have no scores at all.** Of the newest 200 plays of one player, 81 had only the chart and the time. Of the newest 300 of the other, none. By the source, a play that failed, was slower than
+  normal, or was played by the game itself gets no score. We did not check which of these it was.
+- Of the 300 plays, 59 had no level and no type of steps. All were at the normal rate, and 26 times the same chart was played again within 5 minutes.
+- **Plays from before the end of August 2026 have no `musicRate`,** in any of their `leaderboards`. So a play without it is at a rate that nobody knows, and not at another one.
+- **`/user/<id>/chart/<hash>/history`** has the plays of one chart. `/v1/retrieve-scores` takes up to 1,000 hashes and gives only the best scores of the player whose key it gets. Without a key
+  it answers 401.
+
+### How a play gets there
+
+- **The site notes the time when the play arrives.** Only a client that says `wasPending` can give another one. DeadSync 0.6.1743 sends no time and no ID of its own.
+- The same play sent twice within 30 days is saved once.
+- **A login gives a key that can do all that the player can with the API,** also send scores. There is no key that can only read.
+- A device gets the key by itself: it starts a login, shows a link, and asks until the player has allowed it. The link is good for 5 minutes.
+
+### When the game sends a play again
+
+Read in the source of DeadSync 0.6.1743.
+
+- It saves the time of the file when it writes the score, at the end of the song, and sends the play after that.
+- If sending fails, it tries 5 more times by itself, after 2, 4, 8, 16 and 32 seconds. So the last try starts about a minute after the first, and later if each one has to time out. It does this only while the page with the results is open.
+- The player can also try again by hand.
+- **What was not sent is only in memory.** It is gone when the game closes, or when the same player plays the same chart again. So no play is sent days later.
+- **A play that is sent at once arrives about a second after the time in the file.** Checked with a session of more than 20 real plays. The judgments were the same on both sides.
+
+### Not checked
+
+- How late a play that was sent by hand arrives.
+- If a player can delete a play, and what the lists show then.

@@ -16,7 +16,7 @@ const values = (off: string[]) => ordersOf("packs", {}, off).map(({ value }) => 
 
 test("without words and filters, all packs are there, also those of the library", () => {
   expect(filterOf("packs", {})).toBe("");
-  expect(kindsOf({})).toEqual(["events", "packs", "songs", "artists"]);
+  expect(kindsOf({})).toEqual(["events", "packs", "songs", "artists", "players"]);
 });
 
 test("all filters are asked together, and words cannot leave their quotes", () => {
@@ -54,8 +54,16 @@ test("a filter that a kind cannot use hides the kind", () => {
   expect(kindsOf({ from: 2020 })).toEqual(["events", "packs"]);
 });
 
+test("a player of a site is a filter for packs and songs, and the last played comes first", () => {
+  const search = { player: "indexers/a/players/1" };
+  expect(kindsOf(search)).toEqual(["packs", "songs"]);
+  expect(filterOf("songs", search)).toBe('played_by("indexers/a/players/1") && !repeat');
+  expect(orderOf("songs", search, []).value).toBe("last");
+  expect(orderOf("songs", {}, []).value).not.toBe("last");
+});
+
 test("each label takes away only its own filter", () => {
-  const names = { event: () => "Cup", artist: () => "Oda", site: () => "Step Harbor" };
+  const names = { event: () => "Cup", artist: () => "Oda", player: () => "Kite", site: () => "Step Harbor" };
   const search = { event: "events/e", min: 9, max: 11, site: "indexers/a" };
   expect(labelsOf(search, names)).toEqual([
     { text: "Cup", without: { event: undefined } },

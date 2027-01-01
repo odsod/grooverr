@@ -1145,7 +1145,7 @@ impl ::serde::Serialize for GetPlayerStatsRequestOwnedView {
 /// The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
 #[derive(Clone, Debug, Default)]
 pub struct CreatePlayerRequestView<'a> {
-    /// The player: `display_name`, and `initials` if wanted.
+    /// The player: `display_name`, and `initials` and `indexer_players` if wanted.
     ///
     /// Field 1: `player`
     pub player: ::buffa::MessageFieldView<super::super::__buffa::view::PlayerView<'a>>,
@@ -1398,7 +1398,7 @@ impl CreatePlayerRequestOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The player: `display_name`, and `initials` if wanted.
+    /// The player: `display_name`, and `initials` and `indexer_players` if wanted.
     ///
     /// Field 1: `player`
     #[must_use]
@@ -1450,7 +1450,7 @@ pub struct UpdatePlayerRequestView<'a> {
     /// Field 2: `player`
     pub player: ::buffa::MessageFieldView<super::super::__buffa::view::PlayerView<'a>>,
     /// The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-    /// here and leave it out of `player`. The name cannot be cleared.
+    /// here and leave it out of `player`. In the same way, name `indexer_players` to take all of them away. The name cannot be cleared.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1790,7 +1790,7 @@ impl UpdatePlayerRequestOwnedView {
         &self.0.reborrow().player
     }
     /// The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-    /// here and leave it out of `player`. The name cannot be cleared.
+    /// here and leave it out of `player`. In the same way, name `indexer_players` to take all of them away. The name cannot be cleared.
     ///
     /// Field 3: `update_mask`
     #[must_use]

@@ -1,8 +1,9 @@
 import { ChoiceFilter, Filters, LevelFilter, NameFilter, ToggleFilter } from "@/components/filters";
 import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES, TAGS } from "@/discover/search";
-import { resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
+import { ANYONE, resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
 import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import { keysOf } from "@/library/search";
+import { useSitePlayers } from "@/players/use-site-players";
 import { useSites } from "@/settings/use-sites";
 
 /** The first simfiles of StepMania are from this year. */
@@ -32,10 +33,11 @@ type FilterAreaProps = {
 
 /** All filters of Discover, the same for each tab. */
 export function FilterArea({ search, onChange }: FilterAreaProps) {
-  const { event, artist, tag, min, max, type, site, from, to, size, missing } = search;
+  const { event, artist, tag, player, min, max, type, site, from, to, size, missing } = search;
   const { data: sites = [] } = useSites();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
+  const players = useSitePlayers(undefined).data?.results ?? [];
   return (
     <Filters wraps onClear={isNarrowed(search) ? () => onChange(NO_FILTERS) : undefined}>
       <NameFilter
@@ -56,6 +58,14 @@ export function FilterArea({ search, onChange }: FilterAreaProps) {
         value={tag}
         onChange={(next) => onChange({ tag: next })}
       />
+      {players.length > 0 && (
+        <ChoiceFilter
+          name="Played by"
+          options={optionsOf([ANYONE, ...players])}
+          value={player}
+          onChange={(next) => onChange({ player: next })}
+        />
+      )}
       <LevelFilter min={min} max={max} onChange={onChange} />
       <ChoiceFilter
         name="Steps"

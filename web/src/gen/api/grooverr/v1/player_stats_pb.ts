@@ -22,10 +22,10 @@ export const file_grooverr_v1_player_stats: GenFile = /*@__PURE__*/
 /**
  * What a player dances and likes, in numbers. A player has exactly one.
  *
- * Use it to choose songs for somebody, with no need to read all their scores: it says at which levels they play, how
- * well, and what they like. For the plays themselves, use ListScores.
+ * Use it to choose songs for somebody, with no need to read all their plays: it says at which levels they play, how
+ * well, and what they like. For the plays themselves, use ListPlays.
  *
- * Grooverr calculates it from the scores and hearts, so nobody can change it. A player with no play has it too, with
+ * Grooverr calculates it from the plays and hearts, so nobody can change it. A player with no play has it too, with
  * nothing in it.
  *
  * @generated from message grooverr.v1.PlayerStats
@@ -60,7 +60,7 @@ export type PlayerStats = Message<"grooverr.v1.PlayerStats"> & {
   favoriteSongCount: number;
 
   /**
-   * The last play.
+   * The last play. If only a site has it, when the site received it.
    *
    * @generated from field: google.protobuf.Timestamp last_play_time = 5;
    */
@@ -116,7 +116,7 @@ export type PlayerStats_Level = Message<"grooverr.v1.PlayerStats.Level"> & {
   medianScorePercent: number;
 
   /**
-   * The last play at this level.
+   * The last play at this level. If only a site has it, when the site received it.
    *
    * @generated from field: google.protobuf.Timestamp last_play_time = 6;
    */

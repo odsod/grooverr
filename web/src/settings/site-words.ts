@@ -7,11 +7,12 @@ const PROVIDES: Record<Indexer_Provides, string> = {
   [Indexer_Provides.PROVIDES_UNSPECIFIED]: "",
   [Indexer_Provides.RELEASES]: "downloads",
   [Indexer_Provides.LEVELS]: "levels",
-  [Indexer_Provides.PLAYS]: "plays",
+  [Indexer_Provides.PLAY_COUNTS]: "plays",
   [Indexer_Provides.CHARTS]: "the packs of a song",
   [Indexer_Provides.TAGS]: "tags",
   [Indexer_Provides.EVENTS]: "events",
   [Indexer_Provides.STEP_ARTISTS]: "step artists",
+  [Indexer_Provides.PLAYERS]: "players",
 };
 
 /** Such as `downloads, levels and tags`. */

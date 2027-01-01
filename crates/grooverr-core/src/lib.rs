@@ -6,6 +6,7 @@ pub mod conflict_copy;
 pub mod copies;
 pub mod course;
 pub mod id;
+pub mod play_match;
 pub mod playlist;
 pub mod steps_type;
 pub mod text;

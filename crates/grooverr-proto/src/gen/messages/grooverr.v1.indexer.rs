@@ -784,7 +784,7 @@ pub mod indexer {
         /// How many charts a pack has at each level.
         LEVELS = 3i32,
         /// The plays of each chart in the last days: see GetPublicationStats.
-        PLAYS = 4i32,
+        PLAY_COUNTS = 4i32,
         /// The charts of a pack, which tell what pack a song is from.
         CHARTS = 5i32,
         /// Words for a pack, such as `technical`.
@@ -793,6 +793,8 @@ pub mod indexer {
         EVENTS = 7i32,
         /// Who made a pack.
         STEP_ARTISTS = 8i32,
+        /// People and what they played: see IndexerPlayerService and IndexerPlayService.
+        PLAYERS = 9i32,
     }
     impl Provides {
         ///Idiomatic alias for [`Self::PROVIDES_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -804,9 +806,9 @@ pub mod indexer {
         ///Idiomatic alias for [`Self::LEVELS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Levels: Self = Self::LEVELS;
-        ///Idiomatic alias for [`Self::PLAYS`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::PLAY_COUNTS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const Plays: Self = Self::PLAYS;
+        pub const PlayCounts: Self = Self::PLAY_COUNTS;
         ///Idiomatic alias for [`Self::CHARTS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Charts: Self = Self::CHARTS;
@@ -819,6 +821,9 @@ pub mod indexer {
         ///Idiomatic alias for [`Self::STEP_ARTISTS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StepArtists: Self = Self::STEP_ARTISTS;
+        ///Idiomatic alias for [`Self::PLAYERS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Players: Self = Self::PLAYERS;
     }
     impl ::core::default::Default for Provides {
         fn default() -> Self {
@@ -917,11 +922,12 @@ pub mod indexer {
                 0i32 => ::core::option::Option::Some(Self::PROVIDES_UNSPECIFIED),
                 1i32 => ::core::option::Option::Some(Self::RELEASES),
                 3i32 => ::core::option::Option::Some(Self::LEVELS),
-                4i32 => ::core::option::Option::Some(Self::PLAYS),
+                4i32 => ::core::option::Option::Some(Self::PLAY_COUNTS),
                 5i32 => ::core::option::Option::Some(Self::CHARTS),
                 6i32 => ::core::option::Option::Some(Self::TAGS),
                 7i32 => ::core::option::Option::Some(Self::EVENTS),
                 8i32 => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                9i32 => ::core::option::Option::Some(Self::PLAYERS),
                 _ => ::core::option::Option::None,
             }
         }
@@ -933,11 +939,12 @@ pub mod indexer {
                 Self::PROVIDES_UNSPECIFIED => "PROVIDES_UNSPECIFIED",
                 Self::RELEASES => "RELEASES",
                 Self::LEVELS => "LEVELS",
-                Self::PLAYS => "PLAYS",
+                Self::PLAY_COUNTS => "PLAY_COUNTS",
                 Self::CHARTS => "CHARTS",
                 Self::TAGS => "TAGS",
                 Self::EVENTS => "EVENTS",
                 Self::STEP_ARTISTS => "STEP_ARTISTS",
+                Self::PLAYERS => "PLAYERS",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -947,11 +954,12 @@ pub mod indexer {
                 }
                 "RELEASES" => ::core::option::Option::Some(Self::RELEASES),
                 "LEVELS" => ::core::option::Option::Some(Self::LEVELS),
-                "PLAYS" => ::core::option::Option::Some(Self::PLAYS),
+                "PLAY_COUNTS" => ::core::option::Option::Some(Self::PLAY_COUNTS),
                 "CHARTS" => ::core::option::Option::Some(Self::CHARTS),
                 "TAGS" => ::core::option::Option::Some(Self::TAGS),
                 "EVENTS" => ::core::option::Option::Some(Self::EVENTS),
                 "STEP_ARTISTS" => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                "PLAYERS" => ::core::option::Option::Some(Self::PLAYERS),
                 _ => ::core::option::Option::None,
             }
         }
@@ -960,11 +968,12 @@ pub mod indexer {
                 Self::PROVIDES_UNSPECIFIED,
                 Self::RELEASES,
                 Self::LEVELS,
-                Self::PLAYS,
+                Self::PLAY_COUNTS,
                 Self::CHARTS,
                 Self::TAGS,
                 Self::EVENTS,
                 Self::STEP_ARTISTS,
+                Self::PLAYERS,
             ]
         }
     }

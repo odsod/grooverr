@@ -125,3 +125,40 @@ test("the plays of all players are a column of the charts, and an order", async 
   await expect(first).toContainText("Neon Harbor");
   await expect(first).toContainText(isMobile ? /1\splay/ : /150/);
 });
+
+test("AC-22: a play that only a site has says when the site received it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const play = {
+    path: "players/alice/plays/1",
+    type: "CHART",
+    displayName: "Neon Harbor",
+    unresolvedChart: "aa",
+    level: 9,
+    receiveTime: new Date(2026, 11, 1, 20, 15).toISOString(),
+    indexers: ["indexers/arrowcloud"],
+    passed: true,
+    scorePercent: 97.25,
+    fromGame: false,
+  };
+  const both = {
+    ...play,
+    path: "players/alice/plays/2",
+    playTime: new Date(2026, 11, 2, 20).toISOString(),
+    fromGame: true,
+  };
+  await page.route("**/grooverr.v1.PlayService/ListPlays", (route) =>
+    route.fulfill({ json: { results: [both, play], totalSize: 2 } }),
+  );
+  await page.goto("/scores");
+  await logIn(page);
+  const day = page.getByRole("rowgroup", { name: "2026-12-01" });
+  await expect(day).toContainText("ArrowCloud received it at 20:15");
+  await expect(day).toContainText("97.25 %");
+  // Nobody knows the speed of the music, nor when it was danced.
+  await expect(day).not.toContainText("0x");
+  await expect(day.getByRole("time")).toHaveCount(1);
+  // The other one is also from the game, which knows when it was danced.
+  const other = page.getByRole("rowgroup", { name: "2026-12-02" });
+  await expect(other.getByLabel("Also on ArrowCloud")).toBeVisible();
+  await expect(other).not.toContainText("received it");
+});

@@ -1,5 +1,6 @@
 //! A server with users, and what calls it.
 
+pub mod arrowcloud;
 pub mod etterna;
 pub mod files;
 pub mod folder;

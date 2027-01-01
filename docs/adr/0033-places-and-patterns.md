@@ -44,6 +44,11 @@ flowchart LR
 - **Hearts are not a playlist.** They are charts and not songs, and nobody names, orders or deletes them.
 - **A playlist is songs to choose from. A course is songs played in a row,** and belongs to everybody.
 - **There is no place for players.** A player is a choice, because people look for lists and scores, and mostly for their own.
+- **A player of a site is something to discover,** so they have a tab in Discover ([ADR-0046](0046-players-of-sites.md)). Below them is what they played last, each play with its way into the library. A press on a player shows the songs that they played, the last played first. "Watch" keeps
+  somebody in the tab, and the tab is there also while nobody is watched, because this is where it starts.
+- **Who you are on a site is in Settings,** on the page of your account. An Admin links the others on the page for people. A name can belong to several people, so the page shows the
+  number of plays, the last one and a link to the page of each, and a person chooses.
+- **A play that only a site has says "received".** Its time is not in the column for the time of a play, because nobody knows when it was danced ([ADR-0048](0048-one-play-from-several-records.md)).
 
 ### The normal case fills the page, and the special case is one press away
 
