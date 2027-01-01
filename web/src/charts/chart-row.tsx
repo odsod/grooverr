@@ -6,6 +6,7 @@ import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChip } from "@/components/level-chip";
 import type { Features } from "@/components/table/features";
+import { playCount } from "@/components/table/play-count";
 import { TableRow } from "@/components/table/table";
 import type { TableLayout } from "@/components/table/use-columns";
 import type { Chart, Chart_Stats } from "@/gen/api/grooverr/v1/chart_pb";
@@ -55,6 +56,7 @@ export const CHART_COLUMNS = helper.columns([
       words: (chart) => known(formatMovement(chart), `plays like ${formatMovement(chart)}`),
     },
   }),
+  playCount((chart: Chart) => chart.playCount),
   helper.accessor(formatBpm, {
     id: "max_bpm",
     header: "BPM",

@@ -23,6 +23,9 @@ use crate::{
 /// `song` is the one with its first steps.
 const FROM: &str = "FROM chart JOIN song ON song.id = chart.song";
 
+/// By all players together. A play of a course counts only for the course.
+const PLAY_COUNT: &str = "(SELECT count(*) FROM score WHERE score.type = 'CHART' AND score.hash = substr(chart.path, length('charts/') + 1))";
+
 const STEP_ARTISTS: &str = "COALESCE((SELECT json_group_array(step_artist) FROM (
     SELECT DISTINCT link.step_artist FROM credit_step_artist link
     WHERE link.text IN (fold(ifnull(steps.credit, '')), fold(ifnull(steps.description, '')), fold(ifnull(steps.chart_name, '')))
@@ -62,6 +65,11 @@ const FIELDS: &[Field] = &[
     Field {
         name: "max_bpm",
         sql: "chart.max_bpm",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "play_count",
+        sql: PLAY_COUNT,
         kind: Kind::Number,
     },
     Field {
@@ -143,6 +151,7 @@ const ORDERS: &[Order] = &[
         "chart.stats ->> '$.movementRating'",
     ),
     ("create_time", "chart.create_time"),
+    ("play_count", PLAY_COUNT),
 ];
 
 #[expect(
@@ -191,6 +200,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Chart> {
         min_bpm: row.get("min_bpm")?,
         max_bpm: row.get("max_bpm")?,
         stats: row::json(row, "stats")?.into(),
+        play_count: row.get("play_count")?,
         ..Chart::default()
     })
 }
@@ -207,7 +217,7 @@ const SELECT: &str =
 pub fn get(conn: &Connection, path: &str) -> Result<Chart, Error> {
     let chart = conn
         .query_row(
-            &format!("{SELECT} {FROM} WHERE chart.path = ?"),
+            &format!("{SELECT}, {PLAY_COUNT} AS play_count {FROM} WHERE chart.path = ?"),
             [path],
             from_row,
         )
@@ -258,7 +268,7 @@ fn list(
     let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
-        "{SELECT} {FROM} WHERE chart.id IN (SELECT chart.id {FROM} WHERE {} ORDER BY {order} {limit})
+        "{SELECT}, {PLAY_COUNT} AS play_count {FROM} WHERE chart.id IN (SELECT chart.id {FROM} WHERE {} ORDER BY {order} {limit})
             ORDER BY {order}",
         condition.sql
     );

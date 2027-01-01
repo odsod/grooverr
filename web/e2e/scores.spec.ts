@@ -103,3 +103,25 @@ test("a user without a player learns how to get one", async ({ page, grooverr })
   await page.getByRole("main").getByRole("link", { name: "People" }).click();
   await expect(page).toHaveURL(/settings\/people/);
 });
+
+test("the plays of all players are a column of the charts, and an order", async ({ page, grooverr, isMobile }) => {
+  await grooverr.setUp();
+  await addPlays(grooverr);
+  await page.goto("/library?show=charts");
+  await logIn(page);
+  const table = page.getByRole("table", { name: "Charts" });
+  await expect(table).toBeVisible();
+  // A phone has no room for the heading that sorts.
+  if (isMobile) await page.goto("/library?show=charts&sort=-play_count");
+  else
+    await expect(async () => {
+      await table.getByRole("button", { name: /^Plays\s*[↑↓]?$/ }).click();
+      await expect(page).toHaveURL(/sort=-play_count$/, { timeout: 500 });
+    }).toPass();
+  const first = table
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
+    .first();
+  await expect(first).toContainText("Neon Harbor");
+  await expect(first).toContainText(isMobile ? /1\splay/ : /150/);
+});

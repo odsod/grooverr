@@ -60,6 +60,11 @@ pub struct ChartView<'a> {
     pub stats: ::buffa::MessageFieldView<
         super::super::__buffa::view::chart::StatsView<'a>,
     >,
+    /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
+    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    ///
+    /// Field 12: `play_count`
+    pub play_count: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ChartView<'a> {
@@ -192,6 +197,13 @@ impl<'a> ::buffa::MessageView<'a> for ChartView<'a> {
                     }
                 }
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.play_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -265,6 +277,7 @@ impl<'a> ::buffa::MessageView<'a> for ChartView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            play_count: self.play_count,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -324,6 +337,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ChartView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -382,6 +398,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ChartView<'a> {
                 buf,
             );
             self.stats.write_to(__cache, buf);
+        }
+        if let Some(v) = self.play_count {
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -444,6 +463,9 @@ impl<'__a> ::serde::Serialize for ChartView<'__a> {
             if let ::core::option::Option::Some(__v) = self.stats.as_option() {
                 __map.serialize_entry("stats", __v)?;
             }
+        }
+        if let ::core::option::Option::Some(__v) = self.play_count {
+            __map.serialize_entry("playCount", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         __map.end()
     }
@@ -621,6 +643,14 @@ impl ChartOwnedView {
         &self,
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::chart::StatsView<'_>> {
         &self.0.reborrow().stats
+    }
+    /// How often it was played, by all players of this server together, in any song that has it. Also plays that were not
+    /// passed. The plays of a course do not count. To see who played it, use ListScores.
+    ///
+    /// Field 12: `play_count`
+    #[must_use]
+    pub fn play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().play_count
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ChartView<'static>>> for ChartOwnedView {

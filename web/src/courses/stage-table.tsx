@@ -5,6 +5,7 @@ import { ShuffleIcon } from "lucide-react";
 import { formatBpm, formatLength, known } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
 import type { Features } from "@/components/table/features";
+import { playCount } from "@/components/table/play-count";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { useColumns } from "@/components/table/use-columns";
 import type { Row } from "@/courses/stages";
@@ -64,6 +65,7 @@ const COLUMNS = helper.columns([
     header: "Length",
     meta: { width: 4, align: "right", words: (stage) => known(length(stage), length(stage)) },
   }),
+  playCount(({ chart }: Stage) => chart?.playCount),
 ]);
 
 type StageTableProps = {

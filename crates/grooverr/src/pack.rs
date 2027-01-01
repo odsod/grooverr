@@ -38,6 +38,10 @@ use crate::{
 
 const SONG_COUNT: &str = "(SELECT count(*) FROM song WHERE song.pack = pack.id)";
 
+/// By all players together. A play of a course counts only for the course.
+const PLAY_COUNT: &str = "(SELECT count(*) FROM score WHERE score.type = 'CHART' AND score.hash IN (SELECT substr(chart.path, length('charts/') + 1)
+    FROM song JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id))";
+
 const CORRECTED: &str =
     "(pack.corrected OR EXISTS (SELECT 1 FROM song WHERE song.pack = pack.id AND song.corrected))";
 
@@ -89,6 +93,11 @@ const TABLE: Table = Table {
         Field {
             name: "song_count",
             sql: SONG_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "play_count",
+            sql: PLAY_COUNT,
             kind: Kind::Number,
         },
         Field {
@@ -157,6 +166,7 @@ const ORDERS: &[Order] = &[
     ("year", "pack.year"),
     ("song_count", SONG_COUNT),
     ("create_time", "pack.create_time"),
+    ("play_count", PLAY_COUNT),
 ];
 
 /// A pack as a refresh found it.
@@ -601,7 +611,7 @@ fn columns(view: View) -> String {
     };
     let view = row::name(view);
     format!(
-        "pack.*, {SONG_COUNT} AS song_count, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags,
+        "pack.*, {SONG_COUNT} AS song_count, {PLAY_COUNT} AS play_count, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags,
             '{view}' AS view, {counts} AS steps_type_counts, {levels} AS levels"
     )
 }
@@ -637,6 +647,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         event: row.get("event")?,
         tags: row::json(row, "tags")?.unwrap_or_default(),
         path: Some(path),
+        play_count: row.get("play_count")?,
         ..Pack::default()
     })
 }

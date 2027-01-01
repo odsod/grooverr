@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListSongsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)?$",
+                                    "^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time|play_count)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time|play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -216,7 +216,7 @@ impl ::protovalidate_buffa::Validate for ListSongsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, or only `random`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, `play_count`, or only `random`",
                             ),
                             for_key: false,
                         });
@@ -326,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListSongsRequestView<'_>
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)?$",
+                                    "^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time|play_count)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time|play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -357,7 +357,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListSongsRequestView<'_>
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, or only `random`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, `play_count`, or only `random`",
                             ),
                             for_key: false,
                         });

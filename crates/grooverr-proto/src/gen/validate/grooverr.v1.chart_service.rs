@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListChartsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time))*)?$",
+                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -190,7 +190,7 @@ impl ::protovalidate_buffa::Validate for ListChartsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, or only `random`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, `play_count`, or only `random`",
                             ),
                             for_key: false,
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListChartsRequestView<'_
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time))*)?$",
+                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time|play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -305,7 +305,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListChartsRequestView<'_
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, or only `random`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, `play_count`, or only `random`",
                             ),
                             for_key: false,
                         });

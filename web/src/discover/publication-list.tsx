@@ -1,7 +1,7 @@
 import { PackRow, usePackTable } from "@/components/pack-row";
 import { Table, TableHeading } from "@/components/table/table";
 import { GetButton } from "@/discover/get-button";
-import { useIncompletePacks, usePackFacts } from "@/discover/pack-facts";
+import { ONLY_IN_LIBRARY, useIncompletePacks, usePackFacts } from "@/discover/pack-facts";
 import { PublicationDetails } from "@/discover/publication-details";
 import type { Wanted } from "@/discover/use-downloads";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
@@ -36,7 +36,7 @@ export function PublicationList({ publications, levels, missing, orderBy, opened
     facts: ofPublication(publication, ownOf(publication)),
     levels,
   }));
-  const { table, layout, menu, measure } = usePackTable({ lines, missing: ["banner_url", ...missing], orderBy });
+  const { table, layout, menu, measure } = usePackTable({ lines, missing: [...ONLY_IN_LIBRARY, ...missing], orderBy });
   return (
     <Table ref={measure} aria-label="Packs">
       <TableHeading table={table} layout={layout} menu={menu} expands />

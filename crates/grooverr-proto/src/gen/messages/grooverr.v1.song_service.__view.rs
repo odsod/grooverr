@@ -280,7 +280,7 @@ pub struct ListSongsRequestView<'a> {
     ///   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
     ///   set.
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - True or false: `has_lua`, `corrected`.
@@ -654,7 +654,7 @@ impl ListSongsRequestOwnedView {
     ///   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
     ///   set.
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - True or false: `has_lua`, `corrected`.

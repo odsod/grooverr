@@ -1,3 +1,4 @@
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { Link } from "@tanstack/react-router";
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { cn } from "cn";
@@ -5,7 +6,9 @@ import { Fragment, type ReactNode, useEffect, useRef } from "react";
 
 import { counted } from "@/components/counted";
 import { LevelBars, levelsText } from "@/components/level-bars";
+import { added } from "@/components/table/added";
 import type { Features } from "@/components/table/features";
+import { playCount } from "@/components/table/play-count";
 import { TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import { WeeklyLine } from "@/components/weekly-line";
@@ -56,6 +59,10 @@ export type PackFacts = {
   levels: LevelCount[];
   numbers: PackNumbers;
   year?: number | undefined;
+  /** Only of a pack of the library. */
+  playCount?: number;
+  /** Only of a pack of the library: when it came. */
+  createTime?: Timestamp | undefined;
 };
 
 /** One pack in a list. */
@@ -127,11 +134,13 @@ const COLUMNS = helper.columns([
   NAME,
   SONGS,
   LEVELS,
+  playCount(({ facts }: PackLine) => facts.playCount),
   numberColumn("plays"),
   numberColumn("players"),
   YEAR,
   numberColumn("popularity"),
   numberColumn("etternaPlays"),
+  added(({ facts }: PackLine) => facts.createTime),
 ]);
 
 type PackTableOptions = {

@@ -5,7 +5,9 @@ import { useEffect, useRef } from "react";
 import { formatBpm, formatLength, known } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
 import { LEVEL_CLASS, LevelPlaces, LEVELS_WIDTH } from "@/components/level-places";
+import { added } from "@/components/table/added";
 import type { Features } from "@/components/table/features";
+import { playCount } from "@/components/table/play-count";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
@@ -23,7 +25,7 @@ type SongTableOptions = {
   levels?: { min?: number | undefined; max?: number | undefined };
 };
 
-type SongLine = SongWithCharts & Omit<SongTableOptions, "songs">;
+type SongLine = SongWithCharts & Omit<SongTableOptions, "songs" | "withPack">;
 
 const helper = createColumnHelper<Features, SongLine>();
 
@@ -43,7 +45,7 @@ const COLUMNS = helper.columns([
     meta: {
       width: 12,
       isName: true,
-      words: ({ song, withPack }) => [song.artist, withPack && song.packDisplayName].filter(Boolean).join(" · "),
+      words: ({ song }) => song.artist,
     },
     cell: ({ row }) => {
       const { displayName, subtitle } = row.original.song;
@@ -62,6 +64,13 @@ const COLUMNS = helper.columns([
     meta: { width: LEVELS_WIDTH },
     cell: ({ row }) => <SongLevels line={row.original} />,
   }),
+  helper.accessor(({ song }) => song.packDisplayName, {
+    id: "pack_display_name",
+    header: "Pack",
+    meta: { width: 11, words: ({ song }) => song.packDisplayName },
+    cell: ({ getValue }) => <span className="line-clamp-2">{getValue()}</span>,
+  }),
+  playCount(({ song }: SongLine) => song.playCount),
   helper.accessor(bpm, {
     id: "max_bpm",
     header: "BPM",
@@ -72,13 +81,21 @@ const COLUMNS = helper.columns([
     header: "Length",
     meta: { width: 4, align: "right", words: (line) => known(length(line), length(line)) },
   }),
+  helper.accessor(({ song }) => song.genre, {
+    id: "genre",
+    header: "Genre",
+    meta: { width: 8, isExtra: true, words: ({ song }) => song.genre },
+    cell: ({ getValue }) => <span className="block truncate">{getValue()}</span>,
+  }),
+  added(({ song }: SongLine) => song.createTime),
 ]);
 
 /** The table of songs of the library, the same in a pack, a search and Picks. */
-export function useSongTable({ songs, ...rest }: SongTableOptions) {
+export function useSongTable({ songs, withPack = false, ...rest }: SongTableOptions) {
   return useColumns({
     kind: "songs",
     columns: COLUMNS,
+    missing: withPack ? [] : ["pack_display_name"],
     rows: songs.map((each) => ({ ...each, ...rest })),
     getRowId: ({ song }) => song.path,
     actions: 0,

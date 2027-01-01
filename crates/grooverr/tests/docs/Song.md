@@ -113,6 +113,12 @@ interface Song {
   readonly cdtitleUrl?: string;
   /** The address of the jacket, a square cover, as a path on this server. Not set if the song has none. Starts with "/". */
   readonly jacketUrl?: string;
+  /**
+   * How often its charts were played, by all players of this server together. Also plays that were not passed, and those of
+   * the same charts in other songs. The plays of a course do not count.
+   * 0 or more.
+   */
+  readonly playCount?: number;
 }
 
 /**

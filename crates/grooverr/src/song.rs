@@ -32,11 +32,16 @@ use crate::{
     },
 };
 
+/// By all players together. A play of a course counts only for the course.
+const PLAY_COUNT: &str = "(SELECT count(*) FROM score WHERE score.type = 'CHART' AND score.hash IN (SELECT substr(chart.path, length('charts/') + 1)
+    FROM steps JOIN chart ON chart.id = steps.chart WHERE steps.song = song.id))";
+
 const SELECT: &str =
     "SELECT song.*, pack.path AS pack_path, pack.display_name AS pack_display_name,
         (SELECT json_group_array(copy.path ORDER BY copy.path) FROM song copy
-            WHERE copy.copies = song.copies AND copy.id <> song.id) AS copy_songs
-    FROM song JOIN pack ON pack.id = song.pack";
+            WHERE copy.copies = song.copies AND copy.id <> song.id) AS copy_songs";
+
+const FROM: &str = "FROM song JOIN pack ON pack.id = song.pack";
 
 /// All numbers of a chart, for the filter of charts and of songs.
 pub const STATS: &[Field] = &[
@@ -320,6 +325,11 @@ pub const TABLE: Table = Table {
             kind: Kind::Number,
         },
         Field {
+            name: "play_count",
+            sql: PLAY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
             name: "create_time",
             sql: "song.create_time",
             kind: Kind::Time,
@@ -372,6 +382,7 @@ const ORDERS: &[Order] = &[
     ("min_bpm", "song.min_bpm"),
     ("max_bpm", "song.max_bpm"),
     ("create_time", "song.create_time"),
+    ("play_count", PLAY_COUNT),
 ];
 
 /// A song as a refresh found it.
@@ -630,6 +641,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         cdtitle_url: url("cdtitle")?,
         jacket_url: url("jacket")?,
         path: Some(path),
+        play_count: row.get("play_count")?,
         ..Song::default()
     })
 }
@@ -646,7 +658,11 @@ fn only(mut songs: Vec<Song>) -> Song {
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Song, Error> {
     let song = conn
-        .query_row(&format!("{SELECT} WHERE song.path = ?"), [path], from_row)
+        .query_row(
+            &format!("{SELECT}, {PLAY_COUNT} AS play_count {FROM} WHERE song.path = ?"),
+            [path],
+            from_row,
+        )
         .optional()?;
     song.ok_or_else(|| error::not_found(path))
 }
@@ -712,7 +728,7 @@ fn list(
     let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
-        "{SELECT} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
+        "{SELECT}, {PLAY_COUNT} AS play_count {FROM} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
             ORDER BY {order} {limit}) ORDER BY {order}"
     );
     let found = page.read(conn, &count, &sql, &values, from_row)?;

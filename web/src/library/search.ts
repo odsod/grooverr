@@ -31,6 +31,7 @@ const FIELDS = [
   "length_seconds",
   "stats.peak_notes_per_second",
   "stats.movement_rating",
+  "play_count",
 ];
 const SORTS = FIELDS.flatMap((field) => [field, `-${field}`]);
 

@@ -18,7 +18,7 @@ test("AC-36: hide, show and move columns, and find them so after a reload", asyn
   const shows = async () => {
     // A phone has no room for a column, so the line below the name has the same facts.
     if (isMobile) await expect(first).toContainText(/150\sBPM · peak\s[\d.]+ · \d+\ssteps/);
-    else await expect(headings(page)).toHaveText([/Level/, /Song/, /BPM/, /Length/, /Peak/, /Steps/, ""]);
+    else await expect(headings(page)).toHaveText([/Level/, /Song/, /^Plays\s*$/, /BPM/, /Length/, /Peak/, /Steps/, ""]);
   };
   await shows();
   await page.reload();
@@ -31,20 +31,21 @@ test("AC-36: hide, show and move columns, and find them so after a reload", asyn
   await page.keyboard.press("Space");
   await menu.getByRole("button", { name: "Move Peak" }).focus();
   await page.keyboard.press("Space");
-  await expect(page.getByText(/Now at line 4 of/)).toBeAttached();
-  for (const line of [3, 2]) {
+  await expect(page.getByText(/Now at line 5 of/)).toBeAttached();
+  for (const line of [4, 3]) {
     await page.keyboard.press("ArrowUp");
     await expect(page.getByText(`Now at line ${line} of`)).toBeAttached();
   }
   await page.keyboard.press("Space");
   await expect(page).toHaveURL(/show=charts&sort=level$/);
   if (isMobile) await expect(first).toContainText(/peak\s[\d.]+ · 150\sBPM · \d+\ssteps/);
-  else await expect(headings(page)).toHaveText([/Level/, /Song/, /Peak/, /BPM/, /Steps/, ""]);
+  else await expect(headings(page)).toHaveText([/Level/, /Song/, /^Plays\s*$/, /Peak/, /BPM/, /Steps/, ""]);
 
   await menu.getByRole("button", { name: "Set back" }).click();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  if (!isMobile) await expect(headings(page)).toHaveText([/Level/, /Song/, /Plays like/, /BPM/, /Length/, /Peak/, ""]);
+  if (!isMobile)
+    await expect(headings(page)).toHaveText([/Level/, /Song/, /Plays like/, /^Plays\s*$/, /BPM/, /Length/, /Peak/, ""]);
   else await expect(first).toContainText(/150\sBPM · peak\s[\d.]+$/);
 });
 
