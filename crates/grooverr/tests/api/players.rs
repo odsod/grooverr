@@ -256,6 +256,29 @@ async fn a_profile_that_cannot_be_read_keeps_the_player() {
 }
 
 #[tokio::test]
+async fn a_file_among_the_players_is_no_health_issue() {
+    let server = TestServer::start().await;
+    server.player("Ann", "users/member").await;
+    let profiles = server.folder().join("profiles");
+    let issues = async || {
+        server.read_small_folders().await;
+        server.list("ListHealthIssues", json!({})).await
+    };
+    fs::write(profiles.join(".stignore"), "stats.bin").unwrap();
+    assert_eq!(issues().await, Vec::<Json>::new());
+
+    // A folder that has a player who cannot be read still is one.
+    let broken = profiles.join("broken");
+    fs::create_dir(&broken).unwrap();
+    fs::write(broken.join("profile.ini"), [0xff, 0xfe]).unwrap();
+    let found = issues().await;
+    assert_eq!(found.len(), 1, "{found:?}");
+    let file = broken.join("profile.ini").display().to_string();
+    assert_eq!(found[0]["problem"]["file"], json!(file));
+    assert_eq!(server.list("ListPlayers", json!({})).await.len(), 1);
+}
+
+#[tokio::test]
 async fn players_ac8_member_edits_own_lists() {
     let server = TestServer::start().await;
     let (ann, _) = server.player("Ann", "users/member").await;
@@ -425,6 +448,16 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
     server.locked(|| fs::create_dir(&profiles).unwrap()).await;
     server.read_small_folders().await;
     assert_eq!(all().await, before);
+    // The list of a sync tool can stay behind, and is no player.
+    let ignored = profiles.join(".stignore");
+    server
+        .locked(|| fs::write(&ignored, "stats.bin").unwrap())
+        .await;
+    server.read_small_folders().await;
+    assert_eq!(all().await, before);
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0]["problem"]["reason"], "STORAGE_FAILED");
     // Those for everybody are somewhere else, and still read.
     let file = server.folder().join("playlists/Mine.txt");
     server.locked(|| fs::remove_file(file).unwrap()).await;
@@ -433,6 +466,7 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
 
     server
         .locked(|| {
+            fs::remove_file(&ignored).unwrap();
             fs::remove_dir(&profiles).unwrap();
             fs::rename(&away, &profiles).unwrap();
         })
