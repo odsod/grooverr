@@ -6,10 +6,11 @@ import { meQuery } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { SortableList } from "@/components/sortable-list";
-import { type Indexer, Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { type Indexer, Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { BOX, Section } from "@/settings/section";
 import { SiteLine } from "@/settings/site-line";
+import { isInTrouble } from "@/settings/site-words";
 import { useSiteChanges, useSites } from "@/settings/use-sites";
 
 export const Route = createFileRoute("/_app/settings/sites")({ component: Sites });
@@ -30,7 +31,7 @@ function Sites() {
       onTurn={(enabled) => turn.mutate({ path: site.path, enabled })}
       onTest={() => test.mutate(site.path)}
       isTesting={test.isPending && test.variables === site.path}
-      works={test.data?.path === site.path && test.data.state === Indexer_State.ACTIVE}
+      works={test.data?.path === site.path && !isInTrouble(test.data)}
     />
   );
   return (

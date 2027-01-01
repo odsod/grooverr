@@ -128,9 +128,13 @@ message ListPublicationsResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
-  // The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
-  // of paths can be added.
-  repeated string unreachable = 4 [(buf.validate.field).repeated.unique = true];
+  // The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+  // says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
+  // after some seconds. More kinds of paths can be added.
+  repeated string unreachable = 4 [
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (buf.validate.field).repeated.unique = true
+  ];
 }
 
 // The request of GetPublicationStats.

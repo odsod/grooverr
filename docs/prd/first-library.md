@@ -32,7 +32,7 @@ This PRD is about a person without songs. Who has songs already starts with the 
 
 - The agent is on another computer than the server → it asks the person to make a key in Settings.
 - Grooverr cannot write in the folder → the agent says so before it proposes anything, and what to change.
-- The sites are not read yet → the agent waits, because until then levels, tags and dates are missing or wrong. A site is down → the agent says so, and goes on without it.
+- The sites are not read yet → Grooverr says which, and the agent waits, because until then levels, tags and dates are missing or wrong. A site is down → the agent says so, and goes on without it.
 - The agent may not download, such as by the rules of its maker → it says so, and gives the person a link to each pack on the page, to get it with one press.
 - A download fails → the agent says which, and the others go on.
 - The folder is gone, or Grooverr still reads it → no prompt shows, because the library is perhaps not empty.

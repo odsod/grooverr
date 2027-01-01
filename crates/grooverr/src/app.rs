@@ -196,7 +196,8 @@ impl App {
 
     /// Makes the rows of the indexers that this version knows, and keeps the rows that are there.
     async fn add_indexers(&self) -> Result<()> {
-        let add = move |tx: &Transaction<'_>, _: &mut _| indexer::ensure(tx);
+        let catalogue = self.config.catalogue;
+        let add = move |tx: &Transaction<'_>, _: &mut _| indexer::ensure(tx, catalogue);
         self.db.write(&Caller::server(), add).await?;
         Ok(())
     }

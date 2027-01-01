@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer.proto.
  */
 export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSKHCAoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPwoIcHJvdmlkZXMYCCADKA4yHS5ncm9vdmVyci52MS5JbmRleGVyLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMikAEKCFByb3ZpZGVzEhgKFFBST1ZJREVTX1VOU1BFQ0lGSUVEEAASDAoIUkVMRUFTRVMQARIKCgZMRVZFTFMQAxIPCgtQTEFZX0NPVU5UUxAEEgoKBkNIQVJUUxAFEggKBFRBR1MQBhIKCgZFVkVOVFMQBxIQCgxTVEVQX0FSVElTVFMQCBILCgdQTEFZRVJTEAk6wgK6SPkBGoIBChBpbmRleGVyLnByb2JsZW1zEjlgcHJvYmxlbXNgIHNheXMgd2h5IGlmIGBzdGF0ZWAgaXMgYFNVU1BFTkRFRGAgb3IgYEZBSUxFRGAaMyEodGhpcy5zdGF0ZSBpbiBbMiwgM10pIHx8IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMBpyChJpbmRleGVyLnJldHJ5X3RpbWUSMWByZXRyeV90aW1lYCBpcyBzZXQgb25seSBpbiB0aGUgc3RhdGUgYFNVU1BFTkRFRGAaKWhhcyh0aGlzLnJldHJ5X3RpbWUpID09ICh0aGlzLnN0YXRlID09IDIpkk9CChZncm9vdmVyci5kYW5jZS9pbmRleGVyEhVpbmRleGVycy97aW5kZXhlcl9pZH0aB2luZGV4ZXIiCGluZGV4ZXJzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSKjCAoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPwoIcHJvdmlkZXMYCCADKA4yHS5ncm9vdmVyci52MS5JbmRleGVyLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBImEKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMSDAoIQ1JFQVRJTkcQBBIMCghVUERBVElORxAFIpABCghQcm92aWRlcxIYChRQUk9WSURFU19VTlNQRUNJRklFRBAAEgwKCFJFTEVBU0VTEAESCgoGTEVWRUxTEAMSDwoLUExBWV9DT1VOVFMQBBIKCgZDSEFSVFMQBRIICgRUQUdTEAYSCgoGRVZFTlRTEAcSEAoMU1RFUF9BUlRJU1RTEAgSCwoHUExBWUVSUxAJOsICukj5ARqCAQoQaW5kZXhlci5wcm9ibGVtcxI5YHByb2JsZW1zYCBzYXlzIHdoeSBpZiBgc3RhdGVgIGlzIGBTVVNQRU5ERURgIG9yIGBGQUlMRURgGjMhKHRoaXMuc3RhdGUgaW4gWzIsIDNdKSB8fCB0aGlzLnByb2JsZW1zLnNpemUoKSA+IDAacgoSaW5kZXhlci5yZXRyeV90aW1lEjFgcmV0cnlfdGltZWAgaXMgc2V0IG9ubHkgaW4gdGhlIHN0YXRlIGBTVVNQRU5ERURgGiloYXModGhpcy5yZXRyeV90aW1lKSA9PSAodGhpcy5zdGF0ZSA9PSAyKZJPQgoWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIVaW5kZXhlcnMve2luZGV4ZXJfaWR9GgdpbmRleGVyIghpbmRleGVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
@@ -29,7 +29,8 @@ export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
  * comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
  * site, use a link or an upload: see DownloadService.
  *
- * `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+ * `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+ * what the site knows: wait until no indexer is. After RefreshIndexer it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
  * about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
  * read before stays in the catalogue in both states, and `read_time` says how old it is.
  *
@@ -59,7 +60,7 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
   displayName: string;
 
   /**
-   * How the last call to the site went.
+   * If the site works, and if the catalogue has what it says.
    *
    * @generated from field: grooverr.v1.Indexer.State state = 4;
    */
@@ -124,7 +125,7 @@ export const IndexerSchema: GenMessage<Indexer> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_indexer, 0);
 
 /**
- * How the last call to the site went.
+ * If the site works, and if the catalogue has what it says. More values can be added.
  *
  * @generated from enum grooverr.v1.Indexer.State
  */
@@ -137,7 +138,7 @@ export enum Indexer_State {
   STATE_UNSPECIFIED = 0,
 
   /**
-   * It works, or was not asked yet.
+   * It works, and the catalogue has all its lists. Also during the daily reading, and if the indexer is off and the last call went well, or nobody asked it yet.
    *
    * @generated from enum value: ACTIVE = 1;
    */
@@ -157,6 +158,21 @@ export enum Indexer_State {
    * @generated from enum value: FAILED = 3;
    */
   FAILED = 3,
+
+  /**
+   * Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
+   * artists are missing there. It ends by itself.
+   *
+   * @generated from enum value: CREATING = 4;
+   */
+  CREATING = 4,
+
+  /**
+   * Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
+   *
+   * @generated from enum value: UPDATING = 5;
+   */
+  UPDATING = 5,
 }
 
 /**

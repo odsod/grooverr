@@ -176,6 +176,21 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - So [ITGdb](../research/itgdb.md) is in the catalogue like the others. Its list is dozens of pages, and nobody waits for it.
 - A site that is down keeps its old answer, and is named.
 
+### If the catalogue is complete
+
+On a new server, the first list of a slow site takes minutes. Until then the catalogue looks complete, and a client that trusts it drops good packs because their levels are not known.
+
+- **The state of the indexer says it.** `CREATING` is an indexer that is on and works, but whose lists are not all in the catalogue: at the first start, and after it was turned on. `Library` has
+  the same state. If the site fails before that, it is `SUSPENDED` or `FAILED`.
+- **`UPDATING` is an indexer that somebody asked to read again,** until the catalogue has the new lists. The last ones are complete, so a client can go on. It waits only if the person wants
+  what is new.
+- **The answer names the indexer in `unreachable`** (AEP-217), so that a client sees that something is missing. Its state says why: `SUSPENDED` and `FAILED` are down, and `CREATING` and `UPDATING` are read now.
+- **The daily reading shows nowhere:** the indexer stays `ACTIVE` and is not named, because its last lists are complete and nobody waits for the new ones.
+- **What counts is the catalogue, and not the saved answers.** Each time that the catalogue is made, it notes how old the lists in it are. So nothing is called complete in the time between a new answer and
+  the next round.
+- **Only the lists count,** and not the songs of each pack, which take hours. `songs_known` says it for each pack.
+- With `GROOVERR_CATALOGUE=off` nothing is read, so no indexer is `CREATING` or `UPDATING`, and `unreachable` has only those that failed in the call itself.
+
 ## Alternatives considered
 
 ### Move `Release` out of its indexer, and list its sources
@@ -194,6 +209,18 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 ### A mean popularity of all sites
 
 - They count other people, in another way, over another time. The number would mean nothing.
+
+### A list `reading` beside `unreachable`
+
+- The answer then says by itself why something is missing. But AEP-217 wants the reason in another method, and AEP-132 knows no such field. The state of the indexer has it.
+
+### The jobs say when the catalogue is complete
+
+- A log of the work in the background says what runs, and not if an answer is complete: work that has not begun, or that failed, does not run either.
+
+### One call for the status of the whole server
+
+- GetLibrary, ListIndexers and ListHealthIssues say it, and the first page of `/docs` names them. One call for all can come when clients still miss it.
 
 ## Consequences
 

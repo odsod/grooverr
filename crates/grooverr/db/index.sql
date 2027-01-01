@@ -359,6 +359,13 @@ CREATE TABLE credit_step_artist (
 
 CREATE INDEX credit_step_artist_artist ON credit_step_artist (step_artist);
 
+-- What the catalogue has from each indexer. Empty if Grooverr reads no site in the background.
+CREATE TABLE catalogue_site (
+  indexer TEXT NOT NULL PRIMARY KEY,
+  -- When its lists in the catalogue were read: the oldest of them. Not set if one is missing, or if the indexer is off.
+  read_time TEXT
+) STRICT, WITHOUT ROWID;
+
 -- A pack as its makers published it, joined from the sites that are on (ADR-0037). It is made again from the saved answers.
 CREATE TABLE publication (
   path TEXT NOT NULL PRIMARY KEY,

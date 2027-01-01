@@ -40,10 +40,15 @@ export function timeWord(date: Date, now = new Date()): string {
   return `${dayWord(date, now)} at ${date.toLocaleTimeString("en-GB", { timeStyle: "short" })}`;
 }
 
+/** The last call to the site failed, and `problems` says why. */
+export function isInTrouble({ state }: Pick<Indexer, "state">): boolean {
+  return state === Indexer_State.SUSPENDED || state === Indexer_State.FAILED;
+}
+
 /** Why a site gives nothing new, how old its list is, and when Grooverr asks it again. */
 export function siteTrouble(site: Indexer, now = new Date()): string {
-  const { displayName, state, problems, readTime, retryTime } = site;
-  const [problem] = state === Indexer_State.ACTIVE ? [] : problems;
+  const { displayName, problems, readTime, retryTime } = site;
+  const [problem] = isInTrouble(site) ? problems : [];
   const why =
     problem === undefined
       ? `Grooverr gets nothing from ${displayName} now.`

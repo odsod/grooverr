@@ -9,7 +9,8 @@
 /// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
 /// site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+/// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+/// what the site knows: wait until no indexer is. After RefreshIndexer it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 /// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 /// read before stays in the catalogue in both states, and `read_time` says how old it is.
 #[derive(Clone, Debug, Default)]
@@ -29,7 +30,7 @@ pub struct IndexerView<'a> {
     ///
     /// Field 3: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
-    /// How the last call to the site went.
+    /// If the site works, and if the catalogue has what it says.
     ///
     /// Field 4: `state`
     pub state: ::core::option::Option<::buffa::EnumValue<super::super::indexer::State>>,
@@ -639,7 +640,7 @@ impl IndexerOwnedView {
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
     }
-    /// How the last call to the site went.
+    /// If the site works, and if the catalogue has what it says.
     ///
     /// Field 4: `state`
     #[must_use]

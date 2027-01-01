@@ -31,7 +31,8 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Standard fields where one fits, such as `display_name`                                   | Partly AEP 122, 142, 148. If one fits is a judgment    |
 | Links go one way, in the order of ADR-0022                                               | `RESOURCE_ORDER`                                       |
 | A link has the name of its resource at the end, or `resource` if it can be of many types | `LINK_NAME`                                            |
-| A text with the name of a resource has a `resource_reference`                            | `LINK_NAME`                                            |
+| A text with the name of a resource, and `unreachable`, has a `resource_reference`        | `LINK_NAME`                                            |
+| So has a text whose comment shows a path of ours, such as `packs/my-pack`                | `LINK_NAME`                                            |
 | What stands for another resource has its `display_name`                                  | `LINK_DISPLAY_NAME`                                    |
 | Other facts of another resource only if the list can filter or sort by them              | No: if a fact is a copy is a judgment                  |
 | A name from a file that points to nothing is `unresolved_<field>`                        | `UNRESOLVED`                                           |

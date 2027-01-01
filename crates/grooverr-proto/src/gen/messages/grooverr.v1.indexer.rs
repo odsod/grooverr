@@ -9,7 +9,8 @@
 /// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
 /// site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+/// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+/// what the site knows: wait until no indexer is. After RefreshIndexer it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 /// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 /// read before stays in the catalogue in both states, and `read_time` says how old it is.
 #[derive(Clone, PartialEq, Default)]
@@ -43,7 +44,7 @@ pub struct Indexer {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// How the last call to the site went.
+    /// If the site works, and if the catalogue has what it says.
     ///
     /// Field 4: `state`
     #[serde(
@@ -616,20 +617,25 @@ pub const __INDEXER_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::ty
 pub mod indexer {
     #[allow(unused_imports)]
     use super::*;
-    /// How the last call to the site went.
+    /// If the site works, and if the catalogue has what it says. More values can be added.
     #[allow(non_camel_case_types)]
     #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
     #[repr(i32)]
     pub enum State {
         /// Never used.
         STATE_UNSPECIFIED = 0i32,
-        /// It works, or was not asked yet.
+        /// It works, and the catalogue has all its lists. Also during the daily reading, and if the indexer is off and the last call went well, or nobody asked it yet.
         ACTIVE = 1i32,
         /// It failed, and Grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
         /// longer with each failure.
         SUSPENDED = 2i32,
         /// It cannot work until a person corrects something: `problems` says what.
         FAILED = 3i32,
+        /// Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
+        /// artists are missing there. It ends by itself.
+        CREATING = 4i32,
+        /// Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
+        UPDATING = 5i32,
     }
     impl State {
         ///Idiomatic alias for [`Self::STATE_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -644,6 +650,12 @@ pub mod indexer {
         ///Idiomatic alias for [`Self::FAILED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Failed: Self = Self::FAILED;
+        ///Idiomatic alias for [`Self::CREATING`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Creating: Self = Self::CREATING;
+        ///Idiomatic alias for [`Self::UPDATING`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Updating: Self = Self::UPDATING;
     }
     impl ::core::default::Default for State {
         fn default() -> Self {
@@ -743,6 +755,8 @@ pub mod indexer {
                 1i32 => ::core::option::Option::Some(Self::ACTIVE),
                 2i32 => ::core::option::Option::Some(Self::SUSPENDED),
                 3i32 => ::core::option::Option::Some(Self::FAILED),
+                4i32 => ::core::option::Option::Some(Self::CREATING),
+                5i32 => ::core::option::Option::Some(Self::UPDATING),
                 _ => ::core::option::Option::None,
             }
         }
@@ -755,6 +769,8 @@ pub mod indexer {
                 Self::ACTIVE => "ACTIVE",
                 Self::SUSPENDED => "SUSPENDED",
                 Self::FAILED => "FAILED",
+                Self::CREATING => "CREATING",
+                Self::UPDATING => "UPDATING",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -765,11 +781,20 @@ pub mod indexer {
                 "ACTIVE" => ::core::option::Option::Some(Self::ACTIVE),
                 "SUSPENDED" => ::core::option::Option::Some(Self::SUSPENDED),
                 "FAILED" => ::core::option::Option::Some(Self::FAILED),
+                "CREATING" => ::core::option::Option::Some(Self::CREATING),
+                "UPDATING" => ::core::option::Option::Some(Self::UPDATING),
                 _ => ::core::option::Option::None,
             }
         }
         fn values() -> &'static [Self] {
-            &[Self::STATE_UNSPECIFIED, Self::ACTIVE, Self::SUSPENDED, Self::FAILED]
+            &[
+                Self::STATE_UNSPECIFIED,
+                Self::ACTIVE,
+                Self::SUSPENDED,
+                Self::FAILED,
+                Self::CREATING,
+                Self::UPDATING,
+            ]
         }
     }
     /// One kind of thing that a site gives. New values can be added.
