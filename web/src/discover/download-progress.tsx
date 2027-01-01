@@ -11,8 +11,8 @@ import { siteOf, sizeText } from "@/discover/format";
 import { useRelease, useSiteNames } from "@/discover/use-catalogue";
 import { useRetry, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import type { Indexer } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
+import type { Site } from "@/gen/api/grooverr/v1/site_pb";
 import { useCanChange } from "@/playlists/use-can-change";
 import { isInTrouble } from "@/settings/site-words";
 import { useSites } from "@/settings/use-sites";
@@ -40,7 +40,7 @@ export function DownloadProgress({ download, releases = [], onGet }: DownloadPro
   const { path, displayName, state, problems, downloadedBytes, sizeBytes } = download;
   const release = download.content.case === "release" ? download.content.value : "";
   const site = useSites().data?.find((each) => each.path === siteOf(release));
-  const isBlocked = problems.some(({ reason }) => reason === Problem_Reason.INDEXER_BLOCKED);
+  const isBlocked = problems.some(({ reason }) => reason === Problem_Reason.SITE_BLOCKED);
   // Later the site can answer again, and then it is worth another try.
   if (state === Download_State.FAILED && isBlocked && site && isInTrouble(site))
     return <OtherWays download={download} site={site} releases={releases} onGet={canGet ? onGet : undefined} />;
@@ -75,7 +75,7 @@ export function DownloadProgress({ download, releases = [], onGet }: DownloadPro
 }
 
 /** To try a site again that blocks programs is no use today. Another site can have it, and a person can get it there. Its page is only known if Grooverr has read it before. */
-function OtherWays({ download, site, releases = [], onGet }: DownloadProgressProps & { site: Indexer }) {
+function OtherWays({ download, site, releases = [], onGet }: DownloadProgressProps & { site: Site }) {
   const nameOf = useSiteNames();
   const { data } = useRelease(download.content.case === "release" ? download.content.value : undefined);
   return (
@@ -102,7 +102,7 @@ function OtherWays({ download, site, releases = [], onGet }: DownloadProgressPro
               </DropdownMenuItem>
             ))}
         <DropdownMenuItem asChild>
-          <a href={data?.pageUrl || site.siteUrl} target="_blank" rel="noreferrer">
+          <a href={data?.pageUrl || site.pageUrl} target="_blank" rel="noreferrer">
             Open {data?.pageUrl && "its page on "}
             {site.displayName}
           </a>

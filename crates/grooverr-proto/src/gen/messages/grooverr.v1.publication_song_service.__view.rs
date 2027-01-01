@@ -280,12 +280,12 @@ pub struct ListPublicationSongsRequestView<'a> {
     ///
     /// Supported:
     /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way.
-    /// - `played_by("indexers/arrowcloud/players/...")`: those with a chart that this player of a site has played. `indexers/-/players/-` is all
+    /// - `played_by("sites/arrowcloud/players/...")`: those with a chart that this player of a site has played. `sites/-/players/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-    /// - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
+    /// - Lists of paths: `sites`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     /// - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
     ///
@@ -295,7 +295,7 @@ pub struct ListPublicationSongsRequestView<'a> {
     /// Examples:
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-    /// - What the monitored players play, and the library does not have: `played_by("indexers/-/players/-") && song == null && !repeat`
+    /// - What the monitored players play, and the library does not have: `played_by("sites/-/players/-") && song == null && !repeat`
     /// - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
     ///   `-arrowcloud_weekly_play_count`
     ///
@@ -617,12 +617,12 @@ impl ListPublicationSongsRequestOwnedView {
     ///
     /// Supported:
     /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way.
-    /// - `played_by("indexers/arrowcloud/players/...")`: those with a chart that this player of a site has played. `indexers/-/players/-` is all
+    /// - `played_by("sites/arrowcloud/players/...")`: those with a chart that this player of a site has played. `sites/-/players/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-    /// - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
+    /// - Lists of paths: `sites`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     /// - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
     ///
@@ -632,7 +632,7 @@ impl ListPublicationSongsRequestOwnedView {
     /// Examples:
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-    /// - What the monitored players play, and the library does not have: `played_by("indexers/-/players/-") && song == null && !repeat`
+    /// - What the monitored players play, and the library does not have: `played_by("sites/-/players/-") && song == null && !repeat`
     /// - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
     ///   `-arrowcloud_weekly_play_count`
     ///
@@ -699,7 +699,7 @@ pub struct ListPublicationSongsResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+    /// The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
     /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
     /// after some seconds. More kinds of paths can be added.
     ///
@@ -1028,7 +1028,7 @@ impl ListPublicationSongsResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+    /// The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
     /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
     /// after some seconds. More kinds of paths can be added.
     ///

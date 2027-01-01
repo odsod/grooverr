@@ -36,7 +36,7 @@ before we invent our own.
 - Pack and song folder names stay as published.
 - A mix of songs from several packs is a playlist, never an invented pack. The one
   exception is `Singles`, for songs with no known pack
-  ([ADR-0009](0009-indexers.md)).
+  ([ADR-0009](0009-sites.md)).
 - A user can correct the name, series and year of a pack. The correction goes into `Pack.ini`, and the
   original is kept ([ADR-0004](0004-original-files.md)). Without one, the maker's values stay.
 - A series is the `Series` in `Pack.ini`, or else the folder that a pack is in. DeadSync reads both

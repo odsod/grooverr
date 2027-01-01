@@ -84,7 +84,7 @@ pub fn config(folder: &Path) -> Config {
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
-        indexer_sites: [
+        site_urls: [
             ("stepmania-online", "http://127.0.0.1:1".to_owned()),
             ("arrowcloud", "http://127.0.0.1:1".to_owned()),
             ("itgcontent", "http://127.0.0.1:1".to_owned()),
@@ -95,9 +95,9 @@ pub fn config(folder: &Path) -> Config {
             ("itg-packs", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
-        indexer_delay: Duration::from_nanos(1),
-        indexer_backoff: Duration::from_millis(1),
-        indexer_retry_cap: Duration::from_millis(4),
+        site_delay: Duration::from_nanos(1),
+        site_backoff: Duration::from_millis(1),
+        site_retry_cap: Duration::from_millis(4),
         site_cache: Duration::from_hours(24),
         catalogue: false,
         join_pause: Duration::from_millis(100),

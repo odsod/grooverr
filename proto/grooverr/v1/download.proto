@@ -13,7 +13,7 @@ import "grooverr/v1/rules.proto";
 // agent asks for it.
 //
 // There are three ways to start one, and `type` says which:
-// - `RELEASE`: a pack or song that ListReleases found in an indexer. Call CreateDownload with `release`.
+// - `RELEASE`: a pack or song that ListReleases found on a site. Call CreateDownload with `release`.
 // - `LINK`: an archive at an address from another place, such as a chat or the page of an artist. Call CreateDownload
 //   with `url`.
 // - `UPLOAD`: an archive that the person has, such as from a site that needs a browser. See DownloadService.
@@ -45,9 +45,9 @@ message Download {
   enum Type {
     // Never used.
     TYPE_UNSPECIFIED = 0;
-    // A pack or song of an indexer: `release` says which.
+    // A pack or song of a site: `release` says which.
     RELEASE = 1;
-    // An archive on the web, for what no indexer has: `url` says where.
+    // An archive on the web, for what no site has: `url` says where.
     LINK = 2;
     // An archive that somebody uploaded: `file_name` is its name. The file is here already, so it is never
     // `DOWNLOADING`. To upload one, see DownloadService.
@@ -84,7 +84,7 @@ message Download {
   // What to get: the one field that belongs to `type`.
   oneof content {
     option (buf.validate.oneof).required = true;
-    // For `RELEASE`: the pack or song of an indexer.
+    // For `RELEASE`: the pack or song of a site.
     string release = 8 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/release"

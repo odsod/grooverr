@@ -10,13 +10,13 @@ use std::{
     time::Duration,
 };
 
-use grooverr_indexers::Failure;
 use grooverr_proto::v1::{
     Problem, Release,
     download::{Content, State},
     problem::Reason,
     release::Type,
 };
+use grooverr_sites::Failure;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use tokio_util::sync::CancellationToken;
 
@@ -27,7 +27,6 @@ use super::{
 };
 use crate::{
     app::App,
-    indexer::{self, FetchError},
     library,
     pack::originals::plan_convert_new,
     publication, release,
@@ -39,6 +38,7 @@ use crate::{
         problems, row, time, unpack,
         work::{Progress, blocking},
     },
+    site::{self, FetchError},
 };
 
 /// A download that is at work.
@@ -105,7 +105,7 @@ impl From<unpack::Failure> for Halt {
 impl From<FetchError> for Halt {
     fn from(error: FetchError) -> Self {
         match error {
-            FetchError::NotFound => failed(indexer::problem(&Failure::NotFound)),
+            FetchError::NotFound => failed(site::problem(&Failure::NotFound)),
             FetchError::Site(problem) => Self::Failed(problem),
             FetchError::Fault(error) => Self::Fault(error),
         }
@@ -351,7 +351,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
                     origin.pack_release.clone_from(&release.path);
                     origin.pack_name = Some(release.display_name.clone().ok_or_else(|| {
                         failed(problems::new(
-                            Reason::INDEXER_CHANGED,
+                            Reason::SITE_CHANGED,
                             format!("The pack release `{path}` has no name."),
                         ))
                     })?);
@@ -363,7 +363,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
                         origin.pack_release = pack.path;
                         origin.pack_name = Some(pack.display_name.ok_or_else(|| {
                             failed(problems::new(
-                                Reason::INDEXER_CHANGED,
+                                Reason::SITE_CHANGED,
                                 format!("The pack release `{pack_path}` has no name."),
                             ))
                         })?);

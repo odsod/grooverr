@@ -2,7 +2,7 @@
 status: done
 done: 2026-12-29
 design:
-  - ../adr/0009-indexers.md
+  - ../adr/0009-sites.md
   - ../adr/0018-deployment.md
   - ../adr/0021-database-model.md
   - ../adr/0030-rankings.md

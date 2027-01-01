@@ -86,7 +86,7 @@ interface ListSongsResponse {
 
 /**
  * One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
- * its pack, or alone if an indexer offers it so.
+ * its pack, or alone if a site offers it so.
  *
  * Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
  * something at a level, use ListCharts. Playlists and courses are made of songs.
@@ -94,7 +94,7 @@ interface ListSongsResponse {
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
  * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
- * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+ * site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
  * the original of every file that it changes.
  * `maxBpm` must not be lower than `minBpm`.
  */
@@ -169,7 +169,7 @@ interface Song {
   /** The same song in other packs: songs that share at least one chart. No duplicates. */
   readonly copySongs?: SongPath[];
   /**
-   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
    * `SYNC_UNKNOWN`.
    */
   readonly sync?: Sync;
@@ -226,7 +226,7 @@ type Sync =
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
-  | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_BLOCKED" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
+  | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "SITE_BLOCKED" | "SITE_CHANGED" | "ARCHIVE_REFUSED"
   | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY"
-  | "INDEXER_PLAYER_MISSING" | "WRONG_DIRECTORY";
+  | "SITE_PLAYER_MISSING" | "WRONG_DIRECTORY";
 ```

@@ -17,7 +17,7 @@ use crate::support::{
     songs::TestSong,
 };
 
-const ARROWCLOUD: &str = "indexers/arrowcloud";
+const ARROWCLOUD: &str = "sites/arrowcloud";
 
 #[derive(Clone, Default)]
 struct Log(Arc<Mutex<Vec<u8>>>);
@@ -147,11 +147,9 @@ async fn stats_server(arrowcloud: &FakeSite, smo: &FakeSite) -> TestServer {
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", arrowcloud.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async {
@@ -203,8 +201,8 @@ async fn discovery_ac15_plays_leave_no_player_data_and_count_plays() {
         .await
         .unwrap();
     assert_eq!(answer["path"], format!("{publication}/stats"));
-    let stats = &answer["indexerStats"][0];
-    assert_eq!(stats["indexer"], ARROWCLOUD, "{answer}");
+    let stats = &answer["siteStats"][0];
+    assert_eq!(stats["site"], ARROWCLOUD, "{answer}");
     assert!(stats.get("startTime").is_some(), "{answer}");
     assert!(stats.get("endTime").is_some(), "{answer}");
     let charts = stats["charts"].as_array().unwrap();
@@ -246,8 +244,8 @@ async fn discovery_ac15_plays_leave_no_player_data_and_count_plays() {
     server
         .admin()
         .call(
-            "UpdateIndexer",
-            json!({"path": ARROWCLOUD, "indexer": {"enabled": false}, "update_mask": "enabled"}),
+            "UpdateSite",
+            json!({"path": ARROWCLOUD, "site": {"enabled": false}, "update_mask": "enabled"}),
         )
         .await
         .unwrap();
@@ -259,7 +257,7 @@ async fn discovery_ac15_plays_leave_no_player_data_and_count_plays() {
         )
         .await
         .unwrap();
-    assert!(off.get("indexerStats").is_none(), "{off}");
+    assert!(off.get("siteStats").is_none(), "{off}");
     assert_eq!(arrowcloud.requests().len(), asked);
 }
 
@@ -308,7 +306,7 @@ async fn stats_count_seven_days_and_ask_for_no_more() {
         )
         .await
         .unwrap();
-    let stats = &answer["indexerStats"][0];
+    let stats = &answer["siteStats"][0];
     assert_eq!(stats["charts"][0]["playCount"], 2, "{answer}");
     assert_eq!(stats["charts"][0]["playerCount"], 2, "{answer}");
     assert_eq!(
@@ -380,7 +378,7 @@ async fn stats_stop_at_ten_thousand_plays_and_start_at_the_oldest() {
         )
         .await
         .unwrap();
-    let stats = &answer["indexerStats"][0];
+    let stats = &answer["siteStats"][0];
     assert_eq!(stats["charts"][0]["playCount"], 10_000, "{answer}");
     assert_eq!(stats["charts"][0]["playerCount"], 2, "{answer}");
     let start: jiff::Timestamp = stats["startTime"].as_str().unwrap().parse().unwrap();
@@ -424,7 +422,7 @@ async fn songs_from_two_sites_join_and_download_by_the_first_release() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [
+    config.site_urls = [
         ("etterna-online", etterna.url.clone()),
         ("stepmania-online", smo.url.clone()),
     ]
@@ -504,7 +502,7 @@ async fn songs_of_an_opened_pack_and_a_search_link_to_the_library() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [("stepmania-online", smo.url.clone())].into();
+    config.site_urls = [("stepmania-online", smo.url.clone())].into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async {
@@ -538,11 +536,11 @@ async fn songs_of_an_opened_pack_and_a_search_link_to_the_library() {
     assert_eq!(top["artist"], "Artist One", "{top}");
     assert!(top.get("song").is_none(), "{top}");
     assert_eq!(
-        top["releases"][0], "indexers/stepmania-online/releases/song-91",
+        top["releases"][0], "sites/stepmania-online/releases/song-91",
         "{top}"
     );
     assert_eq!(
-        top["releasePreview"], "indexers/stepmania-online/releases/song-91/preview",
+        top["releasePreview"], "sites/stepmania-online/releases/song-91/preview",
         "{top}"
     );
 
@@ -634,7 +632,7 @@ async fn a_site_down_keeps_the_songs_of_the_other_and_is_named() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [
+    config.site_urls = [
         ("etterna-online", etterna.url.clone()),
         ("stepmania-online", smo.url.clone()),
     ]
@@ -655,7 +653,7 @@ async fn a_site_down_keeps_the_songs_of_the_other_and_is_named() {
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites = [
+            config.site_urls = [
                 ("etterna-online", down_url.clone()),
                 ("stepmania-online", smo_url.clone()),
             ]
@@ -678,7 +676,7 @@ async fn a_site_down_keeps_the_songs_of_the_other_and_is_named() {
     // The other sites have no saved list either, but this pack is not from them.
     assert_eq!(
         answer["unreachable"],
-        json!(["indexers/etterna-online"]),
+        json!(["sites/etterna-online"]),
         "{answer}"
     );
 }
@@ -737,7 +735,7 @@ async fn one_title_joins_across_sites_but_two_artists_on_one_site_stay_two() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [
+    config.site_urls = [
         ("etterna-online", etterna.url.clone()),
         ("stepmania-online", smo_site.url.clone()),
     ]

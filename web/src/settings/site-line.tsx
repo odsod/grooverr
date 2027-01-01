@@ -2,11 +2,11 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { type Site, Site_State } from "@/gen/api/grooverr/v1/site_pb";
 import { dayWord, givesText, isInTrouble, siteTrouble } from "@/settings/site-words";
 
 type SiteLineProps = {
-  site: Indexer;
+  site: Site;
   /** For a role that can only look. */
   disabled: boolean;
   onTurn: (enabled: boolean) => void;
@@ -19,19 +19,19 @@ type SiteLineProps = {
 /** One site: if Grooverr asks it, and how that goes. */
 export function SiteLine(props: SiteLineProps) {
   const { site, disabled, onTurn, onTest, isTesting, works } = props;
-  const { displayName, siteUrl, enabled } = site;
+  const { displayName, pageUrl, enabled } = site;
   return (
     <div className="grid grid-cols-1 gap-1 py-3 pr-3">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-medium">{displayName}</h2>
           <a
-            href={siteUrl}
+            href={pageUrl}
             target="_blank"
             rel="noreferrer"
             className="block truncate text-xs text-muted-foreground underline-offset-2 hover:underline"
           >
-            {siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+            {pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
           </a>
         </div>
         <Button variant="outline" disabled={disabled || isTesting} onClick={onTest}>
@@ -45,8 +45,8 @@ export function SiteLine(props: SiteLineProps) {
   );
 }
 
-function listText({ state, readTime }: Indexer): string {
-  if (state === Indexer_State.CREATING) return "Grooverr reads its list now.";
+function listText({ state, readTime }: Site): string {
+  if (state === Site_State.CREATING) return "Grooverr reads its list now.";
   return readTime ? `Its list is from ${dayWord(timestampDate(readTime))}.` : "Its list is not read yet.";
 }
 

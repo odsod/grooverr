@@ -8,17 +8,17 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerPlayServiceExt,
-    IndexerPlayerServiceExt, IndexerServiceExt, JobServiceExt, LibraryServiceExt, Pack,
-    PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
-    PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt, SessionServiceExt, Song,
+    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, JobServiceExt, LibraryServiceExt,
+    Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
+    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
+    SessionServiceExt, SitePlayServiceExt, SitePlayerServiceExt, SiteServiceExt, Song,
     SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, job, library,
+    chart, course, download, favorite, job, library,
     pack::{self, originals::Planned},
     play, player, playlist, publication_song, release, series,
     server::{
@@ -31,7 +31,7 @@ use crate::{
         schema::Schema,
         work::{Signal, Signals, blocking, start_worker},
     },
-    song, step_artist,
+    site, song, step_artist,
 };
 
 pub(crate) use order_series::order_series;
@@ -53,13 +53,13 @@ pub struct App {
     /// What the schema says.
     pub schema: Arc<Schema>,
     /// The sites that Grooverr asks for songs.
-    pub indexers: Arc<grooverr_indexers::SiteReaders>,
+    pub readers: Arc<grooverr_sites::SiteReaders>,
     /// Lets only one call at a time ask a site for an answer that is saved.
-    pub locks: indexer::answer::Locks,
+    pub locks: site::answer::Locks,
     /// The cache of previews of releases.
     pub previews: release::preview::PreviewCache,
-    /// How many failures in a row each indexer had, in memory.
-    pub retries: indexer::Retries,
+    /// How many failures in a row each site had, in memory.
+    pub retries: site::Retries,
 }
 
 /// Brings what is worked out from all songs up to date. Call it after songs came or went.
@@ -126,11 +126,10 @@ impl App {
             .connect_timeout(Duration::from_secs(30))
             .build()
             .context("Cannot make the web client")?;
-        let sites = config.indexer_sites.clone();
-        let indexers = Arc::new(grooverr_indexers::SiteReaders::new(
+        let readers = Arc::new(grooverr_sites::SiteReaders::new(
             web,
-            sites,
-            config.indexer_delay,
+            config.site_urls.clone(),
+            config.site_delay,
             grooverr_deadsync::song::title,
         ));
         Ok(Self {
@@ -140,10 +139,10 @@ impl App {
             refreshing: Arc::default(),
             signals: Signals::default(),
             schema,
-            indexers,
-            locks: indexer::answer::Locks::default(),
+            readers,
+            locks: site::answer::Locks::default(),
             previews: release::preview::PreviewCache::default(),
-            retries: indexer::Retries::default(),
+            retries: site::Retries::default(),
         })
     }
 
@@ -162,9 +161,9 @@ impl App {
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
         router = JobServiceExt::register(Arc::clone(&app), router);
         router = LibraryServiceExt::register(Arc::clone(&app), router);
-        router = IndexerServiceExt::register(Arc::clone(&app), router);
-        router = IndexerPlayServiceExt::register(Arc::clone(&app), router);
-        router = IndexerPlayerServiceExt::register(Arc::clone(&app), router);
+        router = SiteServiceExt::register(Arc::clone(&app), router);
+        router = SitePlayServiceExt::register(Arc::clone(&app), router);
+        router = SitePlayerServiceExt::register(Arc::clone(&app), router);
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
@@ -194,10 +193,10 @@ impl App {
         Ok(())
     }
 
-    /// Makes the rows of the indexers that this version knows, and keeps the rows that are there.
-    async fn add_indexers(&self) -> Result<()> {
+    /// Makes the rows of the sites that this version knows, and keeps the rows that are there.
+    async fn add_sites(&self) -> Result<()> {
         let catalogue = self.config.catalogue;
-        let add = move |tx: &Transaction<'_>, _: &mut _| indexer::ensure(tx, catalogue);
+        let add = move |tx: &Transaction<'_>, _: &mut _| site::ensure(tx, catalogue);
         self.db.write(&Caller::server(), add).await?;
         Ok(())
     }
@@ -210,7 +209,7 @@ impl App {
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
         self.make_library().await?;
-        self.add_indexers().await?;
+        self.add_sites().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
         self.db
@@ -254,16 +253,16 @@ impl App {
         if self.config.catalogue {
             workers.push(self.start_worker("catalogue", &signals.catalogue, catalogue));
         }
-        for info in grooverr_indexers::indexers() {
-            if self.indexers.site(info.id).is_err() {
+        for info in grooverr_sites::sites() {
+            if self.readers.site(info.id).is_err() {
                 continue;
             }
             let path = info.path();
             let work = move |app: Self| {
                 let path = path.clone();
                 async move {
-                    grooverr_indexers::site_worker(async move {
-                        job::run::run(&app, Type::INDEXER_REFRESH, &path).await
+                    grooverr_sites::site_worker(async move {
+                        job::run::run(&app, Type::SITE_REFRESH, &path).await
                     })
                     .await
                 }

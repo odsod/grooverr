@@ -16,17 +16,17 @@ pub struct PublicationStats {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
+    /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///
-    /// Field 2: `indexer_stats`
+    /// Field 2: `site_stats`
     #[serde(
-        rename = "indexerStats",
-        alias = "indexer_stats",
+        rename = "siteStats",
+        alias = "site_stats",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub indexer_stats: ::buffa::alloc::vec::Vec<publication_stats::IndexerStats>,
-    /// The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+    pub site_stats: ::buffa::alloc::vec::Vec<publication_stats::SiteStats>,
+    /// The sites that failed, such as `sites/arrowcloud`. Their numbers are missing. GetSite says why.
     ///
     /// Field 3: `unreachable`
     #[serde(
@@ -43,7 +43,7 @@ impl ::core::fmt::Debug for PublicationStats {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("PublicationStats")
             .field("path", &self.path)
-            .field("indexer_stats", &self.indexer_stats)
+            .field("site_stats", &self.site_stats)
             .field("unreachable", &self.unreachable)
             .finish()
     }
@@ -144,7 +144,7 @@ impl ::buffa::Message for PublicationStats {
         if let Some(ref v) = self.path {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.indexer_stats {
+        for v in &self.site_stats {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -168,7 +168,7 @@ impl ::buffa::Message for PublicationStats {
         if let Some(ref v) = self.path {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        for v in &self.indexer_stats {
+        for v in &self.site_stats {
             ::buffa::types::put_len_delimited_header(
                 2u32,
                 u64::from(__cache.consume_next()),
@@ -212,7 +212,7 @@ impl ::buffa::Message for PublicationStats {
                     ::buffa::__private::element_footprint(&elem),
                 )?;
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
-                self.indexer_stats.push(elem);
+                self.site_stats.push(elem);
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -234,7 +234,7 @@ impl ::buffa::Message for PublicationStats {
     }
     fn clear(&mut self) {
         self.path = ::core::option::Option::None;
-        self.indexer_stats.clear();
+        self.site_stats.clear();
         self.unreachable.clear();
         self.__buffa_unknown_fields.clear();
     }
@@ -275,15 +275,15 @@ pub mod publication_stats {
     #[derive(Clone, PartialEq, Default)]
     #[derive(::serde::Serialize, ::serde::Deserialize)]
     #[serde(default)]
-    pub struct IndexerStats {
+    pub struct SiteStats {
         /// The site.
         ///
-        /// Field 1: `indexer`
+        /// Field 1: `site`
         #[serde(
-            rename = "indexer",
+            rename = "site",
             skip_serializing_if = "::core::option::Option::is_none"
         )]
-        pub indexer: ::core::option::Option<::buffa::alloc::string::String>,
+        pub site: ::core::option::Option<::buffa::alloc::string::String>,
         /// Since when it counts: 7 days ago, or less if there were too many plays to read.
         ///
         /// Field 2: `start_time`
@@ -321,37 +321,37 @@ pub mod publication_stats {
         #[doc(hidden)]
         pub __buffa_unknown_fields: ::buffa::UnknownFields,
     }
-    impl ::core::fmt::Debug for IndexerStats {
+    impl ::core::fmt::Debug for SiteStats {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            f.debug_struct("IndexerStats")
-                .field("indexer", &self.indexer)
+            f.debug_struct("SiteStats")
+                .field("site", &self.site)
                 .field("start_time", &self.start_time)
                 .field("end_time", &self.end_time)
                 .field("charts", &self.charts)
                 .finish()
         }
     }
-    impl IndexerStats {
+    impl SiteStats {
         /// Protobuf type URL for this message, for use with `Any::pack` and
         /// `Any::unpack_if`.
         ///
         /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-        pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.IndexerStats";
+        pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.SiteStats";
     }
-    impl IndexerStats {
+    impl SiteStats {
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
-        ///Sets [`Self::indexer`] to `Some(value)`, consuming and returning `self`.
-        pub fn with_indexer(
+        ///Sets [`Self::site`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_site(
             mut self,
             value: impl Into<::buffa::alloc::string::String>,
         ) -> Self {
-            self.indexer = Some(value.into());
+            self.site = Some(value.into());
             self
         }
     }
-    ::buffa::impl_default_instance!(IndexerStats);
-    impl ::buffa_descriptor::reflect::Reflectable for IndexerStats {
+    ::buffa::impl_default_instance!(SiteStats);
+    impl ::buffa_descriptor::reflect::Reflectable for SiteStats {
         /// Bridge-mode reflective handle: encodes `self` and decodes
         /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
         /// against the package's embedded descriptor pool.
@@ -393,7 +393,7 @@ pub mod publication_stats {
             )
         }
     }
-    impl ::buffa_descriptor::reflect::ReflectElement for IndexerStats {
+    impl ::buffa_descriptor::reflect::ReflectElement for SiteStats {
         /// Bridge-mode element reflection: each call snapshots this
         /// element through [`Reflectable::reflect`]
         /// (one encode/decode round-trip plus an allocation).
@@ -405,13 +405,13 @@ pub mod publication_stats {
             )
         }
     }
-    impl ::buffa::MessageName for IndexerStats {
+    impl ::buffa::MessageName for SiteStats {
         const PACKAGE: &'static str = "grooverr.v1";
-        const NAME: &'static str = "PublicationStats.IndexerStats";
-        const FULL_NAME: &'static str = "grooverr.v1.PublicationStats.IndexerStats";
-        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.IndexerStats";
+        const NAME: &'static str = "PublicationStats.SiteStats";
+        const FULL_NAME: &'static str = "grooverr.v1.PublicationStats.SiteStats";
+        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.SiteStats";
     }
-    impl ::buffa::Message for IndexerStats {
+    impl ::buffa::Message for SiteStats {
         /// Returns the total encoded size in bytes.
         ///
         /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -424,7 +424,7 @@ pub mod publication_stats {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.indexer {
+            if let Some(ref v) = self.site {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             if self.start_time.is_set() {
@@ -461,7 +461,7 @@ pub mod publication_stats {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.indexer {
+            if let Some(ref v) = self.site {
                 ::buffa::types::put_string_field(1u32, v, buf);
             }
             if self.start_time.is_set() {
@@ -508,7 +508,7 @@ pub mod publication_stats {
                     )?;
                     ::buffa::types::merge_string(
                         self
-                            .indexer
+                            .site
                             .get_or_insert_with(::buffa::alloc::string::String::new),
                         buf,
                     )?;
@@ -555,15 +555,15 @@ pub mod publication_stats {
             ::core::result::Result::Ok(())
         }
         fn clear(&mut self) {
-            self.indexer = ::core::option::Option::None;
+            self.site = ::core::option::Option::None;
             self.start_time = ::buffa::MessageField::none();
             self.end_time = ::buffa::MessageField::none();
             self.charts.clear();
             self.__buffa_unknown_fields.clear();
         }
     }
-    impl ::buffa::ExtensionSet for IndexerStats {
-        const PROTO_FQN: &'static str = "grooverr.v1.PublicationStats.IndexerStats";
+    impl ::buffa::ExtensionSet for SiteStats {
+        const PROTO_FQN: &'static str = "grooverr.v1.PublicationStats.SiteStats";
         fn unknown_fields(&self) -> &::buffa::UnknownFields {
             &self.__buffa_unknown_fields
         }
@@ -571,7 +571,7 @@ pub mod publication_stats {
             &mut self.__buffa_unknown_fields
         }
     }
-    impl ::buffa::json_helpers::ProtoElemJson for IndexerStats {
+    impl ::buffa::json_helpers::ProtoElemJson for SiteStats {
         fn serialize_proto_json<S: ::serde::Serializer>(
             v: &Self,
             s: S,
@@ -585,10 +585,10 @@ pub mod publication_stats {
         }
     }
     #[doc(hidden)]
-    pub const __INDEXER_STATS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-        type_url: "type.googleapis.com/grooverr.v1.PublicationStats.IndexerStats",
-        to_json: ::buffa::type_registry::any_to_json::<IndexerStats>,
-        from_json: ::buffa::type_registry::any_from_json::<IndexerStats>,
+    pub const __SITE_STATS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/grooverr.v1.PublicationStats.SiteStats",
+        to_json: ::buffa::type_registry::any_to_json::<SiteStats>,
+        from_json: ::buffa::type_registry::any_from_json::<SiteStats>,
         is_wkt: false,
     };
     /// The plays of one chart.
@@ -970,9 +970,9 @@ pub mod publication_stats {
         is_wkt: false,
     };
     #[doc(inline)]
-    pub use super::__buffa::view::publication_stats::IndexerStatsView;
+    pub use super::__buffa::view::publication_stats::SiteStatsView;
     #[doc(inline)]
-    pub use super::__buffa::view::publication_stats::IndexerStatsOwnedView;
+    pub use super::__buffa::view::publication_stats::SiteStatsOwnedView;
     #[doc(inline)]
     pub use super::__buffa::view::publication_stats::ChartView;
     #[doc(inline)]

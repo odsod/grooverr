@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/player_service.proto.
  */
 export const file_grooverr_v1_player_service: GenFile = /*@__PURE__*/
-  fileDesc("CiBncm9vdmVyci92MS9wbGF5ZXJfc2VydmljZS5wcm90bxILZ3Jvb3ZlcnIudjEiRQoQR2V0UGxheWVyUmVxdWVzdBIxCgRwYXRoGAEgASgJQiO6SAPIAQGKTxoSFWdyb292ZXJyLmRhbmNlL3BsYXllchoBAiJWChJMaXN0UGxheWVyc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQEifAoTTGlzdFBsYXllcnNSZXNwb25zZRIvCgdyZXN1bHRzGAEgAygLMhMuZ3Jvb3ZlcnIudjEuUGxheWVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAiUAoVR2V0UGxheWVyU3RhdHNSZXF1ZXN0EjcKBHBhdGgYASABKAlCKbpIA8gBAYpPIBIbZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyLXN0YXRzGgECIqoBChNDcmVhdGVQbGF5ZXJSZXF1ZXN0EjEKBnBsYXllchgBIAEoCzITLmdyb292ZXJyLnYxLlBsYXllckIMukgDyAEBik8DGgECOmC6SF0aWwoTcGxheWVyLmRpc3BsYXlfbmFtZRIldGhlIHBsYXllciBtdXN0IGhhdmUgYSBgZGlzcGxheV9uYW1lYBodaGFzKHRoaXMucGxheWVyLmRpc3BsYXlfbmFtZSki4wEKE1VwZGF0ZVBsYXllclJlcXVlc3QSMQoEcGF0aBgBIAEoCUIjukgDyAEBik8aEhVncm9vdmVyci5kYW5jZS9wbGF5ZXIaAQISMQoGcGxheWVyGAIgASgLMhMuZ3Jvb3ZlcnIudjEuUGxheWVyQgy6SAPIAQGKTwMaAQISZgoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQjW6SCziASkSDGRpc3BsYXlfbmFtZRIIaW5pdGlhbHMSD2luZGV4ZXJfcGxheWVyc4pPAxoBATK4AwoNUGxheWVyU2VydmljZRJKCglHZXRQbGF5ZXISHS5ncm9vdmVyci52MS5HZXRQbGF5ZXJSZXF1ZXN0GhMuZ3Jvb3ZlcnIudjEuUGxheWVyIgmQAgGKtRgCCAESWwoLTGlzdFBsYXllcnMSHy5ncm9vdmVyci52MS5MaXN0UGxheWVyc1JlcXVlc3QaIC5ncm9vdmVyci52MS5MaXN0UGxheWVyc1Jlc3BvbnNlIgmQAgGKtRgCCAESWQoOR2V0UGxheWVyU3RhdHMSIi5ncm9vdmVyci52MS5HZXRQbGF5ZXJTdGF0c1JlcXVlc3QaGC5ncm9vdmVyci52MS5QbGF5ZXJTdGF0cyIJkAIBirUYAggBEk0KDENyZWF0ZVBsYXllchIgLmdyb292ZXJyLnYxLkNyZWF0ZVBsYXllclJlcXVlc3QaEy5ncm9vdmVyci52MS5QbGF5ZXIiBoq1GAIIAxJUCgxVcGRhdGVQbGF5ZXISIC5ncm9vdmVyci52MS5VcGRhdGVQbGF5ZXJSZXF1ZXN0GhMuZ3Jvb3ZlcnIudjEuUGxheWVyIg2QAgKKtRgGGgQIARACYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_player, file_grooverr_v1_player_stats]);
+  fileDesc("CiBncm9vdmVyci92MS9wbGF5ZXJfc2VydmljZS5wcm90bxILZ3Jvb3ZlcnIudjEiRQoQR2V0UGxheWVyUmVxdWVzdBIxCgRwYXRoGAEgASgJQiO6SAPIAQGKTxoSFWdyb292ZXJyLmRhbmNlL3BsYXllchoBAiJWChJMaXN0UGxheWVyc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQEifAoTTGlzdFBsYXllcnNSZXNwb25zZRIvCgdyZXN1bHRzGAEgAygLMhMuZ3Jvb3ZlcnIudjEuUGxheWVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAiUAoVR2V0UGxheWVyU3RhdHNSZXF1ZXN0EjcKBHBhdGgYASABKAlCKbpIA8gBAYpPIBIbZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyLXN0YXRzGgECIqoBChNDcmVhdGVQbGF5ZXJSZXF1ZXN0EjEKBnBsYXllchgBIAEoCzITLmdyb292ZXJyLnYxLlBsYXllckIMukgDyAEBik8DGgECOmC6SF0aWwoTcGxheWVyLmRpc3BsYXlfbmFtZRIldGhlIHBsYXllciBtdXN0IGhhdmUgYSBgZGlzcGxheV9uYW1lYBodaGFzKHRoaXMucGxheWVyLmRpc3BsYXlfbmFtZSki4AEKE1VwZGF0ZVBsYXllclJlcXVlc3QSMQoEcGF0aBgBIAEoCUIjukgDyAEBik8aEhVncm9vdmVyci5kYW5jZS9wbGF5ZXIaAQISMQoGcGxheWVyGAIgASgLMhMuZ3Jvb3ZlcnIudjEuUGxheWVyQgy6SAPIAQGKTwMaAQISYwoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQjK6SCniASYSDGRpc3BsYXlfbmFtZRIIaW5pdGlhbHMSDHNpdGVfcGxheWVyc4pPAxoBATK4AwoNUGxheWVyU2VydmljZRJKCglHZXRQbGF5ZXISHS5ncm9vdmVyci52MS5HZXRQbGF5ZXJSZXF1ZXN0GhMuZ3Jvb3ZlcnIudjEuUGxheWVyIgmQAgGKtRgCCAESWwoLTGlzdFBsYXllcnMSHy5ncm9vdmVyci52MS5MaXN0UGxheWVyc1JlcXVlc3QaIC5ncm9vdmVyci52MS5MaXN0UGxheWVyc1Jlc3BvbnNlIgmQAgGKtRgCCAESWQoOR2V0UGxheWVyU3RhdHMSIi5ncm9vdmVyci52MS5HZXRQbGF5ZXJTdGF0c1JlcXVlc3QaGC5ncm9vdmVyci52MS5QbGF5ZXJTdGF0cyIJkAIBirUYAggBEk0KDENyZWF0ZVBsYXllchIgLmdyb292ZXJyLnYxLkNyZWF0ZVBsYXllclJlcXVlc3QaEy5ncm9vdmVyci52MS5QbGF5ZXIiBoq1GAIIAxJUCgxVcGRhdGVQbGF5ZXISIC5ncm9vdmVyci52MS5VcGRhdGVQbGF5ZXJSZXF1ZXN0GhMuZ3Jvb3ZlcnIudjEuUGxheWVyIg2QAgKKtRgGGgQIARACYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_player, file_grooverr_v1_player_stats]);
 
 /**
  * The request of GetPlayer.
@@ -133,7 +133,7 @@ export const GetPlayerStatsRequestSchema: GenMessage<GetPlayerStatsRequest> = /*
  */
 export type CreatePlayerRequest = Message<"grooverr.v1.CreatePlayerRequest"> & {
   /**
-   * The player: `display_name`, and `initials` and `indexer_players` if wanted.
+   * The player: `display_name`, and `initials` and `site_players` if wanted.
    *
    * @generated from field: grooverr.v1.Player player = 1;
    */
@@ -169,7 +169,7 @@ export type UpdatePlayerRequest = Message<"grooverr.v1.UpdatePlayerRequest"> & {
 
   /**
    * The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-   * here and leave it out of `player`. In the same way, name `indexer_players` to take all of them away. The name cannot be cleared.
+   * here and leave it out of `player`. In the same way, name `site_players` to take all of them away. The name cannot be cleared.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 3;
    */
@@ -235,7 +235,7 @@ export const PlayerService: GenService<{
    * Changes the name or the initials of a player, or who they are on sites. The path and all that the player has stay. A new name does not change
    * the initials. Fails if another player has the name. Two players can have the same initials.
    *
-   * For a new one in `indexer_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
+   * For a new one in `site_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
    * plays that only that site has are gone here. Ask the person before you choose one for them, because names on a site can be alike.
    *
    * @generated from rpc grooverr.v1.PlayerService.UpdatePlayer

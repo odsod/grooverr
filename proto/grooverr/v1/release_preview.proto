@@ -7,14 +7,14 @@ import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/steps.proto";
 
-// All that is needed to show and play a song that an indexer offers, the same as a SongPreview. Each song
+// All that is needed to show and play a song that a site offers, the same as a SongPreview. Each song
 // that is `has_preview` has one.
 message ReleasePreview {
   option (aep.api.resource) = {
     type: "grooverr.dance/release-preview"
     singular: "release-preview"
     plural: "release-previews"
-    pattern: "indexers/{indexer_id}/releases/{release_id}/preview"
+    pattern: "sites/{site_id}/releases/{release_id}/preview"
     parent: "grooverr.dance/release"
   };
   // The path of the release and `/preview`.

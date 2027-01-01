@@ -40,9 +40,7 @@ struct Round {
 async fn work(app: &App, round: &Round, progress: &Progress) -> Result<Outcome, Error> {
     match round.r#type {
         Type::LIBRARY_REFRESH => library::refresh::run(app, progress).await,
-        Type::INDEXER_REFRESH => {
-            publication::refresh_indexer::run(app, &round.resource, progress).await
-        }
+        Type::SITE_REFRESH => publication::refresh_site::run(app, &round.resource, progress).await,
         Type::TYPE_UNSPECIFIED => Err(error::internal(&"a job has a type")),
     }
 }

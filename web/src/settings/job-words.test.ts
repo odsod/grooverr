@@ -16,7 +16,7 @@ test("a time is in its two largest units", () => {
 });
 
 const library = { type: Type.LIBRARY_REFRESH };
-const site = { type: Type.INDEXER_REFRESH };
+const site = { type: Type.SITE_REFRESH };
 
 test.each([
   ["Looking for changes", { ...library, state: State.RUNNING }],

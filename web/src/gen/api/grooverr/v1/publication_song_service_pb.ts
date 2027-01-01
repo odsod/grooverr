@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_song_service.proto.
  */
 export const file_grooverr_v1_publication_song_service: GenFile = /*@__PURE__*/
-  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIqQEChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQES6wIKCG9yZGVyX2J5GAUgASgJQtgCukjOAroBygIKCG9yZGVyX2J5EpkBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxlbmd0aF9zZWNvbmRzYCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgGqEBdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8bGVuZ3RoX3NlY29uZHN8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kc3xhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEiyAEKHExpc3RQdWJsaWNhdGlvblNvbmdzUmVzcG9uc2USOAoHcmVzdWx0cxgBIAMoCzIcLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAEjgKC3VucmVhY2hhYmxlGAQgAygJQiO6SAWSAQIYAYpPGBIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlcjL3AQoWUHVibGljYXRpb25Tb25nU2VydmljZRJlChJHZXRQdWJsaWNhdGlvblNvbmcSJi5ncm9vdmVyci52MS5HZXRQdWJsaWNhdGlvblNvbmdSZXF1ZXN0GhwuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25Tb25nIgmQAgGKtRgCCAESdgoUTGlzdFB1YmxpY2F0aW9uU29uZ3MSKC5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QaKS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
+  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIqQEChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQES6wIKCG9yZGVyX2J5GAUgASgJQtgCukjOAroBygIKCG9yZGVyX2J5EpkBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxlbmd0aF9zZWNvbmRzYCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgGqEBdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8bGVuZ3RoX3NlY29uZHN8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kc3xhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEixQEKHExpc3RQdWJsaWNhdGlvblNvbmdzUmVzcG9uc2USOAoHcmVzdWx0cxgBIAMoCzIcLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAEjUKC3VucmVhY2hhYmxlGAQgAygJQiC6SAWSAQIYAYpPFRITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZTL3AQoWUHVibGljYXRpb25Tb25nU2VydmljZRJlChJHZXRQdWJsaWNhdGlvblNvbmcSJi5ncm9vdmVyci52MS5HZXRQdWJsaWNhdGlvblNvbmdSZXF1ZXN0GhwuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25Tb25nIgmQAgGKtRgCCAESdgoUTGlzdFB1YmxpY2F0aW9uU29uZ3MSKC5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QaKS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
 
 /**
  * The request of GetPublicationSong.
@@ -70,12 +70,12 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    *
    * Supported:
    * - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way.
-   * - `played_by("indexers/arrowcloud/players/...")`: those with a chart that this player of a site has played. `indexers/-/players/-` is all
+   * - `played_by("sites/arrowcloud/players/...")`: those with a chart that this player of a site has played. `sites/-/players/-` is all
    *   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
    * - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-   * - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
+   * - Lists of paths: `sites`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
    * - List of text: `tags`, those of its pack. With `in` and `size()`.
    * - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
    *
@@ -85,7 +85,7 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    * Examples:
    * - By title: `search("butterfly")`
    * - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-   * - What the monitored players play, and the library does not have: `played_by("indexers/-/players/-") && song == null && !repeat`
+   * - What the monitored players play, and the library does not have: `played_by("sites/-/players/-") && song == null && !repeat`
    * - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
    *   `-arrowcloud_weekly_play_count`
    *
@@ -136,7 +136,7 @@ export type ListPublicationSongsResponse = Message<"grooverr.v1.ListPublicationS
   totalSize: number;
 
   /**
-   * The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+   * The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
    * says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
    * after some seconds. More kinds of paths can be added.
    *

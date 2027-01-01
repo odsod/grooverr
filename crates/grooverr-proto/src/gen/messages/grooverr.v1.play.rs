@@ -149,7 +149,7 @@ pub struct Play {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
-    /// A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+    /// A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
     ///
     /// Field 20: `from_game`
     #[serde(
@@ -158,16 +158,16 @@ pub struct Play {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub from_game: ::core::option::Option<bool>,
-    /// The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
     ///
-    /// Field 21: `indexers`
+    /// Field 21: `sites`
     #[serde(
-        rename = "indexers",
+        rename = "sites",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub indexers: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
-    /// When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+    pub sites: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// When a site received it: the first of `sites` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
     /// set if no site has it.
     ///
     /// Field 22: `receive_time`
@@ -205,7 +205,7 @@ impl ::core::fmt::Debug for Play {
             .field("music_rate", &self.music_rate)
             .field("play_time", &self.play_time)
             .field("from_game", &self.from_game)
-            .field("indexers", &self.indexers)
+            .field("sites", &self.sites)
             .field("receive_time", &self.receive_time)
             .field("played", &self.played)
             .finish()
@@ -484,7 +484,7 @@ impl ::buffa::Message for Play {
         if self.from_game.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        for v in &self.indexers {
+        for v in &self.sites {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.receive_time.is_set() {
@@ -579,7 +579,7 @@ impl ::buffa::Message for Play {
         if let Some(v) = self.from_game {
             ::buffa::types::put_bool_field(20u32, v, buf);
         }
-        for v in &self.indexers {
+        for v in &self.sites {
             ::buffa::types::put_string_field(21u32, v, buf);
         }
         if self.receive_time.is_set() {
@@ -809,7 +809,7 @@ impl ::buffa::Message for Play {
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
-                self.indexers.push(__elem);
+                self.sites.push(__elem);
             }
             22u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -847,7 +847,7 @@ impl ::buffa::Message for Play {
         self.music_rate = ::core::option::Option::None;
         self.play_time = ::buffa::MessageField::none();
         self.from_game = ::core::option::Option::None;
-        self.indexers.clear();
+        self.sites.clear();
         self.receive_time = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
@@ -931,7 +931,7 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                 let mut __f_from_game: ::core::option::Option<
                     ::core::option::Option<bool>,
                 > = None;
-                let mut __f_indexers: ::core::option::Option<
+                let mut __f_sites: ::core::option::Option<
                     ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
                 > = None;
                 let mut __f_receive_time: ::core::option::Option<
@@ -1169,8 +1169,8 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                                 map.next_value::<::core::option::Option<bool>>()?,
                             );
                         }
-                        "indexers" => {
-                            __f_indexers = Some({
+                        "sites" => {
+                            __f_sites = Some({
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::alloc::vec::Vec<
@@ -1350,8 +1350,8 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                 if let ::core::option::Option::Some(v) = __f_from_game {
                     __r.from_game = v;
                 }
-                if let ::core::option::Option::Some(v) = __f_indexers {
-                    __r.indexers = v;
+                if let ::core::option::Option::Some(v) = __f_sites {
+                    __r.sites = v;
                 }
                 if let ::core::option::Option::Some(v) = __f_receive_time {
                     __r.receive_time = v;

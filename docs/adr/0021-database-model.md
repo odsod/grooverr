@@ -47,7 +47,7 @@ date: 2026-12-28
 - The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an
-  index to find it. `user` and `indexer` have a fixed ID, and `api_key` keeps the one that it got when it was made.
+  index to find it. `user` and `site` have a fixed ID, and `api_key` keeps the one that it got when it was made.
 - The date added is the time of the folder, or the time of the origin if there is one.
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again. `pack`, `course` and `playlist`
@@ -62,19 +62,19 @@ date: 2026-12-28
 | `user`            | A user                                                  | ID, name, password hash, role, `player`, times                                                                                 |
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                                           |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                                                          |
-| `indexer`         | An indexer                                              | ID, on or off, time of the last edit, state, problems, when to try again                                                       |
+| `site`            | A site                                                  | ID, on or off, time of the last edit, state, problems, when to try again                                                       |
 | `site_answer`     | What a source answered to one question                  | Source, question, answer, when it was read. Kept for 30 days                                                                   |
-| `indexer_player`  | A player of a site that a user chose                    | Path, what the site says of them, `monitored`, problems, how far the reading is ([ADR-0046](0046-players-of-sites.md#reading)) |
-| `player_link`     | A player here who is one of a site                      | Player, indexer, player of the site                                                                                            |
-| `indexer_play`    | A play that a site recorded                             | Player of the site, ID there, hash of the chart, when the site received it, score, grade, rate, judgments                      |
+| `site_player`     | A player of a site that a user chose                    | Path, what the site says of them, `monitored`, problems, how far the reading is ([ADR-0046](0046-players-of-sites.md#reading)) |
+| `player_link`     | A player here who is one of a site                      | Player, site, player of the site                                                                                               |
+| `site_play`       | A play that a site recorded                             | Player of the site, ID there, hash of the chart, when the site received it, score, grade, rate, judgments                      |
 | `deleted_play`    | A play that a user deleted                              | Player, hash of the chart, the times that it had, rate, judgments                                                              |
 | `download`        | An item in the queue                                    | Type, release, link or file, state, bytes, problems, packs, song, user, times                                                  |
-| `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the indexer states                                             |
+| `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the site states                                                |
 | `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, the name before, set or clear, time ([ADR-0005](0005-player-data.md))                            |
 | `created`         | A course, playlist, player or favorite that a call made | Type, file or name, time                                                                                                       |
 | `activity`        | A call that wrote something                             | User, API key, method, time. Kept for a year                                                                                   |
 | `activity_change` | What an activity did to one resource                    | Activity, create, update or delete, path, name at that time, names of fields                                                   |
-| `job`             | A round of work in the background that is worth a line  | Type, state, problems, library or indexer, counts, times. Kept for 30 days ([ADR-0050](0050-jobs.md))                          |
+| `job`             | A round of work in the background that is worth a line  | Type, state, problems, library or site, counts, times. Kept for 30 days ([ADR-0050](0050-jobs.md))                             |
 
 - A row in `created` moves with a new name of the playlist, and goes when a refresh finds that the thing is gone. So
   a new file with an old name does not get an old time.

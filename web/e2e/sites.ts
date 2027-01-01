@@ -4,9 +4,9 @@ import type { Page, Route } from "@playwright/test";
 
 import { type Grooverr, tone } from "./server.ts";
 
-const SMO = "indexers/stepmania-online";
-const ETTERNA = "indexers/etterna-online";
-const CLOUD = "indexers/arrowcloud";
+const SMO = "sites/stepmania-online";
+const ETTERNA = "sites/etterna-online";
+const CLOUD = "sites/arrowcloud";
 
 type Json = Record<string, unknown>;
 /** The page of a release on its site. */
@@ -187,8 +187,8 @@ const STEP_ARTISTS = [
 const KITE = `${CLOUD}/players/kite-1`;
 /** Two with one name, so that a person must look who is who. */
 const SITE_PLAYERS: Named[] = [
-  { path: KITE, displayName: "Kite", siteUrl: "https://example.com/kite-1", playCount: 1234 },
-  { path: `${CLOUD}/players/kite-2`, displayName: "Kite", siteUrl: "https://example.com/kite-2", playCount: 3 },
+  { path: KITE, displayName: "Kite", pageUrl: "https://example.com/kite-1", playCount: 1234 },
+  { path: `${CLOUD}/players/kite-2`, displayName: "Kite", pageUrl: "https://example.com/kite-2", playCount: 3 },
 ].map((each) => ({ ...each, lastReceiveTime: "2026-02-28T12:00:00Z" }));
 /** What the first one played. */
 const PLAYED = ["slow-lantern", "lantern-nights"];
@@ -205,7 +205,7 @@ function fits(filter: string, packs: Named[] = []) {
   const event = inFilter(filter, /event == /);
   const artist = /"(step-artists\/[^"]+)" in step_artists/.exec(filter)?.[1];
   const paths = /path in \[([^\]]*)\]/.exec(filter)?.[1];
-  const site = /"(indexers\/[^"/]+)" in indexers/.exec(filter)?.[1];
+  const site = /"(sites\/[^"/]+)" in sites/.exec(filter)?.[1];
   const isPlayed = filter.includes("played_by(");
   const tag = /"([^"]+)" in tags/.exec(filter)?.[1];
   const range = /chart_count\((\d+), (\d+)\) >= (\d+)/.exec(filter)?.slice(1).map(Number);
@@ -254,7 +254,7 @@ function trouble(isBlocked: boolean) {
   const retryTime = new Date();
   retryTime.setDate(retryTime.getDate() + 1);
   retryTime.setHours(14, 10);
-  const reason = isBlocked ? "INDEXER_BLOCKED" : "SITE_DOWN";
+  const reason = isBlocked ? "SITE_BLOCKED" : "SITE_DOWN";
   const problems = [{ reason, message: "The site does not answer." }];
   return { state: "SUSPENDED", problems, retryTime: retryTime.toISOString() };
 }
@@ -286,9 +286,9 @@ async function mustTake(route: Route, request: Json): Promise<void> {
 /** Puts made-up answers in the place of all sites, so that no test asks one. */
 export async function makeUpSites(page: Page, { call }: Grooverr) {
   // The program itself must not ask one either.
-  const { results: indexers } = await call("IndexerService/ListIndexers", {});
-  if (!Array.isArray(indexers)) throw new Error("no indexers");
-  for (const { path } of indexers) await call("IndexerService/UpdateIndexer", { path, indexer: { enabled: false } });
+  const { results: sites } = await call("SiteService/ListSites", {});
+  if (!Array.isArray(sites)) throw new Error("no sites");
+  for (const { path } of sites) await call("SiteService/UpdateSite", { path, site: { enabled: false } });
   const { results: own } = await call("PackService/ListPacks", {});
   const ownPack = Array.isArray(own) ? String(own[0]?.path) : "";
 
@@ -320,7 +320,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       await handler(route, request);
     });
 
-  await on("IndexerService/ListIndexers", async (route) => {
+  await on("SiteService/ListSites", async (route) => {
     const answered: { results: Named[] } = await (await route.fetch()).json();
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -371,9 +371,9 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   await on("PublicationService/GetPublicationStats", (route, { path }) =>
     answer({
       path,
-      indexerStats: [
+      siteStats: [
         {
-          indexer: CLOUD,
+          site: CLOUD,
           startTime: "2026-02-26T12:00:00Z",
           endTime: "2026-03-01T12:00:00Z",
           charts: [
@@ -418,25 +418,25 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   const watched: string[] = [];
   let links: string[] = [];
-  const sitePlayer = (each: Named) => {
+  const asPlayer = (each: Named) => {
     const isRead = watched.includes(each.path) || links.includes(each.path);
     const read = { state: "ACTIVE", readTime: "2026-03-01T12:00:00Z" };
     return { ...each, monitored: watched.includes(each.path), ...(isRead && read) };
   };
-  const findPlayer = (path: unknown) => SITE_PLAYERS.filter((each) => each.path === path).map(sitePlayer)[0] ?? {};
-  await on("IndexerPlayerService/ListIndexerPlayers", (route, { filter = "" }) => {
+  const findPlayer = (path: unknown) => SITE_PLAYERS.filter((each) => each.path === path).map(asPlayer)[0] ?? {};
+  await on("SitePlayerService/ListSitePlayers", (route, { filter = "" }) => {
     const words = inFilter(String(filter), /search\(/);
-    const found = SITE_PLAYERS.map(sitePlayer);
+    const found = SITE_PLAYERS.map(asPlayer);
     return listOf(found.filter((each) => (words === undefined ? each.monitored : hasWords(each, words))))(route);
   });
-  await on("IndexerPlayerService/GetIndexerPlayer", (route, { path }) => answer(findPlayer(path))(route));
-  await on("IndexerPlayerService/RefreshIndexerPlayer", (route, { path }) => answer(findPlayer(path))(route));
-  await on("IndexerPlayerService/UpdateIndexerPlayer", (route, { path, indexerPlayer }) => {
-    const isOn = JSON.stringify(indexerPlayer).includes("true");
+  await on("SitePlayerService/GetSitePlayer", (route, { path }) => answer(findPlayer(path))(route));
+  await on("SitePlayerService/RefreshSitePlayer", (route, { path }) => answer(findPlayer(path))(route));
+  await on("SitePlayerService/UpdateSitePlayer", (route, { path, sitePlayer }) => {
+    const isOn = JSON.stringify(sitePlayer).includes("true");
     watched.splice(0, watched.length, ...watched.filter((each) => each !== path), ...(isOn ? [String(path)] : []));
     return answer(findPlayer(path))(route);
   });
-  await on("IndexerPlayService/ListIndexerPlays", (route) => {
+  await on("SitePlayService/ListSitePlays", (route) => {
     const play = {
       path: `${KITE}/plays/9`,
       displayName: "Slow Lantern",
@@ -453,11 +453,11 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   await on("PlayerService/GetPlayer", async (route) => {
     const player: Json = await (await route.fetch()).json();
-    return answer({ ...player, indexerPlayers: links })(route);
+    return answer({ ...player, sitePlayers: links })(route);
   });
   await on("PlayerService/UpdatePlayer", (route, { path, player }) => {
     links = SITE_PLAYERS.map((each) => each.path).filter((each) => JSON.stringify(player).includes(`"${each}"`));
-    return answer({ path, indexerPlayers: links })(route);
+    return answer({ path, sitePlayers: links })(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));
@@ -479,7 +479,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   await page.route("**/media/made-up/audio", (route) => route.fulfill({ contentType: "audio/wav", body: tone() }));
 
-  await on("IndexerService/RefreshIndexer", (route, { path }) => answer({ path })(route));
+  await on("SiteService/RefreshSite", (route, { path }) => answer({ path })(route));
 
   // A queue whose downloads go one step further with each look at it.
   const states = [
@@ -498,13 +498,13 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       ...(download.step >= states.length - 1 && {
         problems: [
           blocked.some((site) => download?.release.startsWith(`${site}/`))
-            ? { reason: "INDEXER_BLOCKED", message: "The site refuses programs." }
+            ? { reason: "SITE_BLOCKED", message: "The site refuses programs." }
             : { reason: "SITE_DOWN", message: "The site does not answer." },
         ],
       }),
     };
   await on("DownloadService/CreateDownload", (route, request) => {
-    const release = /indexers\/[^"]+/.exec(JSON.stringify(request))?.[0] ?? "";
+    const release = /sites\/[^"]+/.exec(JSON.stringify(request))?.[0] ?? "";
     download = { release, step: 0 };
     return answer(show() ?? {})(route);
   });

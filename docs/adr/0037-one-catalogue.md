@@ -19,7 +19,7 @@ date: 2026-12-30
 | Layer              | Is                                            | Resource                                    |
 | ------------------ | --------------------------------------------- | ------------------------------------------- |
 | Saved answer       | What a site sent, as its reader understood it | None                                        |
-| What one site says | A file that it offers                         | `Release`, below its indexer                |
+| What one site says | A file that it offers                         | `Release`, below its site                   |
 | **Catalogue**      | A pack or a song, joined from all sites       | **`Publication`** and **`PublicationSong`** |
 
 - **A publication is a pack as its makers published it.** A release is what one site offers of it, and a pack is what the library has. A person only reads "pack".
@@ -140,7 +140,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 ### Filter and sort
 
-- By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.
+- By site: `"sites/arrowcloud" in sites`. By library: `pack == null`.
 - By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
 - By name, date, number of songs, or a number of one site.
@@ -167,7 +167,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 ### Reading the sites
 
-- **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-indexers.md#access-and-load). Until now it did so
+- **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-sites.md#access-and-load). Until now it did so
   only when somebody looked.
 - **Each site has a worker of its own,** and one more works out the catalogue when an answer has changed ([ADR-0028](0028-background-work.md)). It waits a
   little after each time, so that many new answers lead to few rounds.
@@ -180,20 +180,20 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 On a new server, the first list of a slow site takes minutes. Until then the catalogue looks complete, and a client that trusts it drops good packs because their levels are not known.
 
-- **The state of the indexer says it.** `CREATING` is an indexer that is on and works, but whose lists are not all in the catalogue: at the first start, and after it was turned on. `Library` has
+- **The state of the site says it.** `CREATING` is a site that is on and works, but whose lists are not all in the catalogue: at the first start, and after it was turned on. `Library` has
   the same state. If the site fails before that, it is `SUSPENDED` or `FAILED`.
-- **`UPDATING` is an indexer that somebody asked to read again,** until the catalogue has the new lists. The last ones are complete, so a client can go on. It waits only if the person wants
+- **`UPDATING` is a site that somebody asked to read again,** until the catalogue has the new lists. The last ones are complete, so a client can go on. It waits only if the person wants
   what is new.
-- **The answer names the indexer in `unreachable`** (AEP-217), so that a client sees that something is missing. Its state says why: `SUSPENDED` and `FAILED` are down, and `CREATING` and `UPDATING` are read now.
-- **The daily reading shows nowhere:** the indexer stays `ACTIVE` and is not named, because its last lists are complete and nobody waits for the new ones.
+- **The answer names the site in `unreachable`** (AEP-217), so that a client sees that something is missing. Its state says why: `SUSPENDED` and `FAILED` are down, and `CREATING` and `UPDATING` are read now.
+- **The daily reading shows nowhere:** the site stays `ACTIVE` and is not named, because its last lists are complete and nobody waits for the new ones.
 - **What counts is the catalogue, and not the saved answers.** Each time that the catalogue is made, it notes how old the lists in it are. So nothing is called complete in the time between a new answer and
   the next round.
 - **Only the lists count,** and not the songs of each pack, which take hours. `songs_known` says it for each pack.
-- With `GROOVERR_CATALOGUE=off` nothing is read, so no indexer is `CREATING` or `UPDATING`, and `unreachable` has only those that failed in the call itself.
+- With `GROOVERR_CATALOGUE=off` nothing is read, so no site is `CREATING` or `UPDATING`, and `unreachable` has only those that failed in the call itself.
 
 ## Alternatives considered
 
-### Move `Release` out of its indexer, and list its sources
+### Move `Release` out of its site, and list its sources
 
 - One resource less. But the word then means something else than in Sonarr and Prowlarr, and what a single site says has no place of its own.
 
@@ -212,7 +212,7 @@ On a new server, the first list of a slow site takes minutes. Until then the cat
 
 ### A list `reading` beside `unreachable`
 
-- The answer then says by itself why something is missing. But AEP-217 wants the reason in another method, and AEP-132 knows no such field. The state of the indexer has it.
+- The answer then says by itself why something is missing. But AEP-217 wants the reason in another method, and AEP-132 knows no such field. The state of the site has it.
 
 ### The jobs say when the catalogue is complete
 
@@ -220,7 +220,7 @@ On a new server, the first list of a slow site takes minutes. Until then the cat
 
 ### One call for the status of the whole server
 
-- GetLibrary, ListIndexers and ListHealthIssues say it, and the first page of `/docs` names them. One call for all can come when clients still miss it.
+- GetLibrary, ListSites and ListHealthIssues say it, and the first page of `/docs` names them. One call for all can come when clients still miss it.
 
 ## Consequences
 

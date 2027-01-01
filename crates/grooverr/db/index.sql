@@ -301,7 +301,7 @@ CREATE TABLE play (
   -- From the sites. Not set if only the game has it.
   receive_time TEXT,
   -- The paths of the sites that have it, as a JSON list, by their priority.
-  indexers TEXT NOT NULL,
+  sites TEXT NOT NULL,
   -- The title that a site says, for a song that the library does not have.
   display_name TEXT,
   score_percent REAL,
@@ -359,10 +359,10 @@ CREATE TABLE credit_step_artist (
 
 CREATE INDEX credit_step_artist_artist ON credit_step_artist (step_artist);
 
--- What the catalogue has from each indexer. Empty if Grooverr reads no site in the background.
+-- What the catalogue has from each site. Empty if Grooverr reads no site in the background.
 CREATE TABLE catalogue_site (
-  indexer TEXT NOT NULL PRIMARY KEY,
-  -- When its lists in the catalogue were read: the oldest of them. Not set if one is missing, or if the indexer is off.
+  site TEXT NOT NULL PRIMARY KEY,
+  -- When its lists in the catalogue were read: the oldest of them. Not set if one is missing, or if the site is off.
   read_time TEXT
 ) STRICT, WITHOUT ROWID;
 
@@ -375,9 +375,9 @@ CREATE TABLE publication (
   search TEXT NOT NULL,
   -- The slug of `display_name`, for the link to a pack and to an event.
   slug TEXT NOT NULL,
-  -- A JSON list of the paths of the indexers that offer it or have numbers of it.
-  indexers TEXT NOT NULL,
-  -- A JSON list of what sites know the pack: pairs of the path of the indexer and the ID there.
+  -- A JSON list of the paths of the sites that offer it or have numbers of it.
+  sites TEXT NOT NULL,
+  -- A JSON list of what sites know the pack: pairs of the path of the site and the ID there.
   site_packs TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 

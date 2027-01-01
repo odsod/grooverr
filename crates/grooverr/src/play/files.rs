@@ -15,7 +15,6 @@ use rusqlite::{Connection, Transaction, params};
 use super::records::{play_id, settle};
 use crate::{
     app::App,
-    indexer_player::changed,
     player::Folder,
     server::{
         caller::Caller,
@@ -27,6 +26,7 @@ use crate::{
         time,
         work::blocking,
     },
+    site_player::changed,
 };
 
 /// What a play is known by: what was played, and when.

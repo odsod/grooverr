@@ -25,7 +25,7 @@ export async function useDemoSites(page: Page, packs: LibraryPack[]) {
   await on("PublicationService/GetPublication", ({ path }) => publications.find((each) => each.path === path) ?? {});
   await on("PublicationService/GetPublicationStats", ({ path }) => ({
     path,
-    indexerStats: [{ indexer: "indexers/arrowcloud", startTime: "2026-12-24T12:00:00Z", charts: [] }],
+    siteStats: [{ site: "sites/arrowcloud", startTime: "2026-12-24T12:00:00Z", charts: [] }],
   }));
   await on("PublicationSongService/ListPublicationSongs", () => ({ results: songs, totalSize: totals.songs }));
   await on("PublicationSongService/GetPublicationSong", ({ path }) => songs.find((song) => song.path === path) ?? {});

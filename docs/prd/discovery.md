@@ -2,7 +2,7 @@
 status: accepted
 updated: 2027-01-01
 design:
-  - ../adr/0009-indexers.md
+  - ../adr/0009-sites.md
   - ../adr/0042-numbers-of-sites.md
   - ../adr/0037-one-catalogue.md
   - ../adr/0038-events.md
@@ -29,22 +29,22 @@ design:
 - Press a kind of pack there, such as technical, stream or double → all packs that a site says are of this kind, those that people play most first. The words
   come from the sites, so a pack that no site sorts is not there, and the page says so.
 - Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its popularity. Where a site does not, nothing takes that place.
-- Search → results from all enabled indexers in one list. Each result shows its
-  indexer, size, number of songs if known, and whether the library has it.
-- The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin
+- Search → results from all enabled sites in one list. Each result shows its
+  site, size, number of songs if known, and whether the library has it.
+- The same pack on several sites → one result that names each of them. A download uses the first in the order that an Admin
   chose, and the person can choose another.
 - Download needs the Editor role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the library.
 - On each page, the top bar shows how many downloads are at work → press it, and the queue opens over the page, with its progress. An Editor can stop, clear
   and retry there, and choose an archive to upload.
-- Get one song, where the indexer offers it → only that song is downloaded. Its
+- Get one song, where the site offers it → only that song is downloaded. Its
   pack shows as incomplete. "Get all" brings the rest from the same place.
 - The pack that is there is another copy, with songs that the download does not have → nothing is added, and the queue says why.
 - Paste a link or upload an archive → it goes through the same queue.
 - A download has songs in an old format that the game does not read → they are converted, and can be played like all others.
 - Paste a link to a pack on StepManiaOnline, or to a file on Google Drive or Dropbox → Grooverr gets the file behind it.
 - A new pack is in the game after the sync and the next start or reload. The player can put its songs on a list at once.
-- Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
+- Open a pack in the results → its songs with their levels show, where the site offers them. Each can be
   played as a preview, or downloaded by itself.
 - A download is done → a link goes to its pack, or to its song. It can go on a playlist at once.
 - Open Discover again on the same day, also after the server started again → the lists are there at once, and no site is asked.
@@ -53,13 +53,13 @@ design:
   Editor role is needed, and the list of such players is for everybody.
 - See what these players played, the last first: who, which song, when and how well → get a song from there.
 - Choose one of these players, or all → with the other filters, such as what the library does not have.
-- Indexers page → turn indexers on and off, test them, and see their status.
+- Sites page → turn sites on and off, test them, and see their status.
 
 ### When something fails
 
-- An indexer is down → the other results still show, and the indexer is named with
+- A site is down → the other results still show, and the site is named with
   the reason. What it answered before still shows, with its age.
-- A site blocks programs → its packs stay, with the age of its lists. The indexer says so, and when Grooverr asks again. A download from it stops at once, and names the page of the file.
+- A site blocks programs → its packs stay, with the age of its lists. The site says so, and when Grooverr asks again. A download from it stops at once, and names the page of the file.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
 - A download has failed → the top bar shows a red dot on the downloads on each page, until an Editor retries or clears them. A Member sees the reason in the queue, and no red
@@ -72,7 +72,7 @@ design:
 
 ## Acceptance criteria
 
-1. **AC-1** With one indexer down, a search returns the results of all others.
+1. **AC-1** With one site down, a search returns the results of all others.
    _Check: system test._
 2. **AC-2** No pack or song is downloaded without a request from a person or an
    agent. _Check: system test._
@@ -85,9 +85,9 @@ design:
 6. **AC-7** To list the songs of a pack reads no archive of the site. _Check: system test._
 7. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
 8. **AC-9** The same list asks no site again within 24 hours, also after a new start of the server. _Check: system test._
-9. **AC-10** With an indexer down, what it answered before shows with its age, and the indexer is named. _Check: system test._
-10. **AC-11** A pack that several indexers have is one result, with each of them. _Check: system test._
-11. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
+9. **AC-10** With a site down, what it answered before shows with its age, and the site is named. _Check: system test._
+10. **AC-11** A pack that several sites have is one result, with each of them. _Check: system test._
+11. **AC-12** With a site down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
 12. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
 13. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
 14. **AC-16** A filter by level leaves out packs whose levels are not known, and the page says so. _Check: system test._
@@ -126,6 +126,6 @@ design:
 ### Not planned
 
 - A wanted list, or automatic download of new packs
-  ([ADR-0009](../adr/0009-indexers.md)).
+  ([ADR-0009](../adr/0009-sites.md)).
 - Upload packs to a site.
 - Approval of downloads. Only trusted users get the right to download.

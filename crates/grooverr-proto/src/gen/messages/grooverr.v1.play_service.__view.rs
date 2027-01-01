@@ -281,7 +281,7 @@ pub struct ListPlaysRequestView<'a> {
     ///   `<=`, `>` and `>=`.
     /// - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - True or false: `passed`, `from_game`.
-    /// - List of paths: `indexers`. With `in` and `size()`.
+    /// - List of paths: `sites`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -616,7 +616,7 @@ impl ListPlaysRequestOwnedView {
     ///   `<=`, `>` and `>=`.
     /// - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - True or false: `passed`, `from_game`.
-    /// - List of paths: `indexers`. With `in` and `size()`.
+    /// - List of paths: `sites`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.

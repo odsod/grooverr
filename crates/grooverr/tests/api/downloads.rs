@@ -526,7 +526,7 @@ async fn a_pasted_pack_page_gets_the_pack_from_stepmaniaonline() {
     let server = server
         .started_again_with(|config| {
             config
-                .indexer_sites
+                .site_urls
                 .insert("stepmania-online", site.url.clone());
         })
         .await;

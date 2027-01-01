@@ -9,7 +9,7 @@ date: 2026-12-30
 
 - Packs and songs come as archives: from sites, from links, and as uploads. People made them by hand over 20 years, in several [layouts](../research/archives.md).
 - A game that unpacks a wrong layout shows nothing, and does not say why. Grooverr must say it, or do it right.
-- An archive is untrusted ([ADR-0009](0009-indexers.md)).
+- An archive is untrusted ([ADR-0009](0009-sites.md)).
 
 ## Decision
 

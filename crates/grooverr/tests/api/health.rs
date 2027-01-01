@@ -55,9 +55,9 @@ async fn health_issues_from_resources_and_server() {
         resources.collect::<Vec<_>>(),
         [
             "downloads/1",
-            "indexers/enabled",
             "library",
             &player,
+            "sites/enabled",
             "users/member"
         ]
     );
@@ -73,13 +73,13 @@ async fn health_issues_from_resources_and_server() {
         .unwrap();
     assert_eq!(missing["problem"]["reason"], "PLAYER_MISSING");
 
-    let filter = json!({"filter": "problem.reason == \"INDEXER_BLOCKED\""});
+    let filter = json!({"filter": "problem.reason == \"SITE_BLOCKED\""});
     let filtered = call(&server, "ListHealthIssues", filter).await.unwrap();
     assert_eq!(filtered["totalSize"], 1);
     let issue = &filtered["results"][0];
-    assert_eq!(issue["resource"], "indexers/enabled");
+    assert_eq!(issue["resource"], "sites/enabled");
     let path = issue["path"].as_str().unwrap().to_owned();
-    assert!(path.starts_with("health-issues/indexer-blocked-"));
+    assert!(path.starts_with("health-issues/site-blocked-"));
     let got = call(&server, "GetHealthIssue", json!({"path": path}))
         .await
         .unwrap();
@@ -96,7 +96,7 @@ async fn health_issues_from_resources_and_server() {
         .await
         .unwrap();
     let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute_batch("DELETE FROM download; DELETE FROM indexer; DELETE FROM server_problem;")?;
+        tx.execute_batch("DELETE FROM download; DELETE FROM site; DELETE FROM server_problem;")?;
         Ok(())
     };
     db.write(&Caller::server(), clear).await.unwrap();
@@ -114,10 +114,10 @@ async fn seed(db: &Db) {
     let write = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute_batch(
             r#"
-            INSERT INTO indexer (path, enabled, state, problems) VALUES
-                ('indexers/enabled', 1, 'FAILED', '[{"reason":"INDEXER_BLOCKED"}]'),
-                ('indexers/disabled', 0, 'FAILED', '[]'),
-                ('indexers/suspended', 1, 'SUSPENDED', '[]');
+            INSERT INTO site (path, enabled, state, problems) VALUES
+                ('sites/enabled', 1, 'FAILED', '[{"reason":"SITE_BLOCKED"}]'),
+                ('sites/disabled', 0, 'FAILED', '[]'),
+                ('sites/suspended', 1, 'SUSPENDED', '[]');
             INSERT INTO download (display_name, type, state, problems, create_time, update_time) VALUES
                 ('Failed', 'LINK', 'FAILED', '[{"reason":"SITE_DOWN"}]', '', ''),
                 ('Active', 'LINK', 'ACTIVE', '[]', '', '');

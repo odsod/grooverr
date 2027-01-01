@@ -112,10 +112,10 @@ type Filter = {
 
 const byEvent = ({ event = "" }: DiscoverSearch) => `event == ${quote(event)}`;
 const byTag = ({ tag = "" }: DiscoverSearch) => `${quote(tag)} in tags`;
-const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in indexers`;
+const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in sites`;
 
 /** All players whose plays Discover shows. */
-export const ANYBODY = "indexers/-/players/-";
+export const ANYBODY = "sites/-/players/-";
 const byPlayer = ({ player = "" }: DiscoverSearch) => `played_by(${quote(player)})`;
 
 /** All filters, in the order of their labels. */
@@ -246,7 +246,7 @@ export type Order = {
   site?: string;
 };
 
-const ARROWCLOUD = "indexers/arrowcloud";
+const ARROWCLOUD = "sites/arrowcloud";
 const MOST_PLAYED: Order = {
   value: "played",
   name: "Most played",
@@ -279,7 +279,7 @@ const ORDERS: Record<Kind, Order[]> = {
       value: "etterna",
       name: "Most played on Etterna Online",
       orderBy: "-etterna_online_play_count",
-      site: "indexers/etterna-online",
+      site: "sites/etterna-online",
     },
     { value: "newest", name: "Newest", orderBy: "-publish_time" },
     BY_NAME,
@@ -288,7 +288,7 @@ const ORDERS: Record<Kind, Order[]> = {
   songs: [MOST_PLAYED, BY_NAME, { value: "artist", name: "Artist", orderBy: "artist" }],
   artists: [
     MOST_PLAYED,
-    { value: "score", name: "Score on itgcontent.net", orderBy: "-itgcontent_score", site: "indexers/itgcontent" },
+    { value: "score", name: "Score on itgcontent.net", orderBy: "-itgcontent_score", site: "sites/itgcontent" },
     MOST_PACKS,
     { value: "newest", name: "Newest pack", orderBy: "-latest_publish_time" },
     BY_NAME,

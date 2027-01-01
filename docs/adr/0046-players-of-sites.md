@@ -14,7 +14,7 @@ date: 2027-01-01
 
 ## Decision
 
-**A player of a site is a resource below its indexer, `indexers/{id}/players/{id}`, as a release is.** One resource serves both uses, because both need the
+**A player of a site is a resource below its site, `sites/{id}/players/{id}`, as a release is.** One resource serves both uses, because both need the
 same thing: the plays of one person on one site.
 
 ### What may be saved
@@ -27,31 +27,31 @@ same thing: the plays of one person on one site.
 
 ### The resource
 
-- **`IndexerPlayer` has what all such sites know:** the name, the address of the page, the country, the number of plays and when it received the last one. The ID is that of the site,
+- **`SitePlayer` has what all such sites know:** the name, the address of the page, the country, the number of plays and when it received the last one. The ID is that of the site,
   because a name can change and then belong to somebody else. A number that only one site has gets the name of that site ([ADR-0042](0042-numbers-of-sites.md)).
 - **Nobody makes or deletes one.** They are on the site, whether Grooverr reads them or not.
-- **To find one is ListIndexerPlayers with `search("name")`.** It asks the site, as ListReleases does, and saves nothing. Without `search()` the list has those that Grooverr reads.
-- **The API is general, and the code is not.** A new site adds its reader and `PLAYERS` to `Indexer.provides`. ArrowCloud is the first.
+- **To find one is ListSitePlayers with `search("name")`.** It asks the site, as ListReleases does, and saves nothing. Without `search()` the list has those that Grooverr reads.
+- **The API is general, and the code is not.** A new site adds its reader and `PLAYERS` to `Site.provides`. ArrowCloud is the first.
 - **Nobody joins one person across sites.** A person on two sites is two players of sites.
 
 ### What they played
 
-- **A play is a resource too, `indexers/{id}/players/{id}/plays/{id}`,** to read only. So Discover and agents can say who played what, when and how well.
-- **`IndexerPlay` is what a site recorded, and `Play` is what a player here danced.** For a linked player, both are there: we make the `Play` from the file of the game and from
+- **A play is a resource too, `sites/{id}/players/{id}/plays/{id}`,** to read only. So Discover and agents can say who played what, when and how well.
+- **`SitePlay` is what a site recorded, and `Play` is what a player here danced.** For a linked player, both are there: we make the `Play` from the file of the game and from
   what the sites say.
 - **A play without a result is there,** because it still says what somebody danced.
-- **It names the song in the library, and the song in the catalogue to get.** So IndexerPlay comes after PublicationSong in the order, far from IndexerPlayer.
+- **It names the song in the library, and the song in the catalogue to get.** So SitePlay comes after PublicationSong in the order, far from SitePlayer.
 
 ### Two ways to choose one
 
-|                  | My scores                                          | Discover                                                 |
-| ---------------- | -------------------------------------------------- | -------------------------------------------------------- |
-| **Field**        | `Player.indexer_players`, at most one of each site | `IndexerPlayer.monitored`                                |
-| **Who can**      | As UpdatePlayer: your own player, or an Editor     | An Editor, because it is for everybody                   |
-| **What it does** | They become plays of the player                    | Discover shows what they play, and can be filtered by it |
+|                  | My scores                                       | Discover                                                 |
+| ---------------- | ----------------------------------------------- | -------------------------------------------------------- |
+| **Field**        | `Player.site_players`, at most one of each site | `SitePlayer.monitored`                                   |
+| **Who can**      | As UpdatePlayer: your own player, or an Editor  | An Editor, because it is for everybody                   |
+| **What it does** | They become plays of the player                 | Discover shows what they play, and can be filtered by it |
 
 - **`monitored` is the word of [Sonarr](../research/sonarr.md)** for what it keeps watching. It is one list for the whole server, as all of Discover is.
-- **A player refers to a player of a site, so Indexer and IndexerPlayer come before Player** in the order of [ADR-0022](0022-api-schema.md#order). An indexer refers to nothing, so
+- **A player refers to a player of a site, so Site and SitePlayer come before Player** in the order of [ADR-0022](0022-api-schema.md#order). A site refers to nothing, so
   nothing else moves.
 
 ### One dance is one play
@@ -62,15 +62,15 @@ same thing: the plays of one person on one site.
 
 ### The catalogue
 
-- **ListPublications and ListPublicationSongs get `played_by("indexers/.../players/...")`,** the function that ListCharts has for our own players. `played_by("indexers/-/players/-")` is all that are
+- **ListPublications and ListPublicationSongs get `played_by("sites/.../players/...")`,** the function that ListCharts has for our own players. `played_by("sites/-/players/-")` is all that are
   monitored.
 - Without an order, what a site received last comes first, as `has_song()` has an order of its own.
 - A chart that is in no known pack shows only in the list of plays. The catalogue has no place for it.
 
 ### Reading
 
-- **The worker of the site reads its players too** ([ADR-0028](0028-background-work.md)), one page at a time, with the same wait after a failure. An indexer that is off reads nobody.
-- **Each player is read once a day,** after RefreshIndexerPlayer, and when somebody chooses them.
+- **The worker of the site reads its players too** ([ADR-0028](0028-background-work.md)), one page at a time, with the same wait after a failure. A site that is off reads nobody.
+- **Each player is read once a day,** after RefreshSitePlayer, and when somebody chooses them.
 - **The newest plays come first.** So the first page is useful at once.
 - **A reading goes back to the end of the last complete one,** and not to the first play that it knows. A reading that stopped halfway has saved new plays, and older ones are still
   missing behind them.
@@ -78,8 +78,8 @@ same thing: the plays of one person on one site.
 - **It works without the catalogue too** ([ADR-0018](0018-deployment.md)): a home that wants no catalogue can still have its plays.
 - **The number of plays that the site says is the check.** If it differs from what we have, something was deleted there, and all is read again, at most once a week.
 - **The state is that of the player of the site:** `CREATING` until all was read once, `UPDATING`, `ACTIVE`, or `FAILED` if the site does not have them any more. That the site is down is a fact of the
-  indexer.
-- **If an Admin turns the indexer off,** the plays of our players stay, because they are their history. The catalogue does not use the site any more.
+  site.
+- **If an Admin turns the site off,** the plays of our players stay, because they are their history. The catalogue does not use the site any more.
 
 ### In the database
 

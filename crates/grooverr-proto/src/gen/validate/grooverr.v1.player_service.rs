@@ -894,7 +894,7 @@ impl ::protovalidate_buffa::Validate for UpdatePlayerRequest {
                     const ALLOWED: &[&str] = &[
                         "display_name",
                         "initials",
-                        "indexer_players",
+                        "site_players",
                     ];
                     let ok = ((inner))
                         .paths
@@ -1064,7 +1064,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdatePlayerRequestView<
                     const ALLOWED: &[&str] = &[
                         "display_name",
                         "initials",
-                        "indexer_players",
+                        "site_players",
                     ];
                     let ok = ((inner))
                         .paths

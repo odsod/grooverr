@@ -26,7 +26,7 @@ date: 2026-12-30
 
 ### Which events there are
 
-1. **The spreadsheet is an indexer** ([ADR-0009](0009-indexers.md)), which gives events, tags and step artists. So it is read once a day, and an Admin can test it or turn it off, as any other site.
+1. **The spreadsheet is a site** ([ADR-0009](0009-sites.md)), which gives events, tags and step artists. So it is read once a day, and an Admin can test it or turn it off, as any other site.
 2. **A short list in this repo** adds what the spreadsheet lacks: an event, a date, or another name of its packs. An entry goes away when the spreadsheet has it.
 
 - **The last good answer of the spreadsheet is in the database until a newer one replaces it,** as the full list of a site is. If the spreadsheet cannot be reached, or
@@ -52,7 +52,7 @@ date: 2026-12-30
 
 From ADR-0035, which this replaces:
 
-- No event has an indexer.
+- No event has a site.
 
 ## Alternatives considered
 

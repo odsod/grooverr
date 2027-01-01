@@ -40,7 +40,7 @@ export enum Role {
   EDITOR = 2,
 
   /**
-   * Manage users and indexers, make players, and delete files.
+   * Manage users and sites, make players, and delete files.
    *
    * @generated from enum value: ADMIN = 3;
    */

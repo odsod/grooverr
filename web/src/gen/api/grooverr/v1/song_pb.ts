@@ -24,7 +24,7 @@ export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
 
 /**
  * One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
- * its pack, or alone if an indexer offers it so.
+ * its pack, or alone if a site offers it so.
  *
  * Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
  * something at a level, use ListCharts. Playlists and courses are made of songs.
@@ -32,7 +32,7 @@ export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
  * The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
  *
  * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
- * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+ * site, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
  * the original of every file that it changes.
  *
  * @generated from message grooverr.v1.Song
@@ -209,7 +209,7 @@ export type Song = Message<"grooverr.v1.Song"> & {
   copySongs: string[];
 
   /**
-   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the site, else
    * `SYNC_UNKNOWN`.
    *
    * @generated from field: grooverr.v1.Sync sync = 24;

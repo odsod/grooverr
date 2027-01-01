@@ -1,23 +1,23 @@
 //! `GetPublicationStats`: the plays of the charts of a publication, counted from the list of a site (ADR-0037).
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_indexers::Provides;
 use grooverr_proto::v1::{PublicationStats, publication_stats};
+use grooverr_sites::Provides;
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::{
     app::App,
-    indexer::{self, FetchError, answer},
     server::{
         error::{self, Error},
         row,
     },
+    site::{self, FetchError, answer},
 };
 
 const WEEK_SECONDS: i64 = 7 * 24 * 60 * 60;
 
 struct Target {
-    indexer: String,
+    site: String,
     pack_id: String,
     /// Its plays in the last week, as the site counts them.
     expected: i32,
@@ -38,12 +38,12 @@ fn target(
     let Some((site_packs, expected)) = found else {
         return Err(error::not_found(full_path));
     };
-    for (indexer, pack_id) in site_packs.unwrap_or_default() {
+    for (site, pack_id) in site_packs.unwrap_or_default() {
         let counts =
-            grooverr_indexers::info(&indexer).is_some_and(|info| info.gives(Provides::PLAY_COUNTS));
-        if counts && indexer::get(conn, &indexer)?.enabled == Some(true) {
+            grooverr_sites::info(&site).is_some_and(|info| info.gives(Provides::PLAY_COUNTS));
+        if counts && site::get(conn, &site)?.enabled == Some(true) {
             return Ok(Some(Target {
-                indexer,
+                site,
                 pack_id,
                 expected,
             }));
@@ -87,9 +87,9 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
         return Ok(stats);
     };
     let query = format!("plays:{}", target.pack_id);
-    let indexer_path = target.indexer.clone();
-    let result = answer::get(app, &indexer_path, &query, async move |info| {
-        let site = app.indexers.site(info.id)?;
+    let site_path = target.site.clone();
+    let result = answer::get(app, &site_path, &query, async move |info| {
+        let site = app.readers.site(info.id)?;
         site.plays(&target.pack_id, since_week(), target.expected)
             .await
     })
@@ -97,13 +97,13 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
     let plays = match result {
         Ok(answer) => {
             if answer.old {
-                stats.unreachable.push(indexer_path.clone());
+                stats.unreachable.push(site_path.clone());
             }
             answer.value
         }
         Err(FetchError::Fault(error)) => return Err(error),
         Err(FetchError::Site(_) | FetchError::NotFound) => {
-            stats.unreachable.push(indexer_path.clone());
+            stats.unreachable.push(site_path.clone());
             stats.unreachable.sort();
             stats.unreachable.dedup();
             return Ok(stats);
@@ -137,12 +137,12 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
             Ok(charts)
         })
         .await?;
-    stats.indexer_stats.push(publication_stats::IndexerStats {
-        indexer: Some(indexer_path),
+    stats.site_stats.push(publication_stats::SiteStats {
+        site: Some(site_path),
         start_time: plays.start_time.into(),
         end_time: plays.end_time.into(),
         charts,
-        ..publication_stats::IndexerStats::default()
+        ..publication_stats::SiteStats::default()
     });
     stats.unreachable.sort();
     stats.unreachable.dedup();

@@ -23,7 +23,7 @@ date: 2026-12-28
 crates/
 ├── grooverr/            the program: API, database, files, background work
 ├── grooverr-proto/      generated from the schema
-├── grooverr-indexers/   one module per website
+├── grooverr-sites/   one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
 ├── movement-rating/     how hard a chart is, from where the feet land
 ├── grooverr-core/       rules, and values that have one
@@ -39,7 +39,7 @@ web/                     the web page
 | `movement-rating`   | None of ours                              | Any other crate                                |
 | `grooverr-dwi`      | None of ours                              | Files, network, database, async code, DeadSync |
 | `grooverr-deadsync` | `proto`, `core`, `dwi`, `movement-rating` | Network, database                              |
-| `grooverr-indexers` | `proto`, `core`                           | Database, our folders, DeadSync                |
+| `grooverr-sites`    | `proto`, `core`                           | Database, our folders, DeadSync                |
 | `grooverr`          | All                                       | Rules that belong in `core`                    |
 
 - `movement-rating` has another license, MIT ([ADR-0043](0043-movement-rating.md)).

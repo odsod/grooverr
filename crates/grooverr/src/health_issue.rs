@@ -26,10 +26,10 @@ const ISSUES: &str = "WITH issue(resource, problem) AS (
     UNION ALL
     SELECT pack.path, j.value FROM pack, json_each(pack.problems) j
     UNION ALL
-    SELECT indexer.path, j.value FROM indexer, json_each(indexer.problems) j
-    WHERE indexer.enabled = 1 AND indexer.state = 'FAILED'
+    SELECT site.path, j.value FROM site, json_each(site.problems) j
+    WHERE site.enabled = 1 AND site.state = 'FAILED'
     UNION ALL
-    SELECT indexer_player.path, j.value FROM indexer_player, json_each(indexer_player.problems) j
+    SELECT site_player.path, j.value FROM site_player, json_each(site_player.problems) j
     UNION ALL
     SELECT download.path, j.value FROM download, json_each(download.problems) j
     WHERE download.state = 'FAILED'

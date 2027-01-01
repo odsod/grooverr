@@ -1189,8 +1189,8 @@ dependencies = [
  "futures-util",
  "grooverr-core",
  "grooverr-deadsync",
- "grooverr-indexers",
  "grooverr-proto",
+ "grooverr-sites",
  "jiff 1.1.1",
  "notify",
  "protovalidate-buffa",
@@ -1251,7 +1251,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "grooverr-indexers"
+name = "grooverr-proto"
+version = "0.0.0"
+dependencies = [
+ "buffa",
+ "buffa-descriptor",
+ "buffa-types",
+ "connectrpc",
+ "protovalidate-buffa",
+ "serde",
+]
+
+[[package]]
+name = "grooverr-sites"
 version = "0.0.0"
 dependencies = [
  "async-trait",
@@ -1270,18 +1282,6 @@ dependencies = [
  "tokio",
  "tracing",
  "zip",
-]
-
-[[package]]
-name = "grooverr-proto"
-version = "0.0.0"
-dependencies = [
- "buffa",
- "buffa-descriptor",
- "buffa-types",
- "connectrpc",
- "protovalidate-buffa",
- "serde",
 ]
 
 [[package]]

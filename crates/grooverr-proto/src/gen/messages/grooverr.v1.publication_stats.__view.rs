@@ -13,14 +13,14 @@ pub struct PublicationStatsView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
+    /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///
-    /// Field 2: `indexer_stats`
-    pub indexer_stats: ::buffa::RepeatedView<
+    /// Field 2: `site_stats`
+    pub site_stats: ::buffa::RepeatedView<
         'a,
-        super::super::__buffa::view::publication_stats::IndexerStatsView<'a>,
+        super::super::__buffa::view::publication_stats::SiteStatsView<'a>,
     >,
-    /// The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+    /// The sites that failed, such as `sites/arrowcloud`. Their numbers are missing. GetSite says why.
     ///
     /// Field 3: `unreachable`
     pub unreachable: ::buffa::RepeatedView<'a, &'a str>,
@@ -72,12 +72,12 @@ impl<'a> ::buffa::MessageView<'a> for PublicationStatsView<'a> {
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 ctx.register_element_memory(
                     ::core::mem::size_of::<
-                        super::super::__buffa::view::publication_stats::IndexerStatsView,
+                        super::super::__buffa::view::publication_stats::SiteStatsView,
                     >(),
                 )?;
-                view.indexer_stats
+                view.site_stats
                     .push(
-                        <super::super::__buffa::view::publication_stats::IndexerStatsView as ::buffa::MessageView>::decode_view_ctx(
+                        <super::super::__buffa::view::publication_stats::SiteStatsView as ::buffa::MessageView>::decode_view_ctx(
                             sub,
                             __sub_ctx,
                         )?,
@@ -117,8 +117,8 @@ impl<'a> ::buffa::MessageView<'a> for PublicationStatsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::PublicationStats {
             path: self.path.map(|s| s.to_string()),
-            indexer_stats: self
-                .indexer_stats
+            site_stats: self
+                .site_stats
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
@@ -137,7 +137,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationStatsView<'a> {
         if let Some(ref v) = self.path {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.indexer_stats {
+        for v in &self.site_stats {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -162,7 +162,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationStatsView<'a> {
         if let Some(ref v) = self.path {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        for v in &self.indexer_stats {
+        for v in &self.site_stats {
             ::buffa::types::put_len_delimited_header(
                 2u32,
                 u64::from(__cache.consume_next()),
@@ -197,8 +197,8 @@ impl<'__a> ::serde::Serialize for PublicationStatsView<'__a> {
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
         }
-        if !self.indexer_stats.is_empty() {
-            __map.serialize_entry("indexerStats", &*self.indexer_stats)?;
+        if !self.site_stats.is_empty() {
+            __map.serialize_entry("siteStats", &*self.site_stats)?;
         }
         if !self.unreachable.is_empty() {
             __map.serialize_entry("unreachable", &*self.unreachable)?;
@@ -303,19 +303,19 @@ impl PublicationStatsOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
+    /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///
-    /// Field 2: `indexer_stats`
+    /// Field 2: `site_stats`
     #[must_use]
-    pub fn indexer_stats(
+    pub fn site_stats(
         &self,
     ) -> &::buffa::RepeatedView<
         '_,
-        super::super::__buffa::view::publication_stats::IndexerStatsView<'_>,
+        super::super::__buffa::view::publication_stats::SiteStatsView<'_>,
     > {
-        &self.0.reborrow().indexer_stats
+        &self.0.reborrow().site_stats
     }
-    /// The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+    /// The sites that failed, such as `sites/arrowcloud`. Their numbers are missing. GetSite says why.
     ///
     /// Field 3: `unreachable`
     #[must_use]
@@ -358,11 +358,11 @@ pub mod publication_stats {
     use super::*;
     /// The numbers of one site.
     #[derive(Clone, Debug, Default)]
-    pub struct IndexerStatsView<'a> {
+    pub struct SiteStatsView<'a> {
         /// The site.
         ///
-        /// Field 1: `indexer`
-        pub indexer: ::core::option::Option<&'a str>,
+        /// Field 1: `site`
+        pub site: ::core::option::Option<&'a str>,
         /// Since when it counts: 7 days ago, or less if there were too many plays to read.
         ///
         /// Field 2: `start_time`
@@ -384,8 +384,8 @@ pub mod publication_stats {
         >,
         pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
     }
-    impl<'a> ::buffa::MessageView<'a> for IndexerStatsView<'a> {
-        type Owned = super::super::super::publication_stats::IndexerStats;
+    impl<'a> ::buffa::MessageView<'a> for SiteStatsView<'a> {
+        type Owned = super::super::super::publication_stats::SiteStats;
         fn decode_view(
             buf: &'a [u8],
         ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
@@ -421,7 +421,7 @@ pub mod publication_stats {
                         tag,
                         ::buffa::encoding::WireType::LengthDelimited,
                     )?;
-                    view.indexer = Some(::buffa::types::borrow_str(&mut cur)?);
+                    view.site = Some(::buffa::types::borrow_str(&mut cur)?);
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
@@ -504,7 +504,7 @@ pub mod publication_stats {
         fn to_owned_message(
             &self,
         ) -> ::core::result::Result<
-            super::super::super::publication_stats::IndexerStats,
+            super::super::super::publication_stats::SiteStats,
             ::buffa::DecodeError,
         > {
             self.to_owned_from_source(None)
@@ -514,14 +514,14 @@ pub mod publication_stats {
             &self,
             __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
         ) -> ::core::result::Result<
-            super::super::super::publication_stats::IndexerStats,
+            super::super::super::publication_stats::SiteStats,
             ::buffa::DecodeError,
         > {
             #[allow(unused_imports)]
             use ::buffa::alloc::string::ToString as _;
             let _ = __buffa_src;
-            ::core::result::Result::Ok(super::super::super::publication_stats::IndexerStats {
-                indexer: self.indexer.map(|s| s.to_string()),
+            ::core::result::Result::Ok(super::super::super::publication_stats::SiteStats {
+                site: self.site.map(|s| s.to_string()),
                 start_time: match self.start_time.as_option() {
                     Some(v) => {
                         ::buffa::MessageField::<
@@ -550,13 +550,13 @@ pub mod publication_stats {
             })
         }
     }
-    impl<'a> ::buffa::ViewEncode<'a> for IndexerStatsView<'a> {
+    impl<'a> ::buffa::ViewEncode<'a> for SiteStatsView<'a> {
         #[allow(clippy::needless_borrow, clippy::let_and_return)]
         fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
-            if let Some(ref v) = self.indexer {
+            if let Some(ref v) = self.site {
                 size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
             }
             if self.start_time.is_set() {
@@ -594,7 +594,7 @@ pub mod publication_stats {
         ) {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.indexer {
+            if let Some(ref v) = self.site {
                 ::buffa::types::put_string_field(1u32, v, buf);
             }
             if self.start_time.is_set() {
@@ -635,15 +635,15 @@ pub mod publication_stats {
     /// fields depends on default-omission rules; serializers that require
     /// known map lengths (e.g. `bincode`) will return a runtime error.
     /// Use the owned message type for those formats.
-    impl<'__a> ::serde::Serialize for IndexerStatsView<'__a> {
+    impl<'__a> ::serde::Serialize for SiteStatsView<'__a> {
         fn serialize<__S: ::serde::Serializer>(
             &self,
             __s: __S,
         ) -> ::core::result::Result<__S::Ok, __S::Error> {
             use ::serde::ser::SerializeMap as _;
             let mut __map = __s.serialize_map(::core::option::Option::None)?;
-            if let ::core::option::Option::Some(__v) = self.indexer {
-                __map.serialize_entry("indexer", __v)?;
+            if let ::core::option::Option::Some(__v) = self.site {
+                __map.serialize_entry("site", __v)?;
             }
             {
                 if let ::core::option::Option::Some(__v) = self.start_time.as_option() {
@@ -661,22 +661,22 @@ pub mod publication_stats {
             __map.end()
         }
     }
-    impl<'a> ::buffa::MessageName for IndexerStatsView<'a> {
+    impl<'a> ::buffa::MessageName for SiteStatsView<'a> {
         const PACKAGE: &'static str = "grooverr.v1";
-        const NAME: &'static str = "PublicationStats.IndexerStats";
-        const FULL_NAME: &'static str = "grooverr.v1.PublicationStats.IndexerStats";
-        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.IndexerStats";
+        const NAME: &'static str = "PublicationStats.SiteStats";
+        const FULL_NAME: &'static str = "grooverr.v1.PublicationStats.SiteStats";
+        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.PublicationStats.SiteStats";
     }
-    ::buffa::impl_default_view_instance!(IndexerStatsView);
-    ::buffa::impl_view_reborrow!(IndexerStatsView);
-    /** Self-contained, `'static` owned view of a `IndexerStats` message.
+    ::buffa::impl_default_view_instance!(SiteStatsView);
+    ::buffa::impl_view_reborrow!(SiteStatsView);
+    /** Self-contained, `'static` owned view of a `SiteStats` message.
 
- Wraps [`::buffa::OwnedView`]`<`[`IndexerStatsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+ Wraps [`::buffa::OwnedView`]`<`[`SiteStatsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
 
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`IndexerStatsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SiteStatsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
     #[derive(Clone, Debug)]
-    pub struct IndexerStatsOwnedView(::buffa::OwnedView<IndexerStatsView<'static>>);
-    impl IndexerStatsOwnedView {
+    pub struct SiteStatsOwnedView(::buffa::OwnedView<SiteStatsView<'static>>);
+    impl SiteStatsOwnedView {
         /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
         ///
         /// The view borrows directly from the buffer's data; the buffer is
@@ -690,7 +690,7 @@ pub mod publication_stats {
             bytes: ::buffa::bytes::Bytes,
         ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
             ::core::result::Result::Ok(
-                IndexerStatsOwnedView(::buffa::OwnedView::decode(bytes)?),
+                SiteStatsOwnedView(::buffa::OwnedView::decode(bytes)?),
             )
         }
         /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
@@ -705,9 +705,7 @@ pub mod publication_stats {
             opts: &::buffa::DecodeOptions,
         ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
             ::core::result::Result::Ok(
-                IndexerStatsOwnedView(
-                    ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-                ),
+                SiteStatsOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
             )
         }
         /// Build from an owned message via an encode → decode round-trip.
@@ -719,15 +717,15 @@ pub mod publication_stats {
         /// another [`::buffa::DecodeError`] if the re-encoded bytes are
         /// somehow invalid (should not happen for well-formed messages).
         pub fn from_owned(
-            msg: &super::super::super::publication_stats::IndexerStats,
+            msg: &super::super::super::publication_stats::SiteStats,
         ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
             ::core::result::Result::Ok(
-                IndexerStatsOwnedView(::buffa::OwnedView::from_owned(msg)?),
+                SiteStatsOwnedView(::buffa::OwnedView::from_owned(msg)?),
             )
         }
-        /// Borrow the full [`IndexerStatsView`] with its lifetime tied to `&self`.
+        /// Borrow the full [`SiteStatsView`] with its lifetime tied to `&self`.
         #[must_use]
-        pub fn view(&self) -> &IndexerStatsView<'_> {
+        pub fn view(&self) -> &SiteStatsView<'_> {
             self.0.reborrow()
         }
         /// Convert to the owned message type.
@@ -740,7 +738,7 @@ pub mod publication_stats {
         #[must_use]
         pub fn to_owned_message(
             &self,
-        ) -> super::super::super::publication_stats::IndexerStats {
+        ) -> super::super::super::publication_stats::SiteStats {
             self.0.to_owned_message()
         }
         /// The underlying bytes buffer.
@@ -755,10 +753,10 @@ pub mod publication_stats {
         }
         /// The site.
         ///
-        /// Field 1: `indexer`
+        /// Field 1: `site`
         #[must_use]
-        pub fn indexer(&self) -> ::core::option::Option<&'_ str> {
-            self.0.reborrow().indexer
+        pub fn site(&self) -> ::core::option::Option<&'_ str> {
+            self.0.reborrow().site
         }
         /// Since when it counts: 7 days ago, or less if there were too many plays to read.
         ///
@@ -795,30 +793,29 @@ pub mod publication_stats {
             &self.0.reborrow().charts
         }
     }
-    impl ::core::convert::From<::buffa::OwnedView<IndexerStatsView<'static>>>
-    for IndexerStatsOwnedView {
-        fn from(inner: ::buffa::OwnedView<IndexerStatsView<'static>>) -> Self {
-            IndexerStatsOwnedView(inner)
+    impl ::core::convert::From<::buffa::OwnedView<SiteStatsView<'static>>>
+    for SiteStatsOwnedView {
+        fn from(inner: ::buffa::OwnedView<SiteStatsView<'static>>) -> Self {
+            SiteStatsOwnedView(inner)
         }
     }
-    impl ::core::convert::From<IndexerStatsOwnedView>
-    for ::buffa::OwnedView<IndexerStatsView<'static>> {
-        fn from(wrapper: IndexerStatsOwnedView) -> Self {
+    impl ::core::convert::From<SiteStatsOwnedView>
+    for ::buffa::OwnedView<SiteStatsView<'static>> {
+        fn from(wrapper: SiteStatsOwnedView) -> Self {
             wrapper.0
         }
     }
-    impl ::core::convert::AsRef<::buffa::OwnedView<IndexerStatsView<'static>>>
-    for IndexerStatsOwnedView {
-        fn as_ref(&self) -> &::buffa::OwnedView<IndexerStatsView<'static>> {
+    impl ::core::convert::AsRef<::buffa::OwnedView<SiteStatsView<'static>>>
+    for SiteStatsOwnedView {
+        fn as_ref(&self) -> &::buffa::OwnedView<SiteStatsView<'static>> {
             &self.0
         }
     }
-    impl ::buffa::HasMessageView
-    for super::super::super::publication_stats::IndexerStats {
-        type View<'a> = IndexerStatsView<'a>;
-        type ViewHandle = IndexerStatsOwnedView;
+    impl ::buffa::HasMessageView for super::super::super::publication_stats::SiteStats {
+        type View<'a> = SiteStatsView<'a>;
+        type ViewHandle = SiteStatsOwnedView;
     }
-    impl ::serde::Serialize for IndexerStatsOwnedView {
+    impl ::serde::Serialize for SiteStatsOwnedView {
         fn serialize<__S: ::serde::Serializer>(
             &self,
             __s: __S,

@@ -23,7 +23,7 @@ import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import {
   type PublicationStats_Chart,
   PublicationStats_ChartSchema,
-  type PublicationStats_IndexerStats,
+  type PublicationStats_SiteStats,
 } from "@/gen/api/grooverr/v1/publication_stats_pb";
 import { ReleaseSchema } from "@/gen/api/grooverr/v1/release_pb";
 
@@ -115,8 +115,8 @@ function SiteLine({ release: path }: { release: string }) {
 function Plays({ publication }: { publication: string }) {
   const { data, error } = usePublicationStats(publication);
   if (error) return <ErrorNotice error={error} />;
-  if (data && data.indexerStats.length > 0)
-    return data.indexerStats.map((stats) => <SitePlays key={stats.indexer} stats={stats} />);
+  if (data && data.siteStats.length > 0)
+    return data.siteStats.map((stats) => <SitePlays key={stats.site} stats={stats} />);
   return (
     <div className="flex min-h-9 items-center border-b px-3 text-muted-foreground">
       {!data && <span className="animate-pulse">Counting the plays…</span>}
@@ -126,12 +126,12 @@ function Plays({ publication }: { publication: string }) {
   );
 }
 
-function SitePlays({ stats: { indexer, startTime, charts } }: { stats: PublicationStats_IndexerStats }) {
+function SitePlays({ stats: { site, startTime, charts } }: { stats: PublicationStats_SiteStats }) {
   const [isOpen, setIsOpen] = useState(false);
   const nameOf = useSiteNames();
   return (
     <Fold
-      name={`Plays on ${nameOf(indexer)}`}
+      name={`Plays on ${nameOf(site)}`}
       note={startTime ? `since ${dayText(startTime)}` : counted(charts.length, "chart")}
       isOpen={isOpen}
       onToggle={() => setIsOpen(!isOpen)}

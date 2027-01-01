@@ -2,13 +2,13 @@
 
 use std::collections::HashMap;
 
-use grooverr_indexers::{ChartSong, SitePack};
 use grooverr_proto::v1::{LevelCount, Release, StepArtist};
+use grooverr_sites::{ChartSong, SitePack};
 
 /// The saved answers of one site that are joined into the catalogue.
 #[derive(Debug, Default)]
 pub struct SavedSite {
-    /// The path of the indexer.
+    /// The path of the site.
     pub path: String,
     /// The full list of packs.
     pub releases: Vec<Release>,

@@ -10,7 +10,7 @@ const openSites = async (page: Page, name: string) => {
 
 test("order the sites, and turn them off", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  const saved = async () => JSON.stringify(await grooverr.call("IndexerService/ListIndexers", {}));
+  const saved = async () => JSON.stringify(await grooverr.call("SiteService/ListSites", {}));
   await page.goto("/library");
   await logIn(page);
   await openSites(page, "alice");
@@ -47,18 +47,18 @@ test("test a site that fails and then works", async ({ page, grooverr }) => {
     retryTime: "2099-01-01T12:00:00Z",
   };
   const site = () => ({
-    path: "indexers/a",
+    path: "sites/a",
     displayName: "Step Harbor",
-    siteUrl: "https://example.com",
+    pageUrl: "https://example.com",
     enabled: true,
     provides: ["RELEASES"],
     priority: 25,
     ...(works ? { state: "ACTIVE" } : down),
   });
-  await page.route("**/grooverr.v1.IndexerService/ListIndexers", (route) =>
+  await page.route("**/grooverr.v1.SiteService/ListSites", (route) =>
     route.fulfill({ json: { results: [site()], totalSize: 1 } }),
   );
-  await page.route("**/grooverr.v1.IndexerService/TestIndexer", (route) => {
+  await page.route("**/grooverr.v1.SiteService/TestSite", (route) => {
     works = true;
     return route.fulfill({ json: site() });
   });

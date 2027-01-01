@@ -30,7 +30,7 @@ use crate::{
 };
 
 const SELECT: &str =
-    "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.indexers,
+    "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.sites,
     play.score_percent, play.ex_score_percent, play.hard_ex_score_percent, play.grade,
     play.passed, play.fail_offset_seconds, play.music_rate, play.judgments,
     chart.path AS chart_path, song.path AS song_path, course.path AS course_path,
@@ -137,8 +137,8 @@ const FIELDS: &[Field] = &[
         kind: Kind::Flag,
     },
     Field {
-        name: "indexers",
-        sql: "play.indexers",
+        name: "sites",
+        sql: "play.sites",
         kind: Kind::Texts,
     },
     Field {
@@ -375,7 +375,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
         from_game: Some(play_time.is_some()),
         play_time: play_time.into(),
         receive_time: row::time(row, "receive_time")?.into(),
-        indexers: row::json(row, "indexers")?.unwrap_or_default(),
+        sites: row::json(row, "sites")?.unwrap_or_default(),
         played: Some(parts.played),
         ..Play::default()
     })

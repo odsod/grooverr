@@ -8,19 +8,19 @@
 /// job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
 ///
 /// Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
-/// a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or an indexer
+/// a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or a site
 /// that is on. So are the `problems` of a pack, a player, a player of a site or a user. The others are about the server itself, and are only
 /// here, such as when the folder of the courses, playlists or players cannot be read.
 ///
 /// A song or course that cannot be read is not here, but in its own `problems`.
 #[derive(Clone, Debug, Default)]
 pub struct HealthIssueView<'a> {
-    /// The ID is made from the problem and what has it, such as `indexer-changed-7d1e0c`. It is the same as long as
+    /// The ID is made from the problem and what has it, such as `site-changed-7d1e0c`. It is the same as long as
     /// the problem is there.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// What has the problem, such as `indexers/stepmania-online`. Not set for the server itself, such as when the
+    /// What has the problem, such as `sites/stepmania-online`. Not set for the server itself, such as when the
     /// folder of the players cannot be read.
     ///
     /// Field 2: `resource`
@@ -302,7 +302,7 @@ impl HealthIssueOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is made from the problem and what has it, such as `indexer-changed-7d1e0c`. It is the same as long as
+    /// The ID is made from the problem and what has it, such as `site-changed-7d1e0c`. It is the same as long as
     /// the problem is there.
     ///
     /// Field 1: `path`
@@ -310,7 +310,7 @@ impl HealthIssueOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// What has the problem, such as `indexers/stepmania-online`. Not set for the server itself, such as when the
+    /// What has the problem, such as `sites/stepmania-online`. Not set for the server itself, such as when the
     /// folder of the players cannot be read.
     ///
     /// Field 2: `resource`

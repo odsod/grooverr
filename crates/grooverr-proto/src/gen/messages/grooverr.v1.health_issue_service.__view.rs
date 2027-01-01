@@ -283,7 +283,7 @@ pub struct ListHealthIssuesRequestView<'a> {
     ///
     /// Examples:
     /// - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
-    /// - Sites that Grooverr cannot read any more: `problem.reason == "INDEXER_CHANGED"`
+    /// - Sites that Grooverr cannot read any more: `problem.reason == "SITE_CHANGED"`
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -565,7 +565,7 @@ impl ListHealthIssuesRequestOwnedView {
     ///
     /// Examples:
     /// - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
-    /// - Sites that Grooverr cannot read any more: `problem.reason == "INDEXER_CHANGED"`
+    /// - Sites that Grooverr cannot read any more: `problem.reason == "SITE_CHANGED"`
     ///
     /// Field 3: `filter`
     #[must_use]

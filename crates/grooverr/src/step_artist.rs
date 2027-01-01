@@ -4,11 +4,11 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{Sheet, is_nobody, split_names};
 use grooverr_proto::v1::{
     GetStepArtistRequest, ListStepArtistsRequest, ListStepArtistsResponse, Release, StepArtist,
     StepArtistService, release::Type as ReleaseType,
 };
+use grooverr_sites::{Sheet, is_nobody, split_names};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{

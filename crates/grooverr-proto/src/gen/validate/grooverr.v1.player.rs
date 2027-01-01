@@ -200,9 +200,9 @@ impl ::protovalidate_buffa::Validate for Player {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
-                self.indexer_players.len(),
+                self.site_players.len(),
             );
-            let dup = self.indexer_players.iter().any(|item| { !seen.insert(item) });
+            let dup = self.site_players.iter().any(|item| { !seen.insert(item) });
             if dup {
                 violations
                     .push(::protovalidate_buffa::Violation {
@@ -210,7 +210,7 @@ impl ::protovalidate_buffa::Validate for Player {
                             elements: ::std::vec![
                                 ::protovalidate_buffa::FieldPathElement { field_number :
                                 Some(7i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("indexer_players")),
+                                Some(::std::borrow::Cow::Borrowed("site_players")),
                                 field_type : Some(::protovalidate_buffa::FieldType::String),
                                 key_type : None, value_type : None, subscript : None, },
                             ],
@@ -441,9 +441,9 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
-                self.indexer_players.len(),
+                self.site_players.len(),
             );
-            let dup = self.indexer_players.iter().any(|item| { !seen.insert(item) });
+            let dup = self.site_players.iter().any(|item| { !seen.insert(item) });
             if dup {
                 violations
                     .push(::protovalidate_buffa::Violation {
@@ -451,7 +451,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
                             elements: ::std::vec![
                                 ::protovalidate_buffa::FieldPathElement { field_number :
                                 Some(7i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("indexer_players")),
+                                Some(::std::borrow::Cow::Borrowed("site_players")),
                                 field_type : Some(::protovalidate_buffa::FieldType::String),
                                 key_type : None, value_type : None, subscript : None, },
                             ],

@@ -58,7 +58,7 @@ const COLUMNS = helper.columns([
           : `${Number(play.musicRate.toFixed(2))}x`,
       below: ({ play, win }) => {
         const received = !play.fromGame && play.receiveTime;
-        const alsoOn = play.fromGame ? play.indexers[0] : undefined;
+        const alsoOn = play.fromGame ? play.sites[0] : undefined;
         if (!received && !alsoOn && !win) return undefined;
         return (
           <>
@@ -230,7 +230,7 @@ function AlsoOn({ site }: { site: string }) {
 
 /** The time is that of the site, and not when somebody danced it. So it is not in the column of the times. */
 function Received({ play, at }: { play: Play; at: Date }) {
-  const site = useSiteNames()(play.indexers[0] ?? "");
+  const site = useSiteNames()(play.sites[0] ?? "");
   return (
     <span className="truncate">
       {site} received it at{" "}

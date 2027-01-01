@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import type { Indexer } from "@/gen/api/grooverr/v1/indexer_pb";
-import { type IndexerPlayer, IndexerPlayer_State } from "@/gen/api/grooverr/v1/indexer_player_pb";
+import type { Site } from "@/gen/api/grooverr/v1/site_pb";
+import { type SitePlayer, SitePlayer_State } from "@/gen/api/grooverr/v1/site_player_pb";
 import { aboutText, stateText } from "@/players/site-player-words";
 import {
   isReading,
@@ -23,10 +23,10 @@ export function SiteLinks({ player }: { player: string }) {
   const { data, error } = useLinks(player);
   const { link, refresh } = useSitePlayerChanges();
   const failed = error ?? link.error ?? refresh.error;
-  const links = data?.indexerPlayers ?? [];
-  const setLink = (site: Indexer, path?: string) => {
+  const links = data?.sitePlayers ?? [];
+  const setLink = (site: Site, path?: string) => {
     const others = links.filter((each) => !each.startsWith(`${site.path}/`));
-    link.mutate({ player, indexerPlayers: path === undefined ? others : [...others, path] });
+    link.mutate({ player, sitePlayers: path === undefined ? others : [...others, path] });
   };
   return (
     <>
@@ -53,7 +53,7 @@ export function SiteLinks({ player }: { player: string }) {
   );
 }
 
-type LinkedPlayerProps = { site: Indexer; path: string; onRefresh: () => void; onUnlink: () => void };
+type LinkedPlayerProps = { site: Site; path: string; onRefresh: () => void; onUnlink: () => void };
 
 function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
   const { data: player, error } = useSitePlayer(path);
@@ -68,7 +68,7 @@ function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
         <output
           className={cn(
             "block",
-            player.state === IndexerPlayer_State.FAILED ? "text-destructive" : "text-muted-foreground",
+            player.state === SitePlayer_State.FAILED ? "text-destructive" : "text-muted-foreground",
           )}
         >
           {stateText(player)}
@@ -85,7 +85,7 @@ function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
   );
 }
 
-type FindPlayerProps = { site: Indexer; isSaving: boolean; onFound: (path: string) => void };
+type FindPlayerProps = { site: Site; isSaving: boolean; onFound: (path: string) => void };
 
 /** A name can belong to somebody else, so a person looks at who it is before they choose. */
 function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
@@ -137,10 +137,10 @@ function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
 }
 
 /** The name leads to the page on the site, which shows best who it is. */
-function SitePage({ player, site }: { player: IndexerPlayer; site: Indexer }) {
+function SitePage({ player, site }: { player: SitePlayer; site: Site }) {
   return (
     <a
-      href={player.siteUrl}
+      href={player.pageUrl}
       target="_blank"
       rel="noreferrer"
       className="inline-flex max-w-full items-center gap-1.5 font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

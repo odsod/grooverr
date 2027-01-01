@@ -566,7 +566,7 @@ pub struct ListPublicationsRequestView<'a> {
     /// - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
-    /// - `played_by("indexers/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `indexers/-/players/-` is all
+    /// - `played_by("sites/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `sites/-/players/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
@@ -577,7 +577,7 @@ pub struct ListPublicationsRequestView<'a> {
     ///   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `pack_release`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - Lists of paths: `indexers`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
+    /// - Lists of paths: `sites`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
     /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - Yes or no: `songs_known`. With `==` and `!=`.
@@ -588,13 +588,13 @@ pub struct ListPublicationsRequestView<'a> {
     /// Examples:
     /// - Popular packs that the library does not have:
     ///   `arrowcloud_weekly_play_count > 0 && pack == null`
-    /// - Only from one site: `"indexers/etterna-online" in indexers`
+    /// - Only from one site: `"sites/etterna-online" in sites`
     /// - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
     /// - All packs of an event: `event == "events/itl-online-2026"`
     /// - Technical packs: `"technical" in tags`
     /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
     /// - Packs of the library whose copy nobody knows: `pack != null && pack_release == null`
-    /// - Packs that somebody plays, and the library does not have: `played_by("indexers/arrowcloud/players/...") && pack == null`
+    /// - Packs that somebody plays, and the library does not have: `played_by("sites/arrowcloud/players/...") && pack == null`
     /// - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
     ///
     /// Field 3: `filter`
@@ -894,7 +894,7 @@ impl ListPublicationsRequestOwnedView {
     /// - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
-    /// - `played_by("indexers/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `indexers/-/players/-` is all
+    /// - `played_by("sites/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `sites/-/players/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
@@ -905,7 +905,7 @@ impl ListPublicationsRequestOwnedView {
     ///   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `pack_release`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - Lists of paths: `indexers`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
+    /// - Lists of paths: `sites`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
     /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - Yes or no: `songs_known`. With `==` and `!=`.
@@ -916,13 +916,13 @@ impl ListPublicationsRequestOwnedView {
     /// Examples:
     /// - Popular packs that the library does not have:
     ///   `arrowcloud_weekly_play_count > 0 && pack == null`
-    /// - Only from one site: `"indexers/etterna-online" in indexers`
+    /// - Only from one site: `"sites/etterna-online" in sites`
     /// - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
     /// - All packs of an event: `event == "events/itl-online-2026"`
     /// - Technical packs: `"technical" in tags`
     /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
     /// - Packs of the library whose copy nobody knows: `pack != null && pack_release == null`
-    /// - Packs that somebody plays, and the library does not have: `played_by("indexers/arrowcloud/players/...") && pack == null`
+    /// - Packs that somebody plays, and the library does not have: `played_by("sites/arrowcloud/players/...") && pack == null`
     /// - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
     ///
     /// Field 3: `filter`
@@ -987,7 +987,7 @@ pub struct ListPublicationsResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+    /// The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
     /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
     /// after some seconds. More kinds of paths can be added.
     ///
@@ -1313,7 +1313,7 @@ impl ListPublicationsResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+    /// The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
     /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
     /// after some seconds. More kinds of paths can be added.
     ///

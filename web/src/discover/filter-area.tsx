@@ -1,7 +1,7 @@
 import { ChoiceFilter, Filters, LevelFilter, NameFilter, ToggleFilter } from "@/components/filters";
 import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES, TAGS } from "@/discover/search";
 import { ANYONE, resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
-import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Site_Provides } from "@/gen/api/grooverr/v1/site_pb";
 import { keysOf } from "@/library/search";
 import { useSitePlayers } from "@/players/use-site-players";
 import { useSites } from "@/settings/use-sites";
@@ -76,7 +76,7 @@ export function FilterArea({ search, onChange }: FilterAreaProps) {
       <ChoiceFilter
         name="Available on"
         options={optionsOf(
-          sites.filter(({ enabled, provides }) => enabled && provides.includes(Indexer_Provides.RELEASES)),
+          sites.filter(({ enabled, provides }) => enabled && provides.includes(Site_Provides.RELEASES)),
         )}
         value={site}
         onChange={(next) => onChange({ site: next })}

@@ -135,7 +135,7 @@ test("AC-22: a play that only a site has says when the site received it", async 
     unresolvedChart: "aa",
     level: 9,
     receiveTime: new Date(2026, 11, 1, 20, 15).toISOString(),
-    indexers: ["indexers/arrowcloud"],
+    sites: ["sites/arrowcloud"],
     passed: true,
     scorePercent: 97.25,
     fromGame: false,

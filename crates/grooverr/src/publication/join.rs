@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use crate::{server::catalogue::SavedSite, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
-use grooverr_indexers::{ChartSong, Sheet, SitePack, split_names};
 use grooverr_proto::v1::{LevelCount, Publication, Release, release::Type as ReleaseType};
+use grooverr_sites::{ChartSong, Sheet, SitePack, split_names};
 
 use super::corrections;
 
@@ -18,7 +18,7 @@ struct Offer<'a> {
 /// A publication, and the packs of the sites that it is.
 pub(crate) struct Joined {
     pub(crate) publication: Publication,
-    /// The path of the indexer and the ID there.
+    /// The path of the site and the ID there.
     pub(crate) site_packs: Vec<(String, String)>,
 }
 
@@ -143,7 +143,7 @@ impl<'a> Context<'a> {
     }
 }
 
-/// Joins what is saved of the sites that are on, in the order of `indexer::list`.
+/// Joins what is saved of the sites that are on, in the order of `site::list`.
 ///
 /// The order decides which site gives each fact and the first release.
 #[must_use]
@@ -163,7 +163,7 @@ pub(crate) fn join_with(
             let site_packs = builder
                 .packs
                 .iter()
-                .map(|(indexer, pack)| ((*indexer).to_owned(), pack.id.clone()))
+                .map(|(site, pack)| ((*site).to_owned(), pack.id.clone()))
                 .collect();
             Joined {
                 publication: build(builder, &context),
@@ -429,7 +429,7 @@ fn build(builder: Builder<'_>, context: &Context<'_>) -> Publication {
             }
         }
     }
-    // Those with a file come first. The order of the indexers stays inside each group.
+    // Those with a file come first. The order of the sites stays inside each group.
     let (mut with_file, mut without_file) = (Vec::new(), Vec::new());
     for (_, offer) in &builder.offers {
         let path = offer.release.path.clone().unwrap_or_default();
@@ -499,9 +499,9 @@ mod tests {
 
     use super::*;
 
-    fn pack(indexer: &str, id: u64, name: &str, count: Option<i32>) -> Release {
+    fn pack(site: &str, id: u64, name: &str, count: Option<i32>) -> Release {
         Release {
-            path: Some(format!("indexers/{indexer}/releases/pack-{id}")),
+            path: Some(format!("sites/{site}/releases/pack-{id}")),
             display_name: Some(name.to_owned()),
             r#type: Some(ReleaseType::PACK.into()),
             song_count: count,
@@ -523,7 +523,7 @@ mod tests {
         }
     }
 
-    fn site(_indexer: &str, releases: Vec<Release>) -> SavedSite {
+    fn site(_site: &str, releases: Vec<Release>) -> SavedSite {
         SavedSite {
             releases,
             ..SavedSite::default()
@@ -551,8 +551,8 @@ mod tests {
         assert_eq!(
             publication.releases,
             [
-                "indexers/stepmania-online/releases/pack-1",
-                "indexers/etterna-online/releases/pack-2",
+                "sites/stepmania-online/releases/pack-1",
+                "sites/etterna-online/releases/pack-2",
             ]
         );
     }
@@ -574,7 +574,7 @@ mod tests {
             Some(
                 format!(
                     "publications/same-pack-{}",
-                    &sha256(b"indexers/one/releases/pack-2")[..6]
+                    &sha256(b"sites/one/releases/pack-2")[..6]
                 )
                 .as_str()
             )
@@ -582,10 +582,7 @@ mod tests {
         assert_eq!(publications[1].song_count, Some(5));
         assert_eq!(
             publications[1].releases,
-            [
-                "indexers/one/releases/pack-2",
-                "indexers/two/releases/pack-9",
-            ]
+            ["sites/one/releases/pack-2", "sites/two/releases/pack-9",]
         );
     }
 
@@ -672,13 +669,13 @@ mod tests {
     fn a_number_goes_to_the_release_of_its_site_else_to_the_name() {
         let twice = [1, 2].map(|id| pack("one", id, "Twice", Some(5)));
         let mut one = site("one", twice.to_vec());
-        one.path = "indexers/one".to_owned();
+        one.path = "sites/one".to_owned();
         one.packs = vec![
             site_pack("2", "Twice", 5, 20),
             site_pack("1", "Twice", 5, 10),
         ];
         let mut two = site("two", Vec::new());
-        two.path = "indexers/two".to_owned();
+        two.path = "sites/two".to_owned();
         two.packs = vec![
             site_pack("7", "Named", 5, 0),
             site_pack("8", "Nobody offers it", 5, 1),
@@ -696,9 +693,9 @@ mod tests {
         assert_eq!(
             found,
             [
-                ("indexers/one", "1", Some(10)),
-                ("indexers/one", "2", Some(20)),
-                ("indexers/two", "7", Some(0)),
+                ("sites/one", "1", Some(10)),
+                ("sites/one", "2", Some(20)),
+                ("sites/two", "7", Some(0)),
             ]
         );
         assert_eq!(joined[2].publication.song_count, Some(5));
@@ -731,16 +728,13 @@ mod tests {
     #[test]
     fn releases_with_a_file_come_first() {
         let mut with_file = pack("one", 1, "Pack", Some(1));
-        with_file.path = Some("indexers/one/releases/pack-1".to_owned());
+        with_file.path = Some("sites/one/releases/pack-1".to_owned());
         let mut without = pack("two", 2, "Pack", Some(1));
         without.size_bytes = None;
         let publications = join(&[site("two", vec![without]), site("one", vec![with_file])]);
         assert_eq!(
             publications[0].releases,
-            [
-                "indexers/one/releases/pack-1",
-                "indexers/two/releases/pack-2",
-            ]
+            ["sites/one/releases/pack-1", "sites/two/releases/pack-2",]
         );
     }
 
@@ -800,10 +794,7 @@ mod tests {
         assert_eq!(base.display_name.as_deref(), Some("In The Groove Rebirth"));
         assert_eq!(
             base.releases,
-            [
-                "indexers/one/releases/pack-1",
-                "indexers/two/releases/pack-4",
-            ]
+            ["sites/one/releases/pack-1", "sites/two/releases/pack-4",]
         );
         assert_eq!(base.etterna_online_play_count, Some(200));
         let plus = publications
@@ -818,10 +809,7 @@ mod tests {
         );
         assert_eq!(
             plus.releases,
-            [
-                "indexers/one/releases/pack-2",
-                "indexers/two/releases/pack-3",
-            ]
+            ["sites/one/releases/pack-2", "sites/two/releases/pack-3",]
         );
         assert_eq!(plus.etterna_online_play_count, Some(100));
     }

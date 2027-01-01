@@ -21,7 +21,7 @@ date: 2027-01-01
 | Record             | Is                                          | Has                                                     | Home      |
 | ------------------ | ------------------------------------------- | ------------------------------------------------------- | --------- |
 | **Score file**     | What the game wrote                         | `play_time`, all values                                 | The files |
-| **Play on a site** | What a linked site lists, an `IndexerPlay`  | `receive_time`, the ID of the site, most values or none | Database  |
+| **Play on a site** | What a linked site lists, a `SitePlay`      | `receive_time`, the ID of the site, most values or none | Database  |
 | **Deleted play**   | What DeletePlay remembers, so it stays away | Chart, rate, judgments, and the time that the play had  | Database  |
 
 ### Two times, two names
@@ -42,7 +42,7 @@ All of this must be so:
 4. **The times fit.** A site receives a play after it was danced, and not later than a limit. Before it, only as much as two clocks can differ. Two sites must have received it within the limit of each
    other.
 
-- **A record of a site without judgments matches nothing,** and makes no `Play`. It stays an `IndexerPlay`.
+- **A record of a site without judgments matches nothing,** and makes no `Play`. It stays a `SitePlay`.
 - **The limit is 10 minutes after the dance, and 2 minutes before it.** The game tries again by itself for about a minute, and a person can do it by hand while the results show. The
   numbers are in the code. Real plays that were sent at once arrive in [about a second](../research/arrowcloud.md#when-the-game-sends-a-play-again). Late ones were only
   tested with made-up plays. If the limit is too short, such a play shows twice, and a user can delete one.
@@ -55,15 +55,15 @@ All of this must be so:
 
 ### What the play then says
 
-| Records               | `play_time` | `receive_time` | `from_game` | `indexers` | Values from             |
-| --------------------- | ----------- | -------------- | ----------- | ---------- | ----------------------- |
-| File                  | Set         | Not set        | Yes         | None       | File                    |
-| File and site         | Set         | Set            | Yes         | The site   | File                    |
-| Site                  | Not set     | Set            | No          | The site   | Site                    |
-| Two sites             | Not set     | The first      | No          | Both       | The site of more weight |
-| Any of these, deleted | No play     |                |             |            |                         |
+| Records               | `play_time` | `receive_time` | `from_game` | `sites`  | Values from             |
+| --------------------- | ----------- | -------------- | ----------- | -------- | ----------------------- |
+| File                  | Set         | Not set        | Yes         | None     | File                    |
+| File and site         | Set         | Set            | Yes         | The site | File                    |
+| Site                  | Not set     | Set            | No          | The site | Site                    |
+| Two sites             | Not set     | The first      | No          | Both     | The site of more weight |
+| Any of these, deleted | No play     |                |             |          |                         |
 
-- **The file wins,** because it says the most. Between sites, the `priority` of the indexer decides. Values are never mixed.
+- **The file wins,** because it says the most. Between sites, the `priority` of the site decides. Values are never mixed.
 - **The title is the one thing that comes from elsewhere.** The library has it for its songs. For others it is what a site says, because years of plays without a title help nobody.
 
 ### The ID

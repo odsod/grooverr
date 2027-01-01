@@ -17,11 +17,11 @@ const WORDS: Record<Problem_Reason, Words> = {
     help: "Check that its disk is there and has room, and that Grooverr can read and write the folder.",
   },
   [Problem_Reason.SITE_DOWN]: { title: "A site does not answer", help: "Grooverr asks again by itself. You can wait." },
-  [Problem_Reason.INDEXER_BLOCKED]: {
+  [Problem_Reason.SITE_BLOCKED]: {
     title: "A site blocks programs",
     help: "Grooverr asks it again by itself in about a day.",
   },
-  [Problem_Reason.INDEXER_CHANGED]: {
+  [Problem_Reason.SITE_CHANGED]: {
     title: "A site has changed",
     help: "Use another site until there is a new version of Grooverr.",
   },
@@ -54,7 +54,7 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "The packs folder is the wrong one",
     help: "Set GROOVERR_PACKS_DIR to the right folder, or connect that one to the container. Then start Grooverr again.",
   },
-  [Problem_Reason.INDEXER_PLAYER_MISSING]: {
+  [Problem_Reason.SITE_PLAYER_MISSING]: {
     title: "A player is not on the site any more",
     help: "Link the new one, or take this one away.",
   },
@@ -95,7 +95,7 @@ function PlaceOf({ resource }: { resource: string }) {
       </Link>
     ) : resource.includes("/players/") ? (
       <Link to="/settings/account">Account</Link>
-    ) : kind === "indexers" ? (
+    ) : kind === "sites" ? (
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "users" ? (
       <Link to="/settings/people">People</Link>

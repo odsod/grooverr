@@ -8,11 +8,11 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer,
-    arrowcloud::{Cloud, CloudPlay, CloudPlayer, INDEXER},
+    arrowcloud::{Cloud, CloudPlay, CloudPlayer, SITE},
     config,
 };
 
-const ANN: &str = "indexers/arrowcloud/players/a44";
+const ANN: &str = "sites/arrowcloud/players/a44";
 const HASH: &str = "1111111111111111";
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
@@ -50,7 +50,7 @@ impl Setup {
         let folder = tempfile::tempdir().unwrap();
         let mut config = config(folder.path());
         let site = cloud.site.url.clone();
-        config.indexer_sites.insert("arrowcloud", site);
+        config.site_urls.insert("arrowcloud", site);
         let server = TestServer::with(start(config).await.unwrap(), folder).await;
         let (player, folder) = server.player("Ann", "users/member").await;
         Self {
@@ -70,8 +70,8 @@ impl Setup {
     async fn link(&self, paths: &[&str]) {
         let request = json!({
             "path": self.player,
-            "player": {"indexer_players": paths},
-            "update_mask": "indexerPlayers",
+            "player": {"site_players": paths},
+            "update_mask": "sitePlayers",
         });
         self.server.call("UpdatePlayer", request).await;
         if !paths.is_empty() {
@@ -82,14 +82,14 @@ impl Setup {
     async fn wait_read(&self) {
         let state = async || {
             let player = json!({"path": ANN});
-            self.server.call("GetIndexerPlayer", player).await["state"].clone()
+            self.server.call("GetSitePlayer", player).await["state"].clone()
         };
         self.server.until(async || state().await == "ACTIVE").await;
     }
 
     async fn refresh(&self) {
         let player = json!({"path": ANN});
-        self.server.call("RefreshIndexerPlayer", player).await;
+        self.server.call("RefreshSitePlayer", player).await;
         self.wait_read().await;
     }
 
@@ -136,7 +136,7 @@ async fn players_ac16_ac17_the_file_first_and_then_the_site() {
     let after = setup.plays().await;
     assert_eq!(after.len(), 1);
     assert_eq!(after[0]["path"], before[0]["path"]);
-    assert_eq!(after[0]["indexers"], json!([INDEXER]));
+    assert_eq!(after[0]["sites"], json!([SITE]));
     assert_eq!(after[0]["playTime"], "2026-12-30T00:00:00Z");
     assert_eq!(after[0]["receiveTime"], "2026-12-30T00:00:05Z");
     assert_eq!(
@@ -210,7 +210,7 @@ async fn players_ac17_two_equal_plays_in_a_row_stay_two() {
         setup.server.list("ListPlays", of_site).await,
         [plays[0].clone()]
     );
-    let on = json!({"parent": setup.player, "filter": format!("\"{INDEXER}\" in indexers")});
+    let on = json!({"parent": setup.player, "filter": format!("\"{SITE}\" in sites")});
     assert_eq!(setup.server.list("ListPlays", on).await.len(), 3);
 }
 

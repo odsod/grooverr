@@ -9,7 +9,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use grooverr_indexers::BaseUrls;
+use grooverr_sites::BaseUrls;
 
 /// The number comes from the name, see ADR-0018.
 const DEFAULT_PORT: u16 = 9481;
@@ -42,14 +42,14 @@ pub struct Config {
     pub small_folders_every: Duration,
     /// How long a worker waits after a panic. Tests set it to almost nothing.
     pub restart_after: Duration,
-    /// The addresses of the indexer sites.
-    pub indexer_sites: BaseUrls,
-    /// The time after which an indexer site gets one more request.
-    pub indexer_delay: Duration,
-    /// How long an indexer waits after its first failure.
-    pub indexer_backoff: Duration,
-    /// The longest that an indexer waits after failures.
-    pub indexer_retry_cap: Duration,
+    /// The addresses of the sites.
+    pub site_urls: BaseUrls,
+    /// The time after which a site gets one more request.
+    pub site_delay: Duration,
+    /// How long a site waits after its first failure.
+    pub site_backoff: Duration,
+    /// The longest that a site waits after failures.
+    pub site_retry_cap: Duration,
     /// How long the answer of a site is good.
     pub site_cache: Duration,
     /// If the site workers read the full lists in the background.
@@ -94,10 +94,10 @@ impl Config {
             quiet_time: Duration::from_secs(10),
             small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
-            indexer_sites: grooverr_indexers::base_urls(),
-            indexer_delay: Duration::from_secs(2),
-            indexer_backoff: Duration::from_mins(1),
-            indexer_retry_cap: Duration::from_hours(24),
+            site_urls: grooverr_sites::base_urls(),
+            site_delay: Duration::from_secs(2),
+            site_backoff: Duration::from_mins(1),
+            site_retry_cap: Duration::from_hours(24),
             site_cache: site_cache(env::var("GROOVERR_SITE_CACHE_HOURS").ok().as_deref())?,
             catalogue: catalogue(env::var("GROOVERR_CATALOGUE").ok().as_deref())?,
             join_pause: Duration::from_secs(10),

@@ -19,11 +19,11 @@ date: 2026-12-28
 
 ### Roles
 
-| Role                 | Can do                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                               |
-| **Editor**           | Also download, correct packs and songs, restore them, edit the lists and names of all players, edit courses        |
-| **Admin**            | Also manage users and indexers, add and remove folders, make players, delete packs and songs, and see all activity |
+| Role                 | Can do                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                            |
+| **Editor**           | Also download, correct packs and songs, restore them, edit the lists and names of all players, edit courses     |
+| **Admin**            | Also manage users and sites, add and remove folders, make players, delete packs and songs, and see all activity |
 
 - A user without the right gets an error that names the role it needs. Nothing waits for
   approval.

@@ -321,15 +321,15 @@ pub mod problem {
         /// A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
         /// it: `directory` says which.
         STORAGE_FAILED = 2i32,
-        /// A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
+        /// A site does not answer, does not give the file, or asks to wait. For a site, try again after its `retry_time`, or
         /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
         SITE_DOWN = 3i32,
         /// A site refuses programs for now. Grooverr asks it again by itself after about a day: see its `retry_time`. Do not try again before. Use
         /// another of the `releases`, or tell the person to get the file at its page in a browser, and to upload it.
-        INDEXER_BLOCKED = 4i32,
-        /// A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
+        SITE_BLOCKED = 4i32,
+        /// A site has changed, and Grooverr cannot read its answer. Do not try again. Use another site, or a
         /// link, until there is a new version of Grooverr.
-        INDEXER_CHANGED = 5i32,
+        SITE_CHANGED = 5i32,
         /// An archive has no songs, is damaged, is not safe to open, or is another copy of a pack that the library has. Do not try again.
         /// Delete the download, and get the songs from another place.
         ARCHIVE_REFUSED = 6i32,
@@ -351,9 +351,9 @@ pub mod problem {
         /// it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
         /// They set again what they want, and then delete the copy: `file` says which.
         CONFLICT_COPY = 12i32,
-        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
-        /// away: from `indexer_players` of a Player, or with `monitored`.
-        INDEXER_PLAYER_MISSING = 13i32,
+        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSitePlayers, or to take this one
+        /// away: from `site_players` of a Player, or with `monitored`.
+        SITE_PLAYER_MISSING = 13i32,
         /// The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
         /// because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
         /// start Grooverr again.
@@ -372,12 +372,12 @@ pub mod problem {
         ///Idiomatic alias for [`Self::SITE_DOWN`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const SiteDown: Self = Self::SITE_DOWN;
-        ///Idiomatic alias for [`Self::INDEXER_BLOCKED`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::SITE_BLOCKED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const IndexerBlocked: Self = Self::INDEXER_BLOCKED;
-        ///Idiomatic alias for [`Self::INDEXER_CHANGED`]; `Debug` prints the variant name.
+        pub const SiteBlocked: Self = Self::SITE_BLOCKED;
+        ///Idiomatic alias for [`Self::SITE_CHANGED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const IndexerChanged: Self = Self::INDEXER_CHANGED;
+        pub const SiteChanged: Self = Self::SITE_CHANGED;
         ///Idiomatic alias for [`Self::ARCHIVE_REFUSED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const ArchiveRefused: Self = Self::ARCHIVE_REFUSED;
@@ -399,9 +399,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::CONFLICT_COPY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const ConflictCopy: Self = Self::CONFLICT_COPY;
-        ///Idiomatic alias for [`Self::INDEXER_PLAYER_MISSING`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::SITE_PLAYER_MISSING`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const IndexerPlayerMissing: Self = Self::INDEXER_PLAYER_MISSING;
+        pub const SitePlayerMissing: Self = Self::SITE_PLAYER_MISSING;
         ///Idiomatic alias for [`Self::WRONG_DIRECTORY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const WrongDirectory: Self = Self::WRONG_DIRECTORY;
@@ -504,8 +504,8 @@ pub mod problem {
                 1i32 => ::core::option::Option::Some(Self::INVALID_FILE),
                 2i32 => ::core::option::Option::Some(Self::STORAGE_FAILED),
                 3i32 => ::core::option::Option::Some(Self::SITE_DOWN),
-                4i32 => ::core::option::Option::Some(Self::INDEXER_BLOCKED),
-                5i32 => ::core::option::Option::Some(Self::INDEXER_CHANGED),
+                4i32 => ::core::option::Option::Some(Self::SITE_BLOCKED),
+                5i32 => ::core::option::Option::Some(Self::SITE_CHANGED),
                 6i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 7i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 8i32 => ::core::option::Option::Some(Self::UNEXPECTED),
@@ -513,7 +513,7 @@ pub mod problem {
                 10i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
-                13i32 => ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING),
+                13i32 => ::core::option::Option::Some(Self::SITE_PLAYER_MISSING),
                 14i32 => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 _ => ::core::option::Option::None,
             }
@@ -527,8 +527,8 @@ pub mod problem {
                 Self::INVALID_FILE => "INVALID_FILE",
                 Self::STORAGE_FAILED => "STORAGE_FAILED",
                 Self::SITE_DOWN => "SITE_DOWN",
-                Self::INDEXER_BLOCKED => "INDEXER_BLOCKED",
-                Self::INDEXER_CHANGED => "INDEXER_CHANGED",
+                Self::SITE_BLOCKED => "SITE_BLOCKED",
+                Self::SITE_CHANGED => "SITE_CHANGED",
                 Self::ARCHIVE_REFUSED => "ARCHIVE_REFUSED",
                 Self::PLAYER_MISSING => "PLAYER_MISSING",
                 Self::UNEXPECTED => "UNEXPECTED",
@@ -536,7 +536,7 @@ pub mod problem {
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
                 Self::CONFLICT_COPY => "CONFLICT_COPY",
-                Self::INDEXER_PLAYER_MISSING => "INDEXER_PLAYER_MISSING",
+                Self::SITE_PLAYER_MISSING => "SITE_PLAYER_MISSING",
                 Self::WRONG_DIRECTORY => "WRONG_DIRECTORY",
             }
         }
@@ -548,8 +548,8 @@ pub mod problem {
                 "INVALID_FILE" => ::core::option::Option::Some(Self::INVALID_FILE),
                 "STORAGE_FAILED" => ::core::option::Option::Some(Self::STORAGE_FAILED),
                 "SITE_DOWN" => ::core::option::Option::Some(Self::SITE_DOWN),
-                "INDEXER_BLOCKED" => ::core::option::Option::Some(Self::INDEXER_BLOCKED),
-                "INDEXER_CHANGED" => ::core::option::Option::Some(Self::INDEXER_CHANGED),
+                "SITE_BLOCKED" => ::core::option::Option::Some(Self::SITE_BLOCKED),
+                "SITE_CHANGED" => ::core::option::Option::Some(Self::SITE_CHANGED),
                 "ARCHIVE_REFUSED" => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 "PLAYER_MISSING" => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 "UNEXPECTED" => ::core::option::Option::Some(Self::UNEXPECTED),
@@ -559,8 +559,8 @@ pub mod problem {
                     ::core::option::Option::Some(Self::LINK_UNSUPPORTED)
                 }
                 "CONFLICT_COPY" => ::core::option::Option::Some(Self::CONFLICT_COPY),
-                "INDEXER_PLAYER_MISSING" => {
-                    ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING)
+                "SITE_PLAYER_MISSING" => {
+                    ::core::option::Option::Some(Self::SITE_PLAYER_MISSING)
                 }
                 "WRONG_DIRECTORY" => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 _ => ::core::option::Option::None,
@@ -572,8 +572,8 @@ pub mod problem {
                 Self::INVALID_FILE,
                 Self::STORAGE_FAILED,
                 Self::SITE_DOWN,
-                Self::INDEXER_BLOCKED,
-                Self::INDEXER_CHANGED,
+                Self::SITE_BLOCKED,
+                Self::SITE_CHANGED,
                 Self::ARCHIVE_REFUSED,
                 Self::PLAYER_MISSING,
                 Self::UNEXPECTED,
@@ -581,7 +581,7 @@ pub mod problem {
                 Self::SONGS_IGNORED,
                 Self::LINK_UNSUPPORTED,
                 Self::CONFLICT_COPY,
-                Self::INDEXER_PLAYER_MISSING,
+                Self::SITE_PLAYER_MISSING,
                 Self::WRONG_DIRECTORY,
             ]
         }

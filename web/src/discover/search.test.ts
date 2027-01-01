@@ -11,7 +11,7 @@ import {
   readDiscoverSearch,
 } from "@/discover/search";
 
-const ARROWCLOUD = "indexers/arrowcloud";
+const ARROWCLOUD = "sites/arrowcloud";
 const values = (off: string[]) => ordersOf("packs", {}, off).map(({ value }) => value);
 
 test("without words and filters, all packs are there, also those of the library", () => {
@@ -23,8 +23,8 @@ test("all filters are asked together, and words cannot leave their quotes", () =
   expect(filterOf("packs", { q: 'a") || (', event: "events/e", missing: true })).toBe(
     'search("a\\") || (") && event == "events/e" && pack == null',
   );
-  expect(filterOf("songs", { tag: "stream", site: "indexers/a", missing: true })).toBe(
-    '"stream" in tags && "indexers/a" in indexers && song == null',
+  expect(filterOf("songs", { tag: "stream", site: "sites/a", missing: true })).toBe(
+    '"stream" in tags && "sites/a" in sites && song == null',
   );
 });
 
@@ -55,16 +55,16 @@ test("a filter that a kind cannot use hides the kind", () => {
 });
 
 test("a player of a site is a filter for packs and songs, and the last played comes first", () => {
-  const search = { player: "indexers/a/players/1" };
+  const search = { player: "sites/a/players/1" };
   expect(kindsOf(search)).toEqual(["packs", "songs"]);
-  expect(filterOf("songs", search)).toBe('played_by("indexers/a/players/1") && !repeat');
+  expect(filterOf("songs", search)).toBe('played_by("sites/a/players/1") && !repeat');
   expect(orderOf("songs", search, []).value).toBe("last");
   expect(orderOf("songs", {}, []).value).not.toBe("last");
 });
 
 test("each label takes away only its own filter", () => {
   const names = { event: () => "Cup", artist: () => "Oda", player: () => "Kite", site: () => "Step Harbor" };
-  const search = { event: "events/e", min: 9, max: 11, site: "indexers/a" };
+  const search = { event: "events/e", min: 9, max: 11, site: "sites/a" };
   expect(labelsOf(search, names)).toEqual([
     { text: "Cup", without: { event: undefined } },
     { text: "Level 9–11", without: { min: undefined, max: undefined } },
@@ -87,12 +87,12 @@ test("nobody can sort by the number of a site that is off", () => {
   expect(values([])).toEqual(["played", "players", "popularity", "etterna", "newest", "name", "songs"]);
   expect(values([ARROWCLOUD])).toEqual(["etterna", "newest", "name", "songs"]);
   expect(orderOf("packs", { order: "players" }, [ARROWCLOUD]).value).toBe("etterna");
-  expect(orderOf("artists", {}, [ARROWCLOUD, "indexers/itgcontent"]).value).toBe("packs");
+  expect(orderOf("artists", {}, [ARROWCLOUD, "sites/itgcontent"]).value).toBe("packs");
 });
 
 test("a list has no column for a number of a site that is off", () => {
   expect(missingOf("packs", [])).toEqual([]);
-  expect(missingOf("packs", ["indexers/etterna-online"])).toEqual(["etterna_online_play_count"]);
+  expect(missingOf("packs", ["sites/etterna-online"])).toEqual(["etterna_online_play_count"]);
   expect(missingOf("artists", [ARROWCLOUD])).toEqual(["arrowcloud_weekly_play_count"]);
 });
 

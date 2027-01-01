@@ -42,14 +42,14 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
   path: string;
 
   /**
-   * The name. This and the other facts of the pack are those of the first site that knows them, in the order of the indexers.
+   * The name. This and the other facts of the pack are those of the first site that knows them, in the order of the sites.
    *
    * @generated from field: string display_name = 2;
    */
   displayName: string;
 
   /**
-   * The sites that offer it, best first: those with a file, in the order of the indexers. Give one to CreateDownload. GetRelease has the
+   * The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
    * size and the page of each.
    *
    * @generated from field: repeated string releases = 3;

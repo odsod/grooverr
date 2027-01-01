@@ -41,7 +41,7 @@ test("a size is short", () => {
 });
 
 test("a path says its site or its pack", () => {
-  expect(siteOf("indexers/a/releases/b")).toBe("indexers/a");
+  expect(siteOf("sites/a/releases/b")).toBe("sites/a");
   expect(packOf("packs/a/songs/b")).toBe("packs/a");
   expect(packOf("")).toBe("");
 });

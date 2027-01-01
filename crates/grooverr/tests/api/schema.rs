@@ -285,33 +285,29 @@ fn writes(
             "UPDATE publications/shared-pack",
         ),
         (
-            "UpdateIndexer",
-            json!({"path": "indexers/stepmania-online", "indexer": {"enabled": false}, "update_mask": "enabled"}),
-            "UPDATE indexers/stepmania-online",
+            "UpdateSite",
+            json!({"path": "sites/stepmania-online", "site": {"enabled": false}, "update_mask": "enabled"}),
+            "UPDATE sites/stepmania-online",
         ),
         (
-            "BatchUpdateIndexers",
-            json!({"requests": [{"path": "indexers/stepmania-online", "indexer": {"priority": 7}}]}),
-            "UPDATE indexers/stepmania-online",
+            "BatchUpdateSites",
+            json!({"requests": [{"path": "sites/stepmania-online", "site": {"priority": 7}}]}),
+            "UPDATE sites/stepmania-online",
         ),
         (
-            "TestIndexer",
-            json!({"path": "indexers/stepmania-online"}),
-            "UPDATE indexers/stepmania-online",
+            "TestSite",
+            json!({"path": "sites/stepmania-online"}),
+            "UPDATE sites/stepmania-online",
+        ),
+        ("RefreshSite", json!({"path": "sites/stepmania-online"}), ""),
+        (
+            "UpdateSitePlayer",
+            json!({"path": "sites/arrowcloud/players/bob", "site_player": {"monitored": true}}),
+            "UPDATE sites/arrowcloud/players/bob",
         ),
         (
-            "RefreshIndexer",
-            json!({"path": "indexers/stepmania-online"}),
-            "",
-        ),
-        (
-            "UpdateIndexerPlayer",
-            json!({"path": "indexers/arrowcloud/players/bob", "indexer_player": {"monitored": true}}),
-            "UPDATE indexers/arrowcloud/players/bob",
-        ),
-        (
-            "RefreshIndexerPlayer",
-            json!({"path": "indexers/arrowcloud/players/bob"}),
+            "RefreshSitePlayer",
+            json!({"path": "sites/arrowcloud/players/bob"}),
             "",
         ),
         (
@@ -524,7 +520,7 @@ async fn every_write_makes_an_activity() {
     let play = play[0]["path"].as_str().unwrap();
     // The site of the test does not answer, so the player is there already.
     let known = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let sql = "INSERT INTO indexer_player (path, display_name) VALUES ('indexers/arrowcloud/players/bob', 'Bob')";
+        let sql = "INSERT INTO site_player (path, display_name) VALUES ('sites/arrowcloud/players/bob', 'Bob')";
         Ok(tx.execute(sql, [])?)
     };
     let caller = grooverr::server::caller::Caller::server();
@@ -601,7 +597,7 @@ fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
         "ListFavorites" | "ListPlays" => json!({"parent": "players/-", "filter": filter}),
-        "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
+        "ListReleases" => json!({"parent": "sites/-", "filter": filter}),
         _ => json!({"filter": filter}),
     }
 }
@@ -702,10 +698,10 @@ async fn filter_comments_match_the_code() {
     }
 }
 
-/// It has no file yet, because no indexer is built.
+/// It has no file yet, because no site is built.
 const NO_FILE: &str = "ReleasePreview.audio_url";
 /// These are pages of other sites.
-const OTHER_SITES: &[&str] = &["page_url", "site_url"];
+const OTHER_SITES: &[&str] = &["page_url", "page_url"];
 
 #[tokio::test]
 async fn every_address_of_a_file_works() {

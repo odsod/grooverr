@@ -13,7 +13,7 @@ const EARLIEST_MS: i64 = -2 * 60 * 1000;
 pub enum Source {
     /// A file of the game.
     Game,
-    /// The path of the indexer.
+    /// The path of the site.
     Site(String),
     /// A user deleted the play. Its times are those that the play had.
     Deletion,

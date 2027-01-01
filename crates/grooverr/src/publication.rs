@@ -2,7 +2,7 @@
 
 mod corrections;
 mod join;
-pub(crate) mod refresh_indexer;
+pub(crate) mod refresh_site;
 mod unreachable;
 
 use std::{
@@ -13,20 +13,18 @@ use std::{
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{PackList, Provides, SHEET_QUERY, Sheet, indexers_that, split_release};
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, LinkPublicationRequest,
     ListPublicationsRequest, ListPublicationsResponse, Publication, PublicationService,
     PublicationStats, StepArtist,
 };
+use grooverr_sites::{PackList, Provides, SHEET_QUERY, Sheet, sites_that, split_release};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use self::join::Joined;
 use crate::{
     app::App,
-    event,
-    indexer::{self, FetchError, answer},
-    library, pack,
+    event, library, pack,
     server::{
         caller::Caller,
         catalogue::SavedSite,
@@ -37,6 +35,7 @@ use crate::{
         page::Page,
         row, time,
     },
+    site::{self, FetchError, answer},
     step_artist,
 };
 
@@ -64,7 +63,7 @@ pub(crate) fn pack_due(
     path: &str,
     with_plays: bool,
     cache: Duration,
-) -> Result<Option<refresh_indexer::Reading>, Error> {
+) -> Result<Option<refresh_site::Reading>, Error> {
     let since = time::before_now(cache.max(PLAYS_KEPT));
     let mut statement = conn.prepare(
         "WITH pack AS MATERIALIZED (
@@ -90,12 +89,12 @@ pub(crate) fn pack_due(
     let due = statement.query_row(params![path, since, with_plays], |row| {
         let id = row.get(0)?;
         Ok(if row.get(3)? {
-            refresh_indexer::Reading::Charts {
+            refresh_site::Reading::Charts {
                 id,
                 updated_at: row.get(1)?,
             }
         } else {
-            refresh_indexer::Reading::Plays {
+            refresh_site::Reading::Plays {
                 id,
                 expected: row.get(2)?,
             }
@@ -126,11 +125,11 @@ pub(crate) async fn remove_missing_packs(app: &App, path: &str) -> Result<(), Er
 }
 
 fn load_sheet(conn: &Connection) -> Result<Option<Sheet>, Error> {
-    let Some(info) = indexers_that(Provides::EVENTS).next() else {
+    let Some(info) = sites_that(Provides::EVENTS).next() else {
         return Ok(None);
     };
     let path = info.path();
-    if indexer::get(conn, &path)?.enabled != Some(true) {
+    if site::get(conn, &path)?.enabled != Some(true) {
         return Ok(None);
     }
     answer::saved(conn, &path, SHEET_QUERY)
@@ -138,7 +137,7 @@ fn load_sheet(conn: &Connection) -> Result<Option<Sheet>, Error> {
 
 fn load_sites(conn: &Connection) -> Result<Vec<SavedSite>, Error> {
     let mut sites = Vec::new();
-    for (info, _) in indexer::enabled(conn)? {
+    for (info, _) in site::enabled(conn)? {
         let path = info.path();
         let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
@@ -191,7 +190,7 @@ fn replace(
         insert_event.execute(params![path, value, search, slug, entry.ongoing])?;
     }
     let mut insert_publication = conn.prepare_cached(
-        "INSERT INTO publication (path, value, search, slug, indexers, site_packs) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO publication (path, value, search, slug, sites, site_packs) VALUES (?, ?, ?, ?, ?, ?)",
     )?;
     let mut of_events = HashMap::<String, PackNumbers>::new();
     let mut of_artists = HashMap::<String, PackNumbers>::new();
@@ -214,18 +213,18 @@ fn replace(
         }
         let value = serde_json::to_string(&stored).map_err(|error| error::internal(&error))?;
         let search = fold(publication.display_name.as_deref().unwrap_or_default());
-        let mut indexers = BTreeSet::new();
+        let mut sites = BTreeSet::new();
         for release in &publication.releases {
-            if let Some((indexer, _)) = split_release(release) {
-                indexers.insert(indexer);
+            if let Some((site, _)) = split_release(release) {
+                sites.insert(site);
             }
         }
-        indexers.extend(site_packs.iter().map(|(indexer, _)| indexer.as_str()));
-        let indexers = serde_json::to_string(&indexers.into_iter().collect::<Vec<_>>())
+        sites.extend(site_packs.iter().map(|(site, _)| site.as_str()));
+        let sites = serde_json::to_string(&sites.into_iter().collect::<Vec<_>>())
             .map_err(|error| error::internal(&error))?;
         let site_packs =
             serde_json::to_string(site_packs).map_err(|error| error::internal(&error))?;
-        insert_publication.execute(params![path, value, search, slug, indexers, site_packs])?;
+        insert_publication.execute(params![path, value, search, slug, sites, site_packs])?;
     }
     insert_chart_hashes(conn, joined, sites)?;
     let mut update_event = conn.prepare_cached("UPDATE event SET value = ? WHERE path = ?")?;
@@ -328,9 +327,9 @@ fn insert_chart_hashes(
         site_packs,
     } in joined
     {
-        for (indexer, id) in site_packs {
+        for (site, id) in site_packs {
             if let Some(path) = publication.path.as_deref() {
-                publications.insert((indexer, id), path);
+                publications.insert((site, id), path);
             }
         }
     }
@@ -455,7 +454,7 @@ pub(crate) struct SongPublication {
     pub(crate) pack: Option<String>,
     pub(crate) event: Option<String>,
     pub(crate) tags: Vec<String>,
-    /// The indexer and the ID there of each site that knows the pack.
+    /// The site and the ID there of each site that knows the pack.
     pub(crate) site_packs: Vec<(String, String)>,
 }
 
@@ -523,7 +522,7 @@ const TABLE: Table = Table {
         field("event", EVENT, Kind::Path(Some(("event", "path")))),
         field("step_artists", STEP_ARTISTS, Kind::Texts),
         field("tags", TAGS, Kind::Texts),
-        field("indexers", "publication.indexers", Kind::Texts),
+        field("sites", "publication.sites", Kind::Texts),
         field("steps_types", STEPS_TYPES, Kind::Texts),
         field("arrowcloud_popularity", ARROWCLOUD_POPULARITY, Kind::Number),
         field(
@@ -660,7 +659,7 @@ async fn fetch_credit(
         let source = source.clone();
         let wanted = names.to_vec();
         let result = answer::get(app, &source, &query, async move |info| {
-            let site = app.indexers.site(info.id)?;
+            let site = app.readers.site(info.id)?;
             let mut packs = Vec::new();
             for name in &wanted {
                 packs.extend(site.credit(name).await?);
@@ -714,12 +713,12 @@ impl PublicationService for App {
             let credit = match condition.credit.as_deref() {
                 Some(path) => {
                     let names = step_artist::names(conn, path)?;
-                    let sources = indexer::list(conn)?
+                    let sources = site::list(conn)?
                         .into_iter()
-                        .filter(|indexer| indexer.enabled == Some(true))
-                        .filter_map(|indexer| indexer.path)
+                        .filter(|site| site.enabled == Some(true))
+                        .filter_map(|site| site.path)
                         .filter(|path| {
-                            grooverr_indexers::info(path).is_some_and(|info| {
+                            grooverr_sites::info(path).is_some_and(|info| {
                                 info.gives(Provides::RELEASES) && info.gives(Provides::STEP_ARTISTS)
                             })
                         })

@@ -11,18 +11,18 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/steps_type.proto";
 import "grooverr/v1/sync.proto";
 
-// A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
-// same pack in two indexers is two releases. It is what the site said at `read_time`, and
-// Grooverr asks again after a day, or after RefreshIndexer.
+// A pack or a song that a site offers, to preview or download. A Pack or Song is what the library has. The
+// same pack on two sites is two releases. It is what the site said at `read_time`, and
+// Grooverr asks again after a day, or after RefreshSite.
 message Release {
   option (aep.api.resource) = {
     type: "grooverr.dance/release"
     singular: "release"
     plural: "releases"
-    pattern: "indexers/{indexer_id}/releases/{release_id}"
-    parent: "grooverr.dance/indexer"
+    pattern: "sites/{site_id}/releases/{release_id}"
+    parent: "grooverr.dance/site"
   };
-  // The ID is that of the indexer, such as `pack-1234`.
+  // The ID is that of the site, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, or the title of the song.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -39,23 +39,23 @@ message Release {
     SONG = 2;
   }
 
-  // The size of the download. Not set if the indexer does not say.
+  // The size of the download. Not set if the site does not say.
   int64 size_bytes = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];
-  // The steps types of its charts. Empty if the indexer does not say.
+  // The steps types of its charts. Empty if the site does not say.
   repeated StepsType steps_types = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
-  // The sync that the indexer states. Not set if it does not.
+  // The sync that the site states. Not set if it does not.
   Sync published_sync = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
-  // indexer does not say.
+  // site does not say.
   google.protobuf.Timestamp publish_time = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When Grooverr read it on the site. An old one is still here if the site is down.
   google.protobuf.Timestamp read_time = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -70,7 +70,7 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
-  // For `PACK`: how many songs it has. Not set if the indexer does not say.
+  // For `PACK`: how many songs it has. Not set if the site does not say.
   int32 song_count = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
@@ -80,17 +80,17 @@ message Release {
     message: "`song_count` is only for a release of the type `PACK`"
     expression: "this.type == 1 || !has(this.song_count)"
   };
-  // For `SONG`: the pack that it is in on the site. Not set if the indexer does not say. For all songs of a pack, use
+  // For `SONG`: the pack that it is in on the site. Not set if the site does not say. For all songs of a pack, use
   // this in the filter of ListReleases.
   string pack_release = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release"
   ];
-  // For `SONG`: the name of that pack. Not set if the indexer does not say.
+  // For `SONG`: the name of that pack. Not set if the site does not say.
   string pack_display_name = 23 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // For `SONG`: the artist.
   string artist = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+  // For `SONG`: its steps, if the site says. GetRelease can have them when ListReleases does not, because it asks for the
   // page of the song. `min_level` and `max_level` are often in both.
   repeated Steps steps = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
@@ -111,12 +111,12 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
-  // For `SONG`: the length of the music. Not set if the indexer does not say.
+  // For `SONG`: the length of the music. Not set if the site does not say.
   int32 length_seconds = 17 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+  // For `SONG`: the lowest tempo, in beats per minute. Not set if the site does not say.
   double min_bpm = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
@@ -137,7 +137,7 @@ message Release {
     message: "`max_bpm` must not be lower than `min_bpm`"
     expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
   };
-  // For `SONG`: the lowest level of its steps. Not set if the indexer does not say.
+  // For `SONG`: the lowest level of its steps. Not set if the site does not say.
   int32 min_level = 20 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
@@ -152,7 +152,7 @@ message Release {
     message: "`max_level` must not be lower than `min_level`"
     expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
   };
-  // For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.
+  // For `SONG`: who made it, as the site has it: free text, often several names. Not set if the site does not say.
   string credit = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "release.song_only"

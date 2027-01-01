@@ -312,7 +312,7 @@ pub trait PlayerService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Changes the name or the initials of a player, or who they are on sites. The path and all that the player has stay. A new name does not change
     /// the initials. Fails if another player has the name. Two players can have the same initials.
     ///
-    /// For a new one in `indexer_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
+    /// For a new one in `site_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
     /// plays that only that site has are gone here. Ask the person before you choose one for them, because names on a site can be alike.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).

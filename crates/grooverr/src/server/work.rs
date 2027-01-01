@@ -35,7 +35,7 @@ pub struct Signals {
     pub catalogue: Signal,
     /// The records of a play changed.
     pub plays: Signal,
-    /// One signal for each site worker, by the path of the indexer.
+    /// One signal for each site worker, by the path of the site.
     pub sites: HashMap<String, Signal>,
     /// The server stops. A worker looks at it after each small step.
     pub stop: CancellationToken,
@@ -50,7 +50,7 @@ impl Default for Signals {
             downloads: Signal::default(),
             catalogue: Signal::default(),
             plays: Signal::default(),
-            sites: grooverr_indexers::indexers()
+            sites: grooverr_sites::sites()
                 .map(|info| (info.path(), Signal::default()))
                 .collect(),
             stop: CancellationToken::new(),
@@ -59,7 +59,7 @@ impl Default for Signals {
 }
 
 impl Signals {
-    /// Wakes the worker of the site with this indexer path.
+    /// Wakes the worker of the site with this path.
     pub fn wake_site(&self, path: &str) {
         if let Some(signal) = self.sites.get(path) {
             signal.wake();

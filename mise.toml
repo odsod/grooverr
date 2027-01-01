@@ -44,7 +44,7 @@ release = ["**", "!docs/**", "!/*.md"]
 description = "Generate the code, and check that all compiles and is in order (5 s)"
 run = [
   { task = "generate" },
-  { tasks = ["check:schema", "check:plugin", "check:format", "check:rust", "check:web"] },
+  { tasks = ["check:schema", "check:plugin", "check:words", "check:format", "check:rust", "check:web"] },
 ]
 
 [tasks.test]
@@ -125,6 +125,17 @@ outputs = []
 dir = "tools/buf-plugin-grooverr"
 # `-count=1`: the tests read the docs and the schema, and Go does not see when those change.
 run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test -count=1 ."]
+
+[tasks."check:words"]
+description = "Check that a site has only one name (ADR-0051)"
+sources = ["@group:ci", "proto/**", "crates/**", "web/src/**", "web/e2e/**", "tools/**", "docs/**", "guides/**", "skills/**", "*.md"]
+outputs = []
+run = """
+! grep --recursive --ignore-case --line-number --binary-files=without-match indexer \
+  proto crates web/src web/e2e tools docs guides skills *.md \
+  --exclude-dir=research --exclude-dir=plans --exclude=0002-* --exclude=0008-* --exclude=0051-* \
+  --exclude=rename_sites.rs --exclude=before_sites.sql
+"""
 
 [tasks."check:format"]
 description = "Check the form of the code"

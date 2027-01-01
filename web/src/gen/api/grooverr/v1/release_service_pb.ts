@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/release_service.proto.
  */
 export const file_grooverr_v1_release_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldFJlbGVhc2VSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAiLjAwoTTGlzdFJlbGVhc2VzUmVxdWVzdBI0CgZwYXJlbnQYASABKAlCJLpIA8gBAYpPGxoBAiIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARK7AgoIb3JkZXJfYnkYBSABKAlCqAK6SJ4CugGaAgoIb3JkZXJfYnkSiQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb25nX2NvdW50YCwgYHNpemVfYnl0ZXNgLCBgcHVibGlzaF90aW1lYBqBAXRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8c29uZ19jb3VudHxzaXplX2J5dGVzfHB1Ymxpc2hfdGltZSkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8c2l6ZV9ieXRlc3xwdWJsaXNoX3RpbWUpKSopPyQnKYpPAxoBASK4AQoUTGlzdFJlbGVhc2VzUmVzcG9uc2USMAoHcmVzdWx0cxgBIAMoCzIULmdyb292ZXJyLnYxLlJlbGVhc2VCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABI4Cgt1bnJlYWNoYWJsZRgEIAMoCUIjukgFkgECGAGKTxgSFmdyb292ZXJyLmRhbmNlL2luZGV4ZXIiVgoYR2V0UmVsZWFzZVByZXZpZXdSZXF1ZXN0EjoKBHBhdGgYASABKAlCLLpIA8gBAYpPIxIeZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZS1wcmV2aWV3GgECMqMCCg5SZWxlYXNlU2VydmljZRJNCgpHZXRSZWxlYXNlEh4uZ3Jvb3ZlcnIudjEuR2V0UmVsZWFzZVJlcXVlc3QaFC5ncm9vdmVyci52MS5SZWxlYXNlIgmQAgGKtRgCCAESXgoMTGlzdFJlbGVhc2VzEiAuZ3Jvb3ZlcnIudjEuTGlzdFJlbGVhc2VzUmVxdWVzdBohLmdyb292ZXJyLnYxLkxpc3RSZWxlYXNlc1Jlc3BvbnNlIgmQAgGKtRgCCAESYgoRR2V0UmVsZWFzZVByZXZpZXcSJS5ncm9vdmVyci52MS5HZXRSZWxlYXNlUHJldmlld1JlcXVlc3QaGy5ncm9vdmVyci52MS5SZWxlYXNlUHJldmlldyIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_release, file_grooverr_v1_release_preview]);
+  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldFJlbGVhc2VSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAiLjAwoTTGlzdFJlbGVhc2VzUmVxdWVzdBI0CgZwYXJlbnQYASABKAlCJLpIA8gBAYpPGxoBAiIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARK7AgoIb3JkZXJfYnkYBSABKAlCqAK6SJ4CugGaAgoIb3JkZXJfYnkSiQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb25nX2NvdW50YCwgYHNpemVfYnl0ZXNgLCBgcHVibGlzaF90aW1lYBqBAXRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8c29uZ19jb3VudHxzaXplX2J5dGVzfHB1Ymxpc2hfdGltZSkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8c2l6ZV9ieXRlc3xwdWJsaXNoX3RpbWUpKSopPyQnKYpPAxoBASK1AQoUTGlzdFJlbGVhc2VzUmVzcG9uc2USMAoHcmVzdWx0cxgBIAMoCzIULmdyb292ZXJyLnYxLlJlbGVhc2VCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABI1Cgt1bnJlYWNoYWJsZRgEIAMoCUIgukgFkgECGAGKTxUSE2dyb292ZXJyLmRhbmNlL3NpdGUiVgoYR2V0UmVsZWFzZVByZXZpZXdSZXF1ZXN0EjoKBHBhdGgYASABKAlCLLpIA8gBAYpPIxIeZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZS1wcmV2aWV3GgECMqMCCg5SZWxlYXNlU2VydmljZRJNCgpHZXRSZWxlYXNlEh4uZ3Jvb3ZlcnIudjEuR2V0UmVsZWFzZVJlcXVlc3QaFC5ncm9vdmVyci52MS5SZWxlYXNlIgmQAgGKtRgCCAESXgoMTGlzdFJlbGVhc2VzEiAuZ3Jvb3ZlcnIudjEuTGlzdFJlbGVhc2VzUmVxdWVzdBohLmdyb292ZXJyLnYxLkxpc3RSZWxlYXNlc1Jlc3BvbnNlIgmQAgGKtRgCCAESYgoRR2V0UmVsZWFzZVByZXZpZXcSJS5ncm9vdmVyci52MS5HZXRSZWxlYXNlUHJldmlld1JlcXVlc3QaGy5ncm9vdmVyci52MS5SZWxlYXNlUHJldmlldyIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_release, file_grooverr_v1_release_preview]);
 
 /**
  * The request of GetRelease.
@@ -47,7 +47,7 @@ export const GetReleaseRequestSchema: GenMessage<GetReleaseRequest> = /*@__PURE_
  */
 export type ListReleasesRequest = Message<"grooverr.v1.ListReleasesRequest"> & {
   /**
-   * The indexer, or `indexers/-` for all that are on.
+   * The site, or `sites/-` for all that are on.
    *
    * @generated from field: string parent = 1;
    */
@@ -68,10 +68,10 @@ export type ListReleasesRequest = Message<"grooverr.v1.ListReleasesRequest"> & {
   pageToken: string;
 
   /**
-   * Which releases to list, as a CEL expression. Without `search()`, the newest of each indexer.
+   * Which releases to list, as a CEL expression. Without `search()`, the newest of each site.
    *
    * Supported:
-   * - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
+   * - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in
    *   names, titles and artists, each in its own way.
    * - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
@@ -87,9 +87,9 @@ export type ListReleasesRequest = Message<"grooverr.v1.ListReleasesRequest"> & {
    *
    * Examples:
    * - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-   * - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
+   * - The songs of a pack: `pack_release == "sites/stepmania-online/releases/pack-1234"`
    * - Those that can have steps between 9 and 11, and that the library does not have:
-   *   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+   *   `pack_release == "sites/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
    *
    * @generated from field: string filter = 4;
    */
@@ -138,7 +138,7 @@ export type ListReleasesResponse = Message<"grooverr.v1.ListReleasesResponse"> &
   totalSize: number;
 
   /**
-   * The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
+   * The sites that failed, such as `sites/stepmania-online`. GetSite says why. More kinds of paths
    * can be added.
    *
    * @generated from field: repeated string unreachable = 4;
@@ -191,12 +191,12 @@ export const ReleaseService: GenService<{
     output: typeof ReleaseSchema;
   },
   /**
-   * Searches the indexers for packs and songs, by words, type, level, or what the library does not have.
+   * Searches the sites for packs and songs, by words, type, level, or what the library does not have.
    *
-   * Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
+   * Use `sites/-` as the parent to search all sites that are on. If one of them fails, the results of
    * the others are here, and `unreachable` names it. What it answered before is here too, with its `read_time`.
    *
-   * The same list asks a site again only after a day. To ask now, call RefreshIndexer first.
+   * The same list asks a site again only after a day. To ask now, call RefreshSite first.
    *
    * To find packs, use ListPublications, which asks no site. Never call this once for each pack of a list, because each new search asks all
    * sites.
@@ -209,7 +209,7 @@ export const ReleaseService: GenService<{
     output: typeof ListReleasesResponseSchema;
   },
   /**
-   * Gets the music and the notes of a song that an indexer offers, to hear and see it before a download. For a song in the
+   * Gets the music and the notes of a song that a site offers, to hear and see it before a download. For a song in the
    * library, use GetSongPreview.
    *
    * Nothing comes into the library. Call it only for a song that somebody chose, and never for a whole list: the site can count

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_stats.proto.
  */
 export const file_grooverr_v1_publication_stats: GenFile = /*@__PURE__*/
-  fileDesc("CiNncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zdGF0cy5wcm90bxILZ3Jvb3ZlcnIudjEiygUKEFB1YmxpY2F0aW9uU3RhdHMSFAoEcGF0aBgBIAEoCUIGik8DGgEDEkkKDWluZGV4ZXJfc3RhdHMYAiADKAsyKi5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzLkluZGV4ZXJTdGF0c0IGik8DGgEDEjsKC3VucmVhY2hhYmxlGAMgAygJQia6SAWSAQIYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAxrPAQoMSW5kZXhlclN0YXRzEiwKB2luZGV4ZXIYASABKAlCG4pPGBIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIuCgpzdGFydF90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMwoGY2hhcnRzGAQgAygLMiMuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25TdGF0cy5DaGFydBq1AQoFQ2hhcnQSFAoMZGlzcGxheV9uYW1lGAEgASgJEigKBWNoYXJ0GAIgASgJQhmKTxYSFGdyb292ZXJyLmRhbmNlL2NoYXJ0EhgKEHVucmVzb2x2ZWRfY2hhcnQYAyABKAkSFgoFbGV2ZWwYBCABKAVCB7pIBBoCKAASGwoKcGxheV9jb3VudBgFIAEoBUIHukgEGgIoARIdCgxwbGF5ZXJfY291bnQYBiABKAVCB7pIBBoCKAE6jQGST4kBCiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxIjcHVibGljYXRpb25zL3twdWJsaWNhdGlvbl9pZH0vc3RhdHMaEXB1YmxpY2F0aW9uLXN0YXRzIhFwdWJsaWNhdGlvbi1zdGF0cyoaZ3Jvb3ZlcnIuZGFuY2UvcHVibGljYXRpb25iCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("CiNncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zdGF0cy5wcm90bxILZ3Jvb3ZlcnIudjEiuAUKEFB1YmxpY2F0aW9uU3RhdHMSFAoEcGF0aBgBIAEoCUIGik8DGgEDEkMKCnNpdGVfc3RhdHMYAiADKAsyJy5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzLlNpdGVTdGF0c0IGik8DGgEDEjgKC3VucmVhY2hhYmxlGAMgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZRoBAxrGAQoJU2l0ZVN0YXRzEiYKBHNpdGUYASABKAlCGIpPFRITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZRIuCgpzdGFydF90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMwoGY2hhcnRzGAQgAygLMiMuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25TdGF0cy5DaGFydBq1AQoFQ2hhcnQSFAoMZGlzcGxheV9uYW1lGAEgASgJEigKBWNoYXJ0GAIgASgJQhmKTxYSFGdyb292ZXJyLmRhbmNlL2NoYXJ0EhgKEHVucmVzb2x2ZWRfY2hhcnQYAyABKAkSFgoFbGV2ZWwYBCABKAVCB7pIBBoCKAASGwoKcGxheV9jb3VudBgFIAEoBUIHukgEGgIoARIdCgxwbGF5ZXJfY291bnQYBiABKAVCB7pIBBoCKAE6jQGST4kBCiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxIjcHVibGljYXRpb25zL3twdWJsaWNhdGlvbl9pZH0vc3RhdHMaEXB1YmxpY2F0aW9uLXN0YXRzIhFwdWJsaWNhdGlvbi1zdGF0cyoaZ3Jvb3ZlcnIuZGFuY2UvcHVibGljYXRpb25iCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * What people play in a publication, in numbers, as each site measures it. A publication has exactly one.
@@ -36,14 +36,14 @@ export type PublicationStats = Message<"grooverr.v1.PublicationStats"> & {
   path: string;
 
   /**
-   * The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
+   * The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
    *
-   * @generated from field: repeated grooverr.v1.PublicationStats.IndexerStats indexer_stats = 2;
+   * @generated from field: repeated grooverr.v1.PublicationStats.SiteStats site_stats = 2;
    */
-  indexerStats: PublicationStats_IndexerStats[];
+  siteStats: PublicationStats_SiteStats[];
 
   /**
-   * The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+   * The sites that failed, such as `sites/arrowcloud`. Their numbers are missing. GetSite says why.
    *
    * @generated from field: repeated string unreachable = 3;
    */
@@ -60,15 +60,15 @@ export const PublicationStatsSchema: GenMessage<PublicationStats> = /*@__PURE__*
 /**
  * The numbers of one site.
  *
- * @generated from message grooverr.v1.PublicationStats.IndexerStats
+ * @generated from message grooverr.v1.PublicationStats.SiteStats
  */
-export type PublicationStats_IndexerStats = Message<"grooverr.v1.PublicationStats.IndexerStats"> & {
+export type PublicationStats_SiteStats = Message<"grooverr.v1.PublicationStats.SiteStats"> & {
   /**
    * The site.
    *
-   * @generated from field: string indexer = 1;
+   * @generated from field: string site = 1;
    */
-  indexer: string;
+  site: string;
 
   /**
    * Since when it counts: 7 days ago, or less if there were too many plays to read.
@@ -93,10 +93,10 @@ export type PublicationStats_IndexerStats = Message<"grooverr.v1.PublicationStat
 };
 
 /**
- * Describes the message grooverr.v1.PublicationStats.IndexerStats.
- * Use `create(PublicationStats_IndexerStatsSchema)` to create a new message.
+ * Describes the message grooverr.v1.PublicationStats.SiteStats.
+ * Use `create(PublicationStats_SiteStatsSchema)` to create a new message.
  */
-export const PublicationStats_IndexerStatsSchema: GenMessage<PublicationStats_IndexerStats> = /*@__PURE__*/
+export const PublicationStats_SiteStatsSchema: GenMessage<PublicationStats_SiteStats> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_publication_stats, 0, 0);
 
 /**

@@ -19,7 +19,7 @@ use crate::support::{
     songs::TestSong,
 };
 
-const ARROWCLOUD: &str = "indexers/arrowcloud";
+const ARROWCLOUD: &str = "sites/arrowcloud";
 /// The hash of the chart of `TestSong::new("...")`.
 const HASH: &str = "995f5aeb1187a4a4";
 
@@ -223,12 +223,12 @@ async fn cloud_server(
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", cloud_site.url.clone());
     config
-        .indexer_sites
+        .site_urls
         .insert("stepmania-online", smo_site.url.clone());
     adjust(&mut config);
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
@@ -321,10 +321,8 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
     let mut server = server
         .started_again_with(|config| {
             config.catalogue = true;
-            config.indexer_sites.insert("arrowcloud", site.url.clone());
-            config
-                .indexer_sites
-                .insert("stepmania-online", smo.url.clone());
+            config.site_urls.insert("arrowcloud", site.url.clone());
+            config.site_urls.insert("stepmania-online", smo.url.clone());
         })
         .await;
     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -337,13 +335,13 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
         vec!["4444444444444444".to_owned()],
     );
     let database = server.folder().join("config/grooverr.db");
-    let site_url = site.url.clone();
+    let page_url = site.url.clone();
     let smo_url = smo.url.clone();
     server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites.insert("arrowcloud", site_url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_urls.insert("arrowcloud", page_url);
+            config.site_urls.insert("stepmania-online", smo_url);
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
                 "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'all-packs'",
@@ -361,13 +359,13 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
     // A pack that /packs no longer has loses its answer.
     cloud.remove_pack(1);
     let database = server.folder().join("config/grooverr.db");
-    let site_url = site.url.clone();
+    let page_url = site.url.clone();
     let smo_url = smo.url.clone();
     server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites.insert("arrowcloud", site_url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_urls.insert("arrowcloud", page_url);
+            config.site_urls.insert("stepmania-online", smo_url);
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
                 "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'all-packs'",
@@ -410,13 +408,11 @@ async fn a_stopped_hash_reading_resumes_and_builds_the_table_at_the_end() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", cloud_site.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async { cloud.simfiles_calls.load(Ordering::SeqCst) >= 2 })
@@ -439,13 +435,11 @@ async fn a_stopped_hash_reading_resumes_and_builds_the_table_at_the_end() {
     let server = server
         .started_again_with(|config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
+            config.site_delay = Duration::from_millis(1);
             config
-                .indexer_sites
+                .site_urls
                 .insert("arrowcloud", cloud_site.url.clone());
-            config
-                .indexer_sites
-                .insert("stepmania-online", smo.url.clone());
+            config.site_urls.insert("stepmania-online", smo.url.clone());
         })
         .await;
     server
@@ -492,16 +486,14 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
     .await;
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     // Long enough to see the first pack before the site is asked again.
-    config.indexer_backoff = Duration::from_secs(2);
-    config.indexer_retry_cap = Duration::from_secs(2);
+    config.site_backoff = Duration::from_secs(2);
+    config.site_retry_cap = Duration::from_secs(2);
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", cloud_site.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server.refresh().await;
     let song = library_song(&server, "Custom Song").await;
@@ -540,14 +532,14 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
-            config.indexer_backoff = Duration::from_millis(1);
-            config.indexer_retry_cap = Duration::from_millis(2);
-            config.indexer_sites.insert("arrowcloud", cloud_url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_delay = Duration::from_millis(1);
+            config.site_backoff = Duration::from_millis(1);
+            config.site_retry_cap = Duration::from_millis(2);
+            config.site_urls.insert("arrowcloud", cloud_url);
+            config.site_urls.insert("stepmania-online", smo_url);
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
-                "UPDATE indexer SET state = 'ACTIVE', retry_time = NULL, problems = '[]' WHERE path = ?",
+                "UPDATE site SET state = 'ACTIVE', retry_time = NULL, problems = '[]' WHERE path = ?",
                 [ARROWCLOUD],
             )
             .unwrap();
@@ -564,7 +556,7 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
 }
 
 #[tokio::test]
-async fn refresh_indexer_during_charts_gets_its_turn_after_the_present_request() {
+async fn refresh_site_during_charts_gets_its_turn_after_the_present_request() {
     let cloud = Cloud::new(vec![
         CloudPack {
             id: 401,
@@ -584,9 +576,9 @@ async fn refresh_indexer_during_charts_gets_its_turn_after_the_present_request()
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config.join_pause = Duration::from_millis(100);
-    config.indexer_sites = [("arrowcloud", cloud_site.url.clone())].into();
+    config.site_urls = [("arrowcloud", cloud_site.url.clone())].into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async { cloud.simfiles_calls.load(Ordering::SeqCst) >= 1 })
@@ -597,7 +589,7 @@ async fn refresh_indexer_during_charts_gets_its_turn_after_the_present_request()
         .position(|path| path.starts_with("/simfiles?"))
         .expect("a chart request");
     server
-        .call("RefreshIndexer", json!({"path": ARROWCLOUD}))
+        .call("RefreshSite", json!({"path": ARROWCLOUD}))
         .await;
     tokio::time::sleep(Duration::from_millis(150)).await;
     assert_eq!(
@@ -670,13 +662,11 @@ async fn discovery_ac18_a_song_names_the_packs_with_the_same_chart_and_unknown_s
     .await;
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", cloud_site.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server.refresh().await;
     wait_for_hashes(&server, 2).await;

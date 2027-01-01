@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_service.proto.
  */
 export const file_grooverr_v1_publication_service: GenFile = /*@__PURE__*/
-  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiKBAQoWTGlua1B1YmxpY2F0aW9uUmVxdWVzdBI2CgRwYXRoGAEgASgJQii6SAPIAQGKTx8SGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uGgECEi8KB3JlbGVhc2UYAiABKAlCHopPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBASLdBQoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES5wQKCG9yZGVyX2J5GAQgASgJQtQEukjKBLoBxgQKCG9yZGVyX2J5EvMBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgc29uZ19jb3VudGAsIGBwdWJsaXNoX3RpbWVgLCBgYXJyb3djbG91ZF9wb3B1bGFyaXR5YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgLCBgYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50YCwgYGV0dGVybmFfb25saW5lX3BsYXlfY291bnRgGsMCdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZXxhcnJvd2Nsb3VkX3BvcHVsYXJpdHl8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5ZXJfY291bnR8ZXR0ZXJuYV9vbmxpbmVfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8cHVibGlzaF90aW1lfGFycm93Y2xvdWRfcG9wdWxhcml0eXxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50fGFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHxldHRlcm5hX29ubGluZV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEiwAEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABI4Cgt1bnJlYWNoYWJsZRgEIAMoCUIjukgFkgECGAGKTxgSFmdyb292ZXJyLmRhbmNlL2luZGV4ZXIiWgoaR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QSPAoEcGF0aBgBIAEoCUIuukgDyAEBik8lEiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxoBAjKiAwoSUHVibGljYXRpb25TZXJ2aWNlElkKDkdldFB1YmxpY2F0aW9uEiIuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAYq1GAIIARJqChBMaXN0UHVibGljYXRpb25zEiQuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QaJS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25zUmVzcG9uc2UiCZACAYq1GAIIARJbCg9MaW5rUHVibGljYXRpb24SIy5ncm9vdmVyci52MS5MaW5rUHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAoq1GAIIAhJoChNHZXRQdWJsaWNhdGlvblN0YXRzEicuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QaHS5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication, file_grooverr_v1_publication_stats]);
+  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiKBAQoWTGlua1B1YmxpY2F0aW9uUmVxdWVzdBI2CgRwYXRoGAEgASgJQii6SAPIAQGKTx8SGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uGgECEi8KB3JlbGVhc2UYAiABKAlCHopPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBASLdBQoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES5wQKCG9yZGVyX2J5GAQgASgJQtQEukjKBLoBxgQKCG9yZGVyX2J5EvMBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgc29uZ19jb3VudGAsIGBwdWJsaXNoX3RpbWVgLCBgYXJyb3djbG91ZF9wb3B1bGFyaXR5YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgLCBgYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50YCwgYGV0dGVybmFfb25saW5lX3BsYXlfY291bnRgGsMCdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZXxhcnJvd2Nsb3VkX3BvcHVsYXJpdHl8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5ZXJfY291bnR8ZXR0ZXJuYV9vbmxpbmVfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8cHVibGlzaF90aW1lfGFycm93Y2xvdWRfcG9wdWxhcml0eXxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50fGFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHxldHRlcm5hX29ubGluZV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEivQEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABI1Cgt1bnJlYWNoYWJsZRgEIAMoCUIgukgFkgECGAGKTxUSE2dyb292ZXJyLmRhbmNlL3NpdGUiWgoaR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QSPAoEcGF0aBgBIAEoCUIuukgDyAEBik8lEiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxoBAjKiAwoSUHVibGljYXRpb25TZXJ2aWNlElkKDkdldFB1YmxpY2F0aW9uEiIuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAYq1GAIIARJqChBMaXN0UHVibGljYXRpb25zEiQuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QaJS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25zUmVzcG9uc2UiCZACAYq1GAIIARJbCg9MaW5rUHVibGljYXRpb24SIy5ncm9vdmVyci52MS5MaW5rUHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAoq1GAIIAhJoChNHZXRQdWJsaWNhdGlvblN0YXRzEicuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QaHS5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication, file_grooverr_v1_publication_stats]);
 
 /**
  * The request of GetPublication.
@@ -95,7 +95,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    * - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
    * - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
    *   order of `publish_time`, the oldest first, and those whose date is not known come last.
-   * - `played_by("indexers/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `indexers/-/players/-` is all
+   * - `played_by("sites/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `sites/-/players/-` is all
    *   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
    * - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
    *   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
@@ -106,7 +106,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    *   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Paths: `path`, `pack`, `pack_release`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-   * - Lists of paths: `indexers`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
+   * - Lists of paths: `sites`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
    * - List of text: `tags`. With `in` and `size()`.
    * - List of names of values: `steps_types`. With `in` and `size()`.
    * - Yes or no: `songs_known`. With `==` and `!=`.
@@ -117,13 +117,13 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    * Examples:
    * - Popular packs that the library does not have:
    *   `arrowcloud_weekly_play_count > 0 && pack == null`
-   * - Only from one site: `"indexers/etterna-online" in indexers`
+   * - Only from one site: `"sites/etterna-online" in sites`
    * - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
    * - All packs of an event: `event == "events/itl-online-2026"`
    * - Technical packs: `"technical" in tags`
    * - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
    * - Packs of the library whose copy nobody knows: `pack != null && pack_release == null`
-   * - Packs that somebody plays, and the library does not have: `played_by("indexers/arrowcloud/players/...") && pack == null`
+   * - Packs that somebody plays, and the library does not have: `played_by("sites/arrowcloud/players/...") && pack == null`
    * - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
    *
    * @generated from field: string filter = 3;
@@ -174,7 +174,7 @@ export type ListPublicationsResponse = Message<"grooverr.v1.ListPublicationsResp
   totalSize: number;
 
   /**
-   * The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+   * The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
    * says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
    * after some seconds. More kinds of paths can be added.
    *
@@ -231,7 +231,7 @@ export const PublicationService: GenService<{
    * Finds packs in the catalogue, by words, site, level, event, step artist, tag, or what the library does not have. It asks no
    * site, but for `has_songs_by()`.
    *
-   * The catalogue is read once a day. To read it now, call RefreshIndexer.
+   * The catalogue is read once a day. To read it now, call RefreshSite.
    *
    * @generated from rpc grooverr.v1.PublicationService.ListPublications
    */

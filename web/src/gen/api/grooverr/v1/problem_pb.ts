@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLeBQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIrkCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhoKFklOREVYRVJfUExBWUVSX01JU1NJTkcQDRITCg9XUk9OR19ESVJFQ1RPUlkQDjqlArpIoQIangIKDnByb2JsZW0ucmVhc29uEpIBYElOVkFMSURfRklMRWAgYW5kIGBDT05GTElDVF9DT1BZYCBoYXZlIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgLCBgU09OR1NfSUdOT1JFRGAgYW5kIGBXUk9OR19ESVJFQ1RPUllgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUad3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTAsIDE0XSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLVBQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIrACCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhcKE1NJVEVfUExBWUVSX01JU1NJTkcQDRITCg9XUk9OR19ESVJFQ1RPUlkQDjqlArpIoQIangIKDnByb2JsZW0ucmVhc29uEpIBYElOVkFMSURfRklMRWAgYW5kIGBDT05GTElDVF9DT1BZYCBoYXZlIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgLCBgU09OR1NfSUdOT1JFRGAgYW5kIGBXUk9OR19ESVJFQ1RPUllgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUad3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTAsIDE0XSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -88,7 +88,7 @@ export enum Problem_Reason {
   STORAGE_FAILED = 2,
 
   /**
-   * A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
+   * A site does not answer, does not give the file, or asks to wait. For a site, try again after its `retry_time`, or
    * use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
    *
    * @generated from enum value: SITE_DOWN = 3;
@@ -99,17 +99,17 @@ export enum Problem_Reason {
    * A site refuses programs for now. Grooverr asks it again by itself after about a day: see its `retry_time`. Do not try again before. Use
    * another of the `releases`, or tell the person to get the file at its page in a browser, and to upload it.
    *
-   * @generated from enum value: INDEXER_BLOCKED = 4;
+   * @generated from enum value: SITE_BLOCKED = 4;
    */
-  INDEXER_BLOCKED = 4,
+  SITE_BLOCKED = 4,
 
   /**
-   * A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
+   * A site has changed, and Grooverr cannot read its answer. Do not try again. Use another site, or a
    * link, until there is a new version of Grooverr.
    *
-   * @generated from enum value: INDEXER_CHANGED = 5;
+   * @generated from enum value: SITE_CHANGED = 5;
    */
-  INDEXER_CHANGED = 5,
+  SITE_CHANGED = 5,
 
   /**
    * An archive has no songs, is damaged, is not safe to open, or is another copy of a pack that the library has. Do not try again.
@@ -168,12 +168,12 @@ export enum Problem_Reason {
   CONFLICT_COPY = 12,
 
   /**
-   * A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
-   * away: from `indexer_players` of a Player, or with `monitored`.
+   * A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSitePlayers, or to take this one
+   * away: from `site_players` of a Player, or with `monitored`.
    *
-   * @generated from enum value: INDEXER_PLAYER_MISSING = 13;
+   * @generated from enum value: SITE_PLAYER_MISSING = 13;
    */
-  INDEXER_PLAYER_MISSING = 13,
+  SITE_PLAYER_MISSING = 13,
 
   /**
    * The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
