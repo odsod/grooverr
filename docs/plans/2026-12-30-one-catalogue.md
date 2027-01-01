@@ -1,5 +1,6 @@
 ---
-status: active
+status: done
+done: 2027-01-01
 design:
   - ../adr/0037-one-catalogue.md
   - ../adr/0038-events.md
@@ -45,6 +46,7 @@ After step 3 and after step 4, agents that know only the skill get 10 tasks, as 
 
 Newest first.
 
+- 2027-01-01: The plan is done. All five steps are released. The review of the whole page is in [#64](https://github.com/odsod/grooverr/issues/64).
 - 2026-12-30: Step 5 is built and tried on the real site: 43,584 charts of 349 packs. A third round of the checks with agents, on the last version, has 18 of 18 right for each of
   the three kinds, with a median of 9 to 15 calls and of 0 failed calls.
 - 2026-12-30: The checks with agents pass. Three kinds of agents each got an address, a key and the skill, and 10 tasks on a copy of a server with the real catalogue. Eight
