@@ -13,8 +13,9 @@ use scraper::{ElementRef, Html};
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, Want, element_text, fill_levels, href,
-    id_after, numbers, pack_id_of, page_url, parse_bpm, percent_encode, selector, song_id_of,
+    Failure, Http, Info, PackList, Provides, SiteReader, Want, element_text, fill_levels, href,
+    id_after, numbers, pack_id_of, page_url, parse_bpm, percent_encode, release_path, selector,
+    song_id_of, split_release,
 };
 
 pub(crate) const ID: &str = "stepmania-online";
@@ -30,12 +31,12 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct StepManiaOnline(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(StepManiaOnline(http))
 }
 
 #[async_trait]
-impl Indexer for StepManiaOnline {
+impl SiteReader for StepManiaOnline {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -100,7 +101,7 @@ impl Indexer for StepManiaOnline {
             return http.download_url(&url).await;
         }
         let path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
-        let (_, pack_release_id) = path.rsplit_once("/releases/").ok_or(Failure::NotFound)?;
+        let (_, pack_release_id) = split_release(path).ok_or(Failure::NotFound)?;
         let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
         let title = release.display_name.as_deref().unwrap_or_default();
         let url = http.page_url(&format!("/download/pack/{pack_id}/"));
@@ -346,7 +347,7 @@ async fn fetch_packs(http: &Http) -> Result<Vec<Pack>, Failure> {
 fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
     let base = base.trim_end_matches('/');
     Release {
-        path: Some(format!("indexers/{ID}/releases/pack-{}", pack.id)),
+        path: Some(release_path(ID, format_args!("pack-{}", pack.id))),
         display_name: Some(pack.name.clone()),
         r#type: Some(Type::PACK.into()),
         size_bytes: pack.size_bytes,
@@ -705,12 +706,12 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>,
             }
         }
         releases.push(Release {
-            path: Some(format!("indexers/{ID}/releases/song-{id}")),
+            path: Some(release_path(ID, format_args!("song-{id}"))),
             display_name: Some(title),
             r#type: Some(Type::SONG.into()),
             steps_types,
             page_url: Some(page_url(base, &format!("/song/{id}"))),
-            pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+            pack_release: Some(release_path(ID, format_args!("pack-{pack_id}"))),
             pack_display_name: Some(pack_name.clone()),
             artist,
             steps: Vec::new(),
@@ -889,12 +890,12 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
         return Err(format!("song {id} has no pack name"));
     }
     let mut release = Release {
-        path: Some(format!("indexers/{ID}/releases/song-{id}")),
+        path: Some(release_path(ID, format_args!("song-{id}"))),
         display_name: Some(title),
         r#type: Some(Type::SONG.into()),
         steps_types,
         page_url: Some(page_url(base, &format!("/song/{id}"))),
-        pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+        pack_release: Some(release_path(ID, format_args!("pack-{pack_id}"))),
         pack_display_name: Some(pack_name),
         artist,
         steps,

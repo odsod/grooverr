@@ -35,7 +35,7 @@ pub(super) fn save_read_times(conn: &Connection) -> Result<(), Error> {
                     WHERE indexer.path = ?1 AND indexer.enabled = 1
                       AND site_answer.query IN (SELECT value FROM json_each(?2)))
                 WHERE indexer = ?1",
-            params![format!("indexers/{}", info.id), names],
+            params![info.path(), names],
         )?;
     }
     Ok(())

@@ -11,8 +11,8 @@ use scraper::Html;
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, Want, href, name_matches, page_url, selector,
-    timestamp,
+    Failure, Http, Info, PackList, Provides, SiteReader, Want, href, name_matches, page_url,
+    release_path, selector, timestamp,
 };
 
 pub(crate) const ID: &str = "reenigne";
@@ -27,12 +27,12 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct Reenigne(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(Reenigne(http))
 }
 
 #[async_trait]
-impl Indexer for Reenigne {
+impl SiteReader for Reenigne {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -68,7 +68,7 @@ impl Indexer for Reenigne {
 
     async fn get(&self, release_id: &str) -> Result<Release, Failure> {
         let http = &self.0;
-        let path = format!("indexers/{ID}/releases/{release_id}");
+        let path = release_path(ID, release_id);
         folder(http)
             .await?
             .into_iter()
@@ -122,7 +122,7 @@ fn parse_folder(html: &str, base: &str) -> Result<Vec<Release>, String> {
             .ok()
             .filter(|size| *size >= 0)
             .ok_or_else(|| unreadable(name))?;
-        let path = format!("indexers/{ID}/releases/pack-{}", id::from_name(name));
+        let path = release_path(ID, format_args!("pack-{}", id::from_name(name)));
         if !seen.insert(path.clone()) {
             continue;
         }

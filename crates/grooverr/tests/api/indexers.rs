@@ -831,7 +831,7 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
         ("itgcontent", second.url.clone()),
     ]
     .into();
-    let client = Arc::new(grooverr_indexers::Indexers::new(
+    let client = Arc::new(grooverr_indexers::SiteReaders::new(
         reqwest::Client::new(),
         sites,
         Duration::from_millis(400),
@@ -1847,7 +1847,7 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
 
     let archive = song_zip("Alpha", &["First Song", "Second Song"]);
     let site = FakeSite::start(smo_alpha_site_with(Some(archive))).await;
-    let client = grooverr_indexers::Indexers::new(
+    let client = grooverr_indexers::SiteReaders::new(
         reqwest::Client::new(),
         [("stepmania-online", site.url.clone())].into(),
         Duration::from_nanos(1),

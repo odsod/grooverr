@@ -13,7 +13,7 @@ use std::{
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{PackCharts, PackList, Provides, SHEET_QUERY, Sheet, indexers_that};
+use grooverr_indexers::{PackList, Provides, SHEET_QUERY, Sheet, indexers_that, split_release};
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, LinkPublicationRequest,
     ListPublicationsRequest, ListPublicationsResponse, Publication, PublicationService,
@@ -29,7 +29,7 @@ use crate::{
     library, pack,
     server::{
         caller::Caller,
-        catalogue::Site,
+        catalogue::SavedSite,
         database::Changes,
         error::{self, Error},
         filter::{self, Field, Kind, Order, Table},
@@ -129,25 +129,17 @@ fn load_sheet(conn: &Connection) -> Result<Option<Sheet>, Error> {
     let Some(info) = indexers_that(Provides::EVENTS).next() else {
         return Ok(None);
     };
-    let path = format!("indexers/{}", info.id);
+    let path = info.path();
     if indexer::get(conn, &path)?.enabled != Some(true) {
         return Ok(None);
     }
     answer::saved(conn, &path, SHEET_QUERY)
 }
 
-fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
+fn load_sites(conn: &Connection) -> Result<Vec<SavedSite>, Error> {
     let mut sites = Vec::new();
-    for indexer in indexer::list(conn)? {
-        if indexer.enabled != Some(true) {
-            continue;
-        }
-        let Some(path) = indexer.path else {
-            continue;
-        };
-        let Some(info) = indexer::info_of(&path) else {
-            continue;
-        };
+    for (info, _) in indexer::enabled(conn)? {
+        let path = info.path();
         let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
         let mut tags = all.tags;
@@ -158,15 +150,8 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
             .into_iter()
             .map(|(id, pack)| (format!("{path}/releases/{id}"), pack.levels))
             .collect();
-        let chart_songs = if info.gives(Provides::CHARTS) {
-            answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
-                .into_iter()
-                .map(|(id, charts)| (id, charts.songs))
-                .collect()
-        } else {
-            HashMap::new()
-        };
-        sites.push(Site {
+        let chart_songs = answer::chart_songs(conn, info)?.into_iter().collect();
+        sites.push(SavedSite {
             path,
             releases: all.releases,
             newest: newest.releases,
@@ -185,7 +170,7 @@ fn replace(
     joined: &[Joined],
     events: &[event::EventEntry],
     step_artists: &[StepArtist],
-    sites: &[Site],
+    sites: &[SavedSite],
 ) -> Result<(), Error> {
     conn.execute("DELETE FROM chart_publication", [])?;
     conn.execute("DELETE FROM publication", [])?;
@@ -231,7 +216,7 @@ fn replace(
         let search = fold(publication.display_name.as_deref().unwrap_or_default());
         let mut indexers = BTreeSet::new();
         for release in &publication.releases {
-            if let Some((indexer, _)) = release.split_once("/releases/") {
+            if let Some((indexer, _)) = split_release(release) {
                 indexers.insert(indexer);
             }
         }
@@ -332,7 +317,11 @@ fn insert_step_artists(
     Ok(())
 }
 
-fn insert_chart_hashes(conn: &Connection, joined: &[Joined], sites: &[Site]) -> Result<(), Error> {
+fn insert_chart_hashes(
+    conn: &Connection,
+    joined: &[Joined],
+    sites: &[SavedSite],
+) -> Result<(), Error> {
     let mut publications = HashMap::<(&str, &str), &str>::new();
     for Joined {
         publication,
@@ -730,7 +719,7 @@ impl PublicationService for App {
                         .filter(|indexer| indexer.enabled == Some(true))
                         .filter_map(|indexer| indexer.path)
                         .filter(|path| {
-                            indexer::info_of(path).is_some_and(|info| {
+                            grooverr_indexers::info(path).is_some_and(|info| {
                                 info.gives(Provides::RELEASES) && info.gives(Provides::STEP_ARTISTS)
                             })
                         })

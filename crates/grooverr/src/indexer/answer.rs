@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use grooverr_indexers::{Failure, Info, SHEET_QUERY, indexers};
+use grooverr_indexers::{ChartSong, Failure, Info, PackCharts, Provides, SHEET_QUERY, indexers};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::Mutex;
@@ -35,7 +35,7 @@ pub struct Locks(Arc<HashMap<String, Mutex<()>>>);
 
 impl Default for Locks {
     fn default() -> Self {
-        let locks = indexers().map(|info| (format!("indexers/{}", info.id), Mutex::default()));
+        let locks = indexers().map(|info| (info.path(), Mutex::default()));
         Self(Arc::new(locks.collect()))
     }
 }
@@ -155,6 +155,21 @@ pub(crate) fn saved_prefix<T: DeserializeOwned>(
         }
     }
     Ok(found)
+}
+
+/// The saved songs and charts of the packs of a site, with the ID of the pack there. Empty if the site does not give charts.
+pub(crate) fn chart_songs(
+    conn: &Connection,
+    info: &Info,
+) -> Result<Vec<(String, Vec<ChartSong>)>, Error> {
+    if !info.gives(Provides::CHARTS) {
+        return Ok(Vec::new());
+    }
+    let saved = saved_prefix::<PackCharts>(conn, &info.path(), "charts:")?;
+    Ok(saved
+        .into_iter()
+        .map(|(id, charts)| (id, charts.songs))
+        .collect())
 }
 
 /// The release with this path, from the newest answer that has it. The list of all packs is left out, because it only has names.

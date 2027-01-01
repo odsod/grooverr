@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::{server::catalogue::Site, step_artist};
+use crate::{server::catalogue::SavedSite, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
 use grooverr_indexers::{ChartSong, Sheet, SitePack, split_names};
@@ -100,7 +100,7 @@ struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    fn new(sites: &[Site], sheet: &Sheet, names: &'a HashMap<String, String>) -> Self {
+    fn new(sites: &[SavedSite], sheet: &Sheet, names: &'a HashMap<String, String>) -> Self {
         let mut sheet_authors = HashMap::<String, Vec<String>>::new();
         let mut sheet_tags = HashMap::<String, Vec<String>>::new();
         for pack in &sheet.packs {
@@ -148,7 +148,7 @@ impl<'a> Context<'a> {
 /// The order decides which site gives each fact and the first release.
 #[must_use]
 pub(crate) fn join_with(
-    sites: &[Site],
+    sites: &[SavedSite],
     sheet: &Sheet,
     names: &HashMap<String, String>,
 ) -> Vec<Joined> {
@@ -174,7 +174,7 @@ pub(crate) fn join_with(
 }
 
 fn add_offers<'a>(
-    sites: &'a [Site],
+    sites: &'a [SavedSite],
     builders: &mut Vec<Builder<'a>>,
     by_slug: &mut HashMap<String, Vec<usize>>,
 ) {
@@ -233,7 +233,7 @@ fn add_offers<'a>(
 }
 
 fn add_site_packs<'a>(
-    sites: &'a [Site],
+    sites: &'a [SavedSite],
     builders: &mut [Builder<'a>],
     by_slug: &HashMap<String, Vec<usize>>,
 ) {
@@ -307,14 +307,14 @@ fn add_numbers(publication: &mut Publication, site: &Publication) {
 }
 
 #[cfg(test)]
-fn join(sites: &[Site]) -> Vec<Publication> {
+fn join(sites: &[SavedSite]) -> Vec<Publication> {
     join_with(sites, &Sheet::default(), &HashMap::new())
         .into_iter()
         .map(|joined| joined.publication)
         .collect()
 }
 
-fn pack_offers(site: &Site) -> Vec<Offer<'_>> {
+fn pack_offers(site: &SavedSite) -> Vec<Offer<'_>> {
     let dates = site
         .newest
         .iter()
@@ -523,10 +523,10 @@ mod tests {
         }
     }
 
-    fn site(_indexer: &str, releases: Vec<Release>) -> Site {
-        Site {
+    fn site(_indexer: &str, releases: Vec<Release>) -> SavedSite {
+        SavedSite {
             releases,
-            ..Site::default()
+            ..SavedSite::default()
         }
     }
 

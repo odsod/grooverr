@@ -6,7 +6,8 @@ use serde::Deserialize;
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, Want, name_matches, page_url, parse_json,
+    Failure, Http, Info, PackList, Provides, SiteReader, Want, name_matches, page_url, parse_json,
+    release_path,
 };
 
 pub(crate) const ID: &str = "simfile-archive";
@@ -21,12 +22,12 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct SimfileArchive(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(SimfileArchive(http))
 }
 
 #[async_trait]
-impl Indexer for SimfileArchive {
+impl SiteReader for SimfileArchive {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -54,7 +55,7 @@ impl Indexer for SimfileArchive {
 
     async fn get(&self, release_id: &str) -> Result<Release, Failure> {
         let http = &self.0;
-        let path = format!("indexers/{ID}/releases/{release_id}");
+        let path = release_path(ID, release_id);
         catalog(http)
             .await?
             .into_iter()
@@ -111,7 +112,7 @@ fn offered(file: &str) -> bool {
 fn release(base: &str, pack: Pack) -> Release {
     let file = pack.file.trim_start_matches('/');
     Release {
-        path: Some(format!("indexers/{ID}/releases/pack-{}", pack.id)),
+        path: Some(release_path(ID, format_args!("pack-{}", pack.id))),
         display_name: Some(pack.name),
         r#type: Some(Type::PACK.into()),
         size_bytes: Some(pack.bytes),

@@ -3,7 +3,9 @@
 use async_trait::async_trait;
 use grooverr_proto::v1::{Release, release::Type};
 
-use crate::{Download, Failure, Http, Indexer, Info, PackList, Provides, Want, name_matches};
+use crate::{
+    Download, Failure, Http, Info, PackList, Provides, SiteReader, Want, name_matches, release_path,
+};
 
 pub(crate) const ID: &str = "ddrpad";
 
@@ -73,12 +75,12 @@ static PACKS: &[Pack] = &[
 
 pub(crate) struct Ddrpad(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(Ddrpad(http))
 }
 
 #[async_trait]
-impl Indexer for Ddrpad {
+impl SiteReader for Ddrpad {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -105,7 +107,7 @@ impl Indexer for Ddrpad {
     }
 
     async fn get(&self, release_id: &str) -> Result<Release, Failure> {
-        let path = format!("indexers/{ID}/releases/{release_id}");
+        let path = release_path(ID, release_id);
         self.releases()
             .find(|release| release.path.as_deref() == Some(path.as_str()))
             .ok_or(Failure::NotFound)
@@ -120,7 +122,7 @@ impl Indexer for Ddrpad {
 impl Ddrpad {
     fn releases(&self) -> impl Iterator<Item = Release> {
         PACKS.iter().map(|pack| Release {
-            path: Some(format!("indexers/{ID}/releases/pack-{}", pack.id)),
+            path: Some(release_path(ID, format_args!("pack-{}", pack.id))),
             display_name: Some(pack.name.to_owned()),
             r#type: Some(Type::PACK.into()),
             size_bytes: Some(pack.bytes),

@@ -112,7 +112,7 @@ fn plan(
     cache: Duration,
     catalogue: bool,
 ) -> Result<Plan, Error> {
-    let Some(info) = indexer::info_of(path) else {
+    let Some(info) = grooverr_indexers::info(path) else {
         return Ok(Plan::Wait(None));
     };
     let indexer = indexer::get(conn, path)?;

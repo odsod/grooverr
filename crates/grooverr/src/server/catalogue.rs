@@ -7,7 +7,7 @@ use grooverr_proto::v1::{LevelCount, Release, StepArtist};
 
 /// The saved answers of one site that are joined into the catalogue.
 #[derive(Debug, Default)]
-pub struct Site {
+pub struct SavedSite {
     /// The path of the indexer.
     pub path: String,
     /// The full list of packs.

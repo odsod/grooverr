@@ -14,6 +14,7 @@ mod stepmania_online;
 
 use std::{
     collections::HashMap,
+    fmt::Display,
     io::{Read, Seek, SeekFrom},
     num::NonZeroU32,
     sync::{Arc, Mutex as StdMutex},
@@ -52,6 +53,12 @@ pub struct Info {
 }
 
 impl Info {
+    /// The path of the indexer.
+    #[must_use]
+    pub fn path(&self) -> String {
+        format!("{PATH}{}", self.id)
+    }
+
     /// If this site gives this kind of thing.
     #[must_use]
     pub fn gives(&self, provides: Provides) -> bool {
@@ -61,7 +68,7 @@ impl Info {
 
 /// One site. What it does not give, it leaves out.
 #[async_trait]
-pub trait Indexer: Send + Sync {
+pub trait SiteReader: Send + Sync {
     /// What this site is and gives.
     fn info(&self) -> &'static Info;
     /// Asks if the site works.
@@ -115,14 +122,14 @@ pub struct PlayerPlays {
     /// What the site says of the player.
     pub player: IndexerPlayer,
     /// The plays of the page, the last received first.
-    pub plays: Vec<SitePlay>,
+    pub plays: Vec<RecordedPlay>,
     /// If there is a page after this one.
     pub has_next_page: bool,
 }
 
 /// A play that a site recorded.
 #[derive(Debug, Clone)]
-pub struct SitePlay {
+pub struct RecordedPlay {
     /// Its ID at the site.
     pub id: String,
     /// The hash of the chart.
@@ -141,10 +148,10 @@ pub(crate) struct Http {
 }
 
 /// Makes one site from its client.
-pub(crate) type MakeIndexer = fn(Http) -> Box<dyn Indexer>;
+pub(crate) type MakeReader = fn(Http) -> Box<dyn SiteReader>;
 
 /// What a site is, and how it is made.
-pub(crate) static SITES: &[(&Info, MakeIndexer)] = &[
+pub(crate) static SITES: &[(&Info, MakeReader)] = &[
     (&stepmania_online::INFO, stepmania_online::new),
     (&arrowcloud::INFO, arrowcloud::new),
     (&itgcontent::INFO, itgcontent::new),
@@ -166,10 +173,30 @@ pub fn indexers_that(gives: Provides) -> impl Iterator<Item = &'static Info> {
     indexers().filter(move |info| info.gives(gives))
 }
 
-/// Find the information of an indexer by its ID.
+/// What all paths of indexers start with.
+const PATH: &str = "indexers/";
+
+/// Finds what this version knows about the indexer with this path.
 #[must_use]
-pub fn info(id: &str) -> Option<&'static Info> {
+pub fn info(path: &str) -> Option<&'static Info> {
+    let id = path.strip_prefix(PATH)?;
     indexers().find(|info| info.id == id)
+}
+
+/// The path of a release, from the ID of its indexer and its own.
+pub(crate) fn release_path(indexer: &str, id: impl Display) -> String {
+    format!("{PATH}{indexer}/releases/{id}")
+}
+
+/// The path of a player of a site, from the ID of the indexer and their own.
+pub(crate) fn player_path(indexer: &str, id: impl Display) -> String {
+    format!("{PATH}{indexer}/players/{id}")
+}
+
+/// The path of the indexer of a release, and the ID of the release there.
+#[must_use]
+pub fn split_release(path: &str) -> Option<(&str, &str)> {
+    path.split_once("/releases/")
 }
 
 /// What a site's list of packs gives, with tags outside the API of `Release`.
@@ -214,11 +241,11 @@ impl From<Vec<Release>> for PackList {
 }
 
 /// The address of each site, by the ID of its indexer. Tests point them at a fake site.
-pub type Sites = HashMap<&'static str, String>;
+pub type BaseUrls = HashMap<&'static str, String>;
 
 /// The real addresses.
 #[must_use]
-pub fn sites() -> Sites {
+pub fn base_urls() -> BaseUrls {
     indexers()
         .map(|info| (info.id, info.base_url.to_owned()))
         .collect()
@@ -362,7 +389,7 @@ pub type ReadTitle = fn(&[u8], &str) -> Option<String>;
 #[derive(Debug, Clone)]
 struct Client {
     http: reqwest::Client,
-    sites: Sites,
+    sites: BaseUrls,
     read_title: ReadTitle,
     /// The requests that each site can make now.
     limiter: Arc<DefaultKeyedRateLimiter<String>>,
@@ -379,7 +406,7 @@ impl Client {
     ///
     /// If `delay` is zero.
     #[must_use]
-    fn new(http: reqwest::Client, sites: Sites, delay: Duration, read_title: ReadTitle) -> Self {
+    fn new(http: reqwest::Client, sites: BaseUrls, delay: Duration, read_title: ReadTitle) -> Self {
         let quota = Quota::with_period(delay)
             .expect("the delay between requests to a site must not be zero")
             .allow_burst(NonZeroU32::new(BURST).expect("the burst must not be zero"));
@@ -526,14 +553,14 @@ impl Client {
 }
 
 /// All sites, and the client that reaches them.
-pub struct Indexers {
+pub struct SiteReaders {
     client: Client,
-    sites: Vec<Box<dyn Indexer>>,
+    sites: Vec<Box<dyn SiteReader>>,
 }
 
-impl std::fmt::Debug for Indexers {
+impl std::fmt::Debug for SiteReaders {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Indexers")
+        f.debug_struct("SiteReaders")
             .field("client", &self.client)
             .field(
                 "sites",
@@ -547,7 +574,7 @@ impl std::fmt::Debug for Indexers {
     }
 }
 
-impl Indexers {
+impl SiteReaders {
     /// Makes the sites, and a client that lets one site have `BURST` requests at once, then one more after `delay`.
     ///
     /// # Panics
@@ -556,7 +583,7 @@ impl Indexers {
     #[must_use]
     pub fn new(
         http: reqwest::Client,
-        sites: Sites,
+        sites: BaseUrls,
         delay: Duration,
         read_title: ReadTitle,
     ) -> Self {
@@ -580,7 +607,7 @@ impl Indexers {
     /// # Errors
     ///
     /// `NOT_FOUND` if this version has no such site.
-    pub fn site(&self, id: &str) -> Result<&dyn Indexer, Failure> {
+    pub fn site(&self, id: &str) -> Result<&dyn SiteReader, Failure> {
         self.sites
             .iter()
             .find(|site| site.info().id == id)
@@ -666,7 +693,7 @@ impl Http {
     /// Makes the archive of one song from the parts of its pack.
     pub(crate) async fn song_archive(
         &self,
-        indexer: &dyn Indexer,
+        indexer: &dyn SiteReader,
         pack_release_id: &str,
         url: &str,
         title: &str,
@@ -823,7 +850,7 @@ pub(crate) fn fill_levels(release: &mut Release) {
 }
 
 pub(crate) fn release_id(release: &Release) -> Option<&str> {
-    let (_, id) = release.path.as_deref()?.rsplit_once("/releases/")?;
+    let (_, id) = split_release(release.path.as_deref()?)?;
     Some(id)
 }
 
@@ -905,7 +932,7 @@ mod tests {
                 });
             }
         });
-        let indexers = Arc::new(Indexers::new(
+        let indexers = Arc::new(SiteReaders::new(
             reqwest::Client::new(),
             [("stepmania-online", format!("http://{address}"))].into(),
             Duration::from_millis(300),
@@ -953,12 +980,12 @@ mod tests {
 
     #[test]
     fn indexers_say_what_they_give() {
-        let stepmania_online = info("stepmania-online").unwrap();
+        let stepmania_online = info("indexers/stepmania-online").unwrap();
         assert_eq!(
             stepmania_online.provides,
             [Provides::RELEASES, Provides::STEP_ARTISTS]
         );
-        let arrowcloud = info("arrowcloud").unwrap();
+        let arrowcloud = info("indexers/arrowcloud").unwrap();
         assert_eq!(
             arrowcloud.provides,
             [
@@ -968,7 +995,7 @@ mod tests {
                 Provides::PLAYERS
             ]
         );
-        let itg_packs = info("itg-packs").unwrap();
+        let itg_packs = info("indexers/itg-packs").unwrap();
         assert_eq!(
             itg_packs.provides,
             [Provides::TAGS, Provides::EVENTS, Provides::STEP_ARTISTS,]

@@ -12,9 +12,9 @@ use scraper::{ElementRef, Html};
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, Want, element_text, fill_levels, href,
-    id_after, link, pack_id_of, page_url, parse_bpm, percent_encode, rounded, selector, song_ref,
-    timestamp,
+    Failure, Http, Info, PackList, Provides, SiteReader, Want, element_text, fill_levels, href,
+    id_after, link, pack_id_of, page_url, parse_bpm, percent_encode, release_path, rounded,
+    selector, song_ref, timestamp,
 };
 
 pub(crate) const ID: &str = "itgdb";
@@ -29,12 +29,12 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct Itgdb(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(Itgdb(http))
 }
 
 #[async_trait]
-impl Indexer for Itgdb {
+impl SiteReader for Itgdb {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -67,7 +67,7 @@ impl Indexer for Itgdb {
             return Ok(fetch_pack_page(http, id).await?.pack);
         }
         let (pack_id, song_id) = song_ref(release_id).ok_or(Failure::NotFound)?;
-        let path = format!("indexers/{ID}/releases/song-{pack_id}-{song_id}");
+        let path = release_path(ID, format_args!("song-{pack_id}-{song_id}"));
         fetch_pack_page(http, pack_id)
             .await?
             .songs
@@ -367,12 +367,12 @@ fn parse_songs(
             }
         }
         let mut release = Release {
-            path: Some(format!("indexers/{ID}/releases/song-{pack_id}-{song_id}")),
+            path: Some(release_path(ID, format_args!("song-{pack_id}-{song_id}"))),
             display_name: Some(title),
             r#type: Some(Type::SONG.into()),
             steps_types,
             page_url: Some(page_url(base, &format!("/songs/{song_id}/"))),
-            pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+            pack_release: Some(release_path(ID, format_args!("pack-{pack_id}"))),
             pack_display_name: Some(pack_name.to_owned()),
             artist,
             steps,
@@ -427,7 +427,7 @@ fn pack_release(
     author: Option<String>,
 ) -> Release {
     Release {
-        path: Some(format!("indexers/{ID}/releases/pack-{id}")),
+        path: Some(release_path(ID, format_args!("pack-{id}"))),
         display_name: Some(name.to_owned()),
         r#type: Some(Type::PACK.into()),
         publish_time: publish_time.into(),

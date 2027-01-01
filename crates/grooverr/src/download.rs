@@ -26,7 +26,7 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    indexer::{self, answer},
+    indexer::answer,
     release,
     server::{
         batch::Mistakes,
@@ -273,7 +273,7 @@ fn content_of(request: CreateDownloadRequest) -> Content {
 
 /// The indexer of a release, if this version knows it.
 fn indexer_of(release: &str) -> Option<String> {
-    release::indexer_path(release).filter(|indexer| indexer::info_of(indexer).is_some())
+    release::indexer_path(release).filter(|indexer| grooverr_indexers::info(indexer).is_some())
 }
 
 impl App {

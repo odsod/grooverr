@@ -2,7 +2,7 @@
 
 use reqwest::Url;
 
-use crate::{Failure, Sites, stepmania_online};
+use crate::{BaseUrls, Failure, stepmania_online};
 
 const DRIVE_DOWNLOAD: &str = "https://drive.usercontent.google.com/download";
 const DRIVE_HOSTS: &[&str] = &[
@@ -21,7 +21,7 @@ const UNSUPPORTED_HOSTS: &[&str] = &[
 ];
 
 /// Turns a link into the direct address of a file.
-pub(crate) fn resolve(url: &str, sites: &Sites) -> Result<String, Failure> {
+pub(crate) fn resolve(url: &str, sites: &BaseUrls) -> Result<String, Failure> {
     let parsed = Url::parse(url).map_err(|error| {
         unsupported(format!("The link `{url}` is not a valid address: {error}."))
     })?;
@@ -112,7 +112,7 @@ fn drive_id(url: &Url) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn sites() -> Sites {
+    fn sites() -> BaseUrls {
         [("stepmania-online", "https://smo.test".to_owned())].into()
     }
 

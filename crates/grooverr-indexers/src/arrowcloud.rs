@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, PlayerPlays, Provides, SitePack, Want, number,
+    Failure, Http, Info, PackList, PlayerPlays, Provides, SitePack, SiteReader, Want, number,
     parse_json, timestamp,
 };
 
@@ -39,12 +39,12 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct ArrowCloud(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(ArrowCloud(http))
 }
 
 #[async_trait]
-impl Indexer for ArrowCloud {
+impl SiteReader for ArrowCloud {
     fn info(&self) -> &'static Info {
         &INFO
     }

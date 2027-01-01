@@ -9,8 +9,8 @@ use serde::Deserialize;
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, SitePack, Want, link, number, pack_id_of,
-    parse_json, percent_encode, song_ref,
+    Failure, Http, Info, PackList, Provides, SitePack, SiteReader, Want, link, number, pack_id_of,
+    parse_json, percent_encode, release_path, song_ref,
 };
 
 pub(crate) const ID: &str = "etterna-online";
@@ -26,7 +26,7 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct EtternaOnline(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(EtternaOnline(http))
 }
 
@@ -34,7 +34,7 @@ const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PAGES: u32 = 100;
 
 #[async_trait]
-impl Indexer for EtternaOnline {
+impl SiteReader for EtternaOnline {
     fn info(&self) -> &'static Info {
         &INFO
     }
@@ -251,7 +251,7 @@ fn site_pack(pack: &Pack) -> SitePack {
 
 fn pack_release(pack: &Pack) -> Release {
     Release {
-        path: Some(format!("indexers/{ID}/releases/pack-{}", pack.id)),
+        path: Some(release_path(ID, format_args!("pack-{}", pack.id))),
         display_name: Some(pack.name.clone()),
         r#type: Some(Type::PACK.into()),
         size_bytes: pack.size.as_deref().and_then(size_bytes),
@@ -290,11 +290,11 @@ fn song_release(song: &Song, pack_id: u64) -> Release {
         Vec::new()
     };
     Release {
-        path: Some(format!("indexers/{ID}/releases/song-{pack_id}-{}", song.id)),
+        path: Some(release_path(ID, format_args!("song-{pack_id}-{}", song.id))),
         display_name: Some(song.name.clone()),
         r#type: Some(Type::SONG.into()),
         steps_types,
-        pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+        pack_release: Some(release_path(ID, format_args!("pack-{pack_id}"))),
         pack_display_name: pack_name,
         artist: non_empty(song.artist.as_deref()),
         credit: non_empty(song.author.as_deref()),

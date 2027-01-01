@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use async_trait::async_trait;
 
-use crate::{Failure, Http, Indexer, Info, PackList, Provides, Want, parse_json};
+use crate::{Failure, Http, Info, PackList, Provides, SiteReader, Want, parse_json};
 
 pub(crate) const ID: &str = "itgcontent";
 const SITE: &str = "https://itgcontent.net/";
@@ -20,14 +20,14 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct ItgContent(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(ItgContent(http))
 }
 
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 
 #[async_trait]
-impl Indexer for ItgContent {
+impl SiteReader for ItgContent {
     fn info(&self) -> &'static Info {
         &INFO
     }

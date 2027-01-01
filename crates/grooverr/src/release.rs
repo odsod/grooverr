@@ -8,7 +8,7 @@ use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, PackList, Provides, Want};
+use grooverr_indexers::{Info, PackList, Provides, Want, split_release};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
@@ -153,7 +153,7 @@ pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<St
         return None;
     }
     let path = indexer.path.clone()?;
-    indexer::info_of(&path)
+    grooverr_indexers::info(&path)
         .is_some_and(|info| info.gives(Provides::RELEASES))
         .then_some(path)
 }
@@ -164,11 +164,11 @@ pub(crate) fn indexer_path(path: &str) -> Option<String> {
 }
 
 fn parts(path: &str) -> Option<(&'static Info, String, String)> {
-    let (indexer, release_id) = path.split_once("/releases/")?;
+    let (indexer, release_id) = split_release(path)?;
     if release_id.is_empty() || release_id.contains('/') {
         return None;
     }
-    let info = indexer::info_of(indexer)?;
+    let info = grooverr_indexers::info(indexer)?;
     Some((info, indexer.to_owned(), release_id.to_owned()))
 }
 

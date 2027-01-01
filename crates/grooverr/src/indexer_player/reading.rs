@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use grooverr_indexers::{PlayerPlays, SitePlay};
+use grooverr_indexers::{PlayerPlays, RecordedPlay};
 use grooverr_proto::v1::problem::Reason;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -191,7 +191,7 @@ fn save_play(
     conn: &Connection,
     player: &str,
     reading: i64,
-    found: &SitePlay,
+    found: &RecordedPlay,
 ) -> Result<String, Error> {
     let play = &found.play;
     let receive_time = play.receive_time.as_option().and_then(text_of);

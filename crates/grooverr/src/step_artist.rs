@@ -15,7 +15,7 @@ use crate::{
     app::App,
     server::{
         caller::Caller,
-        catalogue::Site,
+        catalogue::SavedSite,
         error::{self, Error},
         filter::{self, Argument, Field, Function, Kind, Order, Table},
         functions::publication_of_pack,
@@ -137,7 +137,10 @@ fn canonical_name(slug: &str) -> Option<&'static str> {
 }
 
 /// Joins the step artists of the sites and the sheet.
-pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<String, String>) {
+pub(crate) fn join(
+    sites: &[SavedSite],
+    sheet: &Sheet,
+) -> (Vec<StepArtist>, HashMap<String, String>) {
     let known = || sites.iter().flat_map(|site| &site.step_artists);
     let mut names = known()
         .filter_map(|artist| artist.display_name.clone())

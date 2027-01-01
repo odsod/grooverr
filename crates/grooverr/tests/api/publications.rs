@@ -759,7 +759,7 @@ async fn the_server_stops_while_the_worker_reads_a_site() {
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config.indexer_delay = Duration::from_hours(1);
-    config.indexer_sites = grooverr_indexers::sites()
+    config.indexer_sites = grooverr_indexers::base_urls()
         .keys()
         .map(|id| (*id, site.url.clone()))
         .collect();

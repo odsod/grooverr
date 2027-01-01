@@ -215,7 +215,7 @@ impl IndexerPlayerService for App {
 
 /// If the site of this indexer has players.
 fn has_players(indexer: &str) -> bool {
-    indexer::info_of(indexer).is_some_and(|info| info.gives(Provides::PLAYERS))
+    grooverr_indexers::info(indexer).is_some_and(|info| info.gives(Provides::PLAYERS))
 }
 
 fn is_of(player: &IndexerPlayer, indexer: &str) -> bool {

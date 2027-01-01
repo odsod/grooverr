@@ -40,7 +40,7 @@ fn target(
     };
     for (indexer, pack_id) in site_packs.unwrap_or_default() {
         let counts =
-            indexer::info_of(&indexer).is_some_and(|info| info.gives(Provides::PLAY_COUNTS));
+            grooverr_indexers::info(&indexer).is_some_and(|info| info.gives(Provides::PLAY_COUNTS));
         if counts && indexer::get(conn, &indexer)?.enabled == Some(true) {
             return Ok(Some(Target {
                 indexer,

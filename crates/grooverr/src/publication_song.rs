@@ -11,7 +11,7 @@ use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{ChartSong, PackCharts, PackList, Plays, Provides, Want};
+use grooverr_indexers::{ChartSong, PackList, Plays, Want, split_release};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
     PublicationSong, PublicationSongService, Release, indexer::State as IndexerState,
@@ -154,7 +154,7 @@ impl<'a> SongItem<'a> {
     fn new(song: PublicationSong, publication: &'a SongPublication) -> Self {
         let mut indexers = BTreeSet::new();
         for release in &song.releases {
-            if let Some((indexer, _)) = release.split_once("/releases/") {
+            if let Some((indexer, _)) = split_release(release) {
                 indexers.insert(indexer.to_owned());
             }
         }
@@ -325,25 +325,10 @@ fn song_slug(title: &str, artist: Option<&str>) -> String {
 
 fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
     let mut sites = Vec::new();
-    for indexer in indexer::list(conn)? {
-        if indexer.enabled != Some(true) {
-            continue;
-        }
-        let Some(path) = indexer.path else {
-            continue;
-        };
-        let Some(info) = indexer::info_of(&path) else {
-            continue;
-        };
+    for (info, indexer) in indexer::enabled(conn)? {
+        let path = info.path();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
-        let chart_songs = if info.gives(Provides::CHARTS) {
-            answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
-                .into_iter()
-                .map(|(id, charts)| (id, charts.songs))
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let chart_songs = answer::chart_songs(conn, info)?;
         let plays = answer::saved_prefix::<Plays>(conn, &path, "plays:")?
             .into_iter()
             .map(|(id, plays)| {
@@ -387,7 +372,7 @@ fn add_pack_answers(
     releases: &[String],
 ) -> Result<(), Error> {
     for path in releases {
-        let Some((source, id)) = path.split_once("/releases/") else {
+        let Some((source, id)) = split_release(path) else {
             continue;
         };
         let Some(site) = sites.iter_mut().find(|site| site.path == source) else {
@@ -949,7 +934,7 @@ impl PublicationSongService for App {
                 .releases
                 .into_iter()
                 .filter_map(move |path| {
-                    let (indexer_path, release_id) = path.split_once("/releases/")?;
+                    let (indexer_path, release_id) = split_release(&path)?;
                     enabled
                         .contains(indexer_path)
                         .then(|| (indexer_path.to_owned(), release_id.to_owned()))

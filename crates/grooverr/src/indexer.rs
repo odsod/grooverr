@@ -225,7 +225,7 @@ pub(crate) async fn ask<T>(
             .is_none_or(|retry| (retry.seconds, retry.nanos) <= (now.seconds, now.nanos)),
         _ => true,
     };
-    let info = info_of(path).ok_or(FetchError::NotFound)?;
+    let info = grooverr_indexers::info(path).ok_or(FetchError::NotFound)?;
     if !can_ask {
         return Err(indexer
             .problems
@@ -246,9 +246,7 @@ pub(crate) async fn ask<T>(
 ///
 /// With `catalogue`, Grooverr reads the sites in the background.
 pub(crate) fn ensure(conn: &Connection, catalogue: bool) -> Result<(), Error> {
-    let known: Vec<String> = indexers()
-        .map(|info| format!("indexers/{}", info.id))
-        .collect();
+    let known: Vec<String> = indexers().map(Info::path).collect();
     let paths = serde_json::to_string(&known).map_err(|error| error::internal(&error))?;
     for (table, column) in [
         ("site_answer", "source"),
@@ -282,11 +280,6 @@ pub(crate) fn ensure(conn: &Connection, catalogue: bool) -> Result<(), Error> {
     Ok(())
 }
 
-/// What this version knows about the indexer with this path.
-pub(crate) fn info_of(path: &str) -> Option<&'static Info> {
-    grooverr_indexers::info(path.strip_prefix("indexers/")?)
-}
-
 pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> {
     Ok(Indexer {
         path: row.get("path")?,
@@ -314,7 +307,7 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
 ///
 /// `NOT_FOUND`.
 pub(crate) fn get(conn: &Connection, path: &str) -> Result<Indexer, Error> {
-    let info = info_of(path).ok_or_else(|| error::not_found(path))?;
+    let info = grooverr_indexers::info(path).ok_or_else(|| error::not_found(path))?;
     let sql = format!("{SELECT} WHERE path = ?");
     let indexer = conn
         .query_row(&sql, [path], |row| from_row(row, info))
@@ -323,13 +316,25 @@ pub(crate) fn get(conn: &Connection, path: &str) -> Result<Indexer, Error> {
 }
 
 /// Reads all indexers that this version knows, by priority and then by name.
+/// The sites that are on, with what this version knows about each.
+pub(crate) fn enabled(conn: &Connection) -> Result<Vec<(&'static Info, Indexer)>, Error> {
+    let on = list(conn)?
+        .into_iter()
+        .filter(|indexer| indexer.enabled == Some(true));
+    let known = on.filter_map(|indexer| {
+        let info = grooverr_indexers::info(indexer.path.as_deref()?)?;
+        Some((info, indexer))
+    });
+    Ok(known.collect())
+}
+
 pub(crate) fn list(conn: &Connection) -> Result<Vec<Indexer>, Error> {
     let mut statement = conn.prepare(SELECT)?;
     let mut rows = statement.query([])?;
     let mut indexers = Vec::new();
     while let Some(row) = rows.next()? {
         let path = row.get::<_, String>("path")?;
-        if let Some(info) = info_of(&path) {
+        if let Some(info) = grooverr_indexers::info(&path) {
             indexers.push(from_row(row, info)?);
         }
     }
@@ -383,7 +388,7 @@ impl IndexerService for App {
     ) -> ServiceResult<Indexer> {
         let request = request.to_owned_message();
         let path = request.path.as_deref().expect("required");
-        info_of(path).ok_or_else(|| error::not_found(path))?;
+        grooverr_indexers::info(path).ok_or_else(|| error::not_found(path))?;
         let mut updated = self.update_indexers(&ctx, vec![request]).await?;
         Response::ok(updated.pop().expect("one for each"))
     }
@@ -397,7 +402,7 @@ impl IndexerService for App {
         let mut mistakes = Mistakes::default();
         for (place, request) in requests.iter().enumerate() {
             let path = request.path.as_deref().expect("required");
-            if info_of(path).is_none() {
+            if grooverr_indexers::info(path).is_none() {
                 mistakes.add_missing(place, "path", path);
             }
         }
@@ -431,7 +436,7 @@ impl IndexerService for App {
         request: ServiceRequest<'_, TestIndexerRequest>,
     ) -> ServiceResult<Indexer> {
         let path = request.to_owned_message().path.expect("required");
-        let info = info_of(&path).ok_or_else(|| error::not_found(&path))?;
+        let info = grooverr_indexers::info(&path).ok_or_else(|| error::not_found(&path))?;
         let site = self
             .indexers
             .site(info.id)

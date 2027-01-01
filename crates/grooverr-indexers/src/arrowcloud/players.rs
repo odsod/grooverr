@@ -7,7 +7,9 @@ use grooverr_proto::v1::{
 use serde::{Deserialize, de::DeserializeOwned};
 
 use super::{ID, MAX_BODY_BYTES, SITE, player_id};
-use crate::{Failure, Http, PlayerPlays, SitePlay, percent_encode, read_text, timestamp};
+use crate::{
+    Failure, Http, PlayerPlays, RecordedPlay, percent_encode, player_path, read_text, timestamp,
+};
 
 /// The most that the site gives at once.
 const PAGE: i32 = 100;
@@ -54,7 +56,7 @@ fn player_plays(text: &str) -> Result<PlayerPlays, Failure> {
 fn player(id: &str, alias: Option<String>) -> IndexerPlayer {
     let alias = alias.map(|alias| alias.trim().to_owned());
     IndexerPlayer {
-        path: Some(format!("indexers/{ID}/players/{id}")),
+        path: Some(player_path(ID, id)),
         display_name: Some(
             alias
                 .filter(|alias| !alias.is_empty())
@@ -80,7 +82,7 @@ fn region(code: &str) -> Option<String> {
     is_code.then(|| code.to_ascii_uppercase())
 }
 
-fn site_play(play: ProfilePlay) -> Result<SitePlay, Failure> {
+fn site_play(play: ProfilePlay) -> Result<RecordedPlay, Failure> {
     let result = |name: &str| {
         let mut results = play.leaderboards.iter();
         results
@@ -108,7 +110,7 @@ fn site_play(play: ProfilePlay) -> Result<SitePlay, Failure> {
             "ArrowCloud has a play of a chart without a hash.".to_owned(),
         ));
     }
-    Ok(SitePlay {
+    Ok(RecordedPlay {
         id: play.play_id,
         artist: text(play.chart.artist),
         play: Play {

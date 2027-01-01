@@ -12,7 +12,7 @@ use grooverr_core::text::fold;
 use reqwest::header::CONTENT_RANGE;
 use zip::{ZipArchive, ZipWriter};
 
-use crate::{Failure, Http, Indexer, Want, link::unsupported, temporary_file};
+use crate::{Failure, Http, SiteReader, Want, link::unsupported, temporary_file};
 
 const TAIL_BYTES: u64 = 1024 * 1024;
 const LARGE_TAIL_BYTES: u64 = 16 * 1024 * 1024;
@@ -187,7 +187,7 @@ async fn fetch_span(http: &Http, url: &str, range: &str, total: u64) -> Result<F
 /// The archive of one song, made from the parts of the pack at `url` that have it.
 pub(crate) async fn song_archive(
     http: &Http,
-    indexer: &dyn Indexer,
+    indexer: &dyn SiteReader,
     pack_release_id: &str,
     url: &str,
     title: &str,
@@ -208,7 +208,7 @@ pub(crate) async fn song_archive(
 /// read, because it is small.
 async fn find_song(
     http: &Http,
-    indexer: &dyn Indexer,
+    indexer: &dyn SiteReader,
     pack_release_id: &str,
     end: &PackEnd,
     title: &str,

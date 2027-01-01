@@ -53,7 +53,7 @@ pub struct App {
     /// What the schema says.
     pub schema: Arc<Schema>,
     /// The sites that Grooverr asks for songs.
-    pub indexers: Arc<grooverr_indexers::Indexers>,
+    pub indexers: Arc<grooverr_indexers::SiteReaders>,
     /// Lets only one call at a time ask a site for an answer that is saved.
     pub locks: indexer::answer::Locks,
     /// The cache of previews of releases.
@@ -127,7 +127,7 @@ impl App {
             .build()
             .context("Cannot make the web client")?;
         let sites = config.indexer_sites.clone();
-        let indexers = Arc::new(grooverr_indexers::Indexers::new(
+        let indexers = Arc::new(grooverr_indexers::SiteReaders::new(
             web,
             sites,
             config.indexer_delay,
@@ -258,7 +258,7 @@ impl App {
             if self.indexers.site(info.id).is_err() {
                 continue;
             }
-            let path = format!("indexers/{}", info.id);
+            let path = info.path();
             let work = move |app: Self| {
                 let path = path.clone();
                 async move {
@@ -268,7 +268,7 @@ impl App {
                     .await
                 }
             };
-            if let Some(signal) = signals.sites.get(info.id) {
+            if let Some(signal) = signals.sites.get(&info.path()) {
                 workers.push(self.start_worker(info.id, signal, work));
             }
         }

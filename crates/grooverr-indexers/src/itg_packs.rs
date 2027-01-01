@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
-use crate::{Failure, Http, Indexer, Info, Provides};
+use crate::{Failure, Http, Info, Provides, SiteReader};
 
 /// The ID of the spreadsheet, which is also the name of its source.
 pub(crate) const ID: &str = "itg-packs";
@@ -28,7 +28,7 @@ pub(crate) static INFO: Info = Info {
 
 pub(crate) struct ItgPacks(Http);
 
-pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+pub(crate) fn new(http: Http) -> Box<dyn SiteReader> {
     Box::new(ItgPacks(http))
 }
 const EVENTS_GID: &str = "363173862";
@@ -89,7 +89,7 @@ pub struct SheetPack {
 }
 
 #[async_trait]
-impl Indexer for ItgPacks {
+impl SiteReader for ItgPacks {
     fn info(&self) -> &'static Info {
         &INFO
     }
