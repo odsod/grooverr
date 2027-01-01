@@ -387,6 +387,34 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
     Ok(conn)
 }
 
+/// Opens the database for one change by a command, also while the server runs. SQLite lets one of them write at a time, and the
+/// server reads what it needs for each call again.
+///
+/// # Errors
+///
+/// If there is no database, or it has another version. A command never makes or upgrades one, because the server could not go on.
+pub fn open_beside(config_dir: &Path) -> Result<Connection> {
+    let file = config_dir.join("grooverr.db");
+    if !file.exists() {
+        bail!(
+            "there is no database in {}. `GROOVERR_CONFIG_DIR` says where it is",
+            config_dir.display()
+        );
+    }
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(&file, flags)
+        .with_context(|| format!("cannot open {}", file.display()))?;
+    let version = version_of(&conn).with_context(|| format!("cannot read {}", file.display()))?;
+    if version != MIGRATIONS.len() {
+        bail!(
+            "the database has the version {version}, and this Grooverr has {}. Use the program that the server runs",
+            MIGRATIONS.len()
+        );
+    }
+    add_functions(&conn)?;
+    Ok(conn)
+}
+
 fn open_reader(file: &Path) -> Result<Connection> {
     let conn = Connection::open_with_flags(
         file,

@@ -1,6 +1,6 @@
 //! What all methods share.
 
-use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 
 use connectrpc::CodecFormat;
 use grooverr::{
@@ -293,6 +293,77 @@ async fn a_wrong_login_does_not_say_why() {
             .reason,
         "NOT_SIGNED_IN"
     );
+}
+
+/// Runs the command of the program, and gives its output, or else its error.
+fn reset_password(folder: &Path, user: &str) -> Result<String, String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_grooverr"))
+        .args(["reset-password", user])
+        .env("GROOVERR_CONFIG_DIR", folder.join("config"))
+        .env("GROOVERR_DATA_DIR", folder)
+        .output()
+        .unwrap();
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    if output.status.success() {
+        return Ok(text(output.stdout));
+    }
+    assert!(output.stdout.is_empty(), "a program would read a password");
+    Err(text(output.stderr))
+}
+
+#[tokio::test]
+async fn players_ac15_an_admin_who_forgot_the_password_gets_back_in_while_the_server_runs() {
+    let server = TestServer::start().await;
+    let nobody = server.nobody();
+    let browser = nobody.log_in("users/admin", PASSWORD).await;
+
+    let error = reset_password(server.folder(), "adnim").unwrap_err();
+    assert!(
+        error.contains("There are: admin, editor, member"),
+        "{error}"
+    );
+    browser.call("ListUsers", json!({})).await.unwrap();
+
+    let output = reset_password(server.folder(), "admin").unwrap();
+    let password = output.strip_suffix('\n').unwrap();
+    assert_eq!(password.len(), 20, "only the password is in the output");
+    let old = json!({"parent": "users/admin", "session": {"password": PASSWORD}});
+    let failure = nobody.call("CreateSession", old).await.unwrap_err();
+    assert_eq!(failure.reason, "WRONG_PASSWORD");
+    let ended = browser.call("ListUsers", json!({})).await.unwrap_err();
+    assert_eq!(ended.reason, "NOT_SIGNED_IN");
+    let browser = nobody.log_in("users/admin", password).await;
+    // A program goes on with its key, and the server can still write.
+    server.call("ListUsers", json!({})).await;
+    let own = json!({"path": "users/me", "user": {"password": PASSWORD}});
+    browser.call("UpdateUser", own).await.unwrap();
+    nobody.log_in("users/admin", PASSWORD).await;
+}
+
+#[tokio::test]
+async fn a_new_password_needs_the_database_of_this_version() {
+    let folder = tempfile::tempdir().unwrap();
+    let error = reset_password(folder.path(), "admin").unwrap_err();
+    assert!(error.contains("there is no database in"), "{error}");
+    assert!(!folder.path().join("config").exists());
+
+    let folder = TestServer::start().await.stop().await;
+    let file = folder.path().join("config/grooverr.db");
+    let version = || {
+        let conn = Connection::open(&file).unwrap();
+        conn.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+            .unwrap()
+    };
+    let newer = version() + 1;
+    let conn = Connection::open(&file).unwrap();
+    conn.pragma_update(None, "user_version", newer).unwrap();
+    drop(conn);
+    let error = reset_password(folder.path(), "admin").unwrap_err();
+    assert!(
+        error.contains("Use the program that the server runs"),
+        "{error}"
+    );
+    assert_eq!(version(), newer);
 }
 
 #[tokio::test]

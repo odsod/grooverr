@@ -87,3 +87,14 @@ test.describe("with a series that has a number", () => {
     await expect(page.getByRole("button", { name: /^1 Early Series/ })).toBeVisible();
   });
 });
+
+test("who forgot the password sees at the login how to get a new one", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  const command = page.getByText("grooverr reset-password alice");
+  await expect(command).toBeHidden();
+  await page.getByText("Forgot the password?").click();
+  await expect(command).toBeVisible();
+  await page.getByRole("link", { name: "The guide" }).click();
+  await expect(page.getByText("docker compose exec grooverr grooverr reset-password alice")).toBeVisible();
+});

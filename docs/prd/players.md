@@ -66,6 +66,8 @@ design:
   back once. Remove it again.
 - A playlist names a song that is not in the game → Grooverr marks the song, and
   the rest of the playlist works.
+- The only Admin forgot the password → the login says how to get a new one on the server, which an agent can do too. The old logins end, and nothing
+  else is lost.
 - The game machine is off → changes wait, and arrive when it is on again.
 - The player and Grooverr changed the same favorites while the machines were not connected, and a sync tool such as Syncthing kept
   both files → Grooverr names the second file and the songs that have a heart only there. The player sets them again, and deletes that file.
@@ -102,6 +104,8 @@ design:
     other plays. _Check: system test._
 14. **AC-14** A conflict copy of favorites gives a health issue with the songs that have a heart only there, and one of a playlist gives a
     health issue and no playlist. The issue is gone within 60 s after the file is deleted. _Check: system test._
+15. **AC-15** An Admin gets a new password on the server while it runs → they log in with it and not with the old one, all their old logins have ended, and
+    all API keys work as before. _Check: system test._
 
 ## Boundaries
 

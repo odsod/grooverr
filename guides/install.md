@@ -106,6 +106,15 @@ Everything has a default. With Docker, change the port and the folders in `compo
 
 Without the image, a service of systemd has the database in `/var/lib/grooverr` and the rest in `data` in it. A program that you start yourself uses `~/.local/state/grooverr` and `~/.local/share/grooverr`.
 
+## If you forgot the password
+
+Another Admin can set a new one for you in Settings. If there is none, run this on the server, with your name in the place of `alice`. Grooverr can run.
+
+- **Docker:** `docker compose exec grooverr grooverr reset-password alice`
+- **systemd:** `sudo -u grooverr GROOVERR_CONFIG_DIR=/var/lib/grooverr grooverr reset-password alice`
+
+It prints a new password and ends all logins of that user. API keys go on working. Log in with the new password, and then set your own in Settings. If the name is wrong, the command lists all users.
+
 ## Open it from the internet
 
 Grooverr has no HTTPS. Put a proxy with HTTPS in front of it, with a host name of its own. It does not work below a path of another site.

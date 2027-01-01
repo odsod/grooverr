@@ -35,3 +35,15 @@ sources:
 ## Backup
 
 - The server can make and restore a backup of itself through the API.
+
+## A forgotten password
+
+Read on 2027-01-01 at `208076ef`: `DefaultPasswordResetProvider.cs`, `UserManager.cs` and `UserController.cs`, and the
+[troubleshooting page](https://jellyfin.org/docs/general/administration/troubleshooting/). The app was not run.
+
+- Two calls need no login: `ForgotPassword` with a name, and `ForgotPassword/Pin`.
+- For a request from the local network, the server writes a file `passwordreset<hash of the name>.json` into its data folder, with a PIN of 32 random
+  bits that ends after 30 minutes. The answer has the path of the file, also if there is no such user.
+- The PIN becomes the password of the user.
+- We found no limit for guesses in these files, and nothing in this path that ends the logins. A new password in the page does end the others.
+- If that does not work, the documentation says how to unlock a user with SQL in the database.

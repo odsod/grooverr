@@ -1,6 +1,7 @@
 //! `UserService`: the people and agents that use Grooverr.
 
 mod access;
+pub mod password;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -136,21 +137,20 @@ impl UserService for App {
                 changed.push("display_name".to_owned());
             }
             if new_password {
-                tx.execute(
-                    "UPDATE user SET password_hash = ? WHERE path = ?",
-                    (password_hash, &path),
+                write_password(
+                    tx,
+                    changes,
+                    &path,
+                    password_hash.as_deref(),
+                    session.as_deref(),
                 )?;
-                end_other_sessions(tx, changes, &path, session.as_deref())?;
                 check_admin_left(tx, &path)?;
                 changed.push("password".to_owned());
             }
             if changed.is_empty() {
                 return Ok(old);
             }
-            tx.execute(
-                "UPDATE user SET update_time = ? WHERE path = ?",
-                [&time::now(), &path],
-            )?;
+            set_update_time(tx, &path)?;
             let new = get(tx, &path)?;
             changes.update(&path, name(&new), changed);
             Ok(new)
@@ -285,6 +285,26 @@ fn set_display_name(
 ) -> Result<bool, Error> {
     let sql = "UPDATE user SET display_name = ?1 WHERE path = ?2 AND display_name IS NOT ?1";
     Ok(conn.execute(sql, (display_name, path))? > 0)
+}
+
+fn set_update_time(conn: &Connection, path: &str) -> Result<(), Error> {
+    let sql = "UPDATE user SET update_time = ? WHERE path = ?";
+    conn.execute(sql, [&time::now(), path])?;
+    Ok(())
+}
+
+/// Sets another password, and ends the logins of the user but `own`. The API keys stay.
+fn write_password(
+    conn: &Connection,
+    changes: &mut Changes,
+    user: &str,
+    hash: Option<&str>,
+    own: Option<&str>,
+) -> Result<(), Error> {
+    let sql = "UPDATE user SET password_hash = ? WHERE path = ?";
+    conn.execute(sql, (hash, user))?;
+    set_update_time(conn, user)?;
+    end_other_sessions(conn, changes, user, own)
 }
 
 /// A new password is also the answer to a lost phone.
