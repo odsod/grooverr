@@ -7,7 +7,7 @@ use std::{
     os::unix::fs::MetadataExt,
     path::{Component, Path, PathBuf},
     sync::{
-        Arc,
+        Arc, PoisonError, RwLock,
         atomic::{AtomicUsize, Ordering},
     },
 };
@@ -57,6 +57,22 @@ impl NotWritable {
     }
 }
 
+/// See [`mount_read_only`].
+static READ_ONLY_IN_TESTS: RwLock<Vec<PathBuf>> = RwLock::new(Vec::new());
+
+/// For tests, which may not mount anything: from now on, this directory and all below it count as mounted so that nobody can write
+/// in them.
+pub fn mount_read_only(directory: PathBuf) {
+    let all = READ_ONLY_IN_TESTS.write();
+    all.unwrap_or_else(PoisonError::into_inner).push(directory);
+}
+
+fn is_read_only(directory: &Path) -> bool {
+    let in_tests = READ_ONLY_IN_TESTS.read();
+    in_tests.is_ok_and(|all| all.iter().any(|above| directory.starts_with(above)))
+        || statvfs(directory).is_ok_and(|disk| disk.f_flag.contains(StatVfsMountFlags::RDONLY))
+}
+
 /// Says why Grooverr cannot write in a directory, if it cannot. It asks the system and writes nothing to try, because a sync tool
 /// would send that to the game.
 ///
@@ -64,9 +80,7 @@ impl NotWritable {
 ///
 /// It is read-only, or has the problem `NOT_WRITABLE` or `STORAGE_FAILED`.
 pub fn check_writable(directory: &Path) -> Result<(), NotWritable> {
-    let is_read_only =
-        statvfs(directory).is_ok_and(|disk| disk.f_flag.contains(StatVfsMountFlags::RDONLY));
-    if is_read_only {
+    if is_read_only(directory) {
         return Err(NotWritable::ReadOnly(directory.to_owned()));
     }
     let Err(error) = access(directory, Access::WRITE_OK | Access::EXEC_OK) else {

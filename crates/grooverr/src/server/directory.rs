@@ -66,13 +66,13 @@ fn resolve(directory: &Path) -> io::Result<PathBuf> {
 ///
 /// `READ_ONLY`, or `BLOCKED_BY_PROBLEM` with what is wrong.
 pub fn make(directory: &Path) -> Result<(), Error> {
-    let Err(cause) = fs::create_dir_all(directory) else {
+    if directory.is_dir() {
         return Ok(());
-    };
-    let there = directory.ancestors().find(|above| above.exists());
+    }
     // Why it cannot be made is better said by the folder that it would be in.
+    let there = directory.ancestors().find(|above| above.exists());
     there.map_or(Ok(()), check_writable)?;
-    Err(error::storage_failed(directory, &cause))
+    fs::create_dir_all(directory).map_err(|cause| error::storage_failed(directory, &cause))
 }
 
 /// What is wrong with one of the directories that Grooverr was given.
