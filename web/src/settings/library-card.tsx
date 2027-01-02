@@ -1,10 +1,13 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { Link } from "@tanstack/react-router";
 import { FolderIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
+import { Fragment } from "react";
 
 import { counted } from "@/components/counted";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { sizeText } from "@/discover/format";
 import { type Library, LibrarySchema } from "@/gen/api/grooverr/v1/library_pb";
 import { isBusy } from "@/settings/use-library-state";
 
@@ -17,20 +20,39 @@ type LibraryCardProps = {
 
 /** The folder of the library: how much is in it, and what a person must correct. */
 export function LibraryCard({ library, onRefresh, onSyncCheck }: LibraryCardProps) {
-  const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, writable, problems } = library;
+  const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, sizeBytes, writable, problems } =
+    library;
   const busy = isBusy(library);
+  const { field } = LibrarySchema;
   const facts = [
     counted(packCount, "pack"),
     counted(songCount, "song"),
-    isFieldSet(library, LibrarySchema.field.freeBytes) && `${Math.round(Number(freeBytes) / 1e9)} GB free`,
-  ];
+    isFieldSet(library, field.sizeBytes) && (
+      <Link
+        to="/library"
+        search={{ show: "packs", sort: "-size_bytes" }}
+        title="The largest packs"
+        className="rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {sizeText(sizeBytes)}
+      </Link>
+    ),
+    isFieldSet(library, field.freeBytes) && `${sizeText(freeBytes)} free`,
+  ].filter(Boolean);
   return (
     <section aria-label="Library" className="grid gap-2 rounded-lg border bg-card p-3 text-card-foreground">
       <div className="flex items-start gap-3">
         <FolderIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <h2 className="font-medium wrap-anywhere">{directory}</h2>
-          <p className="text-muted-foreground tabular-nums">{facts.filter(Boolean).join(" · ")}</p>
+          <p className="text-muted-foreground tabular-nums">
+            {facts.map((fact, index) => (
+              <Fragment key={index}>
+                {index > 0 && " · "}
+                {fact}
+              </Fragment>
+            ))}
+          </p>
         </div>
         <Button
           variant="outline"

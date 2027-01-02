@@ -129,7 +129,13 @@ impl ::protovalidate_buffa::Validate for Problem {
                                     )))
                         }))
                     && ((self.directory.is_some())
-                        == ([(2i64 as i64), (10i64 as i64), (14i64 as i64)].as_slice())
+                        == ([
+                            (2i64 as i64),
+                            (10i64 as i64),
+                            (14i64 as i64),
+                            (15i64 as i64),
+                        ]
+                            .as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)
@@ -147,7 +153,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });
@@ -286,7 +292,13 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                                     )))
                         }))
                     && ((self.directory.is_some())
-                        == ([(2i64 as i64), (10i64 as i64), (14i64 as i64)].as_slice())
+                        == ([
+                            (2i64 as i64),
+                            (10i64 as i64),
+                            (14i64 as i64),
+                            (15i64 as i64),
+                        ]
+                            .as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)
@@ -304,7 +316,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });

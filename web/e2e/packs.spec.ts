@@ -174,3 +174,54 @@ test("library AC-65, AC-66: a pack gets another name, series and year, and its o
   await expect(packsOf(page).getByText("Corrected", { exact: true })).toHaveCount(0);
   expect(await late()).toEqual(before);
 });
+
+test("library AC-67, AC-68: the sizes lead to the largest pack, and the question says what it frees", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.addFiles({ "packs/Early Pack/notes.bin": Buffer.alloc(5_000_000) });
+  await grooverr.setUp();
+  await page.goto("/settings/library");
+  await logIn(page);
+  const card = page.getByRole("region", { name: "Library" });
+  await expect(card).toContainText(/2 packs · 3 songs · 5 MB · [\d.]+ [GMT]B free/, { timeout: 15_000 });
+  await card.getByRole("link", { name: "5 MB" }).click();
+  const rows = packsOf(page).getByRole("button", { name: /^(Early|Late) Pack$/ });
+  await expect(rows).toHaveText(["Early Pack", "Late Pack"]);
+  // In an order, the packs have no series between them.
+  await expect(packsOf(page).getByText("Early Series")).toHaveCount(0);
+
+  await rows.first().click();
+  await page.getByRole("button", { name: "Menu of Early Pack" }).click();
+  await page.getByRole("menuitem", { name: "Delete…" }).click();
+  await expect(page.getByRole("dialog")).toContainText("This frees 5 MB.");
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await packsOf(page).getByRole("button", { name: /^Pack/ }).click();
+  await expect(rows).toHaveText(["Early Pack", "Late Pack"]);
+  await packsOf(page).getByRole("button", { name: /^Pack/ }).click();
+  await expect(rows).toHaveText(["Late Pack", "Early Pack"]);
+});
+
+test("library AC-69: an almost full disk is a health issue that leads to the largest packs", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const message = "The disk of `/data/packs` has only 3.2 GB free.";
+  const problem = { reason: "STORAGE_LOW", directory: "/data/packs", message };
+  const results = [{ path: "health-issues/storage-low-1", resource: "library", problem }];
+  await page.route("**/grooverr.v1.HealthIssueService/ListHealthIssues*", (route) =>
+    route.fulfill({ json: { results, totalSize: 1 } }),
+  );
+  await page.goto("/settings/health");
+  await logIn(page);
+  const list = page.getByRole("list", { name: "To correct" });
+  await expect(list).toContainText("The disk is almost full");
+  await expect(list).toContainText(message);
+  await list.getByRole("link", { name: "Largest packs" }).click();
+  await expect(page).toHaveURL(/show=packs&sort=-size_bytes/);
+  // Also on a phone, where no column has room.
+  await expect(packsOf(page).getByText("<1 MB").filter({ visible: true }).first()).toBeVisible();
+});

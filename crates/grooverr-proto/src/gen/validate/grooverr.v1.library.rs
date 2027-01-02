@@ -240,6 +240,52 @@ impl ::protovalidate_buffa::Validate for Library {
                 }
             }
         }
+        if let Some(v) = self.size_bytes {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i64) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(13i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("size_bytes")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int64")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int64.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int64.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         {
             if !((if ((self
                 .state
@@ -250,12 +296,17 @@ impl ::protovalidate_buffa::Validate for Library {
             } else {
                 ((((&self.problems)).iter())
                     .all(|__cel_iter_problem| {
-                        (((*__cel_iter_problem)
-                            .reason
-                            .map_or(
-                                0i64,
-                                ::protovalidate_buffa::cel::CelScalar::cel_int,
-                            )) == (14i64 as i64))
+                        ([(14i64 as i64), (15i64 as i64)].as_slice())
+                            .iter()
+                            .any(|__x| {
+                                (*__x)
+                                    == (((*__cel_iter_problem)
+                                        .reason
+                                        .map_or(
+                                            0i64,
+                                            ::protovalidate_buffa::cel::CelScalar::cel_int,
+                                        )))
+                            })
                     }))
             })) {
                 violations
@@ -264,7 +315,7 @@ impl ::protovalidate_buffa::Validate for Library {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`",
+                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY` and `STORAGE_LOW`",
                         ),
                         for_key: false,
                     });
@@ -514,6 +565,52 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                 }
             }
         }
+        if let Some(v) = self.size_bytes {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i64) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(13i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("size_bytes")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int64")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int64.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int64.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         {
             if !((if ((self
                 .state
@@ -524,12 +621,17 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
             } else {
                 ((((&self.problems)).iter())
                     .all(|__cel_iter_problem| {
-                        (((*__cel_iter_problem)
-                            .reason
-                            .map_or(
-                                0i64,
-                                ::protovalidate_buffa::cel::CelScalar::cel_int,
-                            )) == (14i64 as i64))
+                        ([(14i64 as i64), (15i64 as i64)].as_slice())
+                            .iter()
+                            .any(|__x| {
+                                (*__x)
+                                    == (((*__cel_iter_problem)
+                                        .reason
+                                        .map_or(
+                                            0i64,
+                                            ::protovalidate_buffa::cel::CelScalar::cel_int,
+                                        )))
+                            })
                     }))
             })) {
                 violations
@@ -538,7 +640,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`",
+                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY` and `STORAGE_LOW`",
                         ),
                         for_key: false,
                     });

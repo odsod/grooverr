@@ -6,7 +6,7 @@ import { LARGEST_PAGE } from "@/api/all-pages";
 import type { PackFacts } from "@/components/pack-row";
 import { resultsOf, useEvents, useNames } from "@/discover/use-catalogue";
 import { Event_State } from "@/gen/api/grooverr/v1/event_pb";
-import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
+import { type Pack, Pack_View, PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 import type { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
@@ -20,7 +20,7 @@ export const MISSING_IN_LIBRARY = [
 ];
 
 /** What only a pack of the library has. */
-export const ONLY_IN_LIBRARY = ["banner_url", "play_count", "create_time"];
+export const ONLY_IN_LIBRARY = ["banner_url", "play_count", "create_time", "size_bytes"];
 
 function numbersOf(publication: Publication): PackFacts["numbers"] {
   const { field } = PublicationSchema;
@@ -81,6 +81,7 @@ export function usePackFacts() {
       year: facts.year ?? (pack.year || undefined),
       playCount: pack.playCount,
       createTime: pack.createTime,
+      sizeBytes: isFieldSet(pack, PackSchema.field.sizeBytes) ? pack.sizeBytes : undefined,
     };
   };
   return { ofPublication, ofPack };

@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library.proto.
  */
 export const file_grooverr_v1_library: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSLBBgoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEigKGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZBgMIAEoCEIGik8DGgEBIlIKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASDAoIQ1JFQVRJTkcQARIKCgZBQ1RJVkUQAhIMCghVUERBVElORxADEgoKBkZBSUxFRBAEOoICukjGARrDAQoQbGlicmFyeS5wcm9ibGVtcxJQYHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBlbHNlIG9ubHkgYFdST05HX0RJUkVDVE9SWWAaXXRoaXMuc3RhdGUgPT0gNCA/IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCA6IHRoaXMucHJvYmxlbXMuYWxsKHByb2JsZW0sIHByb2JsZW0ucmVhc29uID09IDE0KZJPNQoWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIHbGlicmFyeRoHbGlicmFyeSIJbGlicmFyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSL8BgoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEiEKCnNpemVfYnl0ZXMYDSABKANCDbpIBCICKACKTwMaAQMSKAoYc3luY19tZWFzdXJlbWVudF9lbmFibGVkGAwgASgIQgaKTwMaAQEiUgoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABIMCghDUkVBVElORxABEgoKBkFDVElWRRACEgwKCFVQREFUSU5HEAMSCgoGRkFJTEVEEAQ6mgK6SN4BGtsBChBsaWJyYXJ5LnByb2JsZW1zEmJgcHJvYmxlbXNgIGhhcyBzb21ldGhpbmcgaWYgYHN0YXRlYCBpcyBgRkFJTEVEYCwgYW5kIGVsc2Ugb25seSBgV1JPTkdfRElSRUNUT1JZYCBhbmQgYFNUT1JBR0VfTE9XYBpjdGhpcy5zdGF0ZSA9PSA0ID8gdGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwIDogdGhpcy5wcm9ibGVtcy5hbGwocHJvYmxlbSwgcHJvYmxlbS5yZWFzb24gaW4gWzE0LCAxNV0pkk81ChZncm9vdmVyci5kYW5jZS9saWJyYXJ5EgdsaWJyYXJ5GgdsaWJyYXJ5IglsaWJyYXJpZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
 
 /**
  * All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
@@ -59,7 +59,8 @@ export type Library = Message<"grooverr.v1.Library"> & {
   state: Library_State;
 
   /**
-   * For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
+   * For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
+   * packs, and `STORAGE_LOW` if its disk is almost full.
    *
    * @generated from field: repeated grooverr.v1.Problem problems = 3;
    */
@@ -114,6 +115,13 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * @generated from field: int64 free_bytes = 10;
    */
   freeBytes: bigint;
+
+  /**
+   * How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
+   *
+   * @generated from field: int64 size_bytes = 13;
+   */
+  sizeBytes: bigint;
 
   /**
    * Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take

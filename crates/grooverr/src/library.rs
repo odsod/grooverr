@@ -3,6 +3,7 @@
 pub(crate) mod measure;
 mod misplaced;
 pub mod refresh;
+mod space;
 pub mod watch;
 
 use std::path::Path;
@@ -13,7 +14,6 @@ use grooverr_proto::v1::{
     library::State, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use rustix::fs::statvfs;
 
 use crate::{
     app::App,
@@ -100,7 +100,9 @@ pub(crate) fn is_sync_measured(conn: &Connection) -> Result<bool, Error> {
 ///
 /// If the database cannot be read.
 pub fn get(conn: &Connection, directory: &Path) -> Result<Library, Error> {
-    let sql = "SELECT library.*, (SELECT count(*) FROM pack) AS pack_count, (SELECT count(*) FROM song) AS song_count
+    let sql = "SELECT library.*, (SELECT count(*) FROM pack) AS pack_count, (SELECT count(*) FROM song) AS song_count,
+            -- Not known if that of one is not.
+            (SELECT iif(count(*) = count(size_bytes), ifnull(sum(size_bytes), 0), NULL) FROM pack) AS size_bytes
         FROM library";
     // Without a row, the first refresh has not started yet.
     let library = conn.query_row(sql, [], from_row).optional()?;
@@ -111,7 +113,7 @@ pub fn get(conn: &Connection, directory: &Path) -> Result<Library, Error> {
         update_time: update_time.optional()?.flatten().into(),
         sync_measurement_enabled: Some(is_sync_measured(conn)?),
         directory: Some(directory.display().to_string()),
-        free_bytes: free_bytes(directory),
+        free_bytes: space::free_bytes(directory),
         ..library.unwrap_or_else(|| Library {
             state: Some(State::CREATING.into()),
             pack_count: Some(0),
@@ -133,7 +135,10 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Library> {
     let mut problems = row::problems(row)?;
     if state != State::FAILED {
         // While it is read again, nobody knows if an older failure is still there.
-        problems.retain(|problem| problem.reason == Some(Reason::WRONG_DIRECTORY.into()));
+        problems.retain(|problem| {
+            let reason = problem.reason.and_then(|reason| reason.as_known());
+            matches!(reason, Some(Reason::WRONG_DIRECTORY | Reason::STORAGE_LOW))
+        });
     }
     Ok(Library {
         state: Some(state.into()),
@@ -143,14 +148,9 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Library> {
         song_count: row.get("song_count")?,
         pending_song_count: row.get("pending_song_count")?,
         refresh_time: refresh_time.into(),
+        size_bytes: row.get("size_bytes")?,
         ..Library::default()
     })
-}
-
-/// What Grooverr can use, and not what only the system can.
-fn free_bytes(directory: &Path) -> Option<i64> {
-    let disk = statvfs(directory).ok()?;
-    i64::try_from(disk.f_bavail.saturating_mul(disk.f_frsize)).ok()
 }
 
 /// If the library was read at least one time. Before that, a song that is not in the index is not gone.

@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLVBQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIrACCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhcKE1NJVEVfUExBWUVSX01JU1NJTkcQDRITCg9XUk9OR19ESVJFQ1RPUlkQDjqlArpIoQIangIKDnByb2JsZW0ucmVhc29uEpIBYElOVkFMSURfRklMRWAgYW5kIGBDT05GTElDVF9DT1BZYCBoYXZlIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgLCBgU09OR1NfSUdOT1JFRGAgYW5kIGBXUk9OR19ESVJFQ1RPUllgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUad3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTAsIDE0XSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL5BQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIsECCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhcKE1NJVEVfUExBWUVSX01JU1NJTkcQDRITCg9XUk9OR19ESVJFQ1RPUlkQDhIPCgtTVE9SQUdFX0xPVxAPOrgCuki0AhqxAgoOcHJvYmxlbS5yZWFzb24SoQFgSU5WQUxJRF9GSUxFYCBhbmQgYENPTkZMSUNUX0NPUFlgIGhhdmUgYSBgZmlsZWAsIGBTVE9SQUdFX0ZBSUxFRGAsIGBTT05HU19JR05PUkVEYCwgYFdST05HX0RJUkVDVE9SWWAgYW5kIGBTVE9SQUdFX0xPV2AgaGF2ZSBhIGBkaXJlY3RvcnlgLCBhbmQgb3RoZXJzIGhhdmUgbm9uZRp7dGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uIGluIFsxLCAxMl0pICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMCwgMTQsIDE1XSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -44,7 +44,7 @@ export type Problem = Message<"grooverr.v1.Problem"> & {
   file: string;
 
   /**
-   * For `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY`: the full path of the directory on the server.
+   * For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server.
    *
    * @generated from field: string directory = 4;
    */
@@ -183,6 +183,14 @@ export enum Problem_Reason {
    * @generated from enum value: WRONG_DIRECTORY = 14;
    */
   WRONG_DIRECTORY = 14,
+
+  /**
+   * The disk of the packs is almost full: less than 10 GB is free, and less than 10% of it. All still works, but a download can fail soon. Tell
+   * the person to make room. ListPacks with `-size_bytes` as `order_by` has the largest packs first.
+   *
+   * @generated from enum value: STORAGE_LOW = 15;
+   */
+  STORAGE_LOW = 15,
 }
 
 /**

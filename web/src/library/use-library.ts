@@ -48,6 +48,22 @@ export function useLibrary() {
   });
 }
 
+/** The paths of all packs in another order, such as `-size_bytes`. Nothing is read without one. */
+export function usePackOrder(orderBy: string | undefined) {
+  const transport = useTransport();
+  const packs = useMemo(() => createClient(PackService, transport), [transport]);
+  return useQuery({
+    queryKey: ["library", "packs by", orderBy],
+    staleTime: STALE_MS,
+    enabled: orderBy !== undefined,
+    queryFn: ({ signal }) =>
+      allPages((pageToken) =>
+        packs.listPacks({ maxPageSize: LARGEST_PAGE, orderBy: orderBy ?? "", pageToken }, { signal }),
+      ),
+    select: (ordered) => ordered.map(({ path }) => path),
+  });
+}
+
 /** The packs that have charts of a style, and those of which no song can be read, because else nobody sees them. */
 export function ofStyle(groups: PackGroup[], stepsType: StepsType): PackGroup[] {
   return groups

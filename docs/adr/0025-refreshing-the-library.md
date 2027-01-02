@@ -37,6 +37,12 @@ date: 2026-12-29
 - **A folder at the wrong level is a problem, and not a failure.** The library stays `ACTIVE`, and has the problem `WRONG_DIRECTORY` with the folder that is probably right. Grooverr does
   not go there by itself, because the game and downloads must use the same folder. It looks one level down only if it finds no songs. One folder that is not called `Songs`, with all packs in it,
   can be a series, so it says nothing.
+- **It adds up the size of all files of each pack, each time.** That needs a look at each file, and reads none. So the number is always that of the disk, and there is no rule for
+  what changes it. On a network disk, it makes a refresh of a large library some seconds longer. If a size cannot be read, it is not known, and neither is the sum.
+- **An almost full disk is a problem, and not a failure:** `STORAGE_LOW`, if less than 10 GB is free and less than 10% of the disk. 10 GB is room for a large pack and its
+  archive. On a small disk, that alone would always warn, and on a large one a part alone would warn much too soon.
+  - **Left out:** a setting for it, and to refuse downloads. They fail when the disk is really full.
+  - If something else fills the disk, it shows at the next refresh, so up to a day later.
 - **What cannot be read is not gone.** A pack, song, playlist, course or profile that is there but cannot be read keeps what the
   index has of it, and shows a problem.
 - **After a correction, the pack is read again at once,** before the call answers ([ADR-0004](0004-original-files.md)). So the answer says

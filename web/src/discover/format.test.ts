@@ -35,9 +35,10 @@ test("active is what is on, what people play although it has no dates, and what 
 });
 
 test("a size is short", () => {
-  expect(sizeText(400_000n)).toBe("less than 1 MB");
+  expect(sizeText(400_000n)).toBe("<1 MB");
   expect(sizeText(45_000_000n)).toBe("45 MB");
   expect(sizeText(1_250_000_000n)).toBe("1.3 GB");
+  expect(sizeText(2_711_700_000_000n)).toBe("2.7 TB");
 });
 
 test("a path says its site or its pack", () => {

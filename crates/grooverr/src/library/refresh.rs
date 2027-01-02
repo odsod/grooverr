@@ -5,7 +5,7 @@
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     fs,
-    io::ErrorKind,
+    io::{self, ErrorKind},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -19,7 +19,7 @@ use grooverr_proto::v1::{Pack, Problem, Song, library::State, problem::Reason};
 use rusqlite::{Connection, params};
 use tokio::sync::mpsc;
 
-use super::misplaced;
+use super::{misplaced, space};
 use crate::{
     app::{self, App},
     chart, pack,
@@ -44,8 +44,8 @@ const PROBLEMS: &str = "refresh";
 struct Found {
     /// Why it cannot be read.
     failure: Option<Problem>,
-    /// It can be read, but is probably the wrong one.
-    misplaced: Option<Problem>,
+    /// What a person must correct, while it can be read.
+    warnings: Vec<Problem>,
     writable: bool,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
     /// Directories that are there but could not be read. The songs in them are not gone.
@@ -115,10 +115,15 @@ async fn refresh(app: &App, progress: &Progress) -> Result<(End, Songs), Error> 
         let failure = failure.clone();
         let compare = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
             let writable = found.writable;
-            let misplaced = found.misplaced.clone();
+            let warnings = found.warnings.clone();
             let compared = compare(tx, &directory, found, None)?;
-            let (failure, misplaced) = (failure.as_ref(), misplaced.as_ref());
-            save_state(tx, failure, misplaced, writable, compared.todo.len())?;
+            save_state(
+                tx,
+                failure.as_ref(),
+                &warnings,
+                writable,
+                compared.todo.len(),
+            )?;
             Ok(compared)
         };
         app.db.write(&server, compare).await?
@@ -173,7 +178,13 @@ fn look(directory: &Path, had_songs: bool) -> Found {
     }
     Found {
         writable,
-        misplaced: misplaced::find(directory, &scanned),
+        warnings: [
+            misplaced::find(directory, &scanned),
+            space::problem(directory),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
         ..on_disk(directory, scanned)
     }
 }
@@ -256,6 +267,9 @@ fn on_disk(directory: &Path, scanned: Scan) -> Found {
                 ini_time,
                 banner: banner.and_then(|file| relative_in(directory, &file)),
                 background: background.and_then(|file| relative_in(directory, &file)),
+                size_bytes: size_of(&folder)
+                    .ok()
+                    .and_then(|size| i64::try_from(size).ok()),
             },
             found,
         ));
@@ -266,6 +280,21 @@ fn on_disk(directory: &Path, scanned: Scan) -> Found {
         problems,
         ..Found::default()
     }
+}
+
+/// The size of all files in a folder, at any depth. A link counts as itself, because to delete it frees no more.
+fn size_of(folder: &Path) -> io::Result<u64> {
+    let mut size = 0;
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let about = entry.metadata()?;
+        size += if about.is_dir() {
+            size_of(&entry.path())?
+        } else {
+            about.len()
+        };
+    }
+    Ok(size)
 }
 
 const NO_NAME: &str = "cannot be read, or has a name that is not UTF-8";
@@ -377,7 +406,7 @@ fn compare(
 fn save_state(
     conn: &Connection,
     failure: Option<&Problem>,
-    misplaced: Option<&Problem>,
+    warnings: &[Problem],
     writable: bool,
     pending: usize,
 ) -> Result<(), Error> {
@@ -386,7 +415,7 @@ fn save_state(
         params![
             failure.is_some(),
             row::name(State::FAILED),
-            problems::to_json(failure.or(misplaced).map_or(&[], std::slice::from_ref))?,
+            problems::to_json(failure.map_or(warnings, std::slice::from_ref))?,
             writable,
             i64::try_from(pending).unwrap_or(i64::MAX),
         ],
@@ -717,7 +746,7 @@ mod tests {
             begin(tx)?;
             assert_eq!(library::get(tx, &directory)?.writable, None);
             let found = look(&directory, false);
-            save_state(tx, found.failure.as_ref(), None, found.writable, 0)?;
+            save_state(tx, found.failure.as_ref(), &[], found.writable, 0)?;
             assert_eq!(library::get(tx, &directory)?.writable, Some(true));
             Ok(())
         };
@@ -733,15 +762,21 @@ mod tests {
             let problems = || tx.query_row("SELECT * FROM library", [], row::problems);
             let wrong = problems::new(Reason::WRONG_DIRECTORY, "It is too high.");
             let gone = problems::storage_failed("/packs", "is empty");
-            for (failure, misplaced) in [(None, Some(&wrong)), (Some(&gone), None)] {
+            let warnings = [
+                wrong,
+                space::low("/packs", 1_000_000_000, 100_000_000_000).unwrap(),
+            ];
+            for (failure, expected) in [
+                (None, &warnings[..]),
+                (Some(&gone), std::slice::from_ref(&gone)),
+            ] {
                 begin(tx)?;
-                save_state(tx, failure, misplaced, true, 0)?;
+                save_state(tx, failure, &warnings, true, 0)?;
                 finish(tx)?;
                 begin(tx)?;
-                let problem = failure.or(misplaced).unwrap();
-                assert_eq!(problems()?, std::slice::from_ref(problem));
+                assert_eq!(problems()?, expected);
             }
-            save_state(tx, None, None, true, 0)?;
+            save_state(tx, None, &[], true, 0)?;
             assert_eq!(problems()?, []);
             Ok(())
         };

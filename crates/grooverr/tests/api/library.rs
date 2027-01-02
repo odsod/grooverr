@@ -605,3 +605,69 @@ async fn existing_library_ac10_the_problem_is_gone_when_the_folder_is_right() {
     assert_eq!(library.get("problems"), None, "{library}");
     assert_eq!(library["songCount"], 1);
 }
+
+#[tokio::test]
+async fn library_ac67_a_pack_says_how_much_space_its_files_take() {
+    let server = TestServer::start().await;
+    for (name, extra) in [("Small", 1_000), ("Large", 50_000)] {
+        let pack = server.packs().join(name);
+        TestSong::new(name).write(&pack);
+        // Also what the game does not use counts, because it goes with the pack.
+        fs::create_dir(pack.join("notes")).unwrap();
+        fs::write(pack.join("notes/extra.bin"), vec![0; extra]).unwrap();
+    }
+    server.refresh().await;
+    let sizes = async || {
+        let packs = json!({"order_by": "-size_bytes"});
+        let packs = server.list("ListPacks", packs).await;
+        packs
+            .iter()
+            .map(|pack| (text(pack, "displayName"), size(pack)))
+            .collect::<Vec<_>>()
+    };
+    let on_disk = |name: &str| {
+        let files = walkdir(&server.packs().join(name));
+        files
+            .iter()
+            .map(|file| fs::metadata(file).unwrap().len())
+            .sum::<u64>()
+    };
+    let before = sizes().await;
+    let expected = ["Large", "Small"].map(|name| (name.to_owned(), on_disk(name)));
+    assert_eq!(before, expected);
+    let library = server.call("GetLibrary", json!({"path": "library"})).await;
+    assert_eq!(size(&library), before[0].1 + before[1].1);
+    let large = json!({"filter": "size_bytes > 50000"});
+    assert_eq!(server.list("ListPacks", large).await.len(), 1);
+
+    // The original that Grooverr keeps is in it, at once.
+    let small = server
+        .list("ListPacks", json!({"filter": "display_name == \"Small\""}))
+        .await;
+    let change = json!({"path": small[0]["path"], "pack": {"year": 2019}});
+    server.editor().call("UpdatePack", change).await.unwrap();
+    let after = sizes().await;
+    assert!(after[1].1 > before[1].1);
+    assert_eq!(after[1].1, on_disk("Small"));
+}
+
+/// An `int64` is a text in JSON.
+fn size(json: &Json) -> u64 {
+    json["sizeBytes"].as_str().unwrap().parse().unwrap()
+}
+
+/// All files in a folder, at any depth.
+fn walkdir(folder: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let entries = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path());
+    entries
+        .flat_map(|path| {
+            if path.is_dir() {
+                walkdir(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}

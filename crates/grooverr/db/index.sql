@@ -56,6 +56,8 @@ CREATE TABLE pack (
   release TEXT,
   banner TEXT,
   background TEXT,
+  -- Of all files in its folder. Not set if it cannot be read.
+  size_bytes INTEGER,
   problems TEXT NOT NULL DEFAULT '[]',
   create_time TEXT NOT NULL,
   update_time TEXT NOT NULL

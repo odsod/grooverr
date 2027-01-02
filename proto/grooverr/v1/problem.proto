@@ -59,18 +59,21 @@ message Problem {
     // because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
     // start Grooverr again.
     WRONG_DIRECTORY = 14;
+    // The disk of the packs is almost full: less than 10 GB is free, and less than 10% of it. All still works, but a download can fail soon. Tell
+    // the person to make room. ListPacks with `-size_bytes` as `order_by` has the largest packs first.
+    STORAGE_LOW = 15;
   }
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
   // For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
-  // For `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY`: the full path of the directory on the server.
+  // For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server.
   string directory = 4 [(buf.validate.field).string.min_len = 1];
   // With numbers, because the generator of the rules cannot read the names of an enum.
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY` have a `directory`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason in [1, 12]) && has(this.directory) == (this.reason in [2, 10, 14]))"
+    message: "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason in [1, 12]) && has(this.directory) == (this.reason in [2, 10, 14, 15]))"
   };
 }

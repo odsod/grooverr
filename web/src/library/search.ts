@@ -64,7 +64,14 @@ const FIELDS = [
   "stats.movement_rating",
   "play_count",
 ];
-const SORTS = FIELDS.flatMap((field) => [field, `-${field}`]);
+/** The orders of ListPacks that the tab of the packs offers. */
+const PACK_FIELDS = ["display_name", "song_count", "play_count", "size_bytes", "create_time"];
+const SORTS = [...new Set([...FIELDS, ...PACK_FIELDS])].flatMap((field) => [field, `-${field}`]);
+
+/** The `order_by` of the packs. Without one, they are below their series. */
+export function packOrder({ sort }: LibrarySearch): string | undefined {
+  return PACK_FIELDS.includes(sort?.replace("-", "") ?? "") ? sort : undefined;
+}
 
 /** Easier charts have no `movement_rating`. */
 export const LOWEST_MOVEMENT = 7;
@@ -94,7 +101,7 @@ export type LibrarySearch = LevelRange &
     tag?: string | undefined;
     /** Which type of result shows. It is there in each search, also in one without words. */
     show?: (typeof TYPES)[number] | undefined;
-    /** The `order_by` of the charts. */
+    /** The `order_by` of the charts, or of the packs in their own tab. */
     sort?: string | undefined;
     pack?: string | undefined;
   };

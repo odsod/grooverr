@@ -28,7 +28,7 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `STORAGE_FAILED`, `SONGS_IGNORED` and `WRONG_DIRECTORY`: the full path of the directory on the server.
+    /// For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server.
     ///
     /// Field 4: `directory`
     #[serde(
@@ -358,6 +358,9 @@ pub mod problem {
         /// because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
         /// start Grooverr again.
         WRONG_DIRECTORY = 14i32,
+        /// The disk of the packs is almost full: less than 10 GB is free, and less than 10% of it. All still works, but a download can fail soon. Tell
+        /// the person to make room. ListPacks with `-size_bytes` as `order_by` has the largest packs first.
+        STORAGE_LOW = 15i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -405,6 +408,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::WRONG_DIRECTORY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const WrongDirectory: Self = Self::WRONG_DIRECTORY;
+        ///Idiomatic alias for [`Self::STORAGE_LOW`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const StorageLow: Self = Self::STORAGE_LOW;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -515,6 +521,7 @@ pub mod problem {
                 12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
                 13i32 => ::core::option::Option::Some(Self::SITE_PLAYER_MISSING),
                 14i32 => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
+                15i32 => ::core::option::Option::Some(Self::STORAGE_LOW),
                 _ => ::core::option::Option::None,
             }
         }
@@ -538,6 +545,7 @@ pub mod problem {
                 Self::CONFLICT_COPY => "CONFLICT_COPY",
                 Self::SITE_PLAYER_MISSING => "SITE_PLAYER_MISSING",
                 Self::WRONG_DIRECTORY => "WRONG_DIRECTORY",
+                Self::STORAGE_LOW => "STORAGE_LOW",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -563,6 +571,7 @@ pub mod problem {
                     ::core::option::Option::Some(Self::SITE_PLAYER_MISSING)
                 }
                 "WRONG_DIRECTORY" => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
+                "STORAGE_LOW" => ::core::option::Option::Some(Self::STORAGE_LOW),
                 _ => ::core::option::Option::None,
             }
         }
@@ -583,6 +592,7 @@ pub mod problem {
                 Self::CONFLICT_COPY,
                 Self::SITE_PLAYER_MISSING,
                 Self::WRONG_DIRECTORY,
+                Self::STORAGE_LOW,
             ]
         }
     }
