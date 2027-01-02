@@ -42,6 +42,13 @@ export function usePeople() {
   });
 }
 
+/** How to call a user. Somebody who is deleted since has only the name to log in with, or none. */
+export function useUserNames(): (user: string) => string {
+  const { data } = usePeople();
+  return (user) =>
+    data?.users.find(({ path }) => path === user)?.displayName ?? (user.replace("users/", "") || "Somebody");
+}
+
 export function usePeopleChanges() {
   const transport = useTransport();
   const users = useMemo(() => createClient(UserService, transport), [transport]);

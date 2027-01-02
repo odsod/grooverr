@@ -6,6 +6,7 @@ import { Fragment, type ReactNode, useEffect, useRef } from "react";
 
 import { counted } from "@/components/counted";
 import { LevelBars, levelsText } from "@/components/level-bars";
+import { groundOf } from "@/components/picture-ground";
 import { added } from "@/components/table/added";
 import type { Features } from "@/components/table/features";
 import { playCount } from "@/components/table/play-count";
@@ -329,7 +330,6 @@ export function Tag({ children, className }: { children: string; className?: str
 }
 
 const PICTURE = "h-9 w-23 shrink-0 rounded-sm";
-const GROUNDS = ["bg-picture-1", "bg-picture-2", "bg-picture-3", "bg-picture-4", "bg-picture-5", "bg-picture-6"];
 
 function Picture({ url, name }: { url: string; name: string }) {
   if (url !== "") return <img src={url} alt="" loading="lazy" className={cn(PICTURE, "object-cover")} />;
@@ -337,16 +337,10 @@ function Picture({ url, name }: { url: string; name: string }) {
     .slice(0, 3)
     .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0))
     .join("");
-  // The same name has the same ground each time.
-  const sum = Array.from(name, (letter) => letter.codePointAt(0) ?? 0).reduce((total, code) => total + code, 0);
   return (
     <span
       aria-hidden
-      className={cn(
-        PICTURE,
-        "grid place-items-center font-display text-lg text-foreground uppercase",
-        GROUNDS[sum % GROUNDS.length],
-      )}
+      className={cn(PICTURE, "grid place-items-center font-display text-lg text-foreground uppercase", groundOf(name))}
     >
       {letters}
     </span>

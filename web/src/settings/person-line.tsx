@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/user-badge";
 import type { Player } from "@/gen/api/grooverr/v1/player_pb";
 import type { User } from "@/gen/api/grooverr/v1/user_pb";
 import { SiteLinks } from "@/players/site-links";
@@ -43,6 +44,7 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
   return (
     <li className="grid gap-2 p-3">
       <div className="flex flex-wrap items-center gap-2">
+        <UserAvatar user={path} displayName={displayName} />
         <div className="min-w-32 flex-1">
           <p className="truncate font-medium">{displayName}</p>
           <p className="truncate text-xs text-muted-foreground">

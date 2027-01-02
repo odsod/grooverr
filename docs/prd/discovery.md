@@ -36,7 +36,7 @@ design:
   chose, and the person can choose another.
 - Download needs the Editor role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the library.
-- On each page, the top bar shows how many downloads are at work, also those that somebody else started → press it, and the queue opens over the page, with its progress. An Editor can stop, clear
+- On each page, the top bar shows how many downloads are at work, also those that somebody else started → press it, and the queue opens over the page, with its progress and who started each. An Editor can stop, clear
   and retry there, and choose an archive to upload.
 - Get one song, where the site offers it → only that song is downloaded. Its
   pack shows as incomplete. "Get all" brings the rest from the same place.
@@ -121,7 +121,7 @@ design:
 36. **AC-38** Each user finds DeadSync and all sites in the thanks of their account, and each link opens in a new tab. _Check: page flow._
 37. **AC-39** A pack says the size of the download that "Get" starts, without a question to a site. A list can be filtered and sorted by it, and a pack whose size no site says comes
     last. _Check: system test, page flow._
-38. **AC-40** Somebody else gets a pack while the Library is open → the top bar shows the download within some seconds, and the Library has the pack when it is done. _Check: page flow._
+38. **AC-40** Somebody else gets a pack while the Library is open → the top bar shows the download within some seconds, the queue says who started it, and the Library has the pack when it is done. _Check: page flow._
 
 ## Boundaries
 
