@@ -25,6 +25,12 @@ pub struct ReleasePreviewView<'a> {
     ///
     /// Field 5: `steps`
     pub steps: ::buffa::RepeatedView<'a, super::super::__buffa::view::StepsView<'a>>,
+    /// How much silence at the start of the music a browser does not play, but the game does. An MP3 can say in its header how
+    /// much its encoder added. Add this to the position of the music to get the times of the notes. 0 for other files. Not set
+    /// if there is no music, or if it cannot be read.
+    ///
+    /// Field 6: `skipped_silence_seconds`
+    pub skipped_silence_seconds: ::core::option::Option<f64>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
@@ -89,6 +95,15 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
                     ::buffa::types::decode_double(&mut cur)?,
                 );
             }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                view.skipped_silence_seconds = Some(
+                    ::buffa::types::decode_double(&mut cur)?,
+                );
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -138,6 +153,7 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            skipped_silence_seconds: self.skipped_silence_seconds,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -169,6 +185,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if self.skipped_silence_seconds.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -199,6 +218,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(v) = self.skipped_silence_seconds {
+            ::buffa::types::put_double_field(6u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -243,6 +265,13 @@ impl<'__a> ::serde::Serialize for ReleasePreviewView<'__a> {
         }
         if !self.steps.is_empty() {
             __map.serialize_entry("steps", &*self.steps)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.skipped_silence_seconds {
+            __map
+                .serialize_entry(
+                    "skippedSilenceSeconds",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -373,6 +402,15 @@ impl ReleasePreviewOwnedView {
         &self,
     ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::StepsView<'_>> {
         &self.0.reborrow().steps
+    }
+    /// How much silence at the start of the music a browser does not play, but the game does. An MP3 can say in its header how
+    /// much its encoder added. Add this to the position of the music to get the times of the notes. 0 for other files. Not set
+    /// if there is no music, or if it cannot be read.
+    ///
+    /// Field 6: `skipped_silence_seconds`
+    #[must_use]
+    pub fn skipped_silence_seconds(&self) -> ::core::option::Option<f64> {
+        self.0.reborrow().skipped_silence_seconds
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ReleasePreviewView<'static>>>

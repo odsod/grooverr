@@ -38,6 +38,7 @@ async fn preview_ac1_notes_match_hand_times() {
     assert_eq!(preview["audioUrl"], format!("/media/{song_path}/audio"));
     assert_eq!(preview["sampleOffsetSeconds"], 0.5);
     assert_eq!(preview["sampleLengthSeconds"], 0.25);
+    assert_eq!(preview["skippedSilenceSeconds"], 0.0);
     let steps = preview["steps"].as_array().unwrap();
     let levels = steps
         .iter()
@@ -136,6 +137,38 @@ async fn preview_ac1_notes_in_a_fake_part_are_fake() {
         json!(["TAP", false, -0.5]),
     ];
     assert_eq!(notes, expected);
+}
+
+/// The header of an MP3 says how much silence a browser leaves out.
+#[tokio::test]
+async fn preview_ac2_says_what_silence_a_browser_skips() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Silence").write(&pack);
+    let folder = pack.join("Silence");
+    let simfile = folder.join("song.sm");
+    let text = fs::read_to_string(&simfile).unwrap();
+    fs::write(&simfile, text.replace("song.wav", "song.mp3")).unwrap();
+    // One frame of 128 kbit/s at 44.1 kHz with a header of LAME, which has 576 samples of delay. Then one of silence.
+    let mut music = vec![0; 2 * 417];
+    for start in [0, 417] {
+        music[start..start + 4].copy_from_slice(&[0xFF, 0xFB, 0x90, 0x00]);
+    }
+    music[36..40].copy_from_slice(b"Info");
+    music[44..53].copy_from_slice(b"LAME3.100");
+    music[65..68].copy_from_slice(&[0x24, 0x00, 0x00]);
+    fs::write(folder.join("song.mp3"), music).unwrap();
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let request = json!({"path": format!("{}/preview", songs[0]["path"].as_str().unwrap())});
+    let preview = server.call("GetSongPreview", request.clone()).await;
+    let skipped = preview["skippedSilenceSeconds"].as_f64().unwrap();
+    near(skipped, f64::from(1152 + 576 + 529) / 44100.0);
+
+    fs::write(folder.join("song.mp3"), "no music").unwrap();
+    let preview = server.call("GetSongPreview", request).await;
+    assert!(preview["skippedSilenceSeconds"].is_null());
+    assert_eq!(preview["steps"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]

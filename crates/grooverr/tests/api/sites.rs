@@ -1871,6 +1871,7 @@ async fn discovery_ac8_preview_then_download_asks_no_file() {
     assert_eq!(preview["audioUrl"], format!("/media/{song}/audio"));
     assert_eq!(preview["sampleOffsetSeconds"], 0.5);
     assert_eq!(preview["sampleLengthSeconds"], 1.0);
+    assert_eq!(preview["skippedSilenceSeconds"], 0.0);
     assert_eq!(preview["steps"].as_array().unwrap().len(), 1);
     assert!(
         server

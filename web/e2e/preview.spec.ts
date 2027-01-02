@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { logIn, SLOW_TIDE, test, tone } from "./server.ts";
+import { logIn, silentMp3, SLOW_TIDE, test, tone } from "./server.ts";
 
 /** With music, and with an easy chart too. */
 const SONG = `${SLOW_TIDE.replace("#OFFSET", "#MUSIC:song.wav;\n#OFFSET")}#NOTES:
@@ -71,6 +71,28 @@ test("hear a song and see its arrows, also on another page", async ({ page, groo
   await bar.getByRole("button", { name: "Close the preview" }).click();
   await expect(bar).toBeHidden();
   await expect(arrows).toBeHidden();
+});
+
+test("the silence that a browser leaves out of an MP3 counts for the arrows", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const folder = "packs/Tide Pack/Slow Tide";
+  const song = Buffer.from(SONG.replace("song.wav", "song.mp3"));
+  await grooverr.addFiles({ [`${folder}/song.sm`]: song, [`${folder}/song.mp3`]: silentMp3() });
+  await expect
+    .poll(async () => JSON.stringify(await grooverr.call("PackService/ListPacks", {})))
+    .toContain("Tide Pack");
+  await openSong(page, "Tide Pack", "Slow Tide");
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  const place = bar.getByRole("slider", { name: "Place in the song" });
+  const now = async () => Number(await place.inputValue());
+  await bar.getByRole("button", { name: "Pause" }).click();
+  await expect(bar.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await place.fill("5");
+  await expect.poll(now).toBeCloseTo(5, 3);
+  // The first sound of the browser is after the silence of the game.
+  await place.fill("0");
+  await expect.poll(now).toBeCloseTo(2257 / 44100, 3);
 });
 
 test("a song without music still shows its arrows, and says why it is quiet", async ({ page, grooverr }) => {

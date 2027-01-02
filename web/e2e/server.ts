@@ -50,6 +50,17 @@ export function tone(): Buffer {
   return Buffer.concat([header, samples]);
 }
 
+/** Ten seconds of silence, as an MP3 with the header of LAME. A browser leaves out the first 2257 samples, and the game does not. */
+export function silentMp3(): Buffer {
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000, 0);
+  const header = Buffer.from(frame);
+  header.write("Info", 36);
+  header.write("LAME3.100", 44);
+  header.writeUIntBE(0x240211, 65, 3);
+  return Buffer.concat([header, ...Array.from({ length: 383 }, () => frame)]);
+}
+
 /** A program of its own for one test, with its own folder, database and port. */
 export type Grooverr = {
   url: string;

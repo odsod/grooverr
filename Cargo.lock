@@ -1229,6 +1229,7 @@ version = "0.0.0"
 dependencies = [
  "buffa-types",
  "deadlib-audio-decode",
+ "deadlib-audio-decode-mp3",
  "deadsync-chart",
  "deadsync-profile",
  "deadsync-rules",
