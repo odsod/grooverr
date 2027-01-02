@@ -101,15 +101,76 @@ test("library AC-63: an Admin deletes one song, and the others of its pack stay"
     .toEqual(["Glass Runner", "Neon Harbor"]);
 });
 
-test("library AC-64: an Editor cannot delete, and sees no menu for it", async ({ page, grooverr }) => {
+test("library AC-64: an Editor cannot delete, and a Member cannot change anything", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await grooverr.call("UserService/CreateUser", { id: "bob", user: { password: PASSWORD } });
-  await grooverr.call("UserService/UpdateUserAccess", { path: "users/bob/access", userAccess: { role: "EDITOR" } });
+  const become = (role: string) =>
+    grooverr.call("UserService/UpdateUserAccess", { path: "users/bob/access", userAccess: { role } });
+  await become("EDITOR");
   await page.goto("/library");
   await logIn(page, "bob");
   await packsOf(page).getByRole("button", { name: "Late Pack", exact: true }).click();
-  await expect(page.getByRole("table", { name: "Songs of Late Pack" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Menu of / })).toBeHidden();
+  await page.getByRole("button", { name: "Menu of Late Pack" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Edit…"]);
   // Without a player, nobody knows whose heart it would be.
-  await expect(heartOn(page, "Late Pack")).toBeHidden();
+  await expect(heartOn(page, "Late Pack")).toHaveCount(0);
+
+  await become("MEMBER");
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Songs of Late Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Menu of / })).toHaveCount(0);
+});
+
+test("library AC-65, AC-66: a pack gets another name, series and year, and its originals back", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const late = async () => {
+    const { results } = await grooverr.call("PackService/ListPacks", { filter: 'folder_name == "Late Pack"' });
+    const { displayName, seriesDisplayName, year } = Array.isArray(results) ? results[0] : {};
+    return [displayName, seriesDisplayName, year];
+  };
+  const before = await late();
+  expect(before).toEqual(["Late Pack", "Late Series", undefined]);
+  await page.goto("/library");
+  await logIn(page);
+  await packsOf(page).getByRole("button", { name: "Late Pack", exact: true }).click();
+  const choose = async (pack: string, item: string) => {
+    await page.getByRole("button", { name: `Menu of ${pack}` }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await choose("Late Pack", "Edit…");
+  const dialog = page.getByRole("dialog", { name: "Edit Late Pack" });
+  await expect(dialog.getByLabel("Series")).toHaveValue("Late Series");
+  await dialog.getByLabel("Name").fill("Night Pack");
+  await dialog.getByLabel("Series").fill("Early Series");
+  await dialog.getByLabel("Year").fill("2019");
+
+  const method = "**/grooverr.v1.PackService/UpdatePack";
+  await page.route(method, (route) =>
+    route.fulfill({ status: 400, json: { code: "failed_precondition", message: "The packs cannot be written." } }),
+  );
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("The packs cannot be written.");
+  await page.unroute(method);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(packsOf(page).getByRole("button", { name: "Night Pack", exact: true })).toBeVisible();
+  await expect(packsOf(page).getByRole("button", { name: "Late Series" })).toHaveCount(0);
+  await expect(packsOf(page).getByText("Corrected", { exact: true })).toBeVisible();
+  expect(await late()).toEqual(["Night Pack", "Early Series", 2019]);
+
+  await choose("Night Pack", "Edit…");
+  const again = page.getByRole("dialog", { name: "Edit Night Pack" });
+  for (const field of ["Name", "Series", "Year"]) await again.getByLabel(field).fill("");
+  await again.getByRole("button", { name: "Save" }).click();
+  await expect(again).toBeHidden();
+  expect(await late()).toEqual(["Late Pack", undefined, undefined]);
+
+  await choose("Late Pack", "Restore originals…");
+  await page.getByRole("dialog").getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(packsOf(page).getByText("Corrected", { exact: true })).toHaveCount(0);
+  expect(await late()).toEqual(before);
 });

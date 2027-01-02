@@ -18,7 +18,7 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
-import { DeleteMenu } from "@/library/delete-menu";
+import { LibraryMenu } from "@/library/library-menu";
 import { SongSync } from "@/sync/song-sync";
 import { useCheckInterval } from "@/sync/use-sync";
 
@@ -72,7 +72,7 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
       isWhole={isWhole}
       onWhole={setIsWhole}
       sync={songData && <SongSync key={songData.path} song={songData} />}
-      menu={songData && <DeleteMenu of={{ song: songData }} onDeleted={onClose} />}
+      menu={songData && <LibraryMenu of={{ song: songData }} onDeleted={onClose} />}
       {...rest}
     />
   );

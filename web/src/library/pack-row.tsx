@@ -14,7 +14,7 @@ import { Fact, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
-import { DeleteMenu } from "@/library/delete-menu";
+import { LibraryMenu } from "@/library/library-menu";
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { useIsEditor } from "@/playlists/use-can-change";
@@ -23,6 +23,7 @@ import { usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 import { PackSync } from "@/sync/pack-sync";
+import { usePack } from "@/sync/use-sync";
 
 type LibraryPackProps = {
   pack: Pack;
@@ -72,21 +73,11 @@ export function LibraryPack(props: LibraryPackProps) {
       }
     >
       {get.error && <ErrorNotice error={get.error} />}
-      <div className="flex items-start gap-2 border-b p-3">
-        <div className="grid min-w-0 flex-1 gap-3">
-          {publication && (
-            <PublicationFacts
-              publication={change(PublicationSchema, publication, { levels: row.original.facts.levels })}
-            >
-              <Fact name="Source">
-                <PackRelease publication={publication} />
-              </Fact>
-            </PublicationFacts>
-          )}
-          <PackSync path={pack.path} />
-        </div>
-        <DeleteMenu of={{ pack }} onDeleted={() => onOpen({ pack: undefined, ...CLOSED })} />
-      </div>
+      <PackHead
+        pack={pack}
+        publication={publication && change(PublicationSchema, publication, { levels: row.original.facts.levels })}
+        onDeleted={() => onOpen({ pack: undefined, ...CLOSED })}
+      />
       <PackSongs pack={pack} opened={opened} onOpen={onOpen} />
     </PackRow>
   );
@@ -111,4 +102,32 @@ function PackSongs({ pack, opened, onOpen }: Pick<LibraryPackProps, "pack" | "op
   if (!songs)
     return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
   return <SongTable name={`Songs of ${pack.displayName}`} songs={songs} open={opened} onOpen={onOpen} />;
+}
+
+type PackHeadProps = Pick<LibraryPackProps, "pack" | "publication"> & { onDeleted: () => void };
+
+/** What an open pack says above its songs. */
+function PackHead({ pack: listed, publication, onDeleted }: PackHeadProps) {
+  // The library can be some minutes old.
+  const pack = usePack(listed.path) ?? listed;
+  return (
+    <div className="flex items-start gap-2 border-b p-3">
+      <div className="grid min-w-0 flex-1 gap-3">
+        {publication && (
+          <PublicationFacts publication={publication}>
+            <Fact name="Source">
+              <PackRelease publication={publication} />
+            </Fact>
+          </PublicationFacts>
+        )}
+        <PackSync path={pack.path} />
+      </div>
+      {pack.corrected && (
+        <span className="leading-9 text-muted-foreground" title="Grooverr changed it, and has the originals">
+          Corrected
+        </span>
+      )}
+      <LibraryMenu of={{ pack }} onDeleted={onDeleted} />
+    </div>
+  );
 }
