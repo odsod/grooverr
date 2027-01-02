@@ -2,7 +2,6 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
-    io,
     path::{Path, PathBuf},
 };
 
@@ -248,7 +247,7 @@ fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
 ///
 /// # Errors
 ///
-/// If a file cannot be deleted. One that is not there is no error.
+/// If a file cannot be deleted.
 pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> {
     let dir = local_dir(profile);
     let scan = scan_score_files(&dir).map_err(|error| error::storage_failed(&dir, &error))?;
@@ -257,12 +256,9 @@ pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> 
         .filter(|(hash, played_at_ms, _)| play_id(hash, *played_at_ms) == id)
         .map(|(_, _, file)| file);
     for file in std::iter::once(index_file(profile)).chain(plays) {
-        match files.delete(&file) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                return Err(error::storage_failed(&file, &error));
-            }
-            _ => {}
-        }
+        files
+            .delete(&file)
+            .map_err(|error| error::storage_failed(&file, &error))?;
     }
     Ok(())
 }

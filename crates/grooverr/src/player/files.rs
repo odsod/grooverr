@@ -163,8 +163,8 @@ struct Known {
 
 /// Brings the players up to date with the profiles, and writes a name or initials again that the game has overwritten.
 ///
-/// Gives nothing if the folder of the players is gone, such as a disk that is not mounted. Then the index keeps the players
-/// and all that they have.
+/// Gives nothing if no player is left, such as with a disk that is not mounted. Then the index keeps the players and all that
+/// they have.
 ///
 /// # Errors
 ///
@@ -246,9 +246,9 @@ fn known(conn: &Connection) -> Result<Known, Error> {
     Ok(known)
 }
 
-/// The players, the edits that the game has now, and what is wrong. No players at all means that the folder is gone, and not
-/// that they are.
+/// The players, the edits that the game has now, and what is wrong.
 struct Profiles {
+    /// Not set if nobody knows who they are now.
     players: Option<Vec<OnDisk>>,
     done: Vec<(String, bool)>,
     /// What is wrong with the folder of the players.
@@ -273,16 +273,6 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
     };
     // A sync tool keeps its own files here, such as `.stignore`. What we cannot look at stays, because it can be a player.
     folders.retain(|folder| !folder.is_file());
-    if folders.is_empty() && known.had_some {
-        let what = "is gone or empty, but had players before. Is its disk there";
-        let problem = problems::storage_failed(&folder, what);
-        return Profiles {
-            players: None,
-            done: Vec::new(),
-            server_problems: vec![problem],
-            player_problems: Vec::new(),
-        };
-    }
     let mut players = Vec::<OnDisk>::new();
     let mut done = Vec::new();
     let mut server_problems = Vec::new();
@@ -333,8 +323,12 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
             },
         }
     }
+    let nothing_left =
+        problems::nothing_left(profiles, "players", known.had_some, !players.is_empty());
+    let players = nothing_left.is_none().then_some(players);
+    server_problems.extend(nothing_left);
     Profiles {
-        players: Some(players),
+        players,
         done,
         server_problems,
         player_problems,

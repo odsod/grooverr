@@ -200,14 +200,17 @@ impl FilesLock {
         fs::remove_dir_all(folder)
     }
 
-    /// Deletes a file.
+    /// Deletes a file. One that is not there is deleted already.
     ///
     /// # Errors
     ///
-    /// If it is not there, or the folder cannot be written.
+    /// If the folder cannot be written.
     pub fn delete(&self, file: &Path) -> io::Result<()> {
         self.count()?;
-        fs::remove_file(file)
+        match fs::remove_file(file) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            removed => removed,
+        }
     }
 }
 

@@ -460,9 +460,14 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
     assert_eq!(issues[0]["problem"]["reason"], "STORAGE_FAILED");
     // Those for everybody are somewhere else, and still read.
     let file = server.folder().join("playlists/Mine.txt");
-    server.locked(|| fs::remove_file(file).unwrap()).await;
+    let other = file.with_file_name("Other.txt");
+    server.locked(|| fs::rename(file, other).unwrap()).await;
     server.read_small_folders().await;
-    assert_eq!(all().await.1.len(), 1);
+    let names = all().await.1;
+    let names = names.iter().map(|list| list["displayName"].as_str());
+    let mut names = names.collect::<Vec<_>>();
+    names.sort_unstable();
+    assert_eq!(names, [Some("Mine"), Some("Other")]);
 
     server
         .locked(|| {
@@ -475,5 +480,6 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
     let after = all().await;
     assert_eq!((after.0, after.2, after.3), (before.0, before.2, before.3));
     // Also with the same times.
-    assert!(before.1.contains(&after.1[0]), "{:?}", after.1);
+    let same = after.1.iter().filter(|list| before.1.contains(list));
+    assert_eq!(same.count(), 1, "{:?}", after.1);
 }

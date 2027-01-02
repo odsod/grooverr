@@ -23,6 +23,8 @@ Read first:
   changed: behavior and acceptance criteria in the PRDs, decisions in the ADRs, things and relations in the domain model.
 - **Keep it simple.** Propose the 80/20 solution first. Name what it leaves out, and why that
   is fine for now.
+- **Predictable before complete.** A rare case gets no rule of its own, but nothing is lost in silence
+  ([ADR-0002](docs/adr/0002-high-level-architecture.md#principles), principle 9).
 - **Keep it general.** This is an open source project. Write nothing about one
   person's setup: no names, hosts, devices, addresses, private repos or
   measurements of a private network.

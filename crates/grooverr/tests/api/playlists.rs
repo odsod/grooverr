@@ -141,7 +141,8 @@ async fn an_edit_of_another_is_not_lost() {
     assert_eq!(updated.unwrap()["songCount"], 1);
     assert_eq!(fs::read_to_string(&file).unwrap(), "Pack/First\n");
 
-    fs::remove_file(&file).unwrap();
+    // Another one is left. Without any, it is a problem and not a change.
+    fs::rename(&file, file.with_file_name("Other.txt")).unwrap();
     server.read_small_folders().await;
     let failure = member.call("GetPlaylist", path).await.unwrap_err();
     assert_eq!(failure.reason, "NOT_FOUND");

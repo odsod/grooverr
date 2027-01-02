@@ -26,8 +26,14 @@ date: 2026-12-29
   3. once a day, in the night, because a network disk often does not report changes.
 - **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
   show soon.
-- **A library that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
-  the index as they were, and it is `FAILED`.
+- **Nothing left is a problem and not a change.** If Grooverr finds none where there were some before, the index keeps
+  what it has, and a health issue names the folder. This is one rule for songs, players, courses and the playlists for everybody.
+  - Only what was looked for counts. Other files and folders, such as those of a sync tool, do not make a difference.
+  - It does not guess if a disk is gone or a person deleted the last one. A person who did deletes the last
+    course or playlist in Grooverr too, also if its file is gone. The last player or song stays until another one comes.
+  - The library is then `FAILED`.
+  - The playlists of one player are not meant: a player can delete the last one in the game.
+  - **Left out:** if a new file comes into the empty folder, something is there again, and the others are gone until the disk is back.
 - **A folder at the wrong level is a problem, and not a failure.** The library stays `ACTIVE`, and has the problem `WRONG_DIRECTORY` with the folder that is probably right. Grooverr does
   not go there by itself, because the game and downloads must use the same folder. It looks one level down only if it finds no songs. One folder that is not called `Songs`, with all packs in it,
   can be a series, so it says nothing.

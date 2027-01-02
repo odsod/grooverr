@@ -44,6 +44,18 @@ pub fn storage_failed(directory: &str, what: &str) -> Problem {
     }
 }
 
+/// The problem if nothing is left where something was before.
+///
+/// This is the one rule for all folders of the user (ADR-0025): it is not a change, whatever else is there, because a disk
+/// that is not mounted looks the same. Whoever gets the problem keeps what the index has.
+///
+/// `what` is what was looked for, such as `songs`. `before` and `now` say if there were and are any.
+#[must_use]
+pub fn nothing_left(directory: &Path, what: &str, before: bool, now: bool) -> Option<Problem> {
+    let what = format!("has no {what}, but had some before. Is its disk there");
+    (before && !now).then(|| storage_failed(&directory.display().to_string(), &what))
+}
+
 /// `WRONG_DIRECTORY`: the directory of the packs is probably another one. `what` goes on after its name.
 #[must_use]
 pub fn wrong_directory(directory: &str, what: &str) -> Problem {
