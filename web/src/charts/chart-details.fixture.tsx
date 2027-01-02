@@ -27,6 +27,7 @@ export default (
         others={[second, first]}
         isWhole
         menu={undefined}
+        copies={undefined}
         sync={<SongSyncCard song={early} pack={madeUpPack} onSet={() => {}} onRestore={undefined} />}
         {...actions}
       />
@@ -36,6 +37,7 @@ export default (
         chart={unknown}
         song={undefined}
         menu={undefined}
+        copies={undefined}
         sync={undefined}
         others={[]}
         isWhole={false}

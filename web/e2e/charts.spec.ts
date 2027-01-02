@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { logIn, PASSWORD, test } from "./server.ts";
+import { logIn, PASSWORD, SLOW_TIDE, test } from "./server.ts";
 
 /** The browser refuses what `Content-Security-Policy` does not allow, and says it only in its console. */
 test.beforeEach(({ page }) => {
@@ -170,4 +170,37 @@ test("a page that found no server works again with one press", async ({ page, gr
   await page.unrouteAll();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+});
+
+test("AC-70: a song shows its copies in other packs, and a press opens one", async ({ page, grooverr, isMobile }) => {
+  await grooverr.setUp();
+  const more = SLOW_TIDE.replace(
+    /#NOTES:[^]*/,
+    (chart) => `${chart}${chart.replace("Hard:\n6:", "Challenge:\n11:").replace("1001", "1100")}`,
+  );
+  await grooverr.addFiles({
+    "packs/Harbor Mix/Slow Tide/song.sm": Buffer.from(SLOW_TIDE),
+    "packs/Reef Mix/Slow Tide/song.sm": Buffer.from(more),
+  });
+  await page.goto("/library?q=harbor+mix&show=charts");
+  await logIn(page);
+  await charts(page).filter({ hasText: "Slow Tide" }).click();
+  const details = page.getByRole("region", { name: "Slow Tide" });
+  // On a phone, the facts are folded.
+  if (isMobile) await details.getByRole("button", { name: "More" }).click();
+  const copies = details.getByRole("region", { name: "Copies in other packs" });
+  await expect(copies.getByRole("button")).toHaveCount(1);
+  await expect(copies.getByRole("button")).toHaveText(/Reef Mix.*Hard 6.*Challenge 11/);
+  await copies.getByRole("button", { name: /Reef Mix/ }).click();
+  // The same chart is open, now of the other pack.
+  await expect(page).toHaveURL(/reef-mix/);
+  await expect(details.getByRole("button", { name: "Hard 6" }).first()).toHaveAttribute("aria-current", "true");
+  await expect(copies.getByRole("button")).toHaveText(/Harbor Mix/);
+
+  await page.goto("/library?q=neon&show=charts");
+  await charts(page).filter({ hasText: "Neon Harbor" }).first().click();
+  const alone = page.getByRole("region", { name: "Neon Harbor" });
+  if (isMobile) await alone.getByRole("button", { name: "More" }).click();
+  await expect(alone.getByText("Peak notes per second")).toBeVisible();
+  await expect(alone.getByText("Copies in other packs")).toBeHidden();
 });

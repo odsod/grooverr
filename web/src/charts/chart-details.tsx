@@ -8,10 +8,12 @@ import { quote } from "@/api/filter";
 import { ChartRadar } from "@/charts/chart-radar";
 import { formatBpm, formatLength, formatMean, formatMovement, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
+import { SongCopies } from "@/charts/song-copies";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChoice } from "@/components/level-choice";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { packOf } from "@/discover/format";
 import { usePublicationsOfSong } from "@/discover/use-catalogue";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
@@ -19,6 +21,7 @@ import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { LibraryMenu } from "@/library/library-menu";
+import type { Opened } from "@/songs/open-search";
 import { SongSync } from "@/sync/song-sync";
 import { useCheckInterval } from "@/sync/use-sync";
 
@@ -32,11 +35,12 @@ type ChartDetailsProps = {
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onAdd: (song: Song, chart: Chart) => void;
   onOpen: (chart: string) => void;
+  onOpenCopy: (copy: Opened) => void;
   onClose: () => void;
 };
 
 /** Reads the open chart, its song, and the other charts of the song. */
-export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDetailsProps) {
+export function ChartDetails({ path, ofSong: song, onOpenCopy, onClose, ...rest }: ChartDetailsProps) {
   // Here and not in the card, so that it stays when a person compares the levels of a song.
   const [isWhole, setIsWhole] = useState(false);
   const chart = useQuery(ChartService.method.getChart, { path });
@@ -71,6 +75,7 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
       onClose={onClose}
       isWhole={isWhole}
       onWhole={setIsWhole}
+      copies={songData && <SongCopies song={songData} chart={chart.data} onOpen={onOpenCopy} />}
       sync={songData && <SongSync key={songData.path} song={songData} />}
       menu={songData && <LibraryMenu of={{ song: songData }} onDeleted={onClose} />}
       {...rest}
@@ -78,9 +83,10 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
   );
 }
 
-/** The other packs of the catalogue that have a chart of this song. */
+/** The other packs of the catalogue that have a chart of this song, without those of its copies. */
 function FoundIn({ song }: { song: Song }) {
-  const others = usePublicationsOfSong(song.path).filter((publication) => publication.pack !== song.pack);
+  const packs = [song.path, ...song.copySongs].map(packOf);
+  const others = usePublicationsOfSong(song.path).filter(({ pack }) => !packs.includes(pack));
   if (others.length === 0) return null;
   return (
     <div className="contents">
@@ -101,7 +107,7 @@ function FoundIn({ song }: { song: Song }) {
   );
 }
 
-type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong"> & {
+type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong" | "onOpenCopy"> & {
   chart: Chart;
   /** Not there while it is read. */
   song: Song | undefined;
@@ -110,6 +116,8 @@ type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong"> & {
   /** On a phone, the banner and the numbers show only then, so that the list keeps its place. */
   isWhole: boolean;
   onWhole: (isWhole: boolean) => void;
+  /** The same song in other packs. */
+  copies: ReactNode;
   /** If the song is in time with its music. */
   sync: ReactNode;
   /** What concerns the whole song. */
@@ -131,6 +139,7 @@ export function ChartCard(props: ChartCardProps) {
     onClose,
     isWhole,
     onWhole,
+    copies,
     sync,
     menu,
   } = props;
@@ -224,7 +233,10 @@ export function ChartCard(props: ChartCardProps) {
         ))}
         {song && <FoundIn song={song} />}
       </dl>
-      <div className={cn("grid gap-3 empty:hidden", !isWhole && "max-md:hidden")}>{sync}</div>
+      <div className={cn("grid gap-3 empty:hidden", !isWhole && "max-md:hidden")}>
+        {copies}
+        {sync}
+      </div>
     </section>
   );
 }

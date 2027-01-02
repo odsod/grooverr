@@ -14,21 +14,28 @@ const COLORS: Record<Difficulty, string> = {
   [Difficulty.EDIT]: "bg-difficulty-edit",
 };
 
-type LevelChipProps = { difficulty: Difficulty; level: number; className?: string };
+type LevelChipProps = {
+  difficulty: Difficulty;
+  level: number;
+  /** For a level that is only there to compare. The number stays clear. */
+  isFaint?: boolean;
+  className?: string;
+};
 
 /** The level of a chart in the color of its slot. */
-export function LevelChip({ difficulty, level, className }: LevelChipProps) {
+export function LevelChip({ difficulty, level, isFaint = false, className }: LevelChipProps) {
   return (
     <span
       title={DIFFICULTY_NAMES[difficulty]}
       className={cn(
-        "gloss slant inline-flex h-6 w-14 shrink-0 items-center justify-center font-display text-lg text-difficulty-foreground tabular-nums",
-        COLORS[difficulty],
+        "slant relative inline-flex h-6 w-14 shrink-0 items-center justify-center font-display text-lg tabular-nums",
+        isFaint ? "text-foreground" : ["gloss text-difficulty-foreground", COLORS[difficulty]],
         className,
       )}
     >
       <span className="sr-only">{DIFFICULTY_NAMES[difficulty]} </span>
-      {level}
+      {isFaint && <span className={cn("absolute inset-0 opacity-25", COLORS[difficulty])} />}
+      <span className="relative">{level}</span>
     </span>
   );
 }
