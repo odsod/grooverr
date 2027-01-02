@@ -1,2 +1,7 @@
 # Exact versions, so that an update is a change that a person can see.
 savePrefix: ""
+# Cosmos asks for exact versions with known faults. It only runs on the computer of a developer. Take these away when it has newer ones.
+overrides:
+  "react-cosmos>glob": 15.0.20
+  "react-cosmos>ws": 8.23.4
+  "react-cosmos-plugin-vite>parse5": 8.1.1
