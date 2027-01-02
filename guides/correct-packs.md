@@ -12,7 +12,8 @@ Page: `/docs/ListPacks,ListSongs,ListSeries`
 - Songs whose arrows are not in time with the music: `ListSongs` with `parent: "packs/-"` and `filter: 'sync_measurement.state == "OUT_OF_SYNC"'`.
 - Songs where the measurement is not sure: `filter: 'sync_measurement.state == "UNCERTAIN"'`. A person must listen to them.
 - Songs whose music can sound poor: `filter: 'audio_format == "MP3" && audio_bitrate_kbps < 128'`. Grooverr cannot make them better, but a site can have a better copy.
-- Songs that the game cannot read: `filter: 'problems.size() > 0'`. The message of each says if ConvertSong can help.
+- Songs that the game cannot read: `filter: 'problems.size() > 0'`. The message of each says why.
+- Old songs that ConvertSong can help: `filter: 'simfile_format == "DWI"'`. Grooverr cannot convert an `SMA`.
 - What Grooverr has corrected already: `filter: 'corrected'`.
 
 ## 2. Correct the name, series, sort title or year

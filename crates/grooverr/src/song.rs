@@ -14,7 +14,7 @@ use grooverr_proto::v1::{
     GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse, RestoreSongRequest,
     Song, SongPreview, SongService, StepsType, UpdateSongRequest,
     problem::Reason,
-    song::{AudioFormat, sync_measurement},
+    song::{AudioFormat, SimfileFormat, sync_measurement},
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -352,6 +352,11 @@ pub const TABLE: Table = Table {
             kind: Kind::Number,
         },
         Field {
+            name: "simfile_format",
+            sql: "song.simfile_format",
+            kind: Kind::Name(filter::names::<SimfileFormat>),
+        },
+        Field {
             name: "sync_measurement.state",
             sql: "song.sync_measurement ->> '$.state'",
             kind: Kind::Name(filter::names::<sync_measurement::State>),
@@ -656,6 +661,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         play_count: row.get("play_count")?,
         audio_format: row::value(row, "audio_format")?,
         audio_bitrate_kbps: row.get("audio_bitrate_kbps")?,
+        simfile_format: row::value(row, "simfile_format")?,
         ..Song::default()
     })
 }

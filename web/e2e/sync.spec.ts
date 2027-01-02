@@ -74,7 +74,7 @@ const MARKED = { [`${FOLDER}/Pack.ini`]: Buffer.from(`[Group]\nVersion=1\nDispla
 async function openPack(page: Page, grooverr: Grooverr, songs: Record<string, Buffer>) {
   await grooverr.setUp();
   await grooverr.addFiles(songs);
-  const count = Object.keys(songs).filter((path) => path.endsWith(".sm")).length;
+  const count = Object.keys(songs).filter((path) => /\.(sm|dwi)$/.test(path)).length;
   await expect
     .poll(async () => (await listSongs(grooverr)).filter((song) => song.syncMeasurement).length, { timeout: 15_000 })
     .toBe(count);
@@ -213,12 +213,17 @@ test("AC-57: the words of experts are only behind a press", async ({ page, groov
   await expect(dialog.getByLabel("New offset of Drift Protocol")).toHaveValue("−0.009");
 });
 
-test("AC-58, AC-59: the details say the format and bitrate of the music", async ({ page, grooverr, isMobile }) => {
+test("AC-58, AC-59, AC-61: the details say the format and bitrate of the music, and the format of the simfile", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
   await openPack(page, grooverr, NINTH);
   const sync = await openSong(page, "Ninth Floor", isMobile);
   await sync.getByText("Details").click();
   await expect(sync.getByRole("definition").nth(0)).toHaveText("WAV");
   await expect(sync.getByRole("definition").nth(1)).toHaveText("353 kbit/s");
+  await expect(sync.getByRole("definition").nth(2)).toHaveText("SM");
 });
 
 test("AC-58: an MP3 with the name of an Ogg says what it is", async ({ page, grooverr, isMobile }) => {
@@ -296,7 +301,7 @@ test("AC-60: find songs by the format and the bitrate of their music", async ({ 
   );
   await openPack(page, grooverr, { ...DRIFT, ...Object.fromEntries(named) });
   await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await page.getByRole("button", { name: "Music", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "MP3" }).click();
   const songs = page.getByRole("table", { name: "Songs", exact: true });
   await expect(songs.getByRole("button", { name: "Silent Pier" })).toBeVisible();
@@ -307,7 +312,7 @@ test("AC-60: find songs by the format and the bitrate of their music", async ({ 
   await expect(row).not.toContainText("128");
   await songs.getByRole("button", { name: "Columns" }).click();
   const menu = page.getByRole("dialog", { name: "Columns" });
-  await menu.getByRole("switch", { name: "Format" }).click();
+  await menu.getByRole("switch", { name: "Music" }).click();
   await menu.getByRole("switch", { name: "Bitrate" }).click();
   await page.keyboard.press("Escape");
   await expect(row).toContainText(/MP3.*128/);
@@ -315,6 +320,31 @@ test("AC-60: find songs by the format and the bitrate of their music", async ({ 
   await page.goto("/library?bitrate=256");
   await expect(songs.getByRole("button", { name: "Drift Protocol" })).toBeVisible();
   await expect(songs.getByRole("button", { name: "Silent Pier" })).toHaveCount(0);
+});
+
+test("AC-61: find songs by the format of their simfile, also those that the game cannot read", async ({
+  page,
+  grooverr,
+}) => {
+  const old = { [`${FOLDER}/Old Song/song.dwi`]: Buffer.from("#TITLE:Old Song;#BPM:120;#SINGLE:BASIC:1:8000;") };
+  await openPack(page, grooverr, { ...DRIFT, ...old });
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Simfile", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "DWI" }).click();
+  const songs = page.getByRole("table", { name: "Songs", exact: true });
+  const row = songs.getByRole("row").filter({ hasText: "ConvertSong" });
+  await expect(row).toHaveCount(1);
+  await expect(songs.getByRole("button", { name: "Drift Protocol" })).toHaveCount(0);
+
+  await expect(row).not.toContainText("DWI");
+  await songs.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("dialog", { name: "Columns" }).getByRole("switch", { name: "Simfile" }).click();
+  await page.keyboard.press("Escape");
+  await expect(row).toContainText("DWI");
+
+  await page.goto("/library?simfile=sm");
+  await expect(songs.getByRole("button", { name: "Drift Protocol" })).toBeVisible();
+  await expect(row).toHaveCount(0);
 });
 
 test("AC-53: an Admin turns the check off and on", async ({ page, grooverr }) => {

@@ -43,6 +43,14 @@ export const BITRATES = {
   "256": { name: "256 kbit/s and up", filter: "audio_bitrate_kbps >= 256" },
 };
 
+/** The formats of the simfile, the newest first. Grooverr reads no steps from the last two, so such a song has no style and no level. */
+export const SIMFILES = {
+  ssc: { name: "SSC", filter: 'simfile_format == "SSC"', hasSteps: true },
+  sm: { name: "SM", filter: 'simfile_format == "SM"', hasSteps: true },
+  dwi: { name: "DWI", filter: 'simfile_format == "DWI"', hasSteps: false },
+  sma: { name: "SMA", filter: 'simfile_format == "SMA"', hasSteps: false },
+};
+
 const PLAYED = { yes: 'played_by("players/me")', no: '!played_by("players/me")' };
 
 /** The orders of ListCharts that the list offers. `-` has the highest first. */
@@ -76,6 +84,8 @@ export type LibrarySearch = LevelRange &
     /** Of the music. Only songs have them. */
     format?: keyof typeof FORMATS | undefined;
     bitrate?: keyof typeof BITRATES | undefined;
+    /** The format of the simfile. Only songs have it. */
+    simfile?: keyof typeof SIMFILES | undefined;
     /** Only those with a heart. */
     heart?: true | undefined;
     /** The path of the event that the pack belongs to. */
@@ -98,6 +108,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
   const sync = keyOf(SYNCS, search.sync);
   const format = keyOf(FORMATS, search.format);
   const bitrate = keyOf(BITRATES, search.bitrate);
+  const simfile = keyOf(SIMFILES, search.simfile);
   const show = TYPES.find((type) => type === search.show);
   const sort = SORTS.find((each) => each === search.sort);
   const min = readLevel(search.min);
@@ -117,6 +128,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
     ...(sync && { sync }),
     ...(format && { format }),
     ...(bitrate && { bitrate }),
+    ...(simfile && { simfile }),
     ...(search.heart === true && { heart: true as const }),
     ...(typeof event === "string" && { event }),
     ...(typeof tag === "string" && { tag }),
@@ -149,10 +161,13 @@ function sharedFilters({ q, bpm, length, played, heart }: LibrarySearch): string
 }
 
 /** What only a song knows, and no chart. */
-function onlySongFilters({ sync, format, bitrate }: LibrarySearch): string[] {
-  return [sync && SYNCS[sync].filter, format && FORMATS[format].filter, bitrate && BITRATES[bitrate].filter].filter(
-    (part) => typeof part === "string",
-  );
+function onlySongFilters({ sync, format, bitrate, simfile }: LibrarySearch): string[] {
+  return [
+    sync && SYNCS[sync].filter,
+    format && FORMATS[format].filter,
+    bitrate && BITRATES[bitrate].filter,
+    simfile && SIMFILES[simfile].filter,
+  ].filter((part) => typeof part === "string");
 }
 
 /** If it asks for what no chart knows, so that it finds only songs. */
@@ -194,12 +209,14 @@ export function chartFilter(search: SongSearch, stepsType: StepsType): string {
 
 /** The songs that fit the search, as the `filter` of ListSongs. One level that fits is enough. */
 export function songFilter(search: SongSearch, stepsType: StepsType): string {
-  const { min, max, packs } = search;
-  const steps = [`s.steps_type == "${StepsType[stepsType]}"`];
+  const { min, max, packs, simfile } = search;
+  const hasSteps = !simfile || SIMFILES[simfile].hasSteps;
+  const steps = hasSteps ? [`s.steps_type == "${StepsType[stepsType]}"`] : [];
   if (min !== undefined) steps.push(`s.level >= ${min}`);
   if (max !== undefined) steps.push(`s.level <= ${max}`);
   steps.push(...movementFilters(search, stepsType, "s.stats"));
-  const parts = [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search), ...onlySongFilters(search)];
+  const parts = [...sharedFilters(search), ...onlySongFilters(search)];
+  if (steps.length > 0) parts.unshift(`steps.exists(s, ${steps.join(" && ")})`);
   if (packs) parts.push(`pack in [${packs.map(quote).join(", ")}]`);
   return parts.join(" && ");
 }
@@ -216,6 +233,7 @@ export const NO_FILTERS = {
   sync: undefined,
   format: undefined,
   bitrate: undefined,
+  simfile: undefined,
   heart: undefined,
   event: undefined,
   tag: undefined,
@@ -223,7 +241,8 @@ export const NO_FILTERS = {
 
 /** What a search asks for, in words, and the change that takes each of it away. */
 export function labelsOf(search: LibrarySearch, eventName: (path: string) => string) {
-  const { q, min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, heart, event, tag } = search;
+  const { q, min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, simfile, heart, event, tag } =
+    search;
   const labels: { text: string | undefined | false; without: LibrarySearch }[] = [
     { text: q, without: { q: undefined } },
     { text: rangeText("Level", min, max), without: { min: undefined, max: undefined } },
@@ -234,6 +253,7 @@ export function labelsOf(search: LibrarySearch, eventName: (path: string) => str
     { text: sync && SYNCS[sync].name, without: { sync: undefined } },
     { text: format && FORMATS[format].name, without: { format: undefined } },
     { text: bitrate && BITRATES[bitrate].name, without: { bitrate: undefined } },
+    { text: simfile && SIMFILES[simfile].name, without: { simfile: undefined } },
     { text: heart && "Hearts", without: { heart: undefined } },
     { text: event && eventName(event), without: { event: undefined } },
     { text: tag, without: { tag: undefined } },

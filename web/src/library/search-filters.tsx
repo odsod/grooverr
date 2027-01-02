@@ -15,6 +15,7 @@ import {
   type LibrarySearch,
   LOWEST_MOVEMENT,
   NO_FILTERS,
+  SIMFILES,
   SYNCS,
 } from "@/library/search";
 import { usePlayStyle } from "@/songs/play-style";
@@ -31,7 +32,8 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
   const { stepsType } = usePlayStyle();
-  const { min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, heart, event, tag, show } = search;
+  const { min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, simfile, heart, event, tag, show } =
+    search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
     name: names.event(value),
@@ -68,7 +70,7 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
                 onChange={(next) => onChange({ sync: next })}
               />
               <ChoiceFilter
-                name="Format"
+                name="Music"
                 options={optionsOf(FORMATS)}
                 value={format}
                 onChange={(next) => onChange({ format: next })}
@@ -78,6 +80,12 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
                 options={optionsOf(BITRATES)}
                 value={bitrate}
                 onChange={(next) => onChange({ bitrate: next })}
+              />
+              <ChoiceFilter
+                name="Simfile"
+                options={optionsOf(SIMFILES)}
+                value={simfile}
+                onChange={(next) => onChange({ simfile: next })}
               />
             </>
           )}

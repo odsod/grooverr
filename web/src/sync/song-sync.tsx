@@ -9,6 +9,7 @@ import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
 import { bitrateText, formatText } from "@/songs/audio";
+import { simfileText } from "@/songs/simfile";
 import { FixDialog } from "@/sync/fix-dialog";
 import { FixResult } from "@/sync/fix-result";
 import { RestoreDialog } from "@/sync/restore-dialog";
@@ -137,10 +138,11 @@ function Details({ song, pack, onSet }: Omit<SongSyncCardProps, "onRestore">) {
   const own = readOffset(typed);
   const id = useId();
   const isMeasured = syncMeasurement && syncMeasurement.problems.length === 0;
-  const [format, bitrate] = [formatText(song), bitrateText(song)];
+  const [format, bitrate, simfile] = [formatText(song), bitrateText(song), simfileText(song)];
   const facts = [
-    format && ["Format", format],
+    format && ["Music", format],
     bitrate && ["Bitrate", bitrate],
+    simfile && ["Simfile", simfile],
     ["Offset in the file", `${offsetText(offsetSeconds)} s`],
     isMeasured && ["Measured offset", `${offsetText(syncMeasurement.offsetSeconds)} s`],
     isMeasured && ["How clear", `${Math.round(syncMeasurement.confidence * 100)}%`],

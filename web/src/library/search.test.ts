@@ -5,6 +5,11 @@ import { PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { chartFilter, findPacks, labelsOf, readLibrarySearch, songFilter } from "@/library/search";
 
+/** What an address finds in singles. */
+function find(search: Record<string, unknown>): string {
+  return songFilter(readLibrarySearch(search), StepsType.DANCE_SINGLE);
+}
+
 test("a search without words or levels finds all charts of the style", () => {
   expect(chartFilter({}, StepsType.DANCE_SINGLE)).toBe('steps_type == "DANCE_SINGLE"');
   expect(chartFilter({}, StepsType.DANCE_DOUBLE)).toBe('steps_type == "DANCE_DOUBLE"');
@@ -58,6 +63,14 @@ test("the format and the bitrate of the music are two filters, and only songs ha
     { text: "MP3", without: { format: undefined } },
     { text: "256 kbit/s and up", without: { bitrate: undefined } },
   ]);
+});
+
+test("a song with a simfile that nobody reads has no steps, so no style is asked for", () => {
+  expect(find({ simfile: "sm" })).toBe('steps.exists(s, s.steps_type == "DANCE_SINGLE") && simfile_format == "SM"');
+  expect(find({ simfile: "dwi" })).toBe('simfile_format == "DWI"');
+  expect(find({ simfile: "dwi", min: 9 })).toBe('steps.exists(s, s.level >= 9) && simfile_format == "DWI"');
+  expect(chartFilter({ simfile: "dwi" }, StepsType.DANCE_SINGLE)).toBe("false");
+  expect(labelsOf({ simfile: "dwi" }, String)).toEqual([{ text: "DWI", without: { simfile: undefined } }]);
 });
 
 test("an 11 plays like 11.0 to 11.9, and doubles have no such number", () => {

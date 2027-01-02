@@ -238,6 +238,7 @@ pub struct ListSongsRequest {
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync_measurement.state`. With `==`, `!=` and `in`, such as `sync_measurement.state == "OUT_OF_SYNC"`.
     /// - Name of the format of the music: `audio_format`. With `==`, `!=` and `in`. `null` finds those without music.
+    /// - Name of the format of the simfile: `simfile_format`. With `==`, `!=` and `in`.
     /// - What was measured, as numbers: `sync_measurement.bias_seconds` and `sync_measurement.confidence`. Like the state, they find no song
     ///   without a measurement.
     /// - True or false: `has_lua`, `corrected`.
@@ -273,6 +274,7 @@ pub struct ListSongsRequest {
     ///   `sync_measurement.state == "OUT_OF_SYNC" && sync_measurement.bias_seconds >= 0.005 && sync_measurement.bias_seconds <= 0.013`
     /// - Songs whose music is an MP3: `audio_format == "MP3"`
     /// - Those that can sound poor: `audio_format == "MP3" && audio_bitrate_kbps < 128`
+    /// - Songs that only an old game can read, and ConvertSong can help: `simfile_format == "DWI"`
     /// - Songs that Grooverr corrected: `corrected`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///
