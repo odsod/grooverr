@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2027-01-01
+updated: 2027-01-02
 design:
   - ../adr/0004-original-files.md
   - ../adr/0051-measured-sync.md
@@ -109,8 +109,6 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - Filter songs by "Out of sync", "In sync" or "Not sure" → only those are in the list.
 - Filter songs by the format of their music, or by its bitrate, such as MP3 and below 128 kbit/s → only those are in the list. They are two filters, because each is of use alone. A
   chart does not know its music or its sync, so with such a filter there are no charts.
-- An MP3 measures as out of sync → it says "Not sure", because such values are often wrong. "Fix sync" on a pack names it, and changes it only if the person ticks it.
-  The song says that it is an MP3, and that a person must listen.
 - Open "Details" of a song → the format of its music and its average bitrate, such as MP3 and 192 kbit/s, also if the file has the wrong name. So a person sees why the game does not play an MP3 that is named
   `.ogg`. A song without music has neither, one whose length the game cannot read has no bitrate, and a format that Grooverr does not know says so.
 - Songs are being measured → the sign in the top bar and the page "Background work" say how many are done.
@@ -257,7 +255,7 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     flow._
 57. **AC-57** A song and a pack are out of sync → the page says it without the words NULL, ITG, offset or `Pack.ini`, until "Details" or "Advanced" is open. _Check: page flow._
 58. **AC-58** Songs with music in each format, one with the wrong name, one with a format that nobody knows and one without music → each says the right one, and a filter finds the
-    songs with MP3. The page shows it in "Details", and says of an MP3 that is not sure that it is one. _Check: system test, page flow._
+    songs with MP3. The page shows it in "Details". _Check: system test, page flow._
 59. **AC-59** An MP3 with 128 kbit/s and an image of 1 MB in its tags → the song says 128 kbit/s. A list can be filtered and sorted by it. The page shows it in "Details". _Check: system
     test, page flow._
 60. **AC-60** Songs as MP3 and as WAV → the filters "Format" and "Bitrate" each find the right ones, and the columns "Format" and "Bitrate" show them when a person turns them on.

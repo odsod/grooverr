@@ -31,7 +31,6 @@ Issues: [#46](https://github.com/odsod/grooverr/issues/46), and the sync part of
 
 ## Open questions
 
-- Is the spread of songs with MP3 in the songs, or in the measurement? [#199](https://github.com/odsod/grooverr/issues/199) finds out. Until then, such a song is uncertain and not out of sync.
 - Does DeadSync play the music files that its decoder refuses here?
 
 ## Done when
@@ -42,6 +41,7 @@ Issues: [#46](https://github.com/odsod/grooverr/issues/46), and the sync part of
 
 Newest first.
 
+- 2027-01-02: The spread of songs with MP3 is in the songs, and not in the measurement ([research](../research/9ms-sync.md#mp3-2027-01-02)). So an MP3 can be out of sync as all others.
 - 2027-01-01: The judge of `mise run validate` applied the label of `Pack.ini`, which DeadSync does not do by default. Corrected: no differences.
 - 2027-01-01: Steps 4 to 7 are done. "Restore originals" of a pack asks first, because the name and the series that a person gave it go back too.
 - 2027-01-01: Step 3 is done: songs that say ITG measure 9.1 ms, and songs that say NULL 0.0 ms ([research](../research/9ms-sync.md#real-songs)). So "Fix sync" takes the measured value, and measuring is on by default.

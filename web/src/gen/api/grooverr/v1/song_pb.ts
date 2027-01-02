@@ -371,8 +371,7 @@ export enum Song_SyncMeasurement_State {
   OUT_OF_SYNC = 2,
 
   /**
-   * The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
-   * sync: those are often wrong.
+   * The numbers are not sure enough, so a person must listen: the `confidence` is below 0.8.
    *
    * @generated from enum value: UNCERTAIN = 3;
    */
@@ -413,7 +412,7 @@ export enum Song_AudioFormat {
   OGG_VORBIS = 2,
 
   /**
-   * MP3. Its measured sync is less sure than that of the others.
+   * MP3.
    *
    * @generated from enum value: MP3 = 3;
    */
