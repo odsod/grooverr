@@ -13,17 +13,6 @@ use crate::support::{
 
 const ARROWCLOUD: &str = "sites/arrowcloud";
 
-async fn short_until(_server: &TestServer, done: impl AsyncFn() -> bool) {
-    let wait = async {
-        while !done().await {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(5), wait)
-        .await
-        .expect("it takes too long");
-}
-
 fn chart_answers(server: &TestServer) -> std::collections::HashMap<String, String> {
     let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
     let mut statement = conn
@@ -142,12 +131,13 @@ async fn arrowcloud_songs_are_kept_and_fill_the_publication() {
     let arrowcloud = FakeSite::start(arrowcloud_songs()).await;
     let smo = FakeSite::start(smo_pack()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async {
-        chart_answers(&server)
-            .get("charts:401")
-            .is_some_and(|answer| answer.contains("\"songs\""))
-    })
-    .await;
+    server
+        .until(|| async {
+            chart_answers(&server)
+                .get("charts:401")
+                .is_some_and(|answer| answer.contains("\"songs\""))
+        })
+        .await;
     let saved: Json = serde_json::from_str(&chart_answers(&server)["charts:401"]).unwrap();
     assert_eq!(
         saved,
@@ -187,15 +177,16 @@ async fn arrowcloud_songs_are_kept_and_fill_the_publication() {
     );
 
     let publication = "publications/alpha-pack";
-    short_until(&server, || async {
-        let got = server
-            .member()
-            .call("GetPublication", json!({"path": publication}))
-            .await
-            .unwrap();
-        got["songsKnown"] == true
-    })
-    .await;
+    server
+        .until(|| async {
+            let got = server
+                .member()
+                .call("GetPublication", json!({"path": publication}))
+                .await
+                .unwrap();
+            got["songsKnown"] == true
+        })
+        .await;
     let got = server
         .member()
         .call("GetPublication", json!({"path": publication}))
@@ -265,15 +256,16 @@ async fn arrowcloud_songs_are_kept_and_fill_the_publication() {
         )
         .await
         .unwrap();
-    short_until(&server, || async {
-        server
-            .member()
-            .call("GetPublication", json!({"path": publication}))
-            .await
-            .unwrap()["songsKnown"]
-            == false
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("GetPublication", json!({"path": publication}))
+                .await
+                .unwrap()["songsKnown"]
+                == false
+        })
+        .await;
     let songs = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
@@ -290,12 +282,13 @@ async fn an_old_chart_answer_is_read_again() {
     let arrowcloud = FakeSite::start(arrowcloud_songs()).await;
     let smo = FakeSite::start(smo_pack()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async {
-        chart_answers(&server)
-            .get("charts:401")
-            .is_some_and(|answer| answer.contains("\"songs\""))
-    })
-    .await;
+    server
+        .until(|| async {
+            chart_answers(&server)
+                .get("charts:401")
+                .is_some_and(|answer| answer.contains("\"songs\""))
+        })
+        .await;
     let database = server.folder().join("config/grooverr.db");
     {
         let conn = rusqlite::Connection::open(&database).unwrap();
@@ -323,18 +316,19 @@ async fn an_old_chart_answer_is_read_again() {
             config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
-    short_until(&server, || async {
-        arrowcloud
-            .paths()
-            .iter()
-            .filter(|path| path.starts_with("/simfiles?"))
-            .count()
-            > asked
-            && chart_answers(&server)
-                .get("charts:401")
-                .is_some_and(|answer| answer.contains("\"songs\""))
-    })
-    .await;
+    server
+        .until(|| async {
+            arrowcloud
+                .paths()
+                .iter()
+                .filter(|path| path.starts_with("/simfiles?"))
+                .count()
+                > asked
+                && chart_answers(&server)
+                    .get("charts:401")
+                    .is_some_and(|answer| answer.contains("\"songs\""))
+        })
+        .await;
 }
 
 #[tokio::test]
@@ -398,14 +392,15 @@ new Chart(document.getElementById('difficultyChart').getContext('2d'), {
     )
     .await;
     let publication = "publications/alpha-pack";
-    short_until(&server, || async {
-        server
-            .list("ListPublications", json!({}))
-            .await
-            .iter()
-            .any(|pack| pack["displayName"] == "Alpha Pack")
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .list("ListPublications", json!({}))
+                .await
+                .iter()
+                .any(|pack| pack["displayName"] == "Alpha Pack")
+        })
+        .await;
     let answer = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
@@ -426,15 +421,16 @@ new Chart(document.getElementById('difficultyChart').getContext('2d'), {
     assert_eq!(second["minLevel"], 4, "{second}");
     assert_eq!(second["maxLevel"], 17, "{second}");
 
-    short_until(&server, || async {
-        !server
-            .list("ListPublications", json!({}))
-            .await
-            .first()
-            .and_then(|pack| pack.get("levels"))
-            .is_none_or(Json::is_null)
-    })
-    .await;
+    server
+        .until(|| async {
+            !server
+                .list("ListPublications", json!({}))
+                .await
+                .first()
+                .and_then(|pack| pack.get("levels"))
+                .is_none_or(Json::is_null)
+        })
+        .await;
     let got = server
         .member()
         .call("GetPublication", json!({"path": publication}))
@@ -558,12 +554,13 @@ async fn numbers_of_a_site_are_fields_with_their_orders() {
     let arrowcloud = FakeSite::start(weekly_site()).await;
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async {
-        // The time decides the order of packs with equal numbers, and comes later, with the details.
-        let packs = server.list("ListPublications", json!({})).await;
-        packs.len() == 4 && packs.iter().all(|pack| pack["publishTime"].is_string())
-    })
-    .await;
+    server
+        .until(|| async {
+            // The time decides the order of packs with equal numbers, and comes later, with the details.
+            let packs = server.list("ListPublications", json!({})).await;
+            packs.len() == 4 && packs.iter().all(|pack| pack["publishTime"].is_string())
+        })
+        .await;
     let all = server.list("ListPublications", json!({})).await;
     let find = |name: &str| {
         all.iter()
@@ -639,13 +636,14 @@ async fn numbers_of_a_site_are_fields_with_their_orders() {
         .await
         .unwrap();
     let counted = json!({"filter": "arrowcloud_popularity != null"});
-    short_until(&server, || async {
-        server
-            .list("ListPublications", counted.clone())
-            .await
-            .is_empty()
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .list("ListPublications", counted.clone())
+                .await
+                .is_empty()
+        })
+        .await;
     let rest = server.list("ListPublications", json!({})).await;
     assert_eq!(rest.len(), 4, "{rest:?}");
     assert!(rest.iter().all(|pack| pack["songCount"] == 1), "{rest:?}");
@@ -662,7 +660,9 @@ async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week(
     let arrowcloud = FakeSite::start(weekly_site()).await;
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async { pack_requests(&arrowcloud).len() == 6 }).await;
+    server
+        .until(|| async { pack_requests(&arrowcloud).len() == 6 })
+        .await;
     let asked = pack_requests(&arrowcloud);
     assert!(asked[0].contains("packId=2&"), "{asked:?}");
     // It asks for about as many plays as the pack had.
@@ -672,7 +672,9 @@ async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week(
     // Nobody played the others.
     assert!(asked[4].contains("packId=3&"), "{asked:?}");
     assert!(asked[5].contains("packId=4&"), "{asked:?}");
-    short_until(&server, || async { chart_answers(&server).len() == 4 }).await;
+    server
+        .until(|| async { chart_answers(&server).len() == 4 })
+        .await;
 
     let age = |days: i64| {
         let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
@@ -697,7 +699,9 @@ async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week(
             config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
-    short_until(&server, || async { pack_requests(&arrowcloud).len() > 6 }).await;
+    server
+        .until(|| async { pack_requests(&arrowcloud).len() > 6 })
+        .await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let asked = pack_requests(&arrowcloud);
     assert_eq!(asked[6..], ["/pack/1/recent-plays?page=1&limit=10"]);
@@ -726,10 +730,9 @@ async fn plays_on_etterna_online_come_from_its_list_of_all_packs() {
         })
         .await;
     let played = json!({"filter": "etterna_online_play_count > 0", "order_by": "-etterna_online_play_count"});
-    short_until(&server, || async {
-        server.list("ListPublications", played.clone()).await.len() == 2
-    })
-    .await;
+    server
+        .until(|| async { server.list("ListPublications", played.clone()).await.len() == 2 })
+        .await;
     let list = server.list("ListPublications", played).await;
     let of = |pack: &Json| {
         (
@@ -749,8 +752,12 @@ async fn an_older_database_asks_for_the_list_and_not_again_for_charts_and_plays(
     let arrowcloud = FakeSite::start(weekly_site()).await;
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async { chart_answers(&server).len() == 4 }).await;
-    short_until(&server, || async { pack_requests(&arrowcloud).len() == 6 }).await;
+    server
+        .until(|| async { chart_answers(&server).len() == 4 })
+        .await;
+    server
+        .until(|| async { pack_requests(&arrowcloud).len() == 6 })
+        .await;
     let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
     // An older version saved the list of this site under another name and in another form.
     let changed = conn.execute(
@@ -770,11 +777,12 @@ async fn an_older_database_asks_for_the_list_and_not_again_for_charts_and_plays(
             config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
-    short_until(&server, || async {
-        let counted = json!({"filter": "arrowcloud_weekly_play_count > 0"});
-        server.list("ListPublications", counted).await.len() == 2
-    })
-    .await;
+    server
+        .until(|| async {
+            let counted = json!({"filter": "arrowcloud_weekly_play_count > 0"});
+            server.list("ListPublications", counted).await.len() == 2
+        })
+        .await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let paths = arrowcloud.paths();
     assert_eq!(paths[asked..].len(), 1, "{:?}", &paths[asked..]);
@@ -790,13 +798,14 @@ async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show
         let request = json!({"parent": "publications/-", "order_by": "-arrowcloud_weekly_play_count", "filter": filter});
         server.list("ListPublicationSongs", request).await
     };
-    short_until(&server, || async {
-        let songs = list("arrowcloud_weekly_play_count > 0").await;
-        songs.len() == 4
-            && list("other_publications.size() == 1").await.len() == 2
-            && list("!repeat").await.len() == 5
-    })
-    .await;
+    server
+        .until(|| async {
+            let songs = list("arrowcloud_weekly_play_count > 0").await;
+            songs.len() == 4
+                && list("other_publications.size() == 1").await.len() == 2
+                && list("!repeat").await.len() == 5
+        })
+        .await;
     let plays = |songs: &[Json]| {
         let of = |song: &Json| {
             let name = song["displayName"].as_str().unwrap().to_owned();
@@ -845,10 +854,9 @@ async fn songs_have_the_same_order_each_time_and_an_exact_title_is_first() {
             .map(|song| song["displayName"].as_str().unwrap().to_owned())
             .collect::<Vec<_>>()
     };
-    short_until(&server, || async {
-        list("max_level == 9").await.len() == 6
-    })
-    .await;
+    server
+        .until(|| async { list("max_level == 9").await.len() == 6 })
+        .await;
     let first = list("max_level == 9").await;
     for _ in 0..10 {
         assert_eq!(list("max_level == 9").await, first);
@@ -881,14 +889,15 @@ async fn exact_levels_win_over_a_pack_page_range() {
     .await;
     let server = arrowcloud_server(&arrowcloud, &site).await;
     let publication = "publications/alpha-pack";
-    short_until(&server, || async {
-        server
-            .list("ListPublications", json!({}))
-            .await
-            .iter()
-            .any(|pack| pack["displayName"] == "Alpha Pack")
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .list("ListPublications", json!({}))
+                .await
+                .iter()
+                .any(|pack| pack["displayName"] == "Alpha Pack")
+        })
+        .await;
     let songs = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
@@ -944,25 +953,25 @@ new Chart(ctx, { data: { labels: [1, 9], datasets: [{ data: [2, 2] }] } });
     )
     .await;
     let publication = "publications/alpha-pack";
-    short_until(&server, || async {
-        server.list("ListPublications", json!({})).await.len() == 1
-    })
-    .await;
+    server
+        .until(|| async { server.list("ListPublications", json!({})).await.len() == 1 })
+        .await;
     let songs = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
         .await
         .unwrap();
     assert_eq!(songs["results"].as_array().unwrap().len(), 1, "{songs}");
-    short_until(&server, || async {
-        server
-            .member()
-            .call("GetPublication", json!({"path": publication}))
-            .await
-            .unwrap()["songsKnown"]
-            == true
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("GetPublication", json!({"path": publication}))
+                .await
+                .unwrap()["songsKnown"]
+                == true
+        })
+        .await;
     let got = server
         .member()
         .call("GetPublication", json!({"path": publication}))
@@ -1059,20 +1068,20 @@ async fn song_lists_filter_by_event_tag_and_publication_without_asking_sites() {
         folder,
     )
     .await;
-    short_until(&server, || async {
-        server.list("ListPublications", json!({})).await.len() == 3
-    })
-    .await;
-    short_until(&server, || async {
-        server
-            .list("ListPublications", json!({}))
-            .await
-            .iter()
-            .filter(|pack| pack.get("tags").is_some())
-            .count()
-            == 2
-    })
-    .await;
+    server
+        .until(|| async { server.list("ListPublications", json!({})).await.len() == 3 })
+        .await;
+    server
+        .until(|| async {
+            server
+                .list("ListPublications", json!({}))
+                .await
+                .iter()
+                .filter(|pack| pack.get("tags").is_some())
+                .count()
+                == 2
+        })
+        .await;
     for name in ["ITL Online 2026 Alpha", "Other Beta"] {
         let path = server
             .list("ListPublications", json!({}))
@@ -1089,19 +1098,20 @@ async fn song_lists_filter_by_event_tag_and_publication_without_asking_sites() {
             .await
             .unwrap();
     }
-    short_until(&server, || async {
-        let publications = server.list("ListPublications", json!({})).await;
-        let alpha = publications
-            .iter()
-            .find(|pack| pack["displayName"] == "ITL Online 2026 Alpha")
-            .unwrap();
-        let gamma = publications
-            .iter()
-            .find(|pack| pack["displayName"] == "ITL Online 2026 Gamma")
-            .unwrap();
-        alpha["songsKnown"] == true && gamma["songsKnown"] == false
-    })
-    .await;
+    server
+        .until(|| async {
+            let publications = server.list("ListPublications", json!({})).await;
+            let alpha = publications
+                .iter()
+                .find(|pack| pack["displayName"] == "ITL Online 2026 Alpha")
+                .unwrap();
+            let gamma = publications
+                .iter()
+                .find(|pack| pack["displayName"] == "ITL Online 2026 Gamma")
+                .unwrap();
+            alpha["songsKnown"] == true && gamma["songsKnown"] == false
+        })
+        .await;
     let asked_smo = smo.requests().len();
     let asked_sheet = sheet.requests().len();
     let names = |answer: &Json| {
@@ -1218,14 +1228,15 @@ async fn a_preview_comes_from_the_first_site_that_works() {
     let first = json!({"path": stepmania, "site": {"priority": 1}, "update_mask": "priority"});
     server.admin().call("UpdateSite", first).await.unwrap();
     let publication = "publications/alpha-pack";
-    short_until(&server, || async {
-        server
-            .list("ListPublications", json!({}))
-            .await
-            .iter()
-            .any(|pack| pack["displayName"] == "Alpha Pack")
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .list("ListPublications", json!({}))
+                .await
+                .iter()
+                .any(|pack| pack["displayName"] == "Alpha Pack")
+        })
+        .await;
     let songs = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
@@ -1247,13 +1258,14 @@ async fn a_preview_comes_from_the_first_site_that_works() {
     server
         .call("RefreshSite", json!({"path": "sites/stepmania-online"}))
         .await;
-    short_until(&server, || async {
-        server
-            .call("GetSite", json!({"path": "sites/stepmania-online"}))
-            .await["state"]
-            == "SUSPENDED"
-    })
-    .await;
+    server
+        .until(|| async {
+            server
+                .call("GetSite", json!({"path": "sites/stepmania-online"}))
+                .await["state"]
+                == "SUSPENDED"
+        })
+        .await;
     let songs = server
         .member()
         .call("ListPublicationSongs", json!({"parent": publication}))
@@ -1276,10 +1288,9 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
     let arrowcloud = FakeSite::start(arrowcloud_songs()).await;
     let smo = FakeSite::start(smo_pack()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
-    short_until(&server, || async {
-        !server.list("ListPublications", json!({})).await.is_empty()
-    })
-    .await;
+    server
+        .until(|| async { !server.list("ListPublications", json!({})).await.is_empty() })
+        .await;
     let cases = [
         ("ListPacks", json!({})),
         ("ListSongs", json!({"parent": "packs/-"})),

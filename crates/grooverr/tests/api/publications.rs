@@ -725,7 +725,10 @@ async fn a_site_that_waits_does_not_make_the_worker_loop() {
     config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    let site = json!({"path": "sites/stepmania-online"});
+    server
+        .until(|| async { server.call("GetSite", site.clone()).await["state"] == "SUSPENDED" })
+        .await;
     let asked = smo.requests().len();
     assert!(asked <= 2, "{asked}");
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -941,6 +944,7 @@ async fn a_list_that_is_gone_is_asked_only_once() {
         folder,
     )
     .await;
+    server.until(|| async { !site.requests().is_empty() }).await;
     tokio::time::sleep(Duration::from_millis(2500)).await;
     assert_eq!(site.requests().len(), 1, "{:?}", site.paths());
     let _ = server.stop().await;
@@ -1922,9 +1926,9 @@ async fn alpha_site() -> FakeSite {
     .await
 }
 
-/// The only pack, when `ArrowCloud` has said something of it.
+/// The only pack, when both sites have said all of it. They answer in any order.
 async fn counted_pack(server: &TestServer) -> Json {
-    let counted = json!({"filter": "arrowcloud_popularity != null"});
+    let counted = json!({"filter": "arrowcloud_popularity != null && publish_time != null"});
     wait_for_count(server, "ListPublications", counted.clone(), 1).await;
     server.list("ListPublications", counted).await.remove(0)
 }
