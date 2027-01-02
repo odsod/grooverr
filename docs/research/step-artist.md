@@ -79,6 +79,12 @@ In 3,652 `.ssc` files of the same collection, with 14,096 charts (some files are
 - **ITGdb** names the authors of a pack in its list.
 - **The spreadsheet of the community** has them for 1,194 of 2,058 packs, and 189 of these say "Various". It names 81 of the 300, and 14 of the first 20.
 
+### Packs with their own name as the author (2027-01-02)
+
+- **In the spreadsheet, 192 of the 999 packs with an author have only the name of the pack there.** ITGdb names somebody for 152 of these, and mostly somebody else: `Cow` is by
+  `Tree + Bori`. At least two of the 192 are real, `Insane Steve` and `DAN.(period)`, and ITGdb does not name them.
+- **In ITGdb it is 7 of 1,686,** and all look like people, such as `Lugea` and `tyler.exe`.
+
 ### Names as slugs
 
 - The 300 names of itgcontent.net and those in the index of the spreadsheet are 712 names, and 697 slugs. We read all 14 that were joined as the same name, such as

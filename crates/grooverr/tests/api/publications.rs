@@ -1017,7 +1017,7 @@ async fn sheet_events_parts_numbers_states_and_corrections() {
         "Jan 1-Jan 2,Next Event,1,,,,,,,,,",
     ]);
     let spring = format!("{year},Spring Event,1,D.Vogan & Various,1,Technical/Stamina");
-    let index = index_csv(&[&spring]);
+    let index = index_csv(&[&spring, "2026,Jump & Spin,1,Jump & Spin,1,"]);
     let server = sheet_server(events, index, |_| {}).await;
     server
         .until(|| async {
@@ -1912,6 +1912,41 @@ async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
         )
         .await;
     assert_eq!(sorted[0]["path"], events[0]["path"], "{sorted:?}");
+}
+
+/// The spreadsheet repeats the name of a pack when nobody said who made it, but `ITGdb` names a person.
+#[tokio::test]
+async fn a_person_can_give_a_pack_their_own_name() {
+    let row = itgdb_list_with(&itgdb_row(1, "Ann", "Ann", &[], 2));
+    let itgdb = FakeSite::start_asked(crate::support::itgdb::handler(
+        crate::support::itgdb::ItgdbData {
+            newest: row.clone(),
+            search: row,
+            pages: Vec::new(),
+        },
+    ))
+    .await;
+    let index = index_csv(&["2026,Ann,2,Ann,1,", "2026,Loud Steps,2,Loud Steps,1,"]);
+    let server = sheet_server(events_csv(&[]), index, |config| {
+        config.site_urls.insert("itgdb", itgdb.url.clone());
+    })
+    .await;
+    server
+        .until(|| async { !server.list("ListPublications", json!({})).await.is_empty() })
+        .await;
+    server.until_read(&["sites/itg-packs", "sites/itgdb"]).await;
+    let publication = &server.list("ListPublications", json!({})).await[0];
+    assert_eq!(
+        publication["stepArtists"],
+        json!(["step-artists/ann"]),
+        "{publication}"
+    );
+    let artists = server
+        .member()
+        .call("ListStepArtists", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(result_names(&artists), ["Ann"], "{artists}");
 }
 
 /// One pack of `ArrowCloud`, and the site that offers it.

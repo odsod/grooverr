@@ -33,6 +33,8 @@ date: 2026-12-30
   [spreadsheet](../research/itg-packs-sheet.md).
 - **A credit in a simfile only links to one that is there.** It never makes one, because many credits are no person.
 - Words for nobody in particular, such as "Various", are left out.
+- **The spreadsheet often repeats the name of the pack where the author belongs,** and then it names nobody. The other sites do not do this. So a person who gave a pack their own
+  name needs one of those ([research](../research/step-artist.md)).
 
 ### A credit with several people
 

@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
+use grooverr_core::id::from_name_alone;
 use serde::{Deserialize, Serialize};
 
 use crate::{Failure, Http, Info, Provides, SiteReader};
@@ -304,7 +305,14 @@ fn parse_index(text: &str) -> Result<Sheet, String> {
             at
         });
         let entry = &mut packs[at];
-        for name in split_names(cell(author_at)) {
+        let author = cell(author_at);
+        // Many rows repeat the name of the pack there, and then nobody has said who made it (ADR-0039).
+        let authors = if from_name_alone(author) == from_name_alone(pack) {
+            Vec::new()
+        } else {
+            split_names(author)
+        };
+        for name in authors {
             if !entry.authors.contains(&name) {
                 entry.authors.push(name);
             }
@@ -428,5 +436,18 @@ mod tests {
         assert_eq!(split_names("Various"), Vec::<String>::new());
         assert_eq!(split_names("Ele)"), ["Ele"]);
         assert_eq!(split_names("DAN.(period)"), ["DAN.(period)"]);
+    }
+
+    #[test]
+    fn a_cell_that_repeats_the_pack_names_no_author() {
+        let header = "Date,Pack name,Songcount,Stepartist(s),Target block,Content Type";
+        let authors = |pack: &str, cell: &str| {
+            let sheet = parse_index(&format!("{header}\n2026,{pack},1,{cell},1,Tech")).unwrap();
+            sheet.packs[0].authors.clone()
+        };
+        assert_eq!(authors("Jump & Spin", "Jump & Spin"), Vec::<String>::new());
+        assert_eq!(authors("LOUD Steps", "loud Steps"), Vec::<String>::new());
+        assert_eq!(authors("Ann's Steps", "Ann"), ["Ann"]);
+        assert_eq!(authors("Ann", "Ann & Bob"), ["Ann", "Bob"]);
     }
 }
