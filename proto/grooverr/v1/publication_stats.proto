@@ -23,6 +23,11 @@ message PublicationStats {
   };
   // The path of the publication and `/stats`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The publication.
+  string publication = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/publication"
+  ];
   // The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
   repeated SiteStats site_stats = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 

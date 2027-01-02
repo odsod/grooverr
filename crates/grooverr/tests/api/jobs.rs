@@ -14,7 +14,7 @@ use grooverr_proto::v1::Job;
 use serde_json::{Value as Json, json};
 
 use crate::support::{
-    TestServer, assert_fits_rules, config,
+    self, TestServer, assert_fits_rules, config,
     site::{FakeSite, Gate, Reply},
     smo::{self, SiteData},
     songs::TestSong,
@@ -30,10 +30,10 @@ async fn jobs(server: &TestServer, filter: &str) -> Vec<Json> {
 
 /// Asks for a refresh, and waits until its job has ended. So all earlier signals have had their round too.
 async fn requested_refresh(server: &TestServer) -> Json {
-    let filter = r#"resource == "library" && requested && state != "RUNNING""#;
+    let filter = r#"type == "SONG_FOLDER_REFRESH" && requested && state != "RUNNING""#;
     let before = jobs(server, filter).await.len();
     server
-        .call("RefreshLibrary", json!({"path": "library"}))
+        .call("RefreshSongFolder", json!({"path": support::song_folder()}))
         .await;
     server
         .until(async || jobs(server, filter).await.len() > before)
@@ -66,13 +66,13 @@ async fn library_ac41_a_job_says_what_a_refresh_changed_and_one_without_a_change
         .await;
     let by_itself = jobs(
         &server,
-        r#"type == "LIBRARY_REFRESH" && !requested && state != "RUNNING""#,
+        r#"type == "SONG_FOLDER_REFRESH" && !requested && state != "RUNNING""#,
     )
     .await;
     assert_eq!(by_itself.len(), 1, "{by_itself:?}");
     let job = &by_itself[0];
-    assert_eq!(job["type"], "LIBRARY_REFRESH");
-    assert_eq!(job["resource"], "library");
+    assert_eq!(job["type"], "SONG_FOLDER_REFRESH");
+    assert_eq!(job["resource"], support::song_folder());
     assert_eq!(
         (&job["doneCount"], &job["totalCount"]),
         (&json!(1), &json!(1))
@@ -91,7 +91,7 @@ async fn library_ac41_a_job_says_what_a_refresh_changed_and_one_without_a_change
     let paths = async || {
         let all = jobs(
             &server,
-            r#"type == "LIBRARY_REFRESH" && state != "RUNNING""#,
+            r#"type == "SONG_FOLDER_REFRESH" && state != "RUNNING""#,
         )
         .await;
         all.iter()
@@ -123,7 +123,7 @@ async fn library_ac42_after_a_stop_no_old_job_runs() {
     let left = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute(
             "INSERT INTO job (type, state, resource, requested, done_count, create_time)
-                VALUES ('LIBRARY_REFRESH', 'RUNNING', 'library', 0, 7, '2026-12-01T00:00:00.000Z')",
+                VALUES ('SONG_FOLDER_REFRESH', 'RUNNING', 'library', 0, 7, '2026-12-01T00:00:00.000Z')",
             [],
         )?;
         Ok(())
@@ -224,7 +224,7 @@ async fn a_library_that_is_gone_is_a_failed_job() {
     fs::rename(server.packs(), &away).unwrap();
     let failed = async || jobs(&server, r#"state == "FAILED""#).await;
     server
-        .call("RefreshLibrary", json!({"path": "library"}))
+        .call("RefreshSongFolder", json!({"path": support::song_folder()}))
         .await;
     // The watcher of the folder can come first. Its failure and the one that we asked for are one job.
     server

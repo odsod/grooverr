@@ -6,7 +6,7 @@ use grooverr_core::id;
 use grooverr_proto::v1::{Library, Song};
 use serde_json::{Value as Json, json};
 
-use crate::support::{Failure, TestServer, assert_fits_rules, files::tree, songs::TestSong};
+use crate::support::{self, Failure, TestServer, assert_fits_rules, files::tree, songs::TestSong};
 
 const JOBS: &str = r#"type == "LIBRARY_SYNC_MEASUREMENT""#;
 
@@ -55,7 +55,7 @@ fn song_path(song: &str) -> String {
 }
 
 fn pack_path() -> String {
-    format!("packs/{}", id::from_name("Pack"))
+    support::pack_path("Pack")
 }
 
 /// The song, when it is measured.

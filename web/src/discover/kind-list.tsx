@@ -9,7 +9,7 @@ import { type Opened, PublicationList } from "@/discover/publication-list";
 import { PublicationSongs } from "@/discover/publication-songs";
 import { type DiscoverSearch, filterOf, type Kind, kindsOf, missingOf, orderOf } from "@/discover/search";
 import { resultsOf, useEvents, useFoundSongs, usePublications, useStepArtists } from "@/discover/use-catalogue";
-import { useSitePlayers } from "@/players/use-site-players";
+import { useSiteProfiles } from "@/players/use-site-profiles";
 
 type Asked = {
   search: DiscoverSearch;
@@ -25,7 +25,7 @@ export function useKindLists({ search, off }: Asked) {
   const artists = useStepArtists(filterOf("artists", search), orderBy("artists"), kinds.includes("artists"));
   const packs = usePublications(filterOf("packs", search), orderBy("packs"), kinds.includes("packs"));
   const songs = useFoundSongs(filterOf("songs", search), orderBy("songs"), kinds.includes("songs"));
-  const players = onePage(useSitePlayers(search.q, undefined, kinds.includes("players")));
+  const players = onePage(useSiteProfiles(search.q, undefined, kinds.includes("players")));
   const totals: Record<Kind, number | undefined> = {
     events: totalOf(events),
     artists: totalOf(artists),

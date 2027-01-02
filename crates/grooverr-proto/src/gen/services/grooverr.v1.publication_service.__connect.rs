@@ -255,7 +255,7 @@ pub trait PublicationService: ::std::marker::Send + ::std::marker::Sync + 'stati
         >,
     > + ::std::marker::Send;
     /// Says which release the files of the `pack` are from. It changes no file. If that release has more songs than the pack, the pack is then `incomplete`, and a download
-    /// of the release brings the rest. Fails with `BUSY` while the library is `CREATING`, because its songs are not counted yet.
+    /// of the release brings the rest. Fails with `BUSY` while the song folder of the pack is `INITIALIZING`, because its songs are not counted yet.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

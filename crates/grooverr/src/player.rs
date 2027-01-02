@@ -1,10 +1,12 @@
-//! `PlayerService`: the profiles of the game. The truth is in `profile.ini` (ADR-0005).
+//! `PlayerService`: the people who dance. Each is made from their profiles in the games (ADR-0057), and the truth is in the
+//! `profile.ini` of each (ADR-0005).
 
 mod files;
 mod links;
+mod profiles;
 mod stats;
 
-use std::path::PathBuf;
+use std::collections::BTreeSet;
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
@@ -13,9 +15,13 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-pub use self::files::{read_files, save_problems};
+pub use self::{
+    files::{read_files, save_problems},
+    profiles::{Profile, give, own_player, profiles, profiles_in, profiles_of, settle, writable},
+};
 use crate::{
     app::App,
+    game,
     server::{
         caller::Caller,
         created,
@@ -28,8 +34,8 @@ use crate::{
 };
 
 const SELECT: &str = "SELECT player.*, created.create_time,
-    (SELECT json_group_array(site_player ORDER BY site) FROM player_link WHERE player_link.player = player.path)
-        AS site_players
+    (SELECT json_group_array(site_profile ORDER BY site) FROM player_link WHERE player_link.player = player.path)
+        AS site_profiles
     FROM player LEFT JOIN created ON created.path = player.path";
 
 #[expect(
@@ -73,25 +79,26 @@ impl PlayerService for App {
         let player = request.to_owned_message().player;
         let player = player.into_option().expect("required");
         let name = name_of(&player)?;
-        let links = links::fetch(self, &player.site_players).await?;
+        let links = links::fetch(self, &player.site_profiles).await?;
         let lock = self.files.lock().await;
         let wanted = name.clone();
-        self.db
-            .read(move |conn| check_name(conn, &wanted, None))
-            .await?;
-        let profiles = self.config.profiles_dir.clone();
+        let game = self.db.read(move |conn| {
+            check_name(conn, &wanted, None)?;
+            game::default_of(conn, |folders| &folders.profiles, "player")
+        });
+        let (game, folders) = game.await?;
         let made = blocking(move || {
-            files::create(&lock, &profiles, &name, player.initials.as_deref())
-                .map_err(|error| error::storage_failed(&profiles, &error))
+            files::create(&lock, &game, &folders, &name, player.initials.as_deref())
+                .map_err(|error| error::storage_failed(&folders.profiles, &error))
         });
         let made = made.await?;
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            files::save(tx, &made)?;
-            let path = made.player.path.as_deref().expect("a profile has a `Guid`");
-            created::set(tx, path)?;
-            links::save(tx, path, &links)?;
-            let player = get(tx, path)?;
-            changes.create(path, player.display_name.as_deref().unwrap_or_default());
+            let path = files::save(tx, &made)?;
+            settle(tx)?;
+            created::set(tx, &path)?;
+            links::save(tx, &path, &links)?;
+            let player = get(tx, &path)?;
+            changes.create(&path, player.display_name.as_deref().unwrap_or_default());
             Ok(player)
         });
         let created = created.await?;
@@ -111,50 +118,55 @@ impl PlayerService for App {
         let has = |name| fields.iter().any(|field| field == name);
         let name = has("display_name").then(|| name_of(&new)).transpose()?;
         let initials = has("initials").then_some(new.initials);
-        let links = if has("site_players") {
-            Some(links::fetch(self, &new.site_players).await?)
+        let links = if has("site_profiles") {
+            Some(links::fetch(self, &new.site_profiles).await?)
         } else {
             None
         };
 
         let lock = self.files.lock().await;
-        let wanted = name.clone();
-        let folder = self.db.read(move |conn| {
-            let folder = folder_of(conn, &path)?;
+        let (wanted, player) = (name.clone(), path.clone());
+        let profiles = self.db.read(move |conn| {
             if let Some(name) = &wanted {
-                check_name(conn, name, Some(&path))?;
+                check_name(conn, name, Some(&player))?;
             }
-            Ok(folder)
+            profiles_of(conn, &player)
         });
-        let folder = PathBuf::from(folder.await?);
+        let profiles = profiles.await?;
         let changed = blocking(move || {
-            files::change(&lock, &folder, name.as_deref(), initials.as_ref())
-                .map_err(|error| error::storage_failed(&folder, &error))
-        });
-        let (old, new) = changed.await?;
-        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            let edits = files::edits_between(&old, &new.player);
-            files::save(tx, &new)?;
-            let path = new.player.path.as_deref().expect("a profile has a `Guid`");
-            for edit in &edits {
-                files::insert_edit(tx, path, edit)?;
+            if name.is_none() && initials.is_none() {
+                return Ok(Vec::new());
             }
-            let linked = match &links {
-                Some(links) => links::save(tx, path, links)?,
-                None => false,
+            let change = |profile: &Profile| {
+                files::change(&lock, profile, name.as_deref(), initials.as_ref())
+                    .map_err(|error| error::storage_failed(&profile.folder, &error))
             };
-            let fields = edits.iter().map(|edit| {
-                let field = if edit.is_name {
-                    "display_name"
-                } else {
-                    "initials"
-                };
-                field.to_owned()
-            });
-            let fields = fields.chain(linked.then(|| "site_players".to_owned()));
-            let player = get(tx, path)?;
+            writable(profiles)?.iter().map(change).collect()
+        });
+        let changed = changed.await?;
+        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            let mut fields = BTreeSet::new();
+            for (old, new) in &changed {
+                files::save(tx, new)?;
+                for edit in files::edits_between(old, new) {
+                    files::insert_edit(tx, &new.path, &edit)?;
+                    fields.insert(if edit.is_name {
+                        "display_name"
+                    } else {
+                        "initials"
+                    });
+                }
+            }
+            settle(tx)?;
+            if let Some(links) = &links
+                && links::save(tx, &path, links)?
+            {
+                fields.insert("site_profiles");
+            }
+            let player = get(tx, &path)?;
             let name = player.display_name.as_deref().unwrap_or_default();
-            changes.update(path, name, fields.collect());
+            let fields = fields.into_iter().map(str::to_owned);
+            changes.update(&path, name, fields.collect());
             Ok(player)
         });
         let updated = updated.await?;
@@ -169,9 +181,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Player> {
         create_time: row::time(row, "create_time")?.into(),
         update_time: row::time(row, "update_time")?.into(),
         display_name: row.get("display_name")?,
-        problems: row::problems(row)?,
         initials: row.get("initials")?,
-        site_players: row::json(row, "site_players")?.unwrap_or_default(),
+        site_profiles: row::json(row, "site_profiles")?.unwrap_or_default(),
         ..Player::default()
     })
 }
@@ -186,58 +197,6 @@ pub fn get(conn: &Connection, path: &str) -> Result<Player, Error> {
         .query_row(&format!("{SELECT} WHERE player.path = ?"), [path], from_row)
         .optional()?;
     player.ok_or_else(|| error::not_found(path))
-}
-
-/// The folder of the profile.
-///
-/// # Errors
-///
-/// `NOT_FOUND`.
-pub fn folder_of(conn: &Connection, path: &str) -> Result<String, Error> {
-    let sql = "SELECT folder FROM player WHERE path = ?";
-    let folder = conn.query_row(sql, [path], |row| row.get(0)).optional()?;
-    folder.ok_or_else(|| error::not_found(path))
-}
-
-/// A player, and the folder of its profile.
-#[derive(Debug, Clone)]
-pub struct Folder {
-    /// The ID in the database.
-    pub id: i64,
-    /// Such as `players/ann`.
-    pub path: String,
-    /// Where the profile files are.
-    pub folder: PathBuf,
-}
-
-/// One player, and the folder of its profile.
-///
-/// # Errors
-///
-/// `NOT_FOUND`.
-pub fn folder(conn: &Connection, path: &str) -> Result<Folder, Error> {
-    folders(conn)?
-        .into_iter()
-        .find(|player| player.path == path)
-        .ok_or_else(|| error::not_found(path))
-}
-
-/// All players, by their path.
-///
-/// # Errors
-///
-/// If the database cannot be read.
-pub fn folders(conn: &Connection) -> Result<Vec<Folder>, Error> {
-    let sql = "SELECT id, path, folder FROM player ORDER BY path";
-    let mut players = conn.prepare_cached(sql)?;
-    let players = players.query_map([], |row| {
-        Ok(Folder {
-            id: row.get(0)?,
-            path: row.get(1)?,
-            folder: row.get::<_, String>(2)?.into(),
-        })
-    })?;
-    Ok(players.collect::<Result<_, _>>()?)
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListPlayersResponse, Error> {

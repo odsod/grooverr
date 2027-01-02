@@ -2,12 +2,12 @@
 
 use std::{fs, os::unix::fs::PermissionsExt};
 
-use grooverr::{player, playlist};
+use grooverr::{game, player, playlist};
 use serde_json::{Value as Json, json};
 
 use crate::{
     players::write_later,
-    support::{TestServer, songs::TestSong},
+    support::{self, TestServer, songs::TestSong},
 };
 
 /// A server with the songs `First`, `Second` and `Third` in the pack `Pack`, and their paths.
@@ -185,14 +185,16 @@ async fn a_playlist_that_cannot_be_read_is_not_gone() {
     let before = paths().await;
     assert_eq!(before.len(), 1);
 
-    let profiles = server.folder().join("profiles");
+    let profiles = server.folder().join("save/profiles");
     let away = server.folder().join("away");
     let app = &server.running.app;
-    let players = app.db.read(player::folders).await.unwrap();
+    let own = app.db.read(player::profiles).await.unwrap();
+    let game = app.db.read(|conn| game::get(conn, &support::game()));
+    let folders = game::folders_of(&game.await.unwrap()).unwrap();
     fs::rename(&profiles, &away).unwrap();
-    // The disk goes away after the players were read, and before their playlists.
+    // The disk goes away after the profiles were read, and before their playlists.
     let files = app.files.lock().await;
-    let read = playlist::read_files(app, &files, Some(&players)).await;
+    let read = playlist::read_files(app, &files, &support::game(), &folders, Some(&own)).await;
     read.unwrap();
     drop(files);
     assert_eq!(paths().await, before);

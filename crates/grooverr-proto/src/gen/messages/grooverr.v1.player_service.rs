@@ -897,7 +897,7 @@ pub const __GET_PLAYER_STATS_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEn
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct CreatePlayerRequest {
-    /// The player: `display_name`, and `initials` and `site_players` if wanted.
+    /// The player: `display_name`, and `initials` and `site_profiles` if wanted.
     ///
     /// Field 1: `player`
     #[serde(
@@ -1105,7 +1105,7 @@ pub struct UpdatePlayerRequest {
     )]
     pub player: ::buffa::MessageField<Player, ::buffa::Inline<Player>>,
     /// The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-    /// here and leave it out of `player`. In the same way, name `site_players` to take all of them away. The name cannot be cleared.
+    /// here and leave it out of `player`. In the same way, name `site_profiles` to take all of them away. The name cannot be cleared.
     ///
     /// Field 3: `update_mask`
     #[serde(

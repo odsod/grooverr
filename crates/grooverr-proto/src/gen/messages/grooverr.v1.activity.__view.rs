@@ -32,7 +32,7 @@ pub struct ActivityView<'a> {
     ///
     /// Field 5: `api_key`
     pub api_key: ::core::option::Option<&'a str>,
-    /// How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+    /// How many resources it changed. 0 for a call such as RefreshSongFolder, or if all was as asked already.
     ///
     /// Field 6: `change_count`
     pub change_count: ::core::option::Option<i32>,
@@ -479,7 +479,7 @@ impl ActivityOwnedView {
     pub fn api_key(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().api_key
     }
-    /// How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+    /// How many resources it changed. 0 for a call such as RefreshSongFolder, or if all was as asked already.
     ///
     /// Field 6: `change_count`
     #[must_use]

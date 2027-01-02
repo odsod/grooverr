@@ -82,6 +82,60 @@ pub const __CHOSEN_ID_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::
         __from_json
     },
 };
+///Extension `absolute_path` on `.buf.validate.StringRules` (field 50006).
+pub const ABSOLUTE_PATH: ::buffa::Extension<::buffa::extension::codecs::Bool> = ::buffa::Extension::new(
+    50006u32,
+    "buf.validate.StringRules",
+);
+#[doc(hidden)]
+pub const __ABSOLUTE_PATH_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::type_registry::JsonExtEntry {
+    number: 50006u32,
+    full_name: "grooverr.v1.absolute_path",
+    extendee: "buf.validate.StringRules",
+    to_json: ::buffa::extension_registry::helpers::bool_to_json,
+    from_json: {
+        fn __from_json(
+            value: ::buffa::serde_json::Value,
+            number: u32,
+        ) -> ::core::result::Result<
+            ::buffa::alloc::vec::Vec<::buffa::UnknownField>,
+            ::buffa::alloc::string::String,
+        > {
+            if value.is_null() {
+                return ::core::result::Result::Ok(::buffa::alloc::vec::Vec::new());
+            }
+            ::buffa::extension_registry::helpers::bool_from_json(value, number)
+        }
+        __from_json
+    },
+};
+///Extension `any_absolute_path` on `.buf.validate.StringRules` (field 50007).
+pub const ANY_ABSOLUTE_PATH: ::buffa::Extension<::buffa::extension::codecs::Bool> = ::buffa::Extension::new(
+    50007u32,
+    "buf.validate.StringRules",
+);
+#[doc(hidden)]
+pub const __ANY_ABSOLUTE_PATH_JSON_EXT: ::buffa::type_registry::JsonExtEntry = ::buffa::type_registry::JsonExtEntry {
+    number: 50007u32,
+    full_name: "grooverr.v1.any_absolute_path",
+    extendee: "buf.validate.StringRules",
+    to_json: ::buffa::extension_registry::helpers::bool_to_json,
+    from_json: {
+        fn __from_json(
+            value: ::buffa::serde_json::Value,
+            number: u32,
+        ) -> ::core::result::Result<
+            ::buffa::alloc::vec::Vec<::buffa::UnknownField>,
+            ::buffa::alloc::string::String,
+        > {
+            if value.is_null() {
+                return ::core::result::Result::Ok(::buffa::alloc::vec::Vec::new());
+            }
+            ::buffa::extension_registry::helpers::bool_from_json(value, number)
+        }
+        __from_json
+    },
+};
 ///Extension `date` on `.buf.validate.StringRules` (field 50005).
 pub const DATE: ::buffa::Extension<::buffa::extension::codecs::Bool> = ::buffa::Extension::new(
     50005u32,

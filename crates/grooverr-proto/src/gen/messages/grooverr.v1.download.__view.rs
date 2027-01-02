@@ -56,6 +56,11 @@ pub struct DownloadView<'a> {
     ///
     /// Field 11: `user`
     pub user: ::core::option::Option<&'a str>,
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
+    ///
+    /// Field 16: `song_folder`
+    pub song_folder: ::core::option::Option<&'a str>,
     /// For `RELEASE` and `LINK`: how much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
     ///
     /// Field 12: `downloaded_bytes`
@@ -188,6 +193,13 @@ impl<'a> ::buffa::MessageView<'a> for DownloadView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.user = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.song_folder = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             12u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -322,6 +334,7 @@ impl<'a> ::buffa::MessageView<'a> for DownloadView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             user: self.user.map(|s| s.to_string()),
+            song_folder: self.song_folder.map(|s| s.to_string()),
             downloaded_bytes: self.downloaded_bytes,
             size_bytes: self.size_bytes,
             packs: self.packs.iter().map(|s| s.to_string()).collect(),
@@ -423,6 +436,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DownloadView<'a> {
         if let Some(ref v) = self.song {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.song_folder {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -498,6 +514,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DownloadView<'a> {
         if let Some(ref v) = self.song {
             ::buffa::types::put_string_field(15u32, v, buf);
         }
+        if let Some(ref v) = self.song_folder {
+            ::buffa::types::put_string_field(16u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -546,6 +565,9 @@ impl<'__a> ::serde::Serialize for DownloadView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.user {
             __map.serialize_entry("user", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.song_folder {
+            __map.serialize_entry("songFolder", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.downloaded_bytes {
             __map
@@ -734,6 +756,14 @@ impl DownloadOwnedView {
     #[must_use]
     pub fn user(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().user
+    }
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
+    ///
+    /// Field 16: `song_folder`
+    #[must_use]
+    pub fn song_folder(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().song_folder
     }
     /// For `RELEASE` and `LINK`: how much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
     ///

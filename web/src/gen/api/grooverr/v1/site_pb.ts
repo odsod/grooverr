@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/site.proto.
  */
 export const file_grooverr_v1_site: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9zaXRlLnByb3RvEgtncm9vdmVyci52MSKECAoEU2l0ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSLgoFc3RhdGUYBCABKA4yFy5ncm9vdmVyci52MS5TaXRlLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIcGFnZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPAoIcHJvdmlkZXMYCCADKA4yGi5ncm9vdmVyci52MS5TaXRlLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBImEKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMSDAoIQ1JFQVRJTkcQBBIMCghVUERBVElORxAFIpABCghQcm92aWRlcxIYChRQUk9WSURFU19VTlNQRUNJRklFRBAAEgwKCFJFTEVBU0VTEAESCgoGTEVWRUxTEAMSDwoLUExBWV9DT1VOVFMQBBIKCgZDSEFSVFMQBRIICgRUQUdTEAYSCgoGRVZFTlRTEAcSEAoMU1RFUF9BUlRJU1RTEAgSCwoHUExBWUVSUxAJOqwCukjyARp/Cg1zaXRlLnByb2JsZW1zEjlgcHJvYmxlbXNgIHNheXMgd2h5IGlmIGBzdGF0ZWAgaXMgYFNVU1BFTkRFRGAgb3IgYEZBSUxFRGAaMyEodGhpcy5zdGF0ZSBpbiBbMiwgM10pIHx8IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMBpvCg9zaXRlLnJldHJ5X3RpbWUSMWByZXRyeV90aW1lYCBpcyBzZXQgb25seSBpbiB0aGUgc3RhdGUgYFNVU1BFTkRFRGAaKWhhcyh0aGlzLnJldHJ5X3RpbWUpID09ICh0aGlzLnN0YXRlID09IDIpkk8zChNncm9vdmVyci5kYW5jZS9zaXRlEg9zaXRlcy97c2l0ZV9pZH0aBHNpdGUiBXNpdGVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("ChZncm9vdmVyci92MS9zaXRlLnByb3RvEgtncm9vdmVyci52MSKJCAoEU2l0ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSLgoFc3RhdGUYBCABKA4yFy5ncm9vdmVyci52MS5TaXRlLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIcGFnZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPAoIcHJvdmlkZXMYCCADKA4yGi5ncm9vdmVyci52MS5TaXRlLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBImUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMSEAoMSU5JVElBTElaSU5HEAQSDAoIVVBEQVRJTkcQBSKRAQoIUHJvdmlkZXMSGAoUUFJPVklERVNfVU5TUEVDSUZJRUQQABIMCghSRUxFQVNFUxABEgoKBkxFVkVMUxADEg8KC1BMQVlfQ09VTlRTEAQSCgoGQ0hBUlRTEAUSCAoEVEFHUxAGEgoKBkVWRU5UUxAHEhAKDFNURVBfQVJUSVNUUxAIEgwKCFBST0ZJTEVTEAk6rAK6SPIBGn8KDXNpdGUucHJvYmxlbXMSOWBwcm9ibGVtc2Agc2F5cyB3aHkgaWYgYHN0YXRlYCBpcyBgU1VTUEVOREVEYCBvciBgRkFJTEVEYBozISh0aGlzLnN0YXRlIGluIFsyLCAzXSkgfHwgdGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwGm8KD3NpdGUucmV0cnlfdGltZRIxYHJldHJ5X3RpbWVgIGlzIHNldCBvbmx5IGluIHRoZSBzdGF0ZSBgU1VTUEVOREVEYBopaGFzKHRoaXMucmV0cnlfdGltZSkgPT0gKHRoaXMuc3RhdGUgPT0gMimSTzMKE2dyb292ZXJyLmRhbmNlL3NpdGUSD3NpdGVzL3tzaXRlX2lkfRoEc2l0ZSIFc2l0ZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A website that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
@@ -29,7 +29,7 @@ export const file_grooverr_v1_site: GenFile = /*@__PURE__*/
  * comes with a new version of Grooverr. An Admin turns a site on or off, and says which comes first. To get songs from another
  * website, use a link or an upload: see DownloadService.
  *
- * `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+ * `state` says if the site works. After the first start, and after it was turned on, it is `INITIALIZING` for some minutes, and the catalogue lacks
  * what the site knows: wait until no site is. After RefreshSite it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
  * about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
  * read before stays in the catalogue in both states, and `read_time` says how old it is.
@@ -163,9 +163,9 @@ export enum Site_State {
    * Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
    * artists are missing there. It ends by itself.
    *
-   * @generated from enum value: CREATING = 4;
+   * @generated from enum value: INITIALIZING = 4;
    */
-  CREATING = 4,
+  INITIALIZING = 4,
 
   /**
    * Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
@@ -244,11 +244,11 @@ export enum Site_Provides {
   STEP_ARTISTS = 8,
 
   /**
-   * People and what they played: see SitePlayerService and SitePlayService.
+   * People and what they played: see SiteProfileService and SitePlayService.
    *
-   * @generated from enum value: PLAYERS = 9;
+   * @generated from enum value: PROFILES = 9;
    */
-  PLAYERS = 9,
+  PROFILES = 9,
 }
 
 /**

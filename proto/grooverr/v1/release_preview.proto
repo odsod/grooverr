@@ -19,6 +19,11 @@ message ReleasePreview {
   };
   // The path of the release and `/preview`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The release.
+  string release = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release"
+  ];
   // The address of the music, as a path on this server.
   string audio_url = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

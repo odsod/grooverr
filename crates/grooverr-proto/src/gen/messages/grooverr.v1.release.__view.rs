@@ -18,6 +18,10 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 3: `type`
     pub r#type: ::core::option::Option<::buffa::EnumValue<super::super::release::Type>>,
+    /// The site that offers it.
+    ///
+    /// Field 25: `site`
+    pub site: ::core::option::Option<&'a str>,
     /// The size of the download. Not set if the site does not say.
     ///
     /// Field 4: `size_bytes`
@@ -166,6 +170,13 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                 view.r#type = Some(
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
                 );
+            }
+            25u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.site = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -397,6 +408,7 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
             path: self.path.map(|s| s.to_string()),
             display_name: self.display_name.map(|s| s.to_string()),
             r#type: self.r#type,
+            site: self.site.map(|s| s.to_string()),
             size_bytes: self.size_bytes,
             steps_types: self.steps_types.to_vec(),
             published_sync: self.published_sync,
@@ -537,6 +549,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.site {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -640,6 +655,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
             );
             self.read_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.site {
+            ::buffa::types::put_string_field(25u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -669,6 +687,9 @@ impl<'__a> ::serde::Serialize for ReleaseView<'__a> {
         }
         if let ::core::option::Option::Some(ref __v) = self.r#type {
             __map.serialize_entry("type", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.site {
+            __map.serialize_entry("site", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.size_bytes {
             __map.serialize_entry("sizeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
@@ -853,6 +874,13 @@ impl ReleaseOwnedView {
         &self,
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::release::Type>> {
         self.0.reborrow().r#type
+    }
+    /// The site that offers it.
+    ///
+    /// Field 25: `site`
+    #[must_use]
+    pub fn site(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().site
     }
     /// The size of the download. Not set if the site does not say.
     ///

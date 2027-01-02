@@ -9,6 +9,7 @@ import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
 import { DownloadProgress } from "@/discover/download-progress";
+import { DownloadTo } from "@/discover/download-to";
 import { InLibrary } from "@/discover/get-button";
 import type { Opened } from "@/discover/publication-list";
 import { Results } from "@/discover/results";
@@ -18,7 +19,7 @@ import { Reading, Unreachable } from "@/discover/unreachable";
 import { useCatalogue, useCatalogueWatch } from "@/discover/use-catalogue";
 import { useDownloads, useGet, useSending, type Wanted } from "@/discover/use-downloads";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet, useTakesNoDownloads } from "@/playlists/use-can-change";
 import { useLookAgain, useSites } from "@/settings/use-sites";
 import { shortcuts } from "@/shortcuts";
 
@@ -46,7 +47,8 @@ function Discover() {
   const { isEmpty, isReading, reading, down } = useCatalogue();
   const [hasFilterArea, setHasFilterArea] = useState(false);
   useCatalogueWatch();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
+  const takesNone = useTakesNoDownloads();
   const get = useGet();
   const sending = useSending();
   const onGet = (wanted: Wanted) => get.mutate(wanted);
@@ -113,7 +115,14 @@ function Discover() {
       }
       details={song && <SongDetails path={song} onGet={onGet} onClose={() => change({ song: undefined })} />}
     >
-      {!canGet && <p className="text-muted-foreground">You can look around. Only an Editor can get something.</p>}
+      {!canGet && (
+        <p className="text-muted-foreground">
+          {takesNone
+            ? "Grooverr has no song folder that it can write in. So each pack has a link to its site."
+            : "You can look around. Only an Editor can get something."}
+        </p>
+      )}
+      {canGet && <DownloadTo />}
       {lookError && <ErrorNotice error={lookError} />}
       {get.error && <ErrorNotice error={get.error} />}
       {sending.length > 0 && (

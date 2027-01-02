@@ -39,7 +39,8 @@ COPY --from=build /build/target/release/grooverr /usr/local/bin/grooverr
 # This crate has another license, which asks for its notice (ADR-0043).
 COPY crates/movement-rating/LICENSE /usr/share/licenses/movement-rating/LICENSE
 ENV GROOVERR_CONFIG_DIR=/config GROOVERR_DATA_DIR=/data
-RUN install --directory --owner=1000 --group=1000 /config /data
+# A new volume gets the rights from here, so that each `--user` can write in it. The database itself is private.
+RUN install --directory --mode=1777 /config && install --directory --owner=1000 --group=1000 /data
 USER 1000:1000
 EXPOSE 9481
 HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --start-interval=1s \

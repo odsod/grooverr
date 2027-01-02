@@ -1,5 +1,6 @@
 import { Select } from "@/components/select";
 import type { Player } from "@/gen/api/grooverr/v1/player_pb";
+import { useWritableGames } from "@/playlists/use-can-change";
 import { NEW_PLAYER } from "@/settings/use-people";
 
 type PlayerSelectProps = {
@@ -14,6 +15,7 @@ type PlayerSelectProps = {
 
 /** Who somebody is in the game. */
 export function PlayerSelect({ id, label, players, value, disabled, onChoose }: PlayerSelectProps) {
+  const canMake = useWritableGames()("").length > 0;
   return (
     <Select
       id={id}
@@ -24,7 +26,8 @@ export function PlayerSelect({ id, label, players, value, disabled, onChoose }: 
       onChange={({ target }) => onChoose(target.value)}
     >
       <option value="">Does not dance</option>
-      <option value={NEW_PLAYER}>A new player</option>
+      {/* A new one gets a profile in a game. */}
+      {canMake && <option value={NEW_PLAYER}>A new player</option>}
       {players.map(({ path, displayName }) => (
         <option key={path} value={path}>
           {displayName}

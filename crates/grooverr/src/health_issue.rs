@@ -22,19 +22,21 @@ use crate::{
 
 /// All problems that a person can correct, one row for each problem of each resource.
 const ISSUES: &str = "WITH issue(resource, problem) AS (
-    SELECT 'library', j.value FROM library, json_each(library.problems) j
+    SELECT state.song_folder, j.value FROM song_folder_state state, json_each(state.problems) j
     UNION ALL
     SELECT pack.path, j.value FROM pack, json_each(pack.problems) j
     UNION ALL
     SELECT site.path, j.value FROM site, json_each(site.problems) j
     WHERE site.enabled = 1 AND site.state = 'FAILED'
     UNION ALL
-    SELECT site_player.path, j.value FROM site_player, json_each(site_player.problems) j
+    SELECT site_profile.path, j.value FROM site_profile, json_each(site_profile.problems) j
     UNION ALL
     SELECT download.path, j.value FROM download, json_each(download.problems) j
     WHERE download.state = 'FAILED'
     UNION ALL
-    SELECT player.path, j.value FROM player, json_each(player.problems) j
+    SELECT state.game, j.value FROM game_state state, json_each(state.problems) j
+    UNION ALL
+    SELECT profile.path, j.value FROM game_profile profile, json_each(profile.problems) j
     UNION ALL
     SELECT user.path, json_object('reason', 'PLAYER_MISSING', 'message',
         'The profile of `' || user.player || '` is gone. Bring it back, or set another player.')
@@ -127,7 +129,9 @@ pub fn health_issue_id(resource: Option<&str>, problem: &Problem) -> String {
         Reason::STORAGE_FAILED
         | Reason::SONGS_IGNORED
         | Reason::WRONG_DIRECTORY
-        | Reason::STORAGE_LOW => {
+        | Reason::STORAGE_LOW
+        | Reason::STORAGE_NOT_KEPT
+        | Reason::NOT_WRITABLE => {
             key.push_str(problem.directory.as_deref().unwrap_or_default());
         }
         Reason::UNEXPECTED => key.push_str(problem.message.as_deref().unwrap_or_default()),

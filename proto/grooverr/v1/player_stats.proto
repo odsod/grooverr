@@ -25,6 +25,11 @@ message PlayerStats {
   };
   // The path of the player and `/stats`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The player.
+  string player = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
   // Plays by steps type and level, the easiest first.
   repeated Level levels = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 

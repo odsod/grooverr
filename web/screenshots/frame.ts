@@ -14,7 +14,10 @@ export async function takeWindow(browser: Browser, page: Page, path: string, { t
   const picture = (await page.screenshot()).toString("base64");
   const bar = titleBar ? TITLE_BAR : 0;
   const frame = await browser.newPage({
-    viewport: { width: size.width + 2 * MARGIN.side, height: size.height + bar + MARGIN.top + MARGIN.bottom },
+    viewport: {
+      width: size.width + 2 * MARGIN.side,
+      height: size.height + bar + MARGIN.top + MARGIN.bottom,
+    },
     deviceScaleFactor: 2,
   });
   await frame.setContent(`<style>

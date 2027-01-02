@@ -10,7 +10,7 @@ import "grooverr/v1/player.proto";
 import "grooverr/v1/player_stats.proto";
 
 // Find the people who dance, and what each one dances and likes. A player cannot be deleted here, because their
-// scores and login keys would be gone: do that in the game.
+// scores and login keys would be gone: do that in the game. What is wrong with the files of a player is in the `problems` of their GameProfile.
 service PlayerService {
   // Gets a player.
   rpc GetPlayer(GetPlayerRequest) returns (Player) {
@@ -27,15 +27,16 @@ service PlayerService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name. To
+  // Makes a player: a new profile in the first game that is not read-only, with its normal options. Fails if there is one with the same name. To
   // link a user to it, set `player` with UpdateUserAccess.
   rpc CreatePlayer(CreatePlayerRequest) returns (Player) {
     option (access).role = ADMIN;
   }
-  // Changes the name or the initials of a player, or who they are on sites. The path and all that the player has stay. A new name does not change
+  // Changes the name or the initials of a player, or who they are on sites. The name and the initials go to all their game profiles that can be written, and the call
+  // fails with `READ_ONLY` if none can. To say who they are in a game, use UpdateGameProfile. The path and all that the player has stay. A new name does not change
   // the initials. Fails if another player has the name. Two players can have the same initials.
   //
-  // For a new one in `site_players`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
+  // For a new one in `site_profiles`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the
   // plays that only that site has are gone here. Ask the person before you choose one for them, because names on a site can be alike.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option (access).by_owner = {
@@ -89,7 +90,7 @@ message GetPlayerStatsRequest {
 
 // The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
 message CreatePlayerRequest {
-  // The player: `display_name`, and `initials` and `site_players` if wanted.
+  // The player: `display_name`, and `initials` and `site_profiles` if wanted.
   Player player = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -115,14 +116,14 @@ message UpdatePlayerRequest {
     (buf.validate.field).required = true
   ];
   // The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
-  // here and leave it out of `player`. In the same way, name `site_players` to take all of them away. The name cannot be cleared.
+  // here and leave it out of `player`. In the same way, name `site_profiles` to take all of them away. The name cannot be cleared.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
       in: [
         "display_name",
         "initials",
-        "site_players"
+        "site_profiles"
       ]
     }
   ];

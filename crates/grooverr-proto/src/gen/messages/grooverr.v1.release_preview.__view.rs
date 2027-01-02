@@ -9,6 +9,10 @@ pub struct ReleasePreviewView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
+    /// The release.
+    ///
+    /// Field 7: `release`
+    pub release: ::core::option::Option<&'a str>,
     /// The address of the music, as a path on this server.
     ///
     /// Field 2: `audio_url`
@@ -69,6 +73,13 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.path = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.release = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -145,6 +156,7 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::ReleasePreview {
             path: self.path.map(|s| s.to_string()),
+            release: self.release.map(|s| s.to_string()),
             audio_url: self.audio_url.map(|s| s.to_string()),
             sample_offset_seconds: self.sample_offset_seconds,
             sample_length_seconds: self.sample_length_seconds,
@@ -188,6 +200,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
         if self.skipped_silence_seconds.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
+        if let Some(ref v) = self.release {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -222,6 +237,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
         if let Some(v) = self.skipped_silence_seconds {
             ::buffa::types::put_double_field(6u32, v, buf);
         }
+        if let Some(ref v) = self.release {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -245,6 +263,9 @@ impl<'__a> ::serde::Serialize for ReleasePreviewView<'__a> {
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.release {
+            __map.serialize_entry("release", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.audio_url {
             __map.serialize_entry("audioUrl", __v)?;
@@ -372,6 +393,13 @@ impl ReleasePreviewOwnedView {
     #[must_use]
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
+    }
+    /// The release.
+    ///
+    /// Field 7: `release`
+    #[must_use]
+    pub fn release(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().release
     }
     /// The address of the music, as a path on this server.
     ///

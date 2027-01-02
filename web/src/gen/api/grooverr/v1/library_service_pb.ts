@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library_service.proto.
  */
 export const file_grooverr_v1_library_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiLlAQoUVXBkYXRlTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECEjMKB2xpYnJhcnkYAiABKAsyFC5ncm9vdmVyci52MS5MaWJyYXJ5Qgy6SAPIAQGKTwMaAQISZAoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQjO6SCriAScSGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZBILdmlkZW9zX2tlcHSKTwMaAQEiSwoVUmVmcmVzaExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiJPChlQdXJnZUxpYnJhcnlWaWRlb3NSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAjLqAgoOTGlicmFyeVNlcnZpY2USTQoKR2V0TGlicmFyeRIeLmdyb292ZXJyLnYxLkdldExpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAIBirUYAggBElMKDVVwZGF0ZUxpYnJhcnkSIS5ncm9vdmVyci52MS5VcGRhdGVMaWJyYXJ5UmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAoq1GAIIAxJVCg5SZWZyZXNoTGlicmFyeRIiLmdyb292ZXJyLnYxLlJlZnJlc2hMaWJyYXJ5UmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAoq1GAIIARJdChJQdXJnZUxpYnJhcnlWaWRlb3MSJi5ncm9vdmVyci52MS5QdXJnZUxpYnJhcnlWaWRlb3NSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_library]);
+  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiLlAQoUVXBkYXRlTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECEjMKB2xpYnJhcnkYAiABKAsyFC5ncm9vdmVyci52MS5MaWJyYXJ5Qgy6SAPIAQGKTwMaAQISZAoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQjO6SCriAScSGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZBILdmlkZW9zX2tlcHSKTwMaAQEiTwoZUHVyZ2VMaWJyYXJ5VmlkZW9zUmVxdWVzdBIyCgRwYXRoGAEgASgJQiS6SAPIAQGKTxsSFmdyb292ZXJyLmRhbmNlL2xpYnJhcnkaAQIykwIKDkxpYnJhcnlTZXJ2aWNlEk0KCkdldExpYnJhcnkSHi5ncm9vdmVyci52MS5HZXRMaWJyYXJ5UmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAYq1GAIIARJTCg1VcGRhdGVMaWJyYXJ5EiEuZ3Jvb3ZlcnIudjEuVXBkYXRlTGlicmFyeVJlcXVlc3QaFC5ncm9vdmVyci52MS5MaWJyYXJ5IgmQAgKKtRgCCAMSXQoSUHVyZ2VMaWJyYXJ5VmlkZW9zEiYuZ3Jvb3ZlcnIudjEuUHVyZ2VMaWJyYXJ5VmlkZW9zUmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAoq1GAIIA2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_library]);
 
 /**
  * The request of GetLibrary.
@@ -77,27 +77,6 @@ export const UpdateLibraryRequestSchema: GenMessage<UpdateLibraryRequest> = /*@_
   messageDesc(file_grooverr_v1_library_service, 1);
 
 /**
- * The request of RefreshLibrary.
- *
- * @generated from message grooverr.v1.RefreshLibraryRequest
- */
-export type RefreshLibraryRequest = Message<"grooverr.v1.RefreshLibraryRequest"> & {
-  /**
-   * Always `library`.
-   *
-   * @generated from field: string path = 1;
-   */
-  path: string;
-};
-
-/**
- * Describes the message grooverr.v1.RefreshLibraryRequest.
- * Use `create(RefreshLibraryRequestSchema)` to create a new message.
- */
-export const RefreshLibraryRequestSchema: GenMessage<RefreshLibraryRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_library_service, 2);
-
-/**
  * The request of PurgeLibraryVideos.
  *
  * @generated from message grooverr.v1.PurgeLibraryVideosRequest
@@ -116,16 +95,16 @@ export type PurgeLibraryVideosRequest = Message<"grooverr.v1.PurgeLibraryVideosR
  * Use `create(PurgeLibraryVideosRequestSchema)` to create a new message.
  */
 export const PurgeLibraryVideosRequestSchema: GenMessage<PurgeLibraryVideosRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_library_service, 3);
+  messageDesc(file_grooverr_v1_library_service, 2);
 
 /**
- * See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
+ * See how much is in the library, and say if the sync of the songs is measured. To look for new songs, use RefreshSongFolder.
  *
  * @generated from service grooverr.v1.LibraryService
  */
 export const LibraryService: GenService<{
   /**
-   * Gets the library: its state, its problems, and how much is in it.
+   * Gets the library: how much is in it, and where the server looks for it.
    *
    * @generated from rpc grooverr.v1.LibraryService.GetLibrary
    */
@@ -142,18 +121,6 @@ export const LibraryService: GenService<{
   updateLibrary: {
     methodKind: "unary";
     input: typeof UpdateLibraryRequestSchema;
-    output: typeof LibrarySchema;
-  },
-  /**
-   * Looks for new and changed songs. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the
-   * progress. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a network
-   * disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
-   *
-   * @generated from rpc grooverr.v1.LibraryService.RefreshLibrary
-   */
-  refreshLibrary: {
-    methodKind: "unary";
-    input: typeof RefreshLibraryRequestSchema;
     output: typeof LibrarySchema;
   },
   /**

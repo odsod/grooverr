@@ -24,7 +24,7 @@ service CourseService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name.
+  // Makes a course, as a new `.crs` file with its name. Fails if the game has one with this file name.
   rpc CreateCourse(CreateCourseRequest) returns (Course) {
     option (access).role = EDITOR;
   }
@@ -60,6 +60,18 @@ message ListCoursesRequest {
   ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which courses to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+  // - Path: `game`. With `==`, `!=`, `in` and `startsWith()`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Example:
+  // - The courses of a game: `game == "games/deadsync-dev-91c2aa"`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListCourses.

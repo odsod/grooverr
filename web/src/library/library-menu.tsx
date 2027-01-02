@@ -17,9 +17,9 @@ import { type Pack, PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { EditPack } from "@/library/edit-pack";
 import { type InLibrary, useDelete, useListed } from "@/library/use-delete";
-import { useIsAdmin, useIsEditor } from "@/playlists/use-can-change";
+import { useIsAdmin, useIsEditor, useIsWritable } from "@/playlists/use-can-change";
 import { RestoreDialog } from "@/sync/restore-dialog";
-import { useSyncChanges } from "@/sync/use-sync";
+import { usePack, useSyncChanges } from "@/sync/use-sync";
 
 type LibraryMenuProps = {
   of: InLibrary;
@@ -31,8 +31,10 @@ type LibraryMenuProps = {
 export function LibraryMenu({ of, onDeleted }: LibraryMenuProps) {
   const [dialog, setDialog] = useState<"edit" | "restore" | "delete">();
   const { restore } = useSyncChanges();
-  const canDelete = useIsAdmin();
-  const canEdit = useIsEditor() && "pack" in of;
+  const packOfSong = usePack("song" in of ? of.song.pack : "");
+  const isWritable = useIsWritable()("pack" in of ? of.pack : packOfSong);
+  const canDelete = useIsAdmin() && isWritable;
+  const canEdit = useIsEditor() && isWritable && "pack" in of;
   const { displayName } = "pack" in of ? of.pack : of.song;
   const close = () => setDialog(undefined);
   if (!canEdit && !canDelete) return null;

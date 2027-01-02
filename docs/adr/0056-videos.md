@@ -29,7 +29,7 @@ One function of `grooverr-deadsync` says it for the folder of a song, for a down
 - the song has a still picture as its background, so that the game does not get black,
 - and the song has no script, which could need the video.
 
-All other videos stay.
+All other videos stay, and so do those in a song folder that Grooverr cannot write ([ADR-0057](0057-games-and-song-folders.md)).
 
 ### In the API
 

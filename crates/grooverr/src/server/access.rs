@@ -136,7 +136,8 @@ fn is_in(path: &str, parent: &str) -> bool {
 
 /// The only resource with an owner that is not in its path. One that does not exist is nobody's, and the method says so.
 fn owner_of_playlist(conn: &Connection, path: &str) -> Result<Option<String>, Error> {
-    let sql = "SELECT player.path FROM playlist LEFT JOIN player ON player.id = playlist.player WHERE playlist.path = ?";
+    let sql = "SELECT player.path FROM playlist LEFT JOIN game_profile ON game_profile.id = playlist.profile
+            LEFT JOIN player ON player.id = game_profile.player WHERE playlist.path = ?";
     let owner = conn.query_row(sql, [path], |row| row.get(0)).optional()?;
     Ok(owner.flatten())
 }

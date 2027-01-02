@@ -13,7 +13,8 @@ import { NewSurprise } from "@/courses/new-surprise";
 import { StageBars, StageTable } from "@/courses/stage-table";
 import { sumUp, toRows } from "@/courses/stages";
 import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanChangeCourse } from "@/playlists/use-can-change";
+import { useGameName } from "@/settings/use-games";
 import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
@@ -36,7 +37,8 @@ function CourseOf({ path }: { path: string }) {
   const { stepsType } = usePlayStyle();
   const course = useCourse(path);
   const charts = useCourseCharts(course.data, stepsType);
-  const canChange = useIsEditor();
+  const canChange = useCanChangeCourse();
+  const game = useGameName()(course.data?.game ?? "");
   const entries = course.data?.entries ?? [];
   const rows = toRows(entries, charts.data ?? []);
   const write = useWriteEntries(path);
@@ -48,11 +50,11 @@ function CourseOf({ path }: { path: string }) {
     <Page
       from={<Link to="/picks">Picks</Link>}
       title={course.data?.displayName ?? "Course"}
-      note={course.data && isReady && sumUp(course.data, rows)}
+      note={course.data && isReady && [game, sumUp(course.data, rows)].filter(Boolean).join(" · ")}
       tools={
         <>
           <PlayStyleSwitch />
-          {course.data && canChange && (
+          {course.data && canChange(course.data) && (
             <div className="ml-auto flex gap-2">
               {isEditing && (
                 <Button variant="outline" onClick={() => setIsAdding(true)}>

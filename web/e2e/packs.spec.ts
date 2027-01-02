@@ -183,7 +183,7 @@ test("library AC-67, AC-68: the sizes lead to the largest pack, and the question
   await grooverr.setUp();
   await page.goto("/settings/library");
   await logIn(page);
-  const card = page.getByRole("region", { name: "Library" });
+  const card = page.getByRole("region", { name: "Packs" });
   await expect(card).toContainText(/2 packs · 3 songs · 5 MB · [\d.]+ [GMT]B free/, { timeout: 15_000 });
   await card.getByRole("link", { name: "5 MB" }).click();
   const rows = packsOf(page).getByRole("button", { name: /^(Early|Late) Pack$/ });

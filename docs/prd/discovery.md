@@ -48,6 +48,7 @@ design:
 - A new pack is in the game after the sync and the next start or reload. The player can put its songs on a list at once.
 - Open a pack in the results → its songs with their levels show, where the site offers them. Each can be
   played as a preview, or downloaded by itself.
+- There are several song folders → a person chooses where new songs go, and the page remembers it. Each download in the queue says where it goes.
 - A download is done → a link goes to its pack, or to its song. It can go on a playlist at once.
 - Open Discover again on the same day, also after the server started again → the lists are there at once, and no site is asked.
 - "Look again" → the sites are asked now.
@@ -123,6 +124,7 @@ design:
 37. **AC-39** A pack says the size of the download that "Get" starts, without a question to a site. A list can be filtered and sorted by it, and a pack whose size no site says comes
     last. _Check: system test, page flow._
 38. **AC-40** Somebody else gets a pack while the Library is open → the top bar shows the download within some seconds, the queue says who started it, and the Library has the pack when it is done. _Check: page flow._
+39. **AC-41** With two song folders, a person chooses once where downloads go. "Get" and an upload go there, the queue names it, and the rest of an incomplete pack goes to where the pack is. With one, no choice shows. _Check: page flow._
 
 ## Boundaries
 

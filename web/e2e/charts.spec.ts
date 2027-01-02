@@ -22,6 +22,8 @@ test("the first person makes the first user in one form, and gets to the songs",
   await expect(page.getByLabel("Password")).toHaveAttribute("aria-invalid", "true");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Start" }).click();
+  // What Grooverr found, and no more questions, because there is no game.
+  await page.getByRole("button", { name: "Use this" }).click();
   await expect(page).toHaveURL(/\/library$/);
   await openMenu(page);
   await expect(page.getByText("Admin", { exact: true })).toBeVisible();
@@ -41,7 +43,7 @@ test("if the first login fails, the login takes the place of the form for the fi
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await page.unroute(login);
   await logIn(page, "alice ");
-  await expect(page).toHaveURL(/\/library$/);
+  await expect(page).toHaveURL(/\/setup$/);
 });
 
 test("a login leads to the page that was asked for", async ({ page, grooverr }) => {

@@ -14,7 +14,7 @@ use rusqlite::{Connection, Transaction, params};
 use super::records::{play_id, settle};
 use crate::{
     app::App,
-    player::Folder,
+    player::Profile,
     server::{
         caller::Caller,
         database::Changes,
@@ -25,86 +25,138 @@ use crate::{
         time,
         work::blocking,
     },
-    site_player::changed,
+    site_profile::changed,
 };
 
 /// What a play is known by: what was played, and when.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct PlayKey {
-    /// The chart hash or course hash.
-    hash: String,
+pub(crate) struct PlayKey {
+    /// The chart hash or course hash, or the text of the file if a game saves no hash.
+    pub(crate) hash: String,
     /// The time of the play, in milliseconds.
-    played_at_ms: i64,
+    pub(crate) played_at_ms: i64,
 }
 
 /// A score file that the index has.
 struct FileRow {
     id: i64,
-    /// The path of the player.
-    player: String,
+    /// The path of the profile.
+    profile: String,
     /// The chart hash or course hash.
     hash: String,
     /// The time of the play, as text.
     play_time: String,
 }
 
-/// The row of each score file in the index, by player and play.
+/// The row of each score file in the index, by profile and play.
 type Known = HashMap<String, HashMap<PlayKey, i64>>;
 
 /// A play that a file gave, before it is in the index.
 struct FoundPlay {
-    player: Folder,
-    hash: String,
-    played_at_ms: i64,
+    profile: Profile,
+    key: PlayKey,
     play: Play,
 }
 
-struct Plan {
+/// What the index must change, so that it has the plays that the files have.
+pub(crate) struct Plan {
+    known: Known,
     inserts: Vec<FoundPlay>,
     /// The path of the player, the hash, and the row.
     deletes: Vec<(String, String, i64)>,
-    player_problems: Vec<(String, Problem)>,
 }
 
-/// Reads the score files of all players and writes the new and gone plays into the index. Score files are never written.
-///
-/// Without `players`, their folder is gone. Then nothing changes.
+impl Plan {
+    /// A plan without changes.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be read.
+    pub(crate) fn new(conn: &Connection) -> Result<Self, Error> {
+        Ok(Self {
+            known: known(conn)?,
+            inserts: Vec::new(),
+            deletes: Vec::new(),
+        })
+    }
+
+    /// Plans what makes these the plays of the profile.
+    pub(crate) fn compare(&mut self, profile: &Profile, plays: BTreeMap<PlayKey, Play>) {
+        self.delete_others(profile, |key| plays.contains_key(key));
+        for (key, play) in plays {
+            if !self.knows(profile, &key) {
+                self.insert(profile, key, play);
+            }
+        }
+    }
+
+    fn knows(&self, profile: &Profile, key: &PlayKey) -> bool {
+        let known = self.known.get(&profile.path);
+        known.is_some_and(|known| known.contains_key(key))
+    }
+
+    fn insert(&mut self, profile: &Profile, key: PlayKey, play: Play) {
+        self.inserts.push(FoundPlay {
+            profile: profile.clone(),
+            key,
+            play,
+        });
+    }
+
+    fn delete_others(&mut self, profile: &Profile, is_there: impl Fn(&PlayKey) -> bool) {
+        for (key, &row) in self.known.get(&profile.path).into_iter().flatten() {
+            if !is_there(key) {
+                let player = profile.player.clone();
+                self.deletes.push((player, key.hash.clone(), row));
+            }
+        }
+    }
+
+    /// Writes the changes into the index, and makes the plays again that they touch.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be used.
+    pub(crate) async fn save(self, app: &App) -> Result<(), Error> {
+        // Also what a link or a profile that came back has marked.
+        let marked = app.db.read(|conn| changed::next(conn, 1)).await?;
+        let (inserts, deletes) = (self.inserts, self.deletes);
+        if inserts.is_empty() && deletes.is_empty() && marked.is_empty() {
+            return Ok(());
+        }
+        let write = move |tx: &Transaction<'_>, _: &mut Changes| {
+            for (player, hash, row) in &deletes {
+                tx.execute("DELETE FROM score_file WHERE id = ?", [row])?;
+                changed::chart(tx, player, hash)?;
+            }
+            for found in &inserts {
+                insert(tx, found)?;
+                changed::chart(tx, &found.profile.player, &found.key.hash)?;
+            }
+            settle(tx)
+        };
+        app.db.write(&Caller::server(), write).await
+    }
+}
+
+/// Reads the score files of these profiles and writes the new and gone plays into the index. Score files are never written.
 ///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(
-    app: &App,
-    _: &FilesLock,
-    players: Option<&[Folder]>,
-) -> Result<Found, Error> {
-    let Some(players) = players.map(<[_]>::to_vec) else {
-        return Ok(Found::default());
+pub async fn read_files(app: &App, _: &FilesLock, profiles: &[Profile]) -> Result<Found, Error> {
+    let mut plan = app.db.read(Plan::new).await?;
+    let profiles = profiles.to_vec();
+    let read = move || {
+        let profile_problems = read_all(&profiles, &mut plan);
+        Ok((plan, profile_problems))
     };
-    let known = app.db.read(known).await?;
-    let plan = blocking(move || Ok(read_all(&players, &known))).await?;
-    // Also what a link or a profile that came back has marked.
-    let marked = app.db.read(|conn| changed::next(conn, 1)).await?;
-    let changed = !plan.inserts.is_empty() || !plan.deletes.is_empty() || !marked.is_empty();
-    let inserts = plan.inserts;
-    let deletes = plan.deletes;
-    let player_problems = plan.player_problems;
-    if !changed {
-        return Ok(Found { player_problems });
-    }
-    let write = move |tx: &Transaction<'_>, _: &mut Changes| {
-        for (player, hash, row) in &deletes {
-            tx.execute("DELETE FROM score_file WHERE id = ?", [row])?;
-            changed::chart(tx, player, hash)?;
-        }
-        for found in &inserts {
-            insert(tx, found)?;
-            changed::chart(tx, &found.player.path, &found.hash)?;
-        }
-        settle(tx)
-    };
-    app.db.write(&Caller::server(), write).await?;
-    Ok(Found { player_problems })
+    let (plan, profile_problems) = blocking(read).await?;
+    plan.save(app).await?;
+    Ok(Found {
+        profile_problems,
+        ..Found::default()
+    })
 }
 
 /// The score files that the index has.
@@ -114,14 +166,15 @@ pub async fn read_files(
 /// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known::new();
-    let sql = "SELECT score_file.id, player.path AS player, score_file.hash, score_file.play_time
+    let sql =
+        "SELECT score_file.id, game_profile.path AS profile, score_file.hash, score_file.play_time
         FROM score_file
-            JOIN player ON player.id = score_file.player";
+            JOIN game_profile ON game_profile.id = score_file.profile";
     let mut statement = conn.prepare_cached(sql)?;
     let files = statement.query_map([], |row| {
         Ok(FileRow {
             id: row.get("id")?,
-            player: row.get("player")?,
+            profile: row.get("profile")?,
             hash: row.get("hash")?,
             play_time: row.get("play_time")?,
         })
@@ -137,47 +190,38 @@ fn known(conn: &Connection) -> Result<Known, Error> {
             hash: file.hash,
             played_at_ms,
         };
-        known.entry(file.player).or_default().insert(key, file.id);
+        known.entry(file.profile).or_default().insert(key, file.id);
     }
     Ok(known)
 }
 
-/// Reads every score file, and says what the index must change.
-fn read_all(players: &[Folder], known: &Known) -> Plan {
-    let mut plan = Plan {
-        inserts: Vec::new(),
-        deletes: Vec::new(),
-        player_problems: Vec::new(),
-    };
-    for player in players {
-        let dir = local_dir(&player.folder);
+/// Reads every score file that is new, and gives what is wrong with them.
+fn read_all(profiles: &[Profile], plan: &mut Plan) -> Vec<(String, Problem)> {
+    let mut wrong = Vec::new();
+    for profile in profiles {
+        let dir = local_dir(&profile.folder);
         let scan = match scan_score_files(&dir) {
             Ok(scan) => scan,
             Err(error) => {
                 let what = format!("cannot be read: {error}");
                 let problem = problems::storage_failed(&dir.display().to_string(), &what);
-                plan.player_problems.push((player.path.clone(), problem));
+                wrong.push((profile.path.clone(), problem));
                 // Nobody knows what is in it now, so the index keeps what it has.
                 continue;
             }
         };
-        let existing = known.get(&player.path);
         let mut seen = BTreeMap::<PlayKey, PathBuf>::new();
         for (hash, played_at_ms, path) in scan {
             let key = PlayKey { hash, played_at_ms };
             seen.entry(key).or_insert(path);
         }
-        for (key, path) in &seen {
-            if existing.is_some_and(|known| known.contains_key(key)) {
+        plan.delete_others(profile, |key| seen.contains_key(key));
+        for (key, path) in seen {
+            if plan.knows(profile, &key) {
                 continue;
             }
-            match read_score_header(path, &key.hash, key.played_at_ms) {
-                Ok(read) => plan.inserts.push(FoundPlay {
-                    player: player.clone(),
-                    hash: key.hash.clone(),
-                    played_at_ms: key.played_at_ms,
-                    play: read,
-                }),
+            match read_score_header(&path, &key.hash, key.played_at_ms) {
+                Ok(read) => plan.insert(profile, key, read),
                 Err(error) => {
                     let what = match &error {
                         ReadError::File { source, .. } => format!("cannot be read: {source}"),
@@ -186,18 +230,12 @@ fn read_all(players: &[Folder], known: &Known) -> Plan {
                         }
                     };
                     let problem = problems::invalid_file(&path.display().to_string(), &what);
-                    plan.player_problems.push((player.path.clone(), problem));
+                    wrong.push((profile.path.clone(), problem));
                 }
             }
         }
-        for (key, &row) in existing.into_iter().flatten() {
-            if !seen.contains_key(key) {
-                let player = player.path.clone();
-                plan.deletes.push((player, key.hash.clone(), row));
-            }
-        }
     }
-    plan
+    wrong
 }
 
 /// Writes what one score file says into the index.
@@ -208,7 +246,7 @@ fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
         .as_ref()
         .and_then(buffa::EnumValue::as_known)
         .unwrap_or(Type::TYPE_UNSPECIFIED);
-    let time = jiff::Timestamp::from_millisecond(found.played_at_ms)
+    let time = jiff::Timestamp::from_millisecond(found.key.played_at_ms)
         .map_err(|error| error::internal(&error))?;
     let play_time = time::text(time);
     let grade = play
@@ -223,13 +261,13 @@ fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
         .transpose()
         .map_err(|error| error::internal(&error))?;
     let sql = "INSERT INTO score_file
-        (player, type, hash, play_time, score_percent, ex_score_percent,
+        (profile, type, hash, play_time, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     conn.prepare_cached(sql)?.execute(params![
-        found.player.id,
+        found.profile.id,
         row::name(kind),
-        found.hash,
+        found.key.hash,
         play_time,
         play.score_percent,
         play.ex_score_percent,

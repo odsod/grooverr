@@ -13,15 +13,15 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    site["Site"] ~~~ siteplayer["Player of a site"] ~~~ siteplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"] ~~~ job["Job"]
+    site["Site"] ~~~ siteprofile["Profile on a site"] ~~~ siteplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"] ~~~ job["Job"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
-    player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ play["Play"]
+    game["Game"] ~~~ gameprofile["Profile in a game"] ~~~ player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ play["Play"]
   end
   subgraph library["LIBRARY: what we have"]
     direction LR
-    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"]
+    songfolder["Song folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -30,8 +30,8 @@ flowchart TB
   discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
-  class series,pack,song,steps,chart,course,player,favorite,playlist,play files
-  class site,siteplayer,siteplay,release,publication,download,origin,job,user,apikey,session,activity db
+  class series,pack,song,steps,chart,course,gameprofile,favorite,playlist,play files
+  class site,songfolder,game,player,siteprofile,siteplay,release,publication,download,origin,job,user,apikey,session,activity db
 ```
 
 **Blue** lives in files, and **yellow** in the database.
@@ -43,17 +43,20 @@ One diagram for each subdomain. A name with a subdomain in brackets belongs to t
 
 ## Library
 
-What we have, in one folder on the server. The game reads the same files.
+What we have, in one or more song folders on the server. Games read the same files. A song folder belongs to no game
+([ADR-0057](adr/0057-games-and-song-folders.md)).
 
 ```mermaid
 erDiagram
   direction LR
+  SONGFOLDER["Song folder"]
   SERIES["Series"]
   PACK["Pack"]
   SONG["Song"]
   STEPS["Steps"]
   CHART["Chart"]
   COURSE["Course"]
+  SONGFOLDER ||--o{ PACK : has
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   SONG ||--o{ STEPS : has
@@ -61,22 +64,25 @@ erDiagram
   COURSE }o--o{ SONG : "plays in a row"
 ```
 
-| Entity     | Is                                                                                                                        | Identity                | Home  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ----- |
-| **Series** | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                | Files |
-| **Pack**   | A folder of songs, as its maker published it. A user can correct it                                                       | Folder name             | Files |
-| **Song**   | A folder in one pack                                                                                                      | Pack and song folder    | Files |
-| **Chart**  | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps       | Files |
-| **Steps**  | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it | Files |
-| **Course** | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Path of its `.crs` file | Files |
+| Entity          | Is                                                                                                                        | Identity                         | Home     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------- |
+| **Song folder** | A directory with packs. Each download names one                                                                           | ID                               | Database |
+| **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                         | Files    |
+| **Pack**        | A folder of songs, as its maker published it. A user can correct it. In two song folders, it is two packs                 | Song folder and folder name      | Files    |
+| **Song**        | A folder in one pack                                                                                                      | Pack and song folder             | Files    |
+| **Chart**       | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps                | Files    |
+| **Steps**       | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it          | Files    |
+| **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Game and path of its `.crs` file | Files    |
 
 ## Players
 
-What a person likes and plays.
+What a person likes and plays. A profile is what one game or one site knows about a person, and the player is the person.
 
 ```mermaid
 erDiagram
   direction LR
+  GAME["Game"]
+  GAMEPROFILE["Profile in a game"]
   PLAYER["Player"]
   FAVORITE["Favorite"]
   PLAYLIST["Playlist"]
@@ -85,7 +91,11 @@ erDiagram
   PACK["Pack or series (Library)"]
   COURSE["Course (Library)"]
   SONG["Song (Library)"]
-  SITEPLAYER["Player of a site (Discovery)"]
+  SITEPROFILE["Profile on a site (Discovery)"]
+  GAME ||--o{ GAMEPROFILE : has
+  PLAYER ||--|{ GAMEPROFILE : "is"
+  GAME ||--o{ COURSE : has
+  GAME ||--o{ PLAYLIST : shows
   PLAYER ||--o{ FAVORITE : has
   PLAYER |o--o{ PLAYLIST : has
   PLAYER ||--o{ PLAY : has
@@ -94,15 +104,17 @@ erDiagram
   PLAY }o--o{ CHART : "is a play of"
   PLAY }o--o| COURSE : "or a play of"
   PLAYLIST }o--o{ SONG : "lists in order"
-  PLAYER }o--o{ SITEPLAYER : "is also"
+  PLAYER }o--o{ SITEPROFILE : "is also"
 ```
 
-| Entity       | Is                                                                                                                                                                               | Identity                          | Home                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------ |
-| **Player**   | A DeadSync profile                                                                                                                                                               | `Guid`                            | Files                                            |
-| **Favorite** | A heart on a chart, a pack or a series                                                                                                                                           | Player, and chart, pack or series | Files                                            |
-| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody                                                                                                                | Player or everybody, and name     | Files                                            |
-| **Play**     | One time that a player danced a chart or a course, passed or failed, with its scores. From the game, from sites, or both ([ADR-0048](adr/0048-one-play-from-several-records.md)) | Player, chart or course, and time | Files, and the database for what only a site has |
+| Entity                | Is                                                                                                                                                                               | Identity                            | Home                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| **Game**              | A game that somebody plays here, such as DeadSync, with its own data folder                                                                                                      | ID                                  | Database                                         |
+| **Profile in a game** | What one game knows about one person: name, hearts, lists and scores. Belongs to one player                                                                                      | Game and `Guid`                     | Files                                            |
+| **Player**            | A person who dances. Joins their profiles in games and on sites                                                                                                                  | `Guid` of the first profile         | Database                                         |
+| **Favorite**          | A heart on a chart, a pack or a series                                                                                                                                           | Player, and chart, pack or series   | Files                                            |
+| **Playlist**          | Songs in order, in sections. Belongs to a player, or to everybody                                                                                                                | Game, player or everybody, and name | Files                                            |
+| **Play**              | One time that a player danced a chart or a course, passed or failed, with its scores. From the game, from sites, or both ([ADR-0048](adr/0048-one-play-from-several-records.md)) | Player, chart or course, and time   | Files, and the database for what only a site has |
 
 ## Discovery
 
@@ -119,13 +131,13 @@ erDiagram
   DOWNLOAD["Download"]
   PACK["Pack (Library)"]
   ORIGIN["Origin"]
-  SITEPLAYER["Player of a site"]
+  SITEPROFILE["Profile on a site"]
   SITEPLAY["Play on a site"]
   JOB["Job"]
-  LIBRARY["The library (Library)"]
+  LIBRARY["A song folder or the library (Library)"]
   SITE ||--o{ RELEASE : offers
-  SITE ||--o{ SITEPLAYER : knows
-  SITEPLAYER ||--o{ SITEPLAY : has
+  SITE ||--o{ SITEPROFILE : knows
+  SITEPROFILE ||--o{ SITEPLAY : has
   SITEPLAY }o--o{ PUBLICATION : "is of a song of"
   PUBLICATION ||--|{ RELEASE : "can be got as"
   PUBLICATION |o--o| PACK : "can be"
@@ -139,16 +151,16 @@ erDiagram
   JOB }o--o| LIBRARY : "or reads and measures"
 ```
 
-| Entity               | Is                                                                                                                                  | Identity                          | Home     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------- |
-| **Site**             | A website that offers songs or says what is good, on or off                                                                         | ID                                | Database |
-| **Player of a site** | A person on a site, such as ArrowCloud. Read only if a user chose them                                                              | Site and its ID there             | Database |
-| **Play on a site**   | One play of a chart by a player of a site, as the site lists it. For a linked player, one with a result is also in a play of theirs | Player of a site and its ID there | Database |
-| **Release**          | A pack or song that a site offers                                                                                                   | Site and its ID there             | Database |
-| **Publication**      | A pack as its makers published it, joined from all sites                                                                            | Its name                          | Database |
-| **Download**         | A release, link or uploaded file on its way into the library                                                                        | Number                            | Database |
-| **Origin**           | The release or page that a pack or song came from, and if it is all there                                                           | Pack or song                      | Database |
-| **Job**              | Work that Grooverr did or does by itself, and what came of it. A log, and not a queue                                               | Number                            | Database |
+| Entity                | Is                                                                                                                                  | Identity                           | Home     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| **Site**              | A website that offers songs or says what is good, on or off                                                                         | ID                                 | Database |
+| **Profile on a site** | What a site, such as ArrowCloud, knows about a person. Read only if a user chose them                                               | Site and its ID there              | Database |
+| **Play on a site**    | One play of a chart by a person on a site, as the site lists it. For a linked player, one with a result is also in a play of theirs | Profile on a site and its ID there | Database |
+| **Release**           | A pack or song that a site offers                                                                                                   | Site and its ID there              | Database |
+| **Publication**       | A pack as its makers published it, joined from all sites                                                                            | Its name                           | Database |
+| **Download**          | A release, link or uploaded file on its way into the library                                                                        | Number                             | Database |
+| **Origin**            | The release or page that a pack or song came from, and if it is all there                                                           | Pack or song                       | Database |
+| **Job**               | Work that Grooverr did or does by itself, and what came of it. A log, and not a queue                                               | Number                             | Database |
 
 ## Access
 

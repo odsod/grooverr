@@ -97,7 +97,7 @@ pub const SITE_PLAY_SERVICE_LIST_SITE_PLAYS_SPEC: ::connectrpc::Spec = ::connect
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
 /// See what people on sites such as ArrowCloud have been playing. It has only those whose plays Grooverr reads: choose them with
-/// SitePlayerService. It asks no site. To read new plays now, call RefreshSitePlayer.
+/// SiteProfileService. It asks no site. To read new plays now, call RefreshSiteProfile.
 ///
 /// # Implementing handlers
 ///

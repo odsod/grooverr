@@ -5,6 +5,7 @@ pub mod etterna;
 pub mod files;
 pub mod folder;
 pub mod itgdb;
+pub mod itgmania;
 pub mod simfile_archive;
 pub mod site;
 pub mod smo;
@@ -18,11 +19,18 @@ use std::{
 };
 
 use connectrpc::CodecFormat;
-use grooverr::server::{
-    config::Config,
-    start::{Running, start},
-    work::Progress,
+use grooverr::{
+    app::App,
+    library::refresh,
+    server::{
+        config::Config,
+        mounts::Mounts,
+        start::{Running, start},
+        work::Progress,
+    },
+    song_folder,
 };
+use grooverr_core::id;
 use protovalidate_buffa::Validate;
 use reqwest::header::{
     AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
@@ -46,7 +54,7 @@ pub struct TestServer {
 /// Calls the server as somebody.
 #[derive(Clone)]
 pub struct Client {
-    http: reqwest::Client,
+    pub http: reqwest::Client,
     address: String,
     /// With the login.
     pub headers: HeaderMap,
@@ -70,16 +78,95 @@ pub fn hash_of(chart: &Json) -> &str {
         .unwrap()
 }
 
+/// Each resource with a parent has a field with the path of it (ADR-0022).
+fn names_its_parent(resource: &Json) {
+    let Some(parent) = resource["path"].as_str().and_then(id::parent) else {
+        return;
+    };
+    let mut fields = resource.as_object().unwrap().values();
+    assert!(
+        fields.any(|field| *field == parent),
+        "it does not say that its parent is {parent}: {resource}"
+    );
+}
+
+/// The path of the song folder that each [`TestServer`] has.
+pub fn song_folder() -> String {
+    format!("song-folders/{}", id::from_name("Packs"))
+}
+
+/// The path of the pack that is in the folder `name` there.
+pub fn pack_path(name: &str) -> String {
+    let hashed = format!("{}/{name}", song_folder());
+    format!("packs/{}", id::from_name_and(name, &hashed))
+}
+
+/// Adds it, for a server with all its files in `folder`.
+pub async fn add_song_folder(admin: &Client, folder: &Path) {
+    let packs = json!({"display_name": "Packs", "directory": folder.join("packs")});
+    let packs = json!({"song_folder": packs});
+    let packs = admin.call("CreateSongFolder", packs).await.unwrap();
+    assert_eq!(packs["path"], song_folder());
+}
+
+/// The path of the game that each [`TestServer`] has.
+pub fn game() -> String {
+    format!("games/{}", id::from_name("Game"))
+}
+
+/// The path of the profile there of a player that has only this one.
+pub fn profile_path(player: &str) -> String {
+    format!("{}/profiles/{}", game(), player.replace("players/", ""))
+}
+
+/// The path of the playlist for everybody with this name there.
+pub fn playlist_path(name: &str) -> String {
+    let hashed = format!("{}/{name}", game());
+    format!("playlists/{}", id::from_name_and(name, &hashed))
+}
+
+/// The path of the course in the file `{name}.crs` there.
+pub fn course_path(name: &str) -> String {
+    let hashed = format!("{}/{name}.crs", game());
+    format!("courses/{}", id::from_name_and(name, &hashed))
+}
+
+/// Adds it, for a server with all its files in `folder`.
+pub async fn add_game(admin: &Client, folder: &Path) {
+    std::fs::create_dir_all(folder.join("save/profiles")).unwrap();
+    let game = json!({"display_name": "Game", "type": "DEADSYNC", "directory": folder});
+    let game = admin.call("CreateGame", json!({"game": game})).await;
+    assert_eq!(game.unwrap()["path"], self::game());
+}
+
+/// Writes a profile as DeadSync does, and gives its folder.
+pub fn write_profile(profiles: &Path, name: &str, guid: &str) -> PathBuf {
+    let folder = profiles.join(name);
+    std::fs::create_dir_all(&folder).unwrap();
+    let ini = format!("[userprofile]\nDisplayName={name}\nPlayerInitials=\nGuid={guid}\n");
+    std::fs::write(folder.join("profile.ini"), ini).unwrap();
+    folder
+}
+
+/// Reads all song folders now, and waits until that is done.
+pub async fn refresh(app: &App) {
+    let folders = app.db.read(song_folder::all).await.unwrap();
+    for path in folders.into_iter().filter_map(|folder| folder.path) {
+        refresh::run(app, &path, &Progress::default())
+            .await
+            .unwrap();
+    }
+}
+
 /// The settings of a server that has all its files in `folder`.
 pub fn config(folder: &Path) -> Config {
     Config {
         address: ([127, 0, 0, 1], 0).into(),
         config_dir: folder.join("config"),
-        packs_dir: folder.join("packs"),
-        courses_dir: folder.join("courses"),
-        game_courses_dirs: Vec::new(),
-        playlists_dir: folder.join("playlists"),
-        profiles_dir: folder.join("profiles"),
+        cache_dir: folder.join("config/cache"),
+        mounts: Mounts::default(),
+        data_dirs: vec![folder.to_owned()],
+        own_dir: folder.to_owned(),
         umask: 0o002,
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
@@ -147,6 +234,8 @@ impl TestServer {
         }
         let access = json!({"path": "users/editor/access", "user_access": {"role": "EDITOR"}});
         admin.call("UpdateUserAccess", access).await.unwrap();
+        add_song_folder(&admin, folder.path()).await;
+        add_game(&admin, folder.path()).await;
         let editor = admin.with_key("users/editor", "EDITOR").await;
         let member = admin.with_key("users/member", "MEMBER").await;
         Self {
@@ -174,16 +263,26 @@ impl TestServer {
         Client::new(&self.running)
     }
 
-    /// The directory of the library.
+    /// The directory of its song folder.
     pub fn packs(&self) -> PathBuf {
         self.folder.path().join("packs")
     }
 
-    /// Reads the library now, and waits until that is done.
+    /// What is wrong with the profile of a player that has only this one.
+    pub async fn problems_of(&self, player: &str) -> Vec<Json> {
+        let profile = json!({"path": profile_path(player)});
+        let profile = self.call("GetGameProfile", profile).await;
+        profile["problems"].as_array().cloned().unwrap_or_default()
+    }
+
+    /// The folder with the profiles of its game.
+    pub fn profiles(&self) -> PathBuf {
+        self.folder.path().join("save/profiles")
+    }
+
+    /// Reads all song folders now, and waits until that is done.
     pub async fn refresh(&self) {
-        grooverr::library::refresh::run(&self.running.app, &Progress::default())
-            .await
-            .unwrap();
+        refresh(&self.running.app).await;
     }
 
     /// The folder with all files of the server.
@@ -204,12 +303,23 @@ impl TestServer {
             json!({"path": format!("{user}/access"), "user_access": {"player": player["path"]}});
         self.admin.call("UpdateUserAccess", access).await.unwrap();
         let path = player["path"].as_str().unwrap().to_owned();
-        (path, self.folder.path().join("profiles").join(name))
+        (path, self.profiles().join(name))
     }
 
     /// Calls a method as the member, and stops on an error.
     pub async fn call(&self, method: &str, request: Json) -> Json {
         self.member.call(method, request).await.unwrap()
+    }
+
+    /// Adds one more DeadSync in the folder `name`, and gives the folder with its profiles.
+    pub async fn add_game(&self, name: &str) -> (String, PathBuf) {
+        let directory = self.folder().join(name);
+        let profiles = directory.join("save/profiles");
+        std::fs::create_dir_all(&profiles).unwrap();
+        let game = json!({"display_name": name, "type": "DEADSYNC", "directory": directory});
+        let game = self.admin.call("CreateGame", json!({"game": game})).await;
+        let path = game.unwrap()["path"].as_str().unwrap().to_owned();
+        (path, profiles)
     }
 
     /// Runs an action while nobody reads or writes the files.
@@ -262,12 +372,18 @@ impl TestServer {
         self.editor().call("UpdatePack", pack).await
     }
 
-    /// The library, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
     pub async fn library(&self) -> Json {
+        self.call("GetLibrary", json!({"path": "library"})).await
+    }
+
+    /// Its song folder, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
+    pub async fn song_folder(&self) -> Json {
         loop {
-            let library = self.call("GetLibrary", json!({"path": "library"})).await;
-            if library["state"] == "ACTIVE" || library["state"] == "FAILED" {
-                return library;
+            let found = self
+                .call("GetSongFolder", json!({"path": song_folder()}))
+                .await;
+            if found["state"] == "ACTIVE" || found["state"] == "FAILED" {
+                return found;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -396,7 +512,7 @@ impl Client {
         client
     }
 
-    /// Uploads an archive to `/uploads/{name}`, with an optional declared length.
+    /// Uploads an archive to the song folder of the tests, with an optional declared length.
     pub async fn upload(
         &self,
         name: &str,
@@ -405,7 +521,11 @@ impl Client {
     ) -> Result<Json, Failure> {
         let mut request = self
             .http
-            .post(format!("{}/uploads/{name}", self.address))
+            .post(format!(
+                "{}/uploads/{name}?song_folder={}",
+                self.address,
+                song_folder()
+            ))
             .headers(self.headers.clone())
             .body(body);
         if let Some(length) = length {
@@ -415,6 +535,8 @@ impl Client {
         let status = response.status().as_u16();
         let json = response.json::<Json>().await.unwrap();
         if status == 200 {
+            let results = json["results"].as_array().into_iter().flatten();
+            results.chain([&json]).for_each(names_its_parent);
             return Ok(json);
         }
         let reason = json["details"][0]["debug"]["reason"]

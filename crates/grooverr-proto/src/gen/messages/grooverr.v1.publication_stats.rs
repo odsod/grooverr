@@ -16,6 +16,14 @@ pub struct PublicationStats {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The publication.
+    ///
+    /// Field 7: `publication`
+    #[serde(
+        rename = "publication",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub publication: ::core::option::Option<::buffa::alloc::string::String>,
     /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///
     /// Field 2: `site_stats`
@@ -43,6 +51,7 @@ impl ::core::fmt::Debug for PublicationStats {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("PublicationStats")
             .field("path", &self.path)
+            .field("publication", &self.publication)
             .field("site_stats", &self.site_stats)
             .field("unreachable", &self.unreachable)
             .finish()
@@ -64,6 +73,16 @@ impl PublicationStats {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.path = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::publication`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_publication(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.publication = Some(value.into());
         self
     }
 }
@@ -155,6 +174,9 @@ impl ::buffa::Message for PublicationStats {
         for v in &self.unreachable {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.publication {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -178,6 +200,9 @@ impl ::buffa::Message for PublicationStats {
         }
         for v in &self.unreachable {
             ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let Some(ref v) = self.publication {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -225,6 +250,18 @@ impl ::buffa::Message for PublicationStats {
                 )?;
                 self.unreachable.push(__elem);
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .publication
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -236,6 +273,7 @@ impl ::buffa::Message for PublicationStats {
         self.path = ::core::option::Option::None;
         self.site_stats.clear();
         self.unreachable.clear();
+        self.publication = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -17,11 +17,11 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/play.proto.
  */
 export const file_grooverr_v1_play: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9wbGF5LnByb3RvEgtncm9vdmVyci52MSKcFgoEUGxheRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSLAoEdHlwZRgDIAEoDjIWLmdyb292ZXJyLnYxLlBsYXkuVHlwZUIGik8DGgEDEi0KBWNoYXJ0GAQgASgJQhyKTxkSFGdyb292ZXJyLmRhbmNlL2NoYXJ0GgEDSAASLwoGY291cnNlGAUgASgJQh2KTxoSFWdyb292ZXJyLmRhbmNlL2NvdXJzZRoBA0gAEjcKEHVucmVzb2x2ZWRfY2hhcnQYBiABKAlCG7pIEnIQMg5eWzAtOWEtZl17MTZ9JIpPAxoBA0gAEj8KEXVucmVzb2x2ZWRfY291cnNlGAcgASgJQiK6SBlyFzIVXmNvdXJzZS1bMC05YS1mXXsxNn0kik8DGgEDSAASKQoEc29uZxgIIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEDEjIKCnN0ZXBzX3R5cGUYCSABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCBopPAxoBAxIcCgVsZXZlbBgKIAEoBUINukgEGgIoAIpPAxoBAxI2Cg1zY29yZV9wZXJjZW50GAsgASgBQh+6SBYSFEABGQAAAAAAAFlAKQAAAAAAAAAAik8DGgEDEjkKEGV4X3Njb3JlX3BlcmNlbnQYDCABKAFCH7pIFhIUQAEZAAAAAAAAWUApAAAAAAAAAACKTwMaAQMSPgoVaGFyZF9leF9zY29yZV9wZXJjZW50GA0gASgBQh+6SBYSFEABGQAAAAAAAFlAKQAAAAAAAAAAik8DGgEDEi4KBWdyYWRlGA4gASgOMhcuZ3Jvb3ZlcnIudjEuUGxheS5HcmFkZUIGik8DGgEDEhYKBnBhc3NlZBgPIAEoCEIGik8DGgEDEjMKE2ZhaWxfb2Zmc2V0X3NlY29uZHMYECABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNgoJanVkZ21lbnRzGBEgASgLMhsuZ3Jvb3ZlcnIudjEuUGxheS5KdWRnbWVudHNCBopPAxoBAxIqCgptdXNpY19yYXRlGBIgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEjUKCXBsYXlfdGltZRgTIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIZCglmcm9tX2dhbWUYFCABKAhCBopPAxoBAxIyCgVzaXRlcxgVIAMoCUIjukgFkgECGAGKTxgSE2dyb292ZXJyLmRhbmNlL3NpdGUaAQMSOAoMcmVjZWl2ZV90aW1lGBYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDGqoDCglKdWRnbWVudHMSIAoPZmFudGFzdGljX2NvdW50GAEgASgFQge6SAQaAigAEiAKD2V4Y2VsbGVudF9jb3VudBgCIAEoBUIHukgEGgIoABIcCgtncmVhdF9jb3VudBgDIAEoBUIHukgEGgIoABIdCgxkZWNlbnRfY291bnQYBCABKAVCB7pIBBoCKAASHgoNd2F5X29mZl9jb3VudBgFIAEoBUIHukgEGgIoABIbCgptaXNzX2NvdW50GAYgASgFQge6SAQaAigAEiAKD2hlbGRfaG9sZF9jb3VudBgHIAEoBUIHukgEGgIoABIbCgpob2xkX2NvdW50GAggASgFQge6SAQaAigAEiAKD2hlbGRfcm9sbF9jb3VudBgJIAEoBUIHukgEGgIoABIbCgpyb2xsX2NvdW50GAogASgFQge6SAQaAigAEiMKEmF2b2lkZWRfbWluZV9jb3VudBgLIAEoBUIHukgEGgIoABIbCgptaW5lX2NvdW50GAwgASgFQge6SAQaAigAEh8KDmhpdF9oYW5kX2NvdW50GA0gASgFQge6SAQaAigAIjMKBFR5cGUSFAoQVFlQRV9VTlNQRUNJRklFRBAAEgkKBUNIQVJUEAESCgoGQ09VUlNFEAIigQIKBUdyYWRlEhUKEUdSQURFX1VOU1BFQ0lGSUVEEAASCQoFUVVJTlQQARIKCgZUSUVSMDEQAhIKCgZUSUVSMDIQAxIKCgZUSUVSMDMQBBIKCgZUSUVSMDQQBRIKCgZUSUVSMDUQBhIKCgZUSUVSMDYQBxIKCgZUSUVSMDcQCBIKCgZUSUVSMDgQCRIKCgZUSUVSMDkQChIKCgZUSUVSMTAQCxIKCgZUSUVSMTEQDBIKCgZUSUVSMTIQDRIKCgZUSUVSMTMQDhIKCgZUSUVSMTQQDxIKCgZUSUVSMTUQEBIKCgZUSUVSMTYQERIKCgZUSUVSMTcQEhIKCgZGQUlMRUQQEzqPCLpIqgcamwIKCXBsYXkudHlwZRJrYENIQVJUYCBoYXMgYSBgY2hhcnRgLCBhbmQgYENPVVJTRWAgYSBgY291cnNlYCwgb3IgYHVucmVzb2x2ZWRfY2hhcnRgIG9yIGB1bnJlc29sdmVkX2NvdXJzZWAgaW4gdGhlaXIgcGxhY2UaoAF0aGlzLnR5cGUgPT0gMCB8fCAoKGhhcyh0aGlzLmNoYXJ0KSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NoYXJ0KSkgPT0gKHRoaXMudHlwZSA9PSAxKSAmJiAoaGFzKHRoaXMuY291cnNlKSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NvdXJzZSkpID09ICh0aGlzLnR5cGUgPT0gMikpGqkBCgpwbGF5LmNoYXJ0EkVgc29uZ2AsIGBzdGVwc190eXBlYCBhbmQgYGxldmVsYCBhcmUgc2V0IGlmIGBjaGFydGAgaXMsIGFuZCBvbmx5IHRoZW4aVFtoYXModGhpcy5zb25nKSwgaGFzKHRoaXMuc3RlcHNfdHlwZSksIGhhcyh0aGlzLmxldmVsKV0uYWxsKHgsIHggPT0gaGFzKHRoaXMuY2hhcnQpKRp5CglwbGF5LmZhaWwSPGBmYWlsX29mZnNldF9zZWNvbmRzYCBpcyBvbmx5IGZvciBhIHBsYXkgdGhhdCB3YXMgbm90IHBhc3NlZBouIXRoaXMucGFzc2VkIHx8ICFoYXModGhpcy5mYWlsX29mZnNldF9zZWNvbmRzKRqBAQoKcGxheS5zaXRlcxI4YSBwbGF5IGlzIGZyb20gdGhlIGdhbWUsIG9yIGZyb20gYXQgbGVhc3Qgb25lIG9mIGBzaXRlc2AaOXRoaXMudHlwZSA9PSAwIHx8IHRoaXMuZnJvbV9nYW1lIHx8IHRoaXMuc2l0ZXMuc2l6ZSgpID4gMBreAQoKcGxheS50aW1lcxJiYHBsYXlfdGltZWAgaXMgc2V0IGlmIHRoZSBwbGF5IGlzIGBmcm9tX2dhbWVgLCBhbmQgYHJlY2VpdmVfdGltZWAgaWYgaXQgaGFzIGBzaXRlc2AsIGFuZCBvbmx5IHRoZW4abHRoaXMudHlwZSA9PSAwIHx8IGhhcyh0aGlzLnBsYXlfdGltZSkgPT0gdGhpcy5mcm9tX2dhbWUgJiYgaGFzKHRoaXMucmVjZWl2ZV90aW1lKSA9PSAodGhpcy5zaXRlcy5zaXplKCkgPiAwKZJPXgoTZ3Jvb3ZlcnIuZGFuY2UvcGxheRIjcGxheWVycy97cGxheWVyX2lkfS9wbGF5cy97cGxheV9pZH0aBHBsYXkiBXBsYXlzKhVncm9vdmVyci5kYW5jZS9wbGF5ZXJCDwoGcGxheWVkEgW6SAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
+  fileDesc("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EA4SCgoGVElFUjE0EA8SCgoGVElFUjE1EBASCgoGVElFUjE2EBESCgoGVElFUjE3EBISCgoGRkFJTEVEEBM6iwi6SKYHGpECCglwbGF5LnR5cGUSYWBDSEFSVGAgaGFzIGEgYGNoYXJ0YCwgYW5kIGBDT1VSU0VgIGEgYGNvdXJzZWAsIG9yIG9uZSBvZiB0aGUgYHVucmVzb2x2ZWRfYCBmaWVsZHMgaW4gdGhlaXIgcGxhY2UaoAF0aGlzLnR5cGUgPT0gMCB8fCAoKGhhcyh0aGlzLmNoYXJ0KSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NoYXJ0KSkgPT0gKHRoaXMudHlwZSA9PSAxKSAmJiAoaGFzKHRoaXMuY291cnNlKSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NvdXJzZSkpID09ICh0aGlzLnR5cGUgPT0gMikpGqkBCgpwbGF5LmNoYXJ0EkVgc29uZ2AsIGBzdGVwc190eXBlYCBhbmQgYGxldmVsYCBhcmUgc2V0IGlmIGBjaGFydGAgaXMsIGFuZCBvbmx5IHRoZW4aVFtoYXModGhpcy5zb25nKSwgaGFzKHRoaXMuc3RlcHNfdHlwZSksIGhhcyh0aGlzLmxldmVsKV0uYWxsKHgsIHggPT0gaGFzKHRoaXMuY2hhcnQpKRp5CglwbGF5LmZhaWwSPGBmYWlsX29mZnNldF9zZWNvbmRzYCBpcyBvbmx5IGZvciBhIHBsYXkgdGhhdCB3YXMgbm90IHBhc3NlZBouIXRoaXMucGFzc2VkIHx8ICFoYXModGhpcy5mYWlsX29mZnNldF9zZWNvbmRzKRqBAQoKcGxheS5zaXRlcxIxYSBwbGF5IGlzIGZyb20gYXQgbGVhc3Qgb25lIG9mIGBnYW1lc2Agb3IgYHNpdGVzYBpAdGhpcy50eXBlID09IDAgfHwgdGhpcy5nYW1lcy5zaXplKCkgPiAwIHx8IHRoaXMuc2l0ZXMuc2l6ZSgpID4gMBrkAQoKcGxheS50aW1lcxJfYHBsYXlfdGltZWAgaXMgc2V0IGlmIHRoZSBwbGF5IGhhcyBgZ2FtZXNgLCBhbmQgYHJlY2VpdmVfdGltZWAgaWYgaXQgaGFzIGBzaXRlc2AsIGFuZCBvbmx5IHRoZW4adXRoaXMudHlwZSA9PSAwIHx8IGhhcyh0aGlzLnBsYXlfdGltZSkgPT0gKHRoaXMuZ2FtZXMuc2l6ZSgpID4gMCkgJiYgaGFzKHRoaXMucmVjZWl2ZV90aW1lKSA9PSAodGhpcy5zaXRlcy5zaXplKCkgPiAwKZJPXgoTZ3Jvb3ZlcnIuZGFuY2UvcGxheRIjcGxheWVycy97cGxheWVyX2lkfS9wbGF5cy97cGxheV9pZH0aBHBsYXkiBXBsYXlzKhVncm9vdmVyci5kYW5jZS9wbGF5ZXJCDwoGcGxheWVkEgW6SAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
 
 /**
- * One play of a chart or a course by a player, passed or failed. It is from a file of the game, from sites such as ArrowCloud, or both: a play that
- * the game also sent to a site is one Play. Grooverr only reads it. A play that a site lists without a result is not here.
+ * One play of a chart or a course by a player, passed or failed. It is from the files of games, from sites such as ArrowCloud, or both: a play that
+ * a game also sent to a site is one Play, and so is one that two games have, such as after a copy of the data folder. Grooverr only reads it. A play that a site lists without a result is not here.
  *
  * Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
  * short, read their PlayerStats.
@@ -56,6 +56,13 @@ export type Play = Message<"grooverr.v1.Play"> & {
   type: Play_Type;
 
   /**
+   * Who played it.
+   *
+   * @generated from field: string player = 23;
+   */
+  player: string;
+
+  /**
    * What was played: the one field that belongs to `type`.
    *
    * @generated from oneof grooverr.v1.Play.played
@@ -78,8 +85,9 @@ export type Play = Message<"grooverr.v1.Play"> & {
     case: "course";
   } | {
     /**
-     * Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
-     * `4084bc61acb512d3`.
+     * Set in place of `chart` if the library has no such chart. The text from the file. For DeadSync and sites, it is the chart hash, such as
+     * `4084bc61acb512d3`. Other games do not save it: then it is the folder of the song, the steps type, the difficulty, and for an edit its name, such as
+     * `Songs/Pack/Song/ dance-single Hard`. The play gets its `chart` when the song comes.
      *
      * @generated from field: string unresolved_chart = 6;
      */
@@ -87,9 +95,9 @@ export type Play = Message<"grooverr.v1.Play"> & {
     case: "unresolvedChart";
   } | {
     /**
-     * Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash of the path
+     * Set in place of `course` if the library has no such course. The text from the file. For DeadSync, it is `course-` and a hash of the path
      * that the course has on the machine of the game, because the game does not save the name. If the course is in the
-     * library, the setting `GROOVERR_GAME_COURSES_DIRS` lacks the folder of that game.
+     * library, the `game_courses_directories` of the game lack this path. For other games, it is the path in the data folder, such as `Courses/Mine/Weekend.crs`.
      *
      * @generated from field: string unresolved_course = 7;
      */
@@ -182,14 +190,15 @@ export type Play = Message<"grooverr.v1.Play"> & {
   playTime?: Timestamp | undefined;
 
   /**
-   * A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
+   * The games whose files have this play, by the `position` of the games. Only those with `plays_enabled`. All values are from the first one. Empty if only sites have it: then the values are from the
+   * first of `sites`.
    *
-   * @generated from field: bool from_game = 20;
+   * @generated from field: repeated string games = 20;
    */
-  fromGame: boolean;
+  games: string[];
 
   /**
-   * The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+   * The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_profiles`.
    *
    * @generated from field: repeated string sites = 21;
    */

@@ -39,7 +39,7 @@ struct Round {
 /// The work of each job type. This is the only list of them.
 async fn work(app: &App, round: &Round, progress: &Progress) -> Result<Outcome, Error> {
     match round.r#type {
-        Type::LIBRARY_REFRESH => library::refresh::run(app, progress).await,
+        Type::SONG_FOLDER_REFRESH => library::refresh::run(app, &round.resource, progress).await,
         Type::SITE_REFRESH => publication::refresh_site::run(app, &round.resource, progress).await,
         Type::LIBRARY_SYNC_MEASUREMENT => library::measure::run(app, progress).await,
         Type::TYPE_UNSPECIFIED => Err(error::internal(&"a job has a type")),

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::{copies, text::fold};
+use grooverr_core::{copies, id, text::fold};
 use grooverr_deadsync::song::SongMedia;
 use grooverr_proto::v1::{
     BatchRestoreSongsRequest, BatchRestoreSongsResponse, BatchUpdateSongsRequest,
@@ -32,6 +32,7 @@ use crate::{
         page::Page,
         problems, row,
     },
+    song_folder,
 };
 
 /// By all players together. A play of a course counts only for the course.
@@ -425,9 +426,9 @@ pub struct OnDisk {
     pub path: String,
     /// The name of the folder of the pack.
     pub pack_folder: String,
-    /// Its folder, relative to the directory of the library.
+    /// Its folder, relative to the directory of the song folder.
     pub place: String,
-    /// The simfile, relative to the directory of the library.
+    /// The simfile, relative to the directory of the song folder.
     pub simfile: String,
     /// If Grooverr changed a simfile of the song, and has the original.
     pub corrected: bool,
@@ -523,9 +524,8 @@ impl SongService for App {
     ) -> ServiceResult<Song> {
         let path = request.to_owned_message().path.expect("required");
         let songs = vec![path.clone()];
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let layout = originals::load_song(conn, &root, &path)?;
+            let layout = originals::load_song(conn, &path)?;
             let planned = originals::plan_convert_song(&layout)?;
             Ok(([layout.path].into(), planned))
         };
@@ -542,9 +542,8 @@ impl SongService for App {
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
         let songs = vec![path.clone()];
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let layout = originals::load_song(conn, &root, &path)?;
+            let layout = originals::load_song(conn, &path)?;
             let pack = layout.path.clone();
             let planned = originals::plan_restore_songs(&[(layout, force)])?;
             Ok(([pack].into(), planned))
@@ -568,7 +567,6 @@ impl SongService for App {
             })
             .collect::<(Vec<_>, Vec<_>)>();
         let songs = paths.clone();
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
             let mut mistakes = Mistakes::default();
             mistakes.add_missing_paths(conn, "song", &paths)?;
@@ -576,7 +574,7 @@ impl SongService for App {
             let layouts = paths
                 .iter()
                 .zip(forces)
-                .map(|(path, force)| Ok((originals::load_song(conn, &root, path)?, force)));
+                .map(|(path, force)| Ok((originals::load_song(conn, path)?, force)));
             let layouts = layouts.collect::<Result<Vec<_>, Error>>()?;
             let planned = originals::plan_restore_songs(&layouts)?;
             let packs = layouts.into_iter().map(|(layout, _)| layout.path);
@@ -599,8 +597,14 @@ impl SongService for App {
         let _no_refresh = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
-        let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
-        pack::delete_files(self, &files, &pack_folder, Some(&song_folder)).await?;
+        let found = self.db.read(move |conn| {
+            let pack = id::parent(&wanted).unwrap_or_default();
+            let folder = pack::get(conn, &pack)?.song_folder.unwrap_or_default();
+            let root = song_folder::directory_to_delete_in(conn, &folder)?;
+            Ok((root, folders(conn, &wanted)?))
+        });
+        let (root, (pack, song)) = found.await?;
+        pack::delete_files(&files, root, &pack, Some(&song)).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let song = remove(tx, &path)?;
             changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
@@ -687,7 +691,6 @@ async fn update(
         }
         paths.push(path);
     }
-    let root = app.config.packs_dir.clone();
     let wanted = paths.clone();
     let plan = move |conn: &Connection| {
         // Also those without a change must be there.
@@ -696,7 +699,7 @@ async fn update(
         }
         let songs = offsets
             .into_iter()
-            .map(|(path, offset)| Ok((originals::load_song(conn, &root, &path)?, offset)));
+            .map(|(path, offset)| Ok((originals::load_song(conn, &path)?, offset)));
         let songs = songs.collect::<Result<Vec<_>, Error>>()?;
         let planned = originals::plan_offsets(&songs)?;
         let packs = songs.into_iter().map(|(layout, _)| layout.path);
@@ -731,12 +734,7 @@ pub fn get(conn: &Connection, path: &str) -> Result<Song, Error> {
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(
-    conn: &Connection,
-    root: &Path,
-    path: &str,
-    kind: &str,
-) -> Result<Option<MediaFile>, Error> {
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
     let file = match kind {
         "audio" => "music",
         "banner" => "banner",
@@ -745,12 +743,11 @@ pub fn media_file(
         "jacket" => "jacket",
         _ => return Ok(None),
     };
-    media::find(
-        conn,
-        root,
-        &format!("SELECT {file} FROM song WHERE path = ?"),
-        path,
-    )
+    let sql = format!(
+        "SELECT song_folder.directory, song.{file} FROM song JOIN pack ON pack.id = song.pack JOIN song_folder ON song_folder.path = pack.song_folder
+            WHERE song.path = ?"
+    );
+    media::find(conn, &sql, [path])
 }
 
 fn list(
@@ -814,7 +811,7 @@ pub fn insert(
     media: &SongMedia,
 ) -> Result<i64, Error> {
     delete(conn, &found.path)?;
-    // A simfile from the web can name any file of the server. One outside of the library, `root`, is not ours to show.
+    // A simfile from the web can name any file of the server. One outside of its song folder, `root`, is not ours to show.
     let file = |file: &Option<PathBuf>| -> Option<String> { relative_in(root, file.as_ref()?) };
     let music = file(&media.music);
     let format = song.audio_format.and_then(|value| value.as_known());
@@ -828,7 +825,7 @@ pub fn insert(
             update_time, audio_format, audio_bitrate_kbps, videos, video_bytes)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
             ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, 0, ?8, max(?8, ?7), ?34, ?35, ?36, ?37
-        FROM pack WHERE pack.folder_name = ?2";
+        FROM pack WHERE pack.path = ?38";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
         found.pack_folder,
@@ -863,7 +860,7 @@ pub fn insert(
         media.sample_length_seconds,
         found.corrected,
         found.version.original,
-        // What a file outside of the library is, is not ours to say.
+        // What a file outside of the song folder is, is not ours to say.
         music.as_ref().and(format).map(row::name),
         music.as_ref().and(song.audio_bitrate_kbps),
         serde_json::json!(videos).to_string(),
@@ -873,6 +870,7 @@ pub fn insert(
             .map(|video| video.bytes)
             .sum::<u64>()
             .cast_signed(),
+        id::parent(&found.path),
     ])?;
     let id = conn.last_insert_rowid();
     // Until the copies are known, it is alone.
@@ -918,7 +916,9 @@ pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
     let (pack_folder, song_folder) = folders(conn, path)?;
     delete(conn, path)?;
     conn.execute(
-        "DELETE FROM origin WHERE pack_folder = ? AND song_folder = ?",
+        // Another song folder can have this pack too.
+        "DELETE FROM origin WHERE pack_folder = ?1 AND song_folder = ?2
+            AND NOT EXISTS (SELECT 1 FROM song WHERE pack_folder = ?1 AND folder_name = ?2)",
         params![pack_folder, song_folder],
     )?;
     Ok(song)

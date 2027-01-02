@@ -15,6 +15,10 @@ pub struct PublicationSongView<'a> {
     ///
     /// Field 2: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
+    /// Its publication.
+    ///
+    /// Field 19: `publication`
+    pub publication: ::core::option::Option<&'a str>,
     /// The artist. Not set if no site says.
     ///
     /// Field 3: `artist`
@@ -123,6 +127,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.display_name = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            19u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.publication = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -273,6 +284,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
         ::core::result::Result::Ok(super::super::PublicationSong {
             path: self.path.map(|s| s.to_string()),
             display_name: self.display_name.map(|s| s.to_string()),
+            publication: self.publication.map(|s| s.to_string()),
             artist: self.artist.map(|s| s.to_string()),
             releases: self.releases.iter().map(|s| s.to_string()).collect(),
             song: self.song.map(|s| s.to_string()),
@@ -359,6 +371,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         if let Some(v) = self.arrowcloud_weekly_play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.publication {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -423,6 +438,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         if let Some(v) = self.arrowcloud_weekly_play_count {
             ::buffa::types::put_int32_field(18u32, v, buf);
         }
+        if let Some(ref v) = self.publication {
+            ::buffa::types::put_string_field(19u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -449,6 +467,9 @@ impl<'__a> ::serde::Serialize for PublicationSongView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.display_name {
             __map.serialize_entry("displayName", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.publication {
+            __map.serialize_entry("publication", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.artist {
             __map.serialize_entry("artist", __v)?;
@@ -606,6 +627,13 @@ impl PublicationSongOwnedView {
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
+    }
+    /// Its publication.
+    ///
+    /// Field 19: `publication`
+    #[must_use]
+    pub fn publication(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().publication
     }
     /// The artist. Not set if no site says.
     ///

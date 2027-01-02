@@ -1,6 +1,6 @@
 //! Tests that read the schema (ADR-0029). They hold for each method, also for one that is added later.
 
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, path::Path};
 
 use grooverr::server::{
     docs,
@@ -12,7 +12,7 @@ use serde_json::{Value as Json, json};
 
 use crate::{
     publications::{SHARED, shared_pack_server},
-    support::{Client, PASSWORD, TestServer, songs::TestSong},
+    support::{self, Client, PASSWORD, TestServer, course_path, playlist_path, songs::TestSong},
 };
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
@@ -137,6 +137,7 @@ fn writes(
     song: &str,
     chart: &str,
     play: &str,
+    other_game: &Path,
 ) -> Vec<(&'static str, Json, Vec<String>)> {
     // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
     let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -148,7 +149,11 @@ fn writes(
         }
     });
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
-    let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
+    let [party, goal] = ["Party", "Goal"].map(playlist_path);
+    let other_songs = format!("song-folders/{}", id::from_name("Other"));
+    let game = support::game();
+    let game_profile = support::profile_path(player);
+    let second = format!("games/{}", id::from_name("Second"));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
     let batch = json!({"path": party, "requests": [entry]});
@@ -156,8 +161,8 @@ fn writes(
         "{player}/favorites/chart-{}",
         chart.strip_prefix("charts/").unwrap()
     );
-    let new_course = format!("courses/{}", id::from_name_and("Weekend", "Weekend.crs"));
-    let existing_course = format!("courses/{}", id::from_name_and("Existing", "Existing.crs"));
+    let new_course = course_path("Weekend");
+    let existing_course = course_path("Existing");
     let existing_etag = &id::sha256(EXISTING_COURSE.as_bytes())[..16];
     let writes = [
         (
@@ -202,7 +207,11 @@ fn writes(
             "DELETE users/ann",
         ),
         // The songs that it finds are not what the call changed.
-        ("RefreshLibrary", json!({"path": "library"}), ""),
+        (
+            "RefreshSongFolder",
+            json!({"path": support::song_folder()}),
+            "",
+        ),
         (
             "CreatePlayer",
             json!({"player": {"display_name": "New"}}),
@@ -280,6 +289,41 @@ fn writes(
             &format!("DELETE {play}"),
         ),
         (
+            "CreateSongFolder",
+            json!({"song_folder": {"display_name": "Other"}}),
+            &format!("CREATE {other_songs}"),
+        ),
+        (
+            "UpdateSongFolder",
+            json!({"path": support::song_folder(), "song_folder": {"display_name": "New name"}}),
+            &format!("UPDATE {}", support::song_folder()),
+        ),
+        (
+            "DeleteSongFolder",
+            json!({"path": other_songs}),
+            &format!("DELETE {other_songs}"),
+        ),
+        (
+            "UpdateGame",
+            json!({"path": game, "game": {"display_name": "New name"}}),
+            &format!("UPDATE {game}"),
+        ),
+        (
+            "CreateGame",
+            json!({"game": {"display_name": "Second", "type": "DEADSYNC", "directory": other_game}}),
+            &format!("CREATE {second}"),
+        ),
+        (
+            "DeleteGame",
+            json!({"path": second}),
+            &format!("DELETE {second}"),
+        ),
+        (
+            "UpdateGameProfile",
+            json!({"path": game_profile, "game_profile": {"player": player}}),
+            "",
+        ),
+        (
             "LinkPublication",
             json!({"path": "publications/shared-pack", "release": SHARED}),
             "UPDATE publications/shared-pack",
@@ -301,23 +345,23 @@ fn writes(
         ),
         ("RefreshSite", json!({"path": "sites/stepmania-online"}), ""),
         (
-            "UpdateSitePlayer",
-            json!({"path": "sites/arrowcloud/players/bob", "site_player": {"monitored": true}}),
-            "UPDATE sites/arrowcloud/players/bob",
+            "UpdateSiteProfile",
+            json!({"path": "sites/arrowcloud/profiles/bob", "site_profile": {"monitored": true}}),
+            "UPDATE sites/arrowcloud/profiles/bob",
         ),
         (
-            "RefreshSitePlayer",
-            json!({"path": "sites/arrowcloud/players/bob"}),
+            "RefreshSiteProfile",
+            json!({"path": "sites/arrowcloud/profiles/bob"}),
             "",
         ),
         (
             "CreateDownload",
-            json!({"download": {"url": slow_url}}),
+            json!({"download": {"url": slow_url, "song_folder": support::song_folder()}}),
             "CREATE downloads/*",
         ),
         (
             "BatchCreateDownloads",
-            json!({"requests": [{"download": {"url": format!("{slow_url}?again")}}]}),
+            json!({"requests": [{"download": {"url": format!("{slow_url}?again"), "song_folder": support::song_folder()}}]}),
             "CREATE downloads/*",
         ),
         ("RetryDownload", json!({"path": "downloads/1"}), ""),
@@ -334,11 +378,11 @@ fn writes(
             (method, request, changes.map(ToOwned::to_owned).collect())
         })
         .collect();
-    let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
+    let doomed_pack = support::pack_path("Doomed Pack");
     let doomed_series = format!("series/{}", id::from_name("Doomed"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
-    let song_pack = format!("packs/{}", id::from_name("Pack"));
-    let old_pack = format!("packs/{}", id::from_name("Old Pack"));
+    let song_pack = support::pack_path("Pack");
+    let old_pack = support::pack_path("Old Pack");
     let old_song = format!("{old_pack}/songs/{}", id::from_name("Old"));
     writes.extend([
         (
@@ -530,12 +574,18 @@ async fn every_write_makes_an_activity() {
     let play = play[0]["path"].as_str().unwrap();
     // The site of the test does not answer, so the player is there already.
     let known = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let sql = "INSERT INTO site_player (path, display_name) VALUES ('sites/arrowcloud/players/bob', 'Bob')";
+        let sql = "INSERT INTO site_profile (path, display_name) VALUES ('sites/arrowcloud/profiles/bob', 'Bob')";
         Ok(tx.execute(sql, [])?)
     };
     let caller = grooverr::server::caller::Caller::server();
     server.running.app.db.write(&caller, known).await.unwrap();
-    let writes = writes(&player, song_path, chart, play);
+    let writes = writes(
+        &player,
+        song_path,
+        chart,
+        play,
+        &server.folder().join("second"),
+    );
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;

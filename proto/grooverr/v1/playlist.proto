@@ -13,16 +13,18 @@ import "grooverr/v1/rules.proto";
 // in a row, use a Course.
 //
 // It belongs to one player, or to everybody, because the game has these two places for the files:
-// - With a `player`, it is in the profile of that player, and the game shows it only to them.
-// - Without one, it is in the data folder of the game, and the game shows it to everybody.
+// - With a `player`, it is in their profile in the `game`, and the game shows it only to them.
+// - Without one, it is in the data folder of the `game`, which shows it to everybody.
+//
+// A playlist is in one game. To have it in two, make one in each.
 //
 // It is for:
 // - Songs for an evening or a goal, that a person or an agent has put together.
 // - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
 //   `Not for me` says what to leave out. See PlaylistService.
 //
-// It is a file of the game, so a person can also make or change it without Grooverr. A song that the library does
-// not have stays on it, as `unresolved_song`.
+// It is a file of the game, so a person can also make or change it without Grooverr. It names a pack by its folder: if several song folders have that pack, the
+// first one counts. A song that the library does not have stays on it, as `unresolved_song`.
 //
 // To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
 // and `in_playlist()`.
@@ -33,7 +35,7 @@ message Playlist {
     plural: "playlists"
     pattern: "playlists/{playlist_id}"
   };
-  // Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
+  // Such as `playlists/not-for-me-d81123`. The ID is made from the name, the game and the profile in it.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreatePlaylist made it. Not set if it was made in another way, such as a file put there by hand.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -58,6 +60,13 @@ message Playlist {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (aep.api.field_info).resource_reference = "grooverr.dance/player",
     (owner) = true
+  ];
+  // The game that shows it. It is chosen in CreatePlaylist and stays. If not set there, it is the first one where the `player`
+  // has a profile that can be written, or for everybody the first one that can be written. Without any, CreatePlaylist fails with `READ_ONLY`. An answer always has it.
+  string game = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game"
   ];
   // How many songs it has.
   int32 song_count = 7 [

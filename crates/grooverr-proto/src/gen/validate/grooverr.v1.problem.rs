@@ -134,6 +134,8 @@ impl ::protovalidate_buffa::Validate for Problem {
                             (10i64 as i64),
                             (14i64 as i64),
                             (15i64 as i64),
+                            (16i64 as i64),
+                            (17i64 as i64),
                         ]
                             .as_slice())
                             .iter()
@@ -153,7 +155,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });
@@ -297,6 +299,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                             (10i64 as i64),
                             (14i64 as i64),
                             (15i64 as i64),
+                            (16i64 as i64),
+                            (17i64 as i64),
                         ]
                             .as_slice())
                             .iter()
@@ -316,7 +320,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });

@@ -13,6 +13,10 @@ import "google/protobuf/timestamp.proto";
 // Use it to mark what a player likes or to learn their taste. ListSongs can ask for songs with a heart on a chart,
 // with `favorited_by()`. A heart on a pack or series does not count there.
 //
+// A player with profiles in several games has a heart here if one of the games has it: `games` says which. To set or clear it writes to all of them that can be written. It fails
+// with `READ_ONLY` if none can, and to clear it also if a game that is read-only has the heart. A heart on a
+// pack is on its folder name, so it counts for the same pack in each song folder.
+//
 // CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
 // leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 message Favorite {
@@ -24,7 +28,7 @@ message Favorite {
     parent: "grooverr.dance/player"
   };
   // The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
-  // `chart-4084bc61acb512d3`.
+  // `chart-4084bc61acb512d3`. For a heart on a song that is not in the library, it is `chart-` and a hash of the text.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreateFavorite made it. Not set if it was made in another way, such as in the game.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -47,6 +51,17 @@ message Favorite {
     SERIES = 3;
   }
 
+  // Whose it is.
+  string player = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
+  // The games that have this heart, by the `position` of the games. If the profile in one of them is not `writable`, the heart cannot be cleared here.
+  repeated string games = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game",
+    (buf.validate.field).repeated.unique = true
+  ];
   // What has the heart: the one field that belongs to `type`.
   oneof target {
     option (buf.validate.oneof).required = true;
@@ -68,8 +83,9 @@ message Favorite {
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/series"
     ];
-    // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
-    // `4084bc61acb512d3`. The heart stays, and shows again when a song with the chart comes.
+    // Set in place of `chart` if the library has no such chart. The text from the file. For DeadSync, it is the chart hash, such as
+    // `4084bc61acb512d3`. Other games have hearts on songs: then it is the folder of the song, such as `Pack/Song`. The heart stays, and shows again when a song with the chart comes:
+    // for a song, on each of its charts.
     string unresolved_chart = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // Set in place of `pack` if the library has no such pack. The text from the file: the folder of the pack.
     string unresolved_pack = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -78,7 +94,7 @@ message Favorite {
   }
   option (buf.validate.message).cel = {
     id: "favorite.type"
-    message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or `unresolved_chart`, `unresolved_pack` and `unresolved_series` in their place"
+    message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or one of the `unresolved_` fields in their place"
     expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.pack) || has(this.unresolved_pack)) == (this.type == 2) && (has(this.series) || has(this.unresolved_series)) == (this.type == 3))"
   };
 }

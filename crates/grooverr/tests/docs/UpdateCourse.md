@@ -9,6 +9,8 @@ its path and its scores.
 ```ts
 /** `courses/{course_id}` */
 type CoursePath = string;
+/** `games/{game_id}` */
+type GamePath = string;
 /** `packs/{pack_id}/songs/{song_id}` */
 type SongPath = string;
 /** `charts/{chart_id}` */
@@ -40,7 +42,7 @@ interface UpdateCourseRequest {
  */
 interface Course {
   /**
-   * The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+   * The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
    * `displayName` changes.
    */
   readonly path?: CoursePath;
@@ -54,6 +56,11 @@ interface Course {
   etag?: string;
   /** What is wrong with the file, such as `INVALID_FILE`. Empty if nothing is. */
   readonly problems?: Problem[];
+  /**
+   * The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+   * has it.
+   */
+  game?: GamePath;
   /** The name in Latin letters, if the file has it (`COURSETRANSLIT`). Not empty. Must be one line. */
   translitTitle?: string;
   /** Who made it, as in the file (`SCRIPTER`). Not empty. Must be one line. */
@@ -85,7 +92,7 @@ interface Course {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW` have a `directory`, and others have none.
+ * `INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE` have a `directory`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -94,7 +101,7 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server. Not empty. */
+  /** For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`: the full path of the directory on the server. Not empty. */
   directory?: string;
 }
 
@@ -208,7 +215,7 @@ type CourseEntry = {
 type ProblemReason =
   | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "SITE_BLOCKED" | "SITE_CHANGED" | "ARCHIVE_REFUSED"
   | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY"
-  | "SITE_PLAYER_MISSING" | "WRONG_DIRECTORY" | "STORAGE_LOW";
+  | "SITE_PROFILE_MISSING" | "WRONG_DIRECTORY" | "STORAGE_LOW" | "STORAGE_NOT_KEPT" | "NOT_WRITABLE";
 
 /** The slot of a chart in the game. */
 type Difficulty =

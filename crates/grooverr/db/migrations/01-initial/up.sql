@@ -44,6 +44,40 @@ CREATE TABLE session (
 
 CREATE INDEX session_user ON session (user);
 
+-- Where the packs are, as somebody said it (ADR-0057).
+CREATE TABLE song_folder (
+  path TEXT NOT NULL PRIMARY KEY,
+  display_name TEXT NOT NULL UNIQUE,
+  directory TEXT NOT NULL UNIQUE,
+  -- 1 is the first. There are no gaps.
+  position INTEGER NOT NULL,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- The games that somebody plays here (ADR-0057).
+CREATE TABLE game (
+  path TEXT NOT NULL PRIMARY KEY,
+  display_name TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL,
+  directory TEXT NOT NULL UNIQUE,
+  -- 1 is the first. There are no gaps.
+  position INTEGER NOT NULL,
+  -- A JSON list.
+  game_courses_directories TEXT NOT NULL DEFAULT '[]',
+  plays_enabled INTEGER NOT NULL DEFAULT 1,
+  time_zone TEXT,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- Whose each profile of a game is. Each one that was ever seen has a row, so one that was taken away from a player stays apart.
+CREATE TABLE profile_player (
+  -- The profile and the player can be gone for some time, so these are not references.
+  profile TEXT NOT NULL PRIMARY KEY,
+  player TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE site (
   path TEXT NOT NULL PRIMARY KEY,
   enabled INTEGER NOT NULL,
@@ -69,8 +103,8 @@ CREATE TABLE site_answer (
 ) STRICT, WITHOUT ROWID;
 
 -- A player of a site that somebody chose: with `monitored`, or as a link of a player here (ADR-0046). Nobody else has a row.
-CREATE TABLE site_player (
-  -- Such as `sites/arrowcloud/players/{id}`, with the ID of the site.
+CREATE TABLE site_profile (
+  -- Such as `sites/arrowcloud/profiles/{id}`, with the ID of the site.
   path TEXT NOT NULL PRIMARY KEY,
   -- What the site says.
   display_name TEXT,
@@ -101,15 +135,15 @@ CREATE TABLE player_link (
   -- The player can be gone for some time, so this is not a reference.
   player TEXT NOT NULL,
   site TEXT NOT NULL,
-  site_player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
+  site_profile TEXT NOT NULL REFERENCES site_profile (path) ON DELETE CASCADE,
   PRIMARY KEY (player, site)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX player_link_site_player ON player_link (site_player);
+CREATE INDEX player_link_site_profile ON player_link (site_profile);
 
 -- What a site recorded of its players. A play without a result has no score and no judgments.
 CREATE TABLE site_play (
-  player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
+  player TEXT NOT NULL REFERENCES site_profile (path) ON DELETE CASCADE,
   -- The ID of the site.
   id TEXT NOT NULL,
   -- The last reading that saw it.
@@ -165,9 +199,11 @@ CREATE TABLE download (
   -- The hidden file in `._grooverr/uploads` of an upload until it succeeds.
   source_file TEXT,
   user TEXT REFERENCES user (path) ON DELETE SET NULL,
+  -- The song folder that it goes to. Not set if that is gone.
+  destination TEXT REFERENCES song_folder (path) ON DELETE SET NULL,
   downloaded_bytes INTEGER,
   size_bytes INTEGER,
-  -- For a single song: where it went.
+  -- For a single song: the names of its folders.
   pack_folder TEXT,
   song_folder TEXT,
   create_time TEXT NOT NULL,
@@ -197,10 +233,10 @@ CREATE TABLE origin (
 
 CREATE UNIQUE INDEX origin_folder ON origin (pack_folder, ifnull(song_folder, ''));
 
--- What we wrote to a file of a player and the game may write over. A lost edit is found by comparing the file with the index
+-- What we wrote to a file of a profile and the game may write over. A lost edit is found by comparing the file with the index
 -- (ADR-0005).
-CREATE TABLE player_edit (
-  player TEXT NOT NULL,
+CREATE TABLE profile_edit (
+  profile TEXT NOT NULL,
   -- `CHART`, `PACK` or `SERIES` for a heart, and `NAME` or `INITIALS`.
   type TEXT NOT NULL,
   -- The hash of the chart, or the name of the pack or series. Empty for a name.
@@ -210,7 +246,7 @@ CREATE TABLE player_edit (
   -- For a name or initials: what the game had. Only this is written over again, and not what the player chose in the game.
   old_value TEXT,
   update_time TEXT NOT NULL,
-  PRIMARY KEY (player, type, target)
+  PRIMARY KEY (profile, type, target)
 ) STRICT, WITHOUT ROWID;
 
 -- When a call made something that is only in files, because a file does not say it.

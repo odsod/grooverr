@@ -7,9 +7,9 @@
 /// A job has one beginning, one end and one result: Grooverr began to work on one resource, and went on until nothing was
 /// left to do, it failed, or the server stopped.
 ///
-/// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
-/// RefreshSite or RefreshSitePlayer.
-/// To know if the library or a site is right, look at its own `state`, because a job only says what was done.
+/// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshSongFolder,
+/// RefreshSite or RefreshSiteProfile.
+/// To know if a song folder or a site is right, look at its own `state`, because a job only says what was done.
 ///
 /// Not all work is here, so that the list stays short:
 /// - Work that changed nothing leaves no job, unless somebody asked for it, or the one before it has `FAILED`.
@@ -78,7 +78,7 @@ pub struct Job {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
-    /// What it reads: `library`, or a site such as `sites/stepmania-online`.
+    /// What it reads: a song folder, `library` for all of them, or a site such as `sites/stepmania-online`.
     ///
     /// Field 7: `resource`
     #[serde(
@@ -86,7 +86,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub resource: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+    /// Somebody asked for it, with RefreshSongFolder, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
     /// such as after a change of a file, or once a day.
     ///
     /// Field 8: `requested`
@@ -116,7 +116,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub total_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
+    /// For `SONG_FOLDER_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
     /// again, these are all songs.
     ///
     /// Field 11: `new_song_count`
@@ -127,7 +127,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub new_song_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs had other files than before.
+    /// For `SONG_FOLDER_REFRESH`: how many songs had other files than before.
     ///
     /// Field 12: `changed_song_count`
     #[serde(
@@ -137,7 +137,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub changed_song_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs are gone.
+    /// For `SONG_FOLDER_REFRESH`: how many songs are gone.
     ///
     /// Field 13: `deleted_song_count`
     #[serde(
@@ -654,8 +654,8 @@ pub mod job {
     pub enum Type {
         /// Never used.
         TYPE_UNSPECIFIED = 0i32,
-        /// Looks for new, changed and deleted songs in the library, and reads them. `resource` is the library.
-        LIBRARY_REFRESH = 1i32,
+        /// Looks for new, changed and deleted songs in a song folder, and reads them. `resource` is the song folder.
+        SONG_FOLDER_REFRESH = 1i32,
         /// Reads all lists of a site that are due, such as its packs, and what the chosen players of it played. `resource` is the site.
         SITE_REFRESH = 2i32,
         /// Measures the sync of the songs that have no `sync_measurement` yet. `resource` is the library. A song that cannot be measured says why itself,
@@ -666,9 +666,9 @@ pub mod job {
         ///Idiomatic alias for [`Self::TYPE_UNSPECIFIED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const TypeUnspecified: Self = Self::TYPE_UNSPECIFIED;
-        ///Idiomatic alias for [`Self::LIBRARY_REFRESH`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::SONG_FOLDER_REFRESH`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const LibraryRefresh: Self = Self::LIBRARY_REFRESH;
+        pub const SongFolderRefresh: Self = Self::SONG_FOLDER_REFRESH;
         ///Idiomatic alias for [`Self::SITE_REFRESH`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const SiteRefresh: Self = Self::SITE_REFRESH;
@@ -771,7 +771,7 @@ pub mod job {
         fn from_i32(value: i32) -> ::core::option::Option<Self> {
             match value {
                 0i32 => ::core::option::Option::Some(Self::TYPE_UNSPECIFIED),
-                1i32 => ::core::option::Option::Some(Self::LIBRARY_REFRESH),
+                1i32 => ::core::option::Option::Some(Self::SONG_FOLDER_REFRESH),
                 2i32 => ::core::option::Option::Some(Self::SITE_REFRESH),
                 3i32 => ::core::option::Option::Some(Self::LIBRARY_SYNC_MEASUREMENT),
                 _ => ::core::option::Option::None,
@@ -783,7 +783,7 @@ pub mod job {
         fn proto_name(&self) -> &'static str {
             match self {
                 Self::TYPE_UNSPECIFIED => "TYPE_UNSPECIFIED",
-                Self::LIBRARY_REFRESH => "LIBRARY_REFRESH",
+                Self::SONG_FOLDER_REFRESH => "SONG_FOLDER_REFRESH",
                 Self::SITE_REFRESH => "SITE_REFRESH",
                 Self::LIBRARY_SYNC_MEASUREMENT => "LIBRARY_SYNC_MEASUREMENT",
             }
@@ -793,7 +793,9 @@ pub mod job {
                 "TYPE_UNSPECIFIED" => {
                     ::core::option::Option::Some(Self::TYPE_UNSPECIFIED)
                 }
-                "LIBRARY_REFRESH" => ::core::option::Option::Some(Self::LIBRARY_REFRESH),
+                "SONG_FOLDER_REFRESH" => {
+                    ::core::option::Option::Some(Self::SONG_FOLDER_REFRESH)
+                }
                 "SITE_REFRESH" => ::core::option::Option::Some(Self::SITE_REFRESH),
                 "LIBRARY_SYNC_MEASUREMENT" => {
                     ::core::option::Option::Some(Self::LIBRARY_SYNC_MEASUREMENT)
@@ -804,7 +806,7 @@ pub mod job {
         fn values() -> &'static [Self] {
             &[
                 Self::TYPE_UNSPECIFIED,
-                Self::LIBRARY_REFRESH,
+                Self::SONG_FOLDER_REFRESH,
                 Self::SITE_REFRESH,
                 Self::LIBRARY_SYNC_MEASUREMENT,
             ]

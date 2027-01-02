@@ -24,7 +24,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack.proto.
  */
 export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSLkCQoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEiUKCnNvcnRfdGl0bGUYByABKAlCEbpICHIGiLUYARABik8DGgEBEhsKC2ZvbGRlcl9uYW1lGAggASgJQgaKTwMaAQMSLQoGc2VyaWVzGAkgASgJQh2KTxoSFWdyb292ZXJyLmRhbmNlL3NlcmllcxoBAxIuChNzZXJpZXNfZGlzcGxheV9uYW1lGAogASgJQhG6SAhyBoi1GAEQAYpPAxoBARIiChJzZXJpZXNfZm9sZGVyX25hbWUYCyABKAlCBopPAxoBAxIbCgR5ZWFyGAwgASgFQg26SAQaAigBik8DGgEBEjEKBHN5bmMYDSABKA4yES5ncm9vdmVyci52MS5TeW5jQhC6SAeCAQQQASAAik8DGgEBEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSGgoKaW5jb21wbGV0ZRgRIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBIgASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgTIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYFCABKAlCDrpIBXIDOgEvik8DGgEDEisKBWV2ZW50GBUgASgJQhyKTxkSFGdyb292ZXJyLmRhbmNlL2V2ZW50GgEDEhwKBHRhZ3MYFiADKAlCDrpIBZIBAhgBik8DGgEDEiEKCnBsYXlfY291bnQYGSABKAVCDbpIBBoCKACKTwMaAQMSIQoKc2l6ZV9ieXRlcxgaIAEoA0INukgEIgIoAIpPAxoBAxIsCgR2aWV3GBggASgOMhYuZ3Jvb3ZlcnIudjEuUGFjay5WaWV3QgaKTwMaAQMSQwoRc3RlcHNfdHlwZV9jb3VudHMYECADKAsyIC5ncm9vdmVyci52MS5QYWNrLlN0ZXBzVHlwZUNvdW50QgaKTwMaAQMSLwoGbGV2ZWxzGBcgAygLMhcuZ3Jvb3ZlcnIudjEuTGV2ZWxDb3VudEIGik8DGgEDGlkKDlN0ZXBzVHlwZUNvdW50EioKCnN0ZXBzX3R5cGUYASABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGUSGwoKc29uZ19jb3VudBgCIAEoBUIHukgEGgIoASIzCgRWaWV3EhQKEFZJRVdfVU5TUEVDSUZJRUQQABIJCgVCQVNJQxABEggKBEZVTEwQAjACOjaSTzMKE2dyb292ZXJyLmRhbmNlL3BhY2sSD3BhY2tzL3twYWNrX2lkfRoEcGFjayIFcGFja3NiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSKdCgoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEiUKCnNvcnRfdGl0bGUYByABKAlCEbpICHIGiLUYARABik8DGgEBEhsKC2ZvbGRlcl9uYW1lGAggASgJQgaKTwMaAQMSNwoLc29uZ19mb2xkZXIYGyABKAlCIopPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc29uZy1mb2xkZXIaAQMSLQoGc2VyaWVzGAkgASgJQh2KTxoSFWdyb292ZXJyLmRhbmNlL3NlcmllcxoBAxIuChNzZXJpZXNfZGlzcGxheV9uYW1lGAogASgJQhG6SAhyBoi1GAEQAYpPAxoBARIiChJzZXJpZXNfZm9sZGVyX25hbWUYCyABKAlCBopPAxoBAxIbCgR5ZWFyGAwgASgFQg26SAQaAigBik8DGgEBEjEKBHN5bmMYDSABKA4yES5ncm9vdmVyci52MS5TeW5jQhC6SAeCAQQQASAAik8DGgEBEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSGgoKaW5jb21wbGV0ZRgRIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBIgASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgTIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYFCABKAlCDrpIBXIDOgEvik8DGgEDEisKBWV2ZW50GBUgASgJQhyKTxkSFGdyb292ZXJyLmRhbmNlL2V2ZW50GgEDEhwKBHRhZ3MYFiADKAlCDrpIBZIBAhgBik8DGgEDEiEKCnBsYXlfY291bnQYGSABKAVCDbpIBBoCKACKTwMaAQMSIQoKc2l6ZV9ieXRlcxgaIAEoA0INukgEIgIoAIpPAxoBAxIsCgR2aWV3GBggASgOMhYuZ3Jvb3ZlcnIudjEuUGFjay5WaWV3QgaKTwMaAQMSQwoRc3RlcHNfdHlwZV9jb3VudHMYECADKAsyIC5ncm9vdmVyci52MS5QYWNrLlN0ZXBzVHlwZUNvdW50QgaKTwMaAQMSLwoGbGV2ZWxzGBcgAygLMhcuZ3Jvb3ZlcnIudjEuTGV2ZWxDb3VudEIGik8DGgEDGlkKDlN0ZXBzVHlwZUNvdW50EioKCnN0ZXBzX3R5cGUYASABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGUSGwoKc29uZ19jb3VudBgCIAEoBUIHukgEGgIoASIzCgRWaWV3EhQKEFZJRVdfVU5TUEVDSUZJRUQQABIJCgVCQVNJQxABEggKBEZVTEwQAjACOjaSTzMKE2dyb292ZXJyLmRhbmNlL3BhY2sSD3BhY2tzL3twYWNrX2lkfRoEcGFjayIFcGFja3NiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
  * A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
@@ -40,7 +40,7 @@ export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
  */
 export type Pack = Message<"grooverr.v1.Pack"> & {
   /**
-   * The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
+   * The ID is made from the name of the folder and its song folder, such as `itl-online-2024-e29c1c`. The same pack in two song folders is two packs.
    *
    * @generated from field: string path = 1;
    */
@@ -99,6 +99,13 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   folderName: string;
 
   /**
+   * The song folder that it is in. If that is not `writable`, the pack cannot be corrected or deleted.
+   *
+   * @generated from field: string song_folder = 27;
+   */
+  songFolder: string;
+
+  /**
    * The series it belongs to, if any. To change it, write `series_display_name`.
    *
    * @generated from field: string series = 9;
@@ -116,7 +123,7 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   seriesDisplayName: string;
 
   /**
-   * The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+   * The name of the directory between the song folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
    * there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
    * from it (`SelectMusicSeriesSource`).
    *

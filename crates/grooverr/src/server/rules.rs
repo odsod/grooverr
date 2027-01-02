@@ -61,9 +61,11 @@ rules! {
     GetEventRequest
     GetFavoriteRequest
     GetLibraryRequest
+    GetGameProfileRequest
+    GetGameRequest
     GetHealthIssueRequest
     GetSitePlayRequest
-    GetSitePlayerRequest
+    GetSiteProfileRequest
     GetSiteRequest
     GetJobRequest
     GetPackRequest
@@ -78,6 +80,7 @@ rules! {
     GetReleaseRequest
     GetSeriesRequest
     GetSessionRequest
+    GetSongFolderRequest
     GetSongPreviewRequest
     GetSongRequest
     GetStepArtistRequest
@@ -91,8 +94,10 @@ rules! {
     ListDownloadsRequest
     ListEventsRequest
     ListFavoritesRequest
+    ListGameProfilesRequest
+    ListGamesRequest
     ListHealthIssuesRequest
-    ListSitePlayersRequest
+    ListSiteProfilesRequest
     ListSitePlaysRequest
     ListSitesRequest
     ListJobsRequest
@@ -105,14 +110,21 @@ rules! {
     ListReleasesRequest
     ListSeriesRequest
     ListSessionsRequest
+    ListSongFoldersRequest
     ListSongsRequest
     ListStepArtistsRequest
     ListUsersRequest
+    CreateGameRequest
+    DeleteGameRequest
+    DetectGamesRequest
+    DetectSongFoldersRequest
+    CreateSongFolderRequest
+    DeleteSongFolderRequest
     OrderSeriesRequest
-    RefreshSitePlayerRequest
+    RefreshSiteProfileRequest
     RefreshSiteRequest
     PurgeLibraryVideosRequest
-    RefreshLibraryRequest
+    RefreshSongFolderRequest
     RemovePlaylistSongRequest
     RestorePackRequest
     RestoreSongRequest
@@ -120,12 +132,15 @@ rules! {
     RetryDownloadRequest
     TestSiteRequest
     UpdateCourseRequest
-    UpdateSitePlayerRequest
+    UpdateSiteProfileRequest
     UpdateSiteRequest
+    UpdateGameProfileRequest
+    UpdateGameRequest
     UpdateLibraryRequest
     UpdatePackRequest
     UpdatePlayerRequest
     UpdatePlaylistRequest
+    UpdateSongFolderRequest
     UpdateSongRequest
     UpdateUserAccessRequest
     UpdateUserRequest

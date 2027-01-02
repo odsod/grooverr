@@ -99,6 +99,8 @@ export type LibrarySearch = LevelRange &
     event?: string | undefined;
     /** What the sites call the pack. */
     tag?: string | undefined;
+    /** The path of the song folder of the pack. */
+    folder?: string | undefined;
     /** Which type of result shows. It is there in each search, also in one without words. */
     show?: (typeof TYPES)[number] | undefined;
     /** The `order_by` of the charts, or of the packs in their own tab. */
@@ -108,7 +110,7 @@ export type LibrarySearch = LevelRange &
 
 /** Reads the address. What makes no sense in it is left out. */
 export function readLibrarySearch(search: Record<string, unknown>): LibrarySearch {
-  const { q, event, tag, pack } = search;
+  const { q, event, tag, folder, pack } = search;
   const bpm = keyOf(BPMS, search.bpm);
   const length = keyOf(LENGTHS, search.length);
   const played = keyOf(PLAYED, search.played);
@@ -139,6 +141,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
     ...(search.heart === true && { heart: true as const }),
     ...(typeof event === "string" && { event }),
     ...(typeof tag === "string" && { tag }),
+    ...(typeof folder === "string" && { folder }),
     ...(show && { show }),
     ...(sort && { sort }),
     ...(typeof pack === "string" && { pack }),
@@ -249,12 +252,13 @@ export const NO_FILTERS = {
   heart: undefined,
   event: undefined,
   tag: undefined,
+  folder: undefined,
 } satisfies LibrarySearch;
 
-/** What a search asks for, in words, and the change that takes each of it away. */
-export function labelsOf(search: LibrarySearch, eventName: (path: string) => string) {
-  const { q, min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, simfile, heart, event, tag } =
-    search;
+/** What a search asks for, in words, and the change that takes each of it away. `nameOf` is for an event and a song folder. */
+export function labelsOf(search: LibrarySearch, nameOf: (path: string) => string) {
+  const { q, min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, simfile, heart } = search;
+  const { event, tag, folder } = search;
   const labels: { text: string | undefined | false; without: LibrarySearch }[] = [
     { text: q, without: { q: undefined } },
     { text: rangeText("Level", min, max), without: { min: undefined, max: undefined } },
@@ -267,8 +271,9 @@ export function labelsOf(search: LibrarySearch, eventName: (path: string) => str
     { text: bitrate && BITRATES[bitrate].name, without: { bitrate: undefined } },
     { text: simfile && SIMFILES[simfile].name, without: { simfile: undefined } },
     { text: heart && "Hearts", without: { heart: undefined } },
-    { text: event && eventName(event), without: { event: undefined } },
+    { text: event && nameOf(event), without: { event: undefined } },
     { text: tag, without: { tag: undefined } },
+    { text: folder && nameOf(folder), without: { folder: undefined } },
   ];
   return labels.flatMap(({ text, without }) => (text ? [{ text, without }] : []));
 }
@@ -285,8 +290,8 @@ export function hasSongFilter(search: LibrarySearch): boolean {
   return isShared || isOnlyForSongs(search);
 }
 
-export function hasPackFilter({ event, tag }: LibrarySearch): boolean {
-  return event !== undefined || tag !== undefined;
+export function hasPackFilter({ event, tag, folder }: LibrarySearch): boolean {
+  return event !== undefined || tag !== undefined || folder !== undefined;
 }
 
 export function hasFilter(search: LibrarySearch): boolean {
@@ -298,10 +303,10 @@ export function isSearch(search: LibrarySearch): boolean {
   return search.q !== undefined || search.show !== undefined || hasFilter(search);
 }
 
-/** The packs of the chosen event and tag, those with a heart if it asks for that, and those that the server `found` for its words. */
+/** The packs of the chosen event, tag and song folder, those with a heart if it asks for that, and those that the server `found` for its words. */
 export function findPacks(
   groups: PackGroup[],
-  { event, tag, heart }: LibrarySearch,
+  { event, tag, folder, heart }: LibrarySearch,
   { hearts, found }: { hearts?: ReadonlySet<string> | undefined; found?: string[] | undefined } = {},
 ): PackGroup[] {
   const ofWords = found && new Set(found);
@@ -312,6 +317,7 @@ export function findPacks(
         (pack) =>
           (event === undefined || pack.event === event) &&
           (tag === undefined || pack.tags.includes(tag)) &&
+          (folder === undefined || pack.songFolder === folder) &&
           (!heart || hearts?.has(pack.path)) &&
           (!ofWords || ofWords.has(pack.path)),
       ),

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/session.proto.
  */
 export const file_grooverr_v1_session: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9zZXNzaW9uLnByb3RvEgtncm9vdmVyci52MSLAAgoHU2Vzc2lvbhIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNwoLZXhwaXJlX3RpbWUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSIwoIcGFzc3dvcmQYBSABKAlCEYABAbpIBHICEAGKTwQaAgQCOmqST2cKFmdyb292ZXJyLmRhbmNlL3Nlc3Npb24SJXVzZXJzL3t1c2VyX2lkfS9zZXNzaW9ucy97c2Vzc2lvbl9pZH0aB3Nlc3Npb24iCHNlc3Npb25zKhNncm9vdmVyci5kYW5jZS91c2VyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Chlncm9vdmVyci92MS9zZXNzaW9uLnByb3RvEgtncm9vdmVyci52MSLrAgoHU2Vzc2lvbhIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSKQoEdXNlchgGIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS91c2VyGgEDEjcKC2V4cGlyZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEiMKCHBhc3N3b3JkGAUgASgJQhGAAQG6SARyAhABik8EGgIEAjpqkk9nChZncm9vdmVyci5kYW5jZS9zZXNzaW9uEiV1c2Vycy97dXNlcl9pZH0vc2Vzc2lvbnMve3Nlc3Npb25faWR9GgdzZXNzaW9uIghzZXNzaW9ucyoTZ3Jvb3ZlcnIuZGFuY2UvdXNlcmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * A login in a browser. CreateSession makes it from the ID and password of a user, and sets a cookie that the
@@ -50,6 +50,13 @@ export type Session = Message<"grooverr.v1.Session"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * Whose it is.
+   *
+   * @generated from field: string user = 6;
+   */
+  user: string;
 
   /**
    * When it ends, if it is not used until then. Each use moves this on.

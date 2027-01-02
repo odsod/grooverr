@@ -72,7 +72,7 @@ export type ListFavoritesRequest = Message<"grooverr.v1.ListFavoritesRequest"> &
    *
    * Supported:
    * - Names of values: `type`. With `==`, `!=` and `in`.
-   * - Paths: `chart`, `pack`, `series`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are
+   * - Paths: `player`, `chart`, `pack`, `series`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are
    *   not set.
    * - Text: `unresolved_chart`, `unresolved_pack`, `unresolved_series`. With `==`, `!=`, `in`, `contains()` and
    *   `startsWith()`. Capitals count.

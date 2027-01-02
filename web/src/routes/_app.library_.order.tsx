@@ -10,7 +10,7 @@ import { SortableList } from "@/components/sortable-list";
 import { Button } from "@/components/ui/button";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { useOrderPreview, useOrderSeries, useSeries } from "@/library/use-series-order";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanOrder, useIsEditor } from "@/playlists/use-can-change";
 import { BOX, Section } from "@/settings/section";
 
 export const Route = createFileRoute("/_app/library_/order")({ component: SeriesOrder });
@@ -18,13 +18,18 @@ export const Route = createFileRoute("/_app/library_/order")({ component: Series
 /** Which series the game shows first. */
 function SeriesOrder() {
   const { data, error } = useSeries();
-  const canChange = useIsEditor();
+  const isEditor = useIsEditor();
+  const canChange = useCanOrder();
   return (
     <Page from={<Link to="/library">Library</Link>} title="Order series">
       {error && <ErrorNotice error={error} />}
       {!data && !error && <Loading />}
       {data?.length === 0 && <Notice title="No series">A pack is in a series if its maker says so.</Notice>}
-      {data && data.length > 0 && !canChange && <Notice title="Only an Editor can change the order" />}
+      {data && data.length > 0 && !canChange && (
+        <Notice title={isEditor ? "A song folder is read-only" : "Only an Editor can change the order"}>
+          {isEditor && "The order is in the files of all packs, so Grooverr must be able to write in each song folder."}
+        </Notice>
+      )}
       {data && data.length > 0 && canChange && <OrderEditor all={data} />}
     </Page>
   );

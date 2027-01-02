@@ -34,7 +34,7 @@ test("a site in trouble says why, how old its list is, and when it is asked agai
 });
 
 test("a site that is read for the first time is not in trouble", () => {
-  expect(isInTrouble({ state: Site_State.CREATING })).toBe(false);
+  expect(isInTrouble({ state: Site_State.INITIALIZING })).toBe(false);
   expect(isInTrouble({ state: Site_State.FAILED })).toBe(true);
 });
 

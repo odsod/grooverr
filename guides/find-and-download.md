@@ -22,7 +22,7 @@ If the person gave a direct archive URL, skip to step 3.
 
 The catalogue has the packs of all sites, once each. A pack there is a publication.
 
-Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetSite,ListSitePlayers,ListSitePlays`
+Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetSite,ListSiteProfiles,ListSitePlays`
 
 For a name:
 
@@ -40,15 +40,15 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-arrowcloud_weekly_play_count`, `-itgcontent_score` or
   `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
 
-- What somebody plays: `played_by("sites/.../players/...")` in both lists gives the last played first. `ListSitePlayers` with `parent: "sites/-"` has the players that Grooverr reads with
-  `filter: "monitored"`. With `search("...")` it asks the sites, and the person must say who is the right one. To read somebody new, an `Editor` sets `monitored` with `UpdateSitePlayer`. The first reading takes some minutes. `ListSitePlays` has each play by itself, with its score.
+- What somebody plays: `played_by("sites/.../profiles/...")` in both lists gives the last played first. `ListSiteProfiles` with `parent: "sites/-"` has the players that Grooverr reads with
+  `filter: "monitored"`. With `search("...")` it asks the sites, and the person must say who is the right one. To read somebody new, an `Editor` sets `monitored` with `UpdateSiteProfile`. The first reading takes some minutes. `ListSitePlays` has each play by itself, with its score.
 
 For what you found:
 
 - If `pack` is set, the library has it. Call `GetPack` to see if `incomplete` is true. If `song` is set on a song, the library has that song.
 - A field that is not set is not known. It is not zero.
 - Check `unreachable`: what these sites know is missing or old here. Call `GetSite` and look at `state`:
-  - `CREATING`: it is read for the first time. Ask again after some seconds, before you say that there is nothing.
+  - `INITIALIZING`: it is read for the first time. Ask again after some seconds, before you say that there is nothing.
   - `UPDATING`: it is read again because somebody asked. The results are those of the last reading. Wait only if the person wants what is new.
   - `SUSPENDED` or `FAILED`: it is down. Tell the person why, and go on. What it said before is still in the results.
 - To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
@@ -72,12 +72,19 @@ If `packRelease` is not set, nobody knows which copy the library has. If the per
 
 ## 4. Start and follow the download
 
-Page: `/docs/CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`
+Page: `/docs/ListSongFolders,CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`
+
+Each download names the song folder that it goes to. Call `ListSongFolders`. If only one has `writable: true`, use it. If several do, ask the person where the songs must go. To complete a pack, use the `songFolder` of the pack.
 
 Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
-{ "download": { "release": "sites/stepmania-online/releases/pack-1234" } }
+{
+  "download": {
+    "release": "sites/stepmania-online/releases/pack-1234",
+    "song_folder": "song-folders/deadsync-songs-5b0c1e"
+  }
+}
 ```
 
 For many, such as all packs of an event, call `BatchCreateDownloads` once, with one of these for each in `requests`. All of them are in the list then, or none. Follow them with `ListDownloads`.

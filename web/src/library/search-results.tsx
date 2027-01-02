@@ -43,7 +43,7 @@ type SearchResultsProps = {
 
 /** What a search finds, with a tab for each type. */
 export function SearchResults({ groups, search: asked, onChange }: SearchResultsProps) {
-  const { show = "all", q, event, tag } = asked;
+  const { show = "all", q, event, tag, folder } = asked;
   const { stepsType } = usePlayStyle();
   const isOfPacks = hasPackFilter(asked);
   const { hearts, isLoading } = useHearts();
@@ -58,7 +58,7 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
   const search: SongSearch = {
     ...asked,
     packs: isOfPacks
-      ? findPacks(groups, { event, tag }).flatMap((group) => group.packs.map(({ path }) => path))
+      ? findPacks(groups, { event, tag, folder }).flatMap((group) => group.packs.map(({ path }) => path))
       : undefined,
   };
   const packs = bestFirst(

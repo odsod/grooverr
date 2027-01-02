@@ -28,7 +28,7 @@ use crate::{
 /// So that a person, and a tool that looks for secrets, sees what it is.
 const PREFIX: &str = "grv_";
 
-/// Makes a key for an agent on the server, and gives its secret. It can download if its user can. It works while the
+/// Makes a key for an agent on the server, and gives its secret. It can do all that its user can. It works while the
 /// server runs.
 ///
 /// # Errors
@@ -41,10 +41,7 @@ pub fn create_for_agent(config_dir: &Path, user: &str, name: &str) -> CommandRes
     let mut conn = database::open_beside(config_dir)?;
     user::check_name(&conn, user)?;
     let user = format!("users/{user}");
-    let role = match role_of(&conn, &user)? {
-        Role::ADMIN => Role::EDITOR,
-        role => role,
-    };
+    let role = role_of(&conn, &user)?;
     let secret_value = new_secret();
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     // No user did this, so it is not an Activity.
@@ -133,6 +130,7 @@ impl ApiKeyService for App {
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ApiKey> {
     Ok(ApiKey {
         path: row.get("path")?,
+        user: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         create_time: row::time(row, "create_time")?.into(),
         display_name: row.get("display_name")?,
         role: row::value(row, "role")?,

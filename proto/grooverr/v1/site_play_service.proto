@@ -8,7 +8,7 @@ import "grooverr/v1/access.proto";
 import "grooverr/v1/site_play.proto";
 
 // See what people on sites such as ArrowCloud have been playing. It has only those whose plays Grooverr reads: choose them with
-// SitePlayerService. It asks no site. To read new plays now, call RefreshSitePlayer.
+// SiteProfileService. It asks no site. To read new plays now, call RefreshSiteProfile.
 service SitePlayService {
   // Gets a play.
   rpc GetSitePlay(GetSitePlayRequest) returns (SitePlay) {
@@ -35,7 +35,7 @@ message GetSitePlayRequest {
 
 // The request of ListSitePlays.
 message ListSitePlaysRequest {
-  // The player of a site, or `sites/-/players/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
+  // The profile on a site, or `sites/-/profiles/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/site-play",
@@ -52,7 +52,7 @@ message ListSitePlaysRequest {
   //
   // Supported:
   // - Text: `display_name`, `artist`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-  // - Paths: `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+  // - Paths: `site_profile`, `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
   // - Names of values: `steps_type`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
   // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are
   //   not set.

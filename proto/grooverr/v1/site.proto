@@ -17,7 +17,7 @@ import "grooverr/v1/rules.proto";
 // comes with a new version of Grooverr. An Admin turns a site on or off, and says which comes first. To get songs from another
 // website, use a link or an upload: see DownloadService.
 //
-// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+// `state` says if the site works. After the first start, and after it was turned on, it is `INITIALIZING` for some minutes, and the catalogue lacks
 // what the site knows: wait until no site is. After RefreshSite it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 // about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 // read before stays in the catalogue in both states, and `read_time` says how old it is.
@@ -51,7 +51,7 @@ message Site {
     FAILED = 3;
     // Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
     // artists are missing there. It ends by itself.
-    CREATING = 4;
+    INITIALIZING = 4;
     // Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
     UPDATING = 5;
   }
@@ -94,8 +94,8 @@ message Site {
     EVENTS = 7;
     // Who made a pack.
     STEP_ARTISTS = 8;
-    // People and what they played: see SitePlayerService and SitePlayService.
-    PLAYERS = 9;
+    // People and what they played: see SiteProfileService and SitePlayService.
+    PROFILES = 9;
   }
 
   // When its lists were read: the oldest of them. Not set if none was read yet.

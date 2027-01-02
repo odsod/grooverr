@@ -6,7 +6,7 @@ use grooverr::server::caller::Caller;
 use grooverr_core::id;
 use serde_json::{Value as Json, json};
 
-use crate::support::{Failure, TestServer, files::tree, songs::TestSong};
+use crate::support::{Failure, TestServer, files::tree, pack_path, songs::TestSong};
 
 #[tokio::test]
 async fn corrections_update_pack_writes_pack_ini_and_clears() {
@@ -368,7 +368,7 @@ async fn library_ac8_readonly_folder_changes_nothing() {
     let failure = server.fix_pack(&pack_path("Pack")).await.unwrap_err();
     assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
     let problem = &failure.json["details"][1]["debug"];
-    assert_eq!(problem["reason"], "STORAGE_FAILED");
+    assert_eq!(problem["reason"], "NOT_WRITABLE");
     assert_eq!(
         problem["directory"],
         json!(server.packs().to_str().unwrap())
@@ -513,7 +513,7 @@ async fn corrections_delete_song_removes_only_one_copy() {
         .await
         .unwrap();
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     assert_eq!(library["state"], "ACTIVE", "{library}");
     assert_eq!(library["songCount"], 0);
 }
@@ -521,7 +521,7 @@ async fn corrections_delete_song_removes_only_one_copy() {
 #[tokio::test]
 async fn corrections_delete_pack_needs_force_and_deletes_children() {
     let server = TestServer::start().await;
-    let pack = format!("packs/{}", id::from_name("Pack"));
+    let pack = pack_path("Pack");
     for song in ["A", "B"] {
         TestSong::new(song).write(&server.packs().join("Pack"));
     }
@@ -565,7 +565,7 @@ async fn a_delete_does_not_run_a_refresh() {
     server.refresh().await;
     let stop = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute_batch(
-            "CREATE TRIGGER stop BEFORE UPDATE ON library BEGIN SELECT RAISE(ABORT, 'a test'); END",
+            "CREATE TRIGGER stop BEFORE UPDATE ON song_folder_state BEGIN SELECT RAISE(ABORT, 'a test'); END",
         )?;
         Ok(())
     };
@@ -573,7 +573,7 @@ async fn a_delete_does_not_run_a_refresh() {
     db.write(&Caller::server(), stop).await.unwrap();
     let song = json!({"path": song_path("One", "Song")});
     server.admin().call("DeleteSong", song).await.unwrap();
-    let pack = json!({"path": format!("packs/{}", id::from_name("Two")), "force": true});
+    let pack = json!({"path": pack_path("Two"), "force": true});
     server.admin().call("DeletePack", pack).await.unwrap();
     for method in ["ListSongs", "ListPacks", "ListCharts"] {
         let parent = if method == "ListSongs" {
@@ -596,7 +596,7 @@ async fn corrections_delete_pack_leaves_a_song_of_another_pack() {
     let other = server.packs().join("In The Groove");
     TestSong::new("Anubis").write(&other);
     server.refresh().await;
-    let path = format!("packs/{}", id::from_name("Anubis"));
+    let path = pack_path("Anubis");
     server
         .admin()
         .call("DeletePack", json!({"path": path, "force": true}))
@@ -634,7 +634,7 @@ async fn corrections_delete_refused_readonly_folder() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|detail| detail["debug"]["reason"] == "STORAGE_FAILED"),
+            .any(|detail| detail["debug"]["reason"] == "NOT_WRITABLE"),
         "{failure}"
     );
     assert!(pack.join("Song/song.sm").exists());
@@ -649,21 +649,13 @@ async fn corrections_delete_refused_readonly_folder() {
 }
 
 fn song_path(pack: &str, song: &str) -> String {
-    format!(
-        "packs/{}/songs/{}",
-        id::from_name(pack),
-        id::from_name(song)
-    )
+    format!("{}/songs/{}", pack_path(pack), id::from_name(song))
 }
 
 fn set_mode(folders: &[std::path::PathBuf], mode: u32) {
     for folder in folders {
         fs::set_permissions(folder, fs::Permissions::from_mode(mode)).unwrap();
     }
-}
-
-fn pack_path(name: &str) -> String {
-    format!("packs/{}", id::from_name(name))
 }
 
 fn song_path_in(pack: &str, song: &str) -> String {

@@ -19,6 +19,10 @@ pub struct ApiKeyView<'a> {
     ///
     /// Field 3: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
+    /// Whose it is.
+    ///
+    /// Field 7: `user`
+    pub user: ::core::option::Option<&'a str>,
     /// What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower
     /// role later.
     ///
@@ -42,6 +46,7 @@ impl<'a> ::core::fmt::Debug for ApiKeyView<'a> {
             .field("path", &self.path)
             .field("create_time", &self.create_time)
             .field("display_name", &self.display_name)
+            .field("user", &self.user)
             .field("role", &self.role)
             .field("secret_value", &::core::format_args!("[REDACTED]"))
             .field("last_use_time", &self.last_use_time)
@@ -113,6 +118,13 @@ impl<'a> ::buffa::MessageView<'a> for ApiKeyView<'a> {
                 )?;
                 view.display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.user = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -183,6 +195,7 @@ impl<'a> ::buffa::MessageView<'a> for ApiKeyView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             display_name: self.display_name.map(|s| s.to_string()),
+            user: self.user.map(|s| s.to_string()),
             role: self.role,
             secret_value: self.secret_value.map(|s| s.to_string()),
             last_use_time: match self.last_use_time.as_option() {
@@ -233,6 +246,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ApiKeyView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -272,6 +288,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ApiKeyView<'a> {
             );
             self.last_use_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -303,6 +322,9 @@ impl<'__a> ::serde::Serialize for ApiKeyView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.display_name {
             __map.serialize_entry("displayName", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.user {
+            __map.serialize_entry("user", __v)?;
         }
         if let ::core::option::Option::Some(ref __v) = self.role {
             __map.serialize_entry("role", __v)?;
@@ -426,6 +448,13 @@ impl ApiKeyOwnedView {
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
+    }
+    /// Whose it is.
+    ///
+    /// Field 7: `user`
+    #[must_use]
+    pub fn user(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().user
     }
     /// What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower
     /// role later.

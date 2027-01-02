@@ -13,7 +13,7 @@
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Pack {
-    /// The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
+    /// The ID is made from the name of the folder and its song folder, such as `itl-online-2024-e29c1c`. The same pack in two song folders is two packs.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
@@ -90,6 +90,15 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub folder_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The song folder that it is in. If that is not `writable`, the pack cannot be corrected or deleted.
+    ///
+    /// Field 27: `song_folder`
+    #[serde(
+        rename = "songFolder",
+        alias = "song_folder",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub song_folder: ::core::option::Option<::buffa::alloc::string::String>,
     /// The series it belongs to, if any. To change it, write `series_display_name`.
     ///
     /// Field 9: `series`
@@ -107,7 +116,7 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub series_display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// The name of the directory between the song folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
     /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
     /// from it (`SelectMusicSeriesSource`).
     ///
@@ -277,6 +286,7 @@ impl ::core::fmt::Debug for Pack {
             .field("translit_title", &self.translit_title)
             .field("sort_title", &self.sort_title)
             .field("folder_name", &self.folder_name)
+            .field("song_folder", &self.song_folder)
             .field("series", &self.series)
             .field("series_display_name", &self.series_display_name)
             .field("series_folder_name", &self.series_folder_name)
@@ -354,6 +364,16 @@ impl Pack {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.folder_name = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::song_folder`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_song_folder(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.song_folder = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -663,6 +683,9 @@ impl ::buffa::Message for Pack {
         if let Some(v) = self.size_bytes {
             size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.song_folder {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -775,6 +798,9 @@ impl ::buffa::Message for Pack {
         }
         if let Some(v) = self.size_bytes {
             ::buffa::types::put_int64_field(26u32, v, buf);
+        }
+        if let Some(ref v) = self.song_folder {
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1068,6 +1094,18 @@ impl ::buffa::Message for Pack {
                     ::buffa::types::decode_int64(buf)?,
                 );
             }
+            27u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .song_folder
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1102,6 +1140,7 @@ impl ::buffa::Message for Pack {
         self.view = ::core::option::Option::None;
         self.play_count = ::core::option::Option::None;
         self.size_bytes = ::core::option::Option::None;
+        self.song_folder = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

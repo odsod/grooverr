@@ -1,50 +1,38 @@
 //! The files that an explicit delete removes (ADR-0004).
 
-use std::{io, path::Path};
-
-use grooverr_deadsync::scan::scan;
-use grooverr_proto::v1::library::State;
-use rusqlite::Connection;
-
-use super::originals;
-use crate::{
-    app::App,
-    server::{
-        error::{self, Error},
-        files::{self, FilesLock},
-        problems, row,
-        work::blocking,
-    },
+use std::{
+    io,
+    path::{Path, PathBuf},
 };
 
-/// Removes a song or pack from the library (ADR-0004).
+use grooverr_deadsync::scan::scan;
+
+use super::originals;
+use crate::server::{
+    error::{self, Error},
+    files::{self, FilesLock},
+    problems,
+    work::blocking,
+};
+
+/// Removes a song or pack from its song folder, which is at `root` (ADR-0004).
 ///
-/// The caller holds the lock on files and keeps it until the index has changed too. Nothing is removed if the library is not
-/// writable or is `FAILED`.
+/// The caller holds the lock on files and keeps it until the index has changed too. Nothing is removed if the directory is not
+/// writable, or is empty.
 ///
 /// # Errors
 ///
-/// `BLOCKED_BY_PROBLEM` with `STORAGE_FAILED` if a directory cannot be used.
+/// `READ_ONLY`, or `BLOCKED_BY_PROBLEM` if a directory cannot be used.
 pub async fn delete_files(
-    app: &App,
     files: &FilesLock,
+    root: PathBuf,
     pack_folder: &str,
     song_folder: Option<&str>,
 ) -> Result<(), Error> {
-    let root = app.config.packs_dir.clone();
-    // Its files can be on a disk that is not there now, and then the song would come back.
-    if app.db.read(library_has_failed).await? {
-        return Err(blocked(&root, "is not available"));
-    }
     let pack_folder = pack_folder.to_owned();
     let song_folder = song_folder.map(ToOwned::to_owned);
     let files = files.clone();
     blocking(move || delete_files_now(&root, &pack_folder, song_folder.as_deref(), &files)).await
-}
-
-fn library_has_failed(conn: &Connection) -> Result<bool, Error> {
-    let sql = "SELECT EXISTS (SELECT 1 FROM library WHERE state = ?)";
-    Ok(conn.query_row(sql, [row::name(State::FAILED)], |row| row.get(0))?)
 }
 
 fn blocked(folder: &Path, what: &str) -> Error {
@@ -60,7 +48,7 @@ fn delete_files_now(
     song_folder: Option<&str>,
     files: &FilesLock,
 ) -> Result<(), Error> {
-    files::check_writable(root).map_err(error::blocked_by_problem)?;
+    files::check_writable(root)?;
     let scanned = scan(root);
     let is_pack = |name: &str| name.eq_ignore_ascii_case(pack_folder);
     let refused = scanned.refused.iter().find(|refused| {

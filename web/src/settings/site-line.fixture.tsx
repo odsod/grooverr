@@ -17,7 +17,7 @@ const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ messa
 const sites: Site[] = [
   create(SiteSchema, { ...site, path: "sites/a" }),
   create(SiteSchema, { ...site, path: "sites/b", enabled: false }),
-  create(SiteSchema, { ...site, path: "sites/f", state: Site_State.CREATING, readTime: undefined }),
+  create(SiteSchema, { ...site, path: "sites/f", state: Site_State.INITIALIZING, readTime: undefined }),
   create(SiteSchema, {
     ...site,
     path: "sites/c",

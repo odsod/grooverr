@@ -3,6 +3,7 @@
 use axum::http::{HeaderMap, header};
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::id;
 use grooverr_proto::v1::{
     CreateSessionRequest, DeleteSessionRequest, GetSessionRequest, ListSessionsRequest,
     ListSessionsResponse, Session, SessionService,
@@ -111,6 +112,7 @@ impl SessionService for App {
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Session> {
     Ok(Session {
         path: row.get("path")?,
+        user: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         create_time: row::time(row, "create_time")?.into(),
         display_name: row.get("display_name")?,
         expire_time: row::time(row, "expire_time")?.into(),

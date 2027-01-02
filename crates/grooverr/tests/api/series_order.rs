@@ -192,7 +192,7 @@ async fn library_ac13_stop_after_each_change() {
 }
 
 fn profile_of(server: &TestServer) -> PathBuf {
-    server.folder().join("profiles/Ann")
+    server.folder().join("save/profiles/Ann")
 }
 
 #[tokio::test]

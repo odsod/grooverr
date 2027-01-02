@@ -127,6 +127,7 @@ pub fn get(conn: &Connection, path: &str) -> Result<PlayerStats, Error> {
     })?;
     Ok(PlayerStats {
         path: Some(format!("{player}/stats")),
+        player: Some(player.to_owned()),
         levels,
         top_artists,
         favorite_song_count: Some(favorite_song_count),

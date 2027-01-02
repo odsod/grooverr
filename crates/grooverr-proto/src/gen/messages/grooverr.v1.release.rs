@@ -31,6 +31,11 @@ pub struct Release {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub r#type: ::core::option::Option<::buffa::EnumValue<release::Type>>,
+    /// The site that offers it.
+    ///
+    /// Field 25: `site`
+    #[serde(rename = "site", skip_serializing_if = "::core::option::Option::is_none")]
+    pub site: ::core::option::Option<::buffa::alloc::string::String>,
     /// The size of the download. Not set if the site does not say.
     ///
     /// Field 4: `size_bytes`
@@ -224,6 +229,7 @@ impl ::core::fmt::Debug for Release {
             .field("path", &self.path)
             .field("display_name", &self.display_name)
             .field("type", &self.r#type)
+            .field("site", &self.site)
             .field("size_bytes", &self.size_bytes)
             .field("steps_types", &self.steps_types)
             .field("published_sync", &self.published_sync)
@@ -283,6 +289,16 @@ impl Release {
         value: impl Into<::buffa::EnumValue<release::Type>>,
     ) -> Self {
         self.r#type = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::site`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_site(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.site = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -585,6 +601,9 @@ impl ::buffa::Message for Release {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.site {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -686,6 +705,9 @@ impl ::buffa::Message for Release {
                 buf,
             );
             self.read_time.write_to(__cache, buf);
+        }
+        if let Some(ref v) = self.site {
+            ::buffa::types::put_string_field(25u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -960,6 +982,16 @@ impl ::buffa::Message for Release {
                     ctx,
                 )?;
             }
+            25u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.site.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -991,6 +1023,7 @@ impl ::buffa::Message for Release {
         self.credit = ::core::option::Option::None;
         self.pack_display_name = ::core::option::Option::None;
         self.read_time = ::buffa::MessageField::none();
+        self.site = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

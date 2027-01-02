@@ -17,8 +17,8 @@ date: 2026-12-28
 
 ## Decision
 
-Grooverr works directly on a folder of DeadSync profiles. A player is a profile,
-and its `Guid` is the identity.
+Grooverr works directly on the DeadSync profiles of each game. Who a profile belongs to, and what a player with several has, is in
+[ADR-0057](0057-games-and-song-folders.md#profiles-and-players).
 
 | Data                                                           | Writer            | Grooverr                                                     |
 | -------------------------------------------------------------- | ----------------- | ------------------------------------------------------------ |
@@ -32,7 +32,7 @@ and its `Guid` is the identity.
   player is left is in [ADR-0025](0025-refreshing-the-library.md#decision).
 - A heart is on a chart, a pack or a series, as in the game. A heart on a song is one on each chart of it and of its copies ([ADR-0020](0020-duplicates.md)).
 - The database holds no player data, except hearts, names and initials that the game may overwrite, and what has to do with the
-  [players of sites](0046-players-of-sites.md#in-the-database).
+  [players of sites](0046-players-of-sites.md#in-the-database) and which profiles are one player.
 - **A new player** is a new folder with a `profile.ini`. The game makes the other files itself when it loads the
   profile, also those with login keys. So Grooverr does not touch them.
 - **A new name** changes only `DisplayName`, and new initials only `PlayerInitials`. The folder keeps its name.
@@ -49,7 +49,7 @@ and its `Guid` is the identity.
 DeadSync keeps it under a hash of the full path of the `.crs` file on its own machine, and not with a name
 ([research](../research/deadsync-profiles.md#courses)). In a container or on another machine, that path is not the one of Grooverr.
 
-- **A setting says where the courses are for each game:** `GROOVERR_GAME_COURSES_DIRS` ([ADR-0018](0018-deployment.md#settings)). Grooverr works
+- **Each game says where its machines have the courses:** `game_courses_directories` ([ADR-0057](0057-games-and-song-folders.md#games)). Grooverr works
   out the hash of each course in each of these folders, with the function of DeadSync, and so finds the course of a score.
 - The folder of the server always counts too. So there is nothing to set if the game has the same path.
 - Without the folder of a game, its plays have `unresolved_course`, as those of a course that is gone.
@@ -73,7 +73,7 @@ The game can overwrite an edit that Grooverr made while the player was active.
 If the game and Grooverr change a file while they are not connected, a sync tool keeps one version and puts the other beside it
 ([ADR-0006](0006-file-sync-is-external.md#conflict-copies)). Then an edit of the game can be only in the copy.
 
-- **Grooverr names it, and changes nothing.** Each copy is a problem of its player, with the charts, packs and series that have a heart only
+- **Grooverr names it, and changes nothing.** Each copy is a problem of its profile, with the charts, packs and series that have a heart only
   there, or the other name and initials. The person sets again what they want, and deletes the copy.
 - A copy of a playlist is a problem too, and is not read as a playlist.
 - Not now: a merge, a call that deletes the copy, and a field with the charts for a button.

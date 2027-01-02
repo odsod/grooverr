@@ -17,7 +17,7 @@ import { usePublicationsAt, usePublicationSong } from "@/discover/use-catalogue"
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { type SitePlay, SitePlaySchema } from "@/gen/api/grooverr/v1/site_play_pb";
 import { SitePlayService } from "@/gen/api/grooverr/v1/site_play_service_pb";
-import type { SitePlayer } from "@/gen/api/grooverr/v1/site_player_pb";
+import type { SiteProfile } from "@/gen/api/grooverr/v1/site_profile_pb";
 
 /** Small, because each row that can be got reads its song. */
 const PAGE_SIZE = 20;
@@ -68,7 +68,7 @@ const COLUMNS = helper.columns([
 
 type LastPlayedProps = {
   /** Those we watch. */
-  players: SitePlayer[];
+  players: SiteProfile[];
   opened: OpenedSong;
 };
 

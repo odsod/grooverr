@@ -13,7 +13,7 @@ use grooverr_proto::{
 };
 use serde::Serialize;
 
-use crate::server::{problems, secret};
+use crate::server::{files::NotWritable, problems, secret};
 
 /// Why a call failed, with all that the client needs to correct it.
 #[derive(Debug)]
@@ -219,6 +219,21 @@ pub fn has_children(path: &str, children: &[Children]) -> Error {
     error
 }
 
+/// `PLAYER_IN_USE`: a user or a link to a site would be left without a player.
+#[must_use]
+pub fn player_in_use(path: &str) -> Error {
+    let mut error = Error::new(
+        ErrorCode::FailedPrecondition,
+        ErrorReason::PLAYER_IN_USE,
+        format!(
+            "Nothing was changed. This is the last profile of `{path}`, who has a user or `site_profiles`. Give the user \
+             another `player` with UpdateUserAccess, or take the `site_profiles` away with UpdatePlayer, and try again."
+        ),
+    );
+    error.0.metadata = vec![("path", path.to_owned())];
+    error
+}
+
 /// `LAST_ADMIN`: nobody could manage the server any more.
 #[must_use]
 pub fn last_admin(path: &str) -> Error {
@@ -294,6 +309,31 @@ pub fn blocked_by_problem(problem: Problem) -> Error {
     );
     error.0.problem = Some(problem);
     error
+}
+
+/// `READ_ONLY`: the directory is mounted so that nobody can write in it.
+#[must_use]
+pub fn read_only(directory: &Path) -> Error {
+    let directory = directory.display().to_string();
+    let mut error = Error::new(
+        ErrorCode::FailedPrecondition,
+        ErrorReason::READ_ONLY,
+        format!(
+            "Nothing was changed. `{directory}` is read-only, so Grooverr only looks at it. That is no fault."
+        ),
+    );
+    error.0.metadata = vec![("directory", directory)];
+    error
+}
+
+/// `READ_ONLY`, or `BLOCKED_BY_PROBLEM` if it must be corrected.
+impl From<NotWritable> for Error {
+    fn from(why: NotWritable) -> Self {
+        match why {
+            NotWritable::ReadOnly(directory) => read_only(&directory),
+            NotWritable::Fault(problem) => blocked_by_problem(*problem),
+        }
+    }
 }
 
 /// `BLOCKED_BY_PROBLEM`, because a file in `folder` could not be read or written.
@@ -525,6 +565,8 @@ mod tests {
                 vec!["required_role"],
             ),
             (blocked_by_problem(problem), vec![]),
+            (player_in_use("players/ann"), vec!["path"]),
+            (read_only(Path::new("/packs")), vec!["directory"]),
             (file_changed(Path::new("/packs/a/song.sm")), vec!["file"]),
             (busy(Duration::from_secs(5)), vec![]),
             (internal(&"on purpose"), vec!["request_id"]),

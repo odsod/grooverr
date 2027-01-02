@@ -17,8 +17,9 @@ import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publi
 import { LibraryMenu } from "@/library/library-menu";
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet } from "@/playlists/use-can-change";
 import { SelectSongs } from "@/selection/select-songs";
+import { useSongFolderName } from "@/settings/use-song-folders";
 import { CLOSED, type Opened, type OpenSearch } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 import { useSongList } from "@/songs/use-song-list";
@@ -32,7 +33,7 @@ type LibraryPackProps = {
   /** What the sites know about it. Not set if none has it, or until it is read. */
   publication: Publication | undefined;
   heart: boolean;
-  /** Not set for a user without a player, or until the hearts are read. */
+  /** Not set for a user who can set none, or until the hearts are read. */
   onHeart: ((on: boolean) => void) | undefined;
   isOpen: boolean;
   onToggle: () => void;
@@ -44,7 +45,7 @@ type LibraryPackProps = {
 export function LibraryPack(props: LibraryPackProps) {
   const { pack, row, layout, publication, heart, onHeart, isOpen, onToggle, opened, onOpen } = props;
   const get = useGet();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
   return (
     <PackRow
       row={row}
@@ -53,7 +54,7 @@ export function LibraryPack(props: LibraryPackProps) {
       onToggle={onToggle}
       action={
         <>
-          {onHeart && <HeartButton on={heart} name={pack.displayName} onClick={() => onHeart(!heart)} />}
+          <HeartButton on={heart} name={pack.displayName} onChange={onHeart} />
           {publication &&
             (pack.incomplete && canGet ? (
               <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
@@ -110,6 +111,7 @@ type PackHeadProps = Pick<LibraryPackProps, "pack" | "publication"> & { onDelete
 function PackHead({ pack: listed, publication, onDeleted }: PackHeadProps) {
   // The library can be some minutes old.
   const pack = usePack(listed.path) ?? listed;
+  const songFolder = useSongFolderName()(pack.songFolder);
   return (
     <div className="flex items-start gap-2 border-b p-3">
       <div className="grid min-w-0 flex-1 gap-3">
@@ -120,6 +122,7 @@ function PackHead({ pack: listed, publication, onDeleted }: PackHeadProps) {
             </Fact>
           </PublicationFacts>
         )}
+        {songFolder !== undefined && <p className="text-muted-foreground">In the song folder {songFolder}</p>}
         <PackSync path={pack.path} />
       </div>
       {pack.corrected && (

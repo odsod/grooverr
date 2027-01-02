@@ -27,8 +27,8 @@ service PlaylistService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others
-  // for everybody.
+  // Makes a playlist. Fails if the player has one with the same name in the same game. One for everybody is compared only
+  // with others for everybody.
   rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -118,7 +118,7 @@ message ListPlaylistsRequest {
   // Supported:
   // - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
   // - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-  // - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
+  // - Paths: `player`, `game`. With `==`, `!=`, `in` and `startsWith()`. `player == null` finds those for everybody.
   // - `has_song("packs/...")`: the song or a copy of it is on the playlist.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -142,7 +142,7 @@ message ListPlaylistsResponse {
 
 // The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
 message CreatePlaylistRequest {
-  // The playlist: `display_name`, and if wanted `player` and `sections`. Without a `player`, it is for everybody.
+  // The playlist: `display_name`, and if wanted `player`, `game` and `sections`. Without a `player`, it is for everybody.
   Playlist playlist = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true

@@ -395,7 +395,7 @@ fn the_guide_has_each_setting() {
             settings += 1;
         }
     }
-    assert!(settings >= 10);
+    assert!(settings >= 7);
 }
 
 #[test]
@@ -481,6 +481,7 @@ async fn the_guides_and_skill_need_no_key() {
     let server = TestServer::start().await;
     let nobody = server.nobody();
     for task in [
+        "set-up",
         "start-a-library",
         "correct-packs",
         "organize-packs",

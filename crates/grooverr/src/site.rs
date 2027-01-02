@@ -34,7 +34,7 @@ use crate::{
 /// and `UPDATING` until it has those that somebody asked for.
 const SELECT: &str = "SELECT site.path, site.enabled, site.problems,
     CASE WHEN site.state <> 'ACTIVE' OR NOT site.enabled OR catalogue_site.site IS NULL THEN site.state
-        WHEN catalogue_site.read_time IS NULL THEN 'CREATING'
+        WHEN catalogue_site.read_time IS NULL THEN 'INITIALIZING'
         WHEN catalogue_site.read_time <= site.refresh_time THEN 'UPDATING'
         ELSE site.state END AS state,
     site.retry_time, site.update_time, site.priority,
@@ -250,14 +250,14 @@ pub(crate) fn ensure(conn: &Connection, catalogue: bool) -> Result<(), Error> {
     let paths = serde_json::to_string(&known).map_err(|error| error::internal(&error))?;
     for (table, column) in [
         ("site_answer", "source"),
-        ("site_player", "path"),
+        ("site_profile", "path"),
         ("site", "path"),
         ("catalogue_site", "site"),
     ] {
         let sql = format!(
             "DELETE FROM {table} WHERE {column} LIKE 'sites/%'
                 AND {column} NOT IN (SELECT value FROM json_each(?1))
-                AND NOT EXISTS (SELECT 1 FROM json_each(?1) WHERE {table}.{column} GLOB value || '/players/*')"
+                AND NOT EXISTS (SELECT 1 FROM json_each(?1) WHERE {table}.{column} GLOB value || '/profiles/*')"
         );
         conn.execute(&sql, [&paths])?;
     }

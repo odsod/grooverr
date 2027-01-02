@@ -9,7 +9,7 @@ import { enumDesc, fileDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file grooverr/v1/error_reason.proto.
  */
 export const file_grooverr_v1_error_reason: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9lcnJvcl9yZWFzb24ucHJvdG8SC2dyb292ZXJyLnYxKt0CCgtFcnJvclJlYXNvbhIcChhFUlJPUl9SRUFTT05fVU5TUEVDSUZJRUQQABIRCg1VTktOT1dOX0ZJRUxEEAESEQoNSU5WQUxJRF9GSUVMRBACEhIKDklOVkFMSURfRklMVEVSEAMSFgoSSU5WQUxJRF9QQUdFX1RPS0VOEAQSDQoJTk9UX0ZPVU5EEAUSEgoOQUxSRUFEWV9FWElTVFMQBhIRCg1FVEFHX01JU01BVENIEAcSEAoMSEFTX0NISUxEUkVOEAgSDgoKTEFTVF9BRE1JThAJEgsKB05PX1VTRVIQChIRCg1OT1RfU0lHTkVEX0lOEAsSEgoOV1JPTkdfUEFTU1dPUkQQDBIQCgxST0xFX1RPT19MT1cQDRIWChJCTE9DS0VEX0JZX1BST0JMRU0QDhIICgRCVVNZEA8SDAoISU5URVJOQUwQEBIQCgxGSUxFX0NIQU5HRUQQEWIIZWRpdGlvbnNw6Qc");
+  fileDesc("Ch5ncm9vdmVyci92MS9lcnJvcl9yZWFzb24ucHJvdG8SC2dyb292ZXJyLnYxKv8CCgtFcnJvclJlYXNvbhIcChhFUlJPUl9SRUFTT05fVU5TUEVDSUZJRUQQABIRCg1VTktOT1dOX0ZJRUxEEAESEQoNSU5WQUxJRF9GSUVMRBACEhIKDklOVkFMSURfRklMVEVSEAMSFgoSSU5WQUxJRF9QQUdFX1RPS0VOEAQSDQoJTk9UX0ZPVU5EEAUSEgoOQUxSRUFEWV9FWElTVFMQBhIRCg1FVEFHX01JU01BVENIEAcSEAoMSEFTX0NISUxEUkVOEAgSDgoKTEFTVF9BRE1JThAJEgsKB05PX1VTRVIQChIRCg1OT1RfU0lHTkVEX0lOEAsSEgoOV1JPTkdfUEFTU1dPUkQQDBIQCgxST0xFX1RPT19MT1cQDRIWChJCTE9DS0VEX0JZX1BST0JMRU0QDhIICgRCVVNZEA8SDAoISU5URVJOQUwQEBIQCgxGSUxFX0NIQU5HRUQQERIRCg1QTEFZRVJfSU5fVVNFEBISDQoJUkVBRF9PTkxZEBNiCGVkaXRpb25zcOkH");
 
 /**
  * Why a call failed. It is about the call, and not about the state of a resource: for that, see `Problem`.
@@ -95,8 +95,8 @@ export enum ErrorReason {
   LAST_ADMIN = 9,
 
   /**
-   * Grooverr has no user yet. Ask the person for a name and a password, and call CreateUser without a
-   * login.
+   * Grooverr has no user yet. Ask the person to open the page and make the first one, who is Admin. Or call CreateUser without a login, with a
+   * password from a file or a store of secrets, so that it is in no conversation.
    *
    * @generated from enum value: NO_USER = 10;
    */
@@ -155,6 +155,22 @@ export enum ErrorReason {
    * @generated from enum value: FILE_CHANGED = 17;
    */
   FILE_CHANGED = 17,
+
+  /**
+   * The profile cannot go to another player, because the one who has it would be left without any, and has a user or `site_profiles`. Give the
+   * user another `player` with UpdateUserAccess, or take the `site_profiles` away, and try again.
+   *
+   * @generated from enum value: PLAYER_IN_USE = 18;
+   */
+  PLAYER_IN_USE = 18,
+
+  /**
+   * The song folder or the game is mounted as read-only, or Grooverr only reads games of its type. So nothing in it can be changed, and this is no fault. Do not try again, and do
+   * not ask them to change it, unless they want what you tried. Nothing was changed.
+   *
+   * @generated from enum value: READ_ONLY = 19;
+   */
+  READ_ONLY = 19,
 }
 
 /**

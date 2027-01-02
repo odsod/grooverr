@@ -8,8 +8,9 @@ import { DownloadProgress } from "@/discover/download-progress";
 import { InLibrary } from "@/discover/get-button";
 import { isAtWork, useClear, useDownloads, useGet, useSending } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet } from "@/playlists/use-can-change";
 import { useUserNames } from "@/settings/use-people";
+import { useSongFolderName } from "@/settings/use-song-folders";
 
 /** How many are on their way, and how many failed. Its panel has the list, and takes a file. */
 export function DownloadsSign() {
@@ -18,7 +19,7 @@ export function DownloadsSign() {
   const clear = useClear();
   const send = useGet();
   const sending = useSending();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
   const working = downloads.filter(isAtWork).length;
   const failed = downloads.filter(({ state }) => state === Download_State.FAILED).length;
   const problem = send.error ?? clear.error ?? error;
@@ -28,7 +29,10 @@ export function DownloadsSign() {
       {problem && <ErrorNotice error={problem} />}
       {data?.length === 0 && (
         <p className="text-muted-foreground">
-          Nothing yet. {canGet ? "Press “Get” on a pack or a song in Discover." : "An Editor can get something."}
+          Nothing yet.{" "}
+          {canGet
+            ? "Press “Get” on a pack or a song in Discover."
+            : "An Editor can get something, if a song folder takes it."}
         </p>
       )}
       <ul aria-label="Downloads" className="max-h-[40dvh] overflow-y-auto">
@@ -63,7 +67,8 @@ export function DownloadsSign() {
 }
 
 function DownloadLine({ download, onClear }: { download: Download; onClear: (() => void) | undefined }) {
-  const { displayName, problems, state, packs, song, user } = download;
+  const { displayName, problems, state, packs, song, user, songFolder } = download;
+  const folder = useSongFolderName()(songFolder);
   const nameOf = useUserNames();
   const [pack] = packs;
   return (
@@ -71,6 +76,7 @@ function DownloadLine({ download, onClear }: { download: Download; onClear: (() 
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{displayName}</span>
         <UserBadge user={user} displayName={nameOf(user)} className="text-sm text-muted-foreground" />
+        {folder !== undefined && <span className="block truncate text-sm text-muted-foreground">To {folder}</span>}
         {problems.map(({ message }) => (
           <span key={message} className="block text-sm wrap-anywhere text-destructive">
             {message}

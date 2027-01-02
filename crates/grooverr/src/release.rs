@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::text::fold;
+use grooverr_core::{id, text::fold};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
@@ -104,6 +104,11 @@ const TABLE: Table = Table {
             name: "has_preview",
             sql: "ifnull(json_extract(value, '$.hasPreview'), FALSE)",
             kind: Kind::Flag,
+        },
+        Field {
+            name: "site",
+            sql: "json_extract(value, '$.site')",
+            kind: Kind::Path(None),
         },
         Field {
             name: "pack_release",
@@ -531,6 +536,7 @@ impl<'a> Library<'a> {
 fn decorate_all(conn: &Connection, releases: &mut [Release]) -> Result<(), Error> {
     let mut library = Library::new(conn)?;
     for release in releases {
+        release.site = release.path.as_deref().and_then(id::parent);
         library.decorate(release)?;
     }
     Ok(())

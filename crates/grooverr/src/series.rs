@@ -1,7 +1,5 @@
 //! `SeriesService`: packs that belong together. A series has no table: it is what its packs say.
 
-use std::path::Path;
-
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     GetSeriesRequest, ListSeriesRequest, ListSeriesResponse, OrderSeriesRequest,
@@ -151,18 +149,13 @@ pub fn get(conn: &Connection, path: &str) -> Result<Series, Error> {
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(
-    conn: &Connection,
-    root: &Path,
-    path: &str,
-    kind: &str,
-) -> Result<Option<MediaFile>, Error> {
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
     if kind != "banner" {
         return Ok(None);
     }
-    let sql =
-        "SELECT banner FROM pack WHERE series = ? AND banner IS NOT NULL ORDER BY path LIMIT 1";
-    media::find(conn, root, sql, path)
+    let sql = "SELECT song_folder.directory, pack.banner FROM pack JOIN song_folder ON song_folder.path = pack.song_folder
+        WHERE pack.series = ? AND pack.banner IS NOT NULL ORDER BY pack.path LIMIT 1";
+    media::find(conn, sql, [path])
 }
 
 fn list(

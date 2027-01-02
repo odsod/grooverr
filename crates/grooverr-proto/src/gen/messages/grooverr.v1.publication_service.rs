@@ -451,7 +451,7 @@ pub struct ListPublicationsRequest {
     ///   For one of several words: `search("eurobeat") || search("j-pop")`.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
-    /// - `played_by("sites/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `sites/-/players/-` is all
+    /// - `played_by("sites/arrowcloud/profiles/...")`: those with at least one chart that this person on a site has played. `sites/-/profiles/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
@@ -480,7 +480,7 @@ pub struct ListPublicationsRequest {
     /// - Technical packs: `"technical" in tags`
     /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
     /// - Packs of the library whose copy nobody knows: `pack != null && pack_release == null`
-    /// - Packs that somebody plays, and the library does not have: `played_by("sites/arrowcloud/players/...") && pack == null`
+    /// - Packs that somebody plays, and the library does not have: `played_by("sites/arrowcloud/profiles/...") && pack == null`
     /// - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
     ///
     /// Field 3: `filter`
@@ -798,7 +798,7 @@ pub struct ListPublicationsResponse {
     )]
     pub total_size: ::core::option::Option<i32>,
     /// The sites whose part is missing here or old, such as `sites/stepmania-online`. What they said before is still here. The `state` in GetSite
-    /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
+    /// says why: `SUSPENDED` and `FAILED` are down. `INITIALIZING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
     /// after some seconds. More kinds of paths can be added.
     ///
     /// Field 4: `unreachable`

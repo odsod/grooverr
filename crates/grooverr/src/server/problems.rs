@@ -44,6 +44,26 @@ pub fn storage_failed(directory: &str, what: &str) -> Problem {
     }
 }
 
+/// `NOT_WRITABLE`: the rights of the files do not let Grooverr write. It names the number of the user who owns the directory, and
+/// of the one who runs Grooverr.
+#[must_use]
+pub fn not_writable(directory: &str, owner: u32, own: u32) -> Problem {
+    let fix = if owner == own {
+        format!("Its user {own} has no right to write there. Give it that right")
+    } else {
+        format!(
+            "It belongs to the user {owner}, and Grooverr runs as the user {own}. Start Grooverr as the user {owner}"
+        )
+    };
+    let message = format!(
+        "Grooverr may only read `{directory}`. {fix}, or mount the directory as read-only if it must not change."
+    );
+    Problem {
+        directory: Some(directory.to_owned()),
+        ..new(Reason::NOT_WRITABLE, message)
+    }
+}
+
 /// The problem if nothing is left where something was before.
 ///
 /// This is the one rule for all folders of the user (ADR-0025): it is not a change, whatever else is there, because a disk
@@ -104,4 +124,16 @@ pub fn conflict_copy(file: &Path, what: &str) -> Problem {
 /// Never for a problem of ours.
 pub fn to_json(problems: &[Problem]) -> Result<String, Error> {
     serde_json::to_string(problems).map_err(|error| error::internal(&error))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn existing_library_ac17_the_folder_of_another_user_names_both_users() {
+        let message = not_writable("/data", 1000, 1001).message.unwrap();
+        let both = "belongs to the user 1000, and Grooverr runs as the user 1001. Start Grooverr as the user 1000";
+        assert!(message.contains(both), "{message}");
+    }
 }

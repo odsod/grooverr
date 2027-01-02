@@ -6,27 +6,27 @@ import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Site } from "@/gen/api/grooverr/v1/site_pb";
-import { type SitePlayer, SitePlayer_State } from "@/gen/api/grooverr/v1/site_player_pb";
-import { aboutText, stateText } from "@/players/site-player-words";
+import { type SiteProfile, SiteProfile_State } from "@/gen/api/grooverr/v1/site_profile_pb";
+import { aboutText, stateText } from "@/players/site-profile-words";
 import {
   isReading,
   useLinks,
-  useSitePlayer,
-  useSitePlayerChanges,
-  useSitePlayers,
+  useSiteProfile,
+  useSiteProfileChanges,
+  useSiteProfiles,
   useSitesWithPlayers,
-} from "@/players/use-site-players";
+} from "@/players/use-site-profiles";
 
 /** Who a player is on each site, so that the plays from there show among their own. */
 export function SiteLinks({ player }: { player: string }) {
   const { sites, error: sitesError } = useSitesWithPlayers();
   const { data, error } = useLinks(player);
-  const { link, refresh } = useSitePlayerChanges();
+  const { link, refresh } = useSiteProfileChanges();
   const failed = error ?? sitesError ?? link.error ?? refresh.error;
-  const links = data?.sitePlayers ?? [];
+  const links = data?.siteProfiles ?? [];
   const setLink = (site: Site, path?: string) => {
     const others = links.filter((each) => !each.startsWith(`${site.path}/`));
-    link.mutate({ player, sitePlayers: path === undefined ? others : [...others, path] });
+    link.mutate({ player, siteProfiles: path === undefined ? others : [...others, path] });
   };
   return (
     <>
@@ -56,7 +56,7 @@ export function SiteLinks({ player }: { player: string }) {
 type LinkedPlayerProps = { site: Site; path: string; onRefresh: () => void; onUnlink: () => void };
 
 function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
-  const { data: player, error } = useSitePlayer(path);
+  const { data: player, error } = useSiteProfile(path);
   if (!player && error) return <ErrorNotice error={error} />;
   if (!player) return <output aria-label="Loading" className="block h-20 animate-pulse bg-muted" />;
   const isBusy = isReading(player);
@@ -68,7 +68,7 @@ function LinkedPlayer({ site, path, onRefresh, onUnlink }: LinkedPlayerProps) {
         <output
           className={cn(
             "block",
-            player.state === SitePlayer_State.FAILED ? "text-destructive" : "text-muted-foreground",
+            player.state === SiteProfile_State.FAILED ? "text-destructive" : "text-muted-foreground",
           )}
         >
           {stateText(player)}
@@ -90,7 +90,7 @@ type FindPlayerProps = { site: Site; isSaving: boolean; onFound: (path: string) 
 /** A name can belong to somebody else, so a person looks at who it is before they choose. */
 function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
   const [words, setWords] = useState<string>();
-  const { data, error, isFetching, refetch } = useSitePlayers(words, site.path, words !== undefined);
+  const { data, error, isFetching, refetch } = useSiteProfiles(words, site.path, words !== undefined);
   const isDown = data?.unreachable.includes(site.path) ?? false;
   return (
     <div className="grid gap-3 p-3">
@@ -140,7 +140,7 @@ function FindPlayer({ site, isSaving, onFound }: FindPlayerProps) {
 }
 
 /** The name leads to the page on the site, which shows best who it is. */
-function SitePage({ player, site }: { player: SitePlayer; site: Site }) {
+function SitePage({ player, site }: { player: SiteProfile; site: Site }) {
   return (
     <a
       href={player.pageUrl}

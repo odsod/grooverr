@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::{
     players::write_later,
-    support::{TestServer, songs::TestSong},
+    support::{TestServer, course_path, songs::TestSong},
 };
 
 fn courses(server: &TestServer) -> PathBuf {
@@ -452,10 +452,7 @@ async fn course_create_update_delete_use_deadsync() {
         .unwrap();
     assert_eq!(made["displayName"], "Weekend");
     assert_eq!(made["etag"].as_str().unwrap().len(), 16);
-    let expected = format!(
-        "courses/{}",
-        grooverr_core::id::from_name_and("Weekend", "Weekend.crs")
-    );
+    let expected = course_path("Weekend");
     assert_eq!(made["path"], expected);
     assert_eq!(made["entries"][0]["song"], json!(songs[0]));
     assert_eq!(made["entries"][0]["displayName"], "First");

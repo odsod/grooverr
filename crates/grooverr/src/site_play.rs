@@ -1,6 +1,7 @@
 //! `SitePlayService`: what the chosen players of sites played (ADR-0046). The worker of each site reads them.
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::id;
 use grooverr_proto::v1::{
     GetSitePlayRequest, ListSitePlaysRequest, ListSitePlaysResponse, SitePlay, SitePlayService,
     StepsType, site_play::Played,
@@ -13,11 +14,11 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Order, Table, or_any},
-        functions::asked_site_players,
+        functions::asked_site_profiles,
         page::Page,
         row,
     },
-    site_player,
+    site_profile,
 };
 
 const STEPS_TYPE: &str = "ifnull(chart.steps_type, site_play.steps_type)";
@@ -42,6 +43,7 @@ const TABLE: Table = Table {
             "CASE WHEN chart.path IS NULL THEN site_play.hash END",
             Kind::Text,
         ),
+        field("site_profile", "site_play.player", Kind::Path(None)),
         field("chart", "chart.path", Kind::Path(Some(("chart", "path")))),
         field("song", "song.path", Kind::Path(Some(("song", "path")))),
         field("publication_song", PUBLICATION_SONG, Kind::Path(None)),
@@ -124,6 +126,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<SitePlay> {
     };
     Ok(SitePlay {
         path: row.get("path")?,
+        site_profile: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         display_name: row.get("display_name")?,
         artist: row.get("artist")?,
         played: Some(played),
@@ -166,12 +169,12 @@ fn list(
 ) -> Result<ListSitePlaysResponse, Error> {
     let asked = parent.split('/').map(or_any).collect::<Vec<_>>().join("/");
     if asked == parent {
-        site_player::get(conn, parent)?;
+        site_profile::get(conn, parent)?;
     }
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let mut values = vec![asked.into()];
     values.extend(condition.values);
-    let of_players = concat!("site_play.player IN ", asked_site_players!());
+    let of_players = concat!("site_play.player IN ", asked_site_profiles!());
     let where_sql = format!("{of_players} AND {}", condition.sql);
     let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
     let order = filter::order(

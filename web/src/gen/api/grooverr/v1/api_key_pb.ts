@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/api_key.proto.
  */
 export const file_grooverr_v1_api_key: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9hcGlfa2V5LnByb3RvEgtncm9vdmVyci52MSL9AgoGQXBpS2V5EhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIoCgxkaXNwbGF5X25hbWUYAyABKAlCErpICHIGiLUYARABik8EGgICBRIyCgRyb2xlGAQgASgOMhEuZ3Jvb3ZlcnIudjEuUm9sZUIRukgHggEEEAEgAIpPBBoCAQUSHwoMc2VjcmV0X3ZhbHVlGAUgASgJQgmAAQGKTwMaAQMSOQoNbGFzdF91c2VfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAzpqkk9nChZncm9vdmVyci5kYW5jZS9hcGkta2V5EiV1c2Vycy97dXNlcl9pZH0vYXBpLWtleXMve2FwaV9rZXlfaWR9GgdhcGkta2V5IghhcGkta2V5cyoTZ3Jvb3ZlcnIuZGFuY2UvdXNlcmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_role, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9hcGlfa2V5LnByb3RvEgtncm9vdmVyci52MSKoAwoGQXBpS2V5EhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIoCgxkaXNwbGF5X25hbWUYAyABKAlCErpICHIGiLUYARABik8EGgICBRIpCgR1c2VyGAcgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3VzZXIaAQMSMgoEcm9sZRgEIAEoDjIRLmdyb292ZXJyLnYxLlJvbGVCEbpIB4IBBBABIACKTwQaAgEFEh8KDHNlY3JldF92YWx1ZRgFIAEoCUIJgAEBik8DGgEDEjkKDWxhc3RfdXNlX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQM6apJPZwoWZ3Jvb3ZlcnIuZGFuY2UvYXBpLWtleRIldXNlcnMve3VzZXJfaWR9L2FwaS1rZXlzL3thcGlfa2V5X2lkfRoHYXBpLWtleSIIYXBpLWtleXMqE2dyb292ZXJyLmRhbmNlL3VzZXJiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_role, file_grooverr_v1_rules]);
 
 /**
  * An API key lets a program, such as an agent, call as a user. Send it with each call in the header
@@ -47,6 +47,13 @@ export type ApiKey = Message<"grooverr.v1.ApiKey"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * Whose it is.
+   *
+   * @generated from field: string user = 7;
+   */
+  user: string;
 
   /**
    * What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower

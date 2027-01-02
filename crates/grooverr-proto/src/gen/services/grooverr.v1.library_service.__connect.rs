@@ -10,10 +10,6 @@ pub type OwnedLibraryView = ::buffa::view::OwnedView<
 pub type OwnedUpdateLibraryRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::UpdateLibraryRequestView<'static>,
 >;
-///Shorthand for `OwnedView<RefreshLibraryRequestView<'static>>`.
-pub type OwnedRefreshLibraryRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<'static>,
->;
 ///Shorthand for `OwnedView<PurgeLibraryVideosRequestView<'static>>`.
 pub type OwnedPurgeLibraryVideosRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::PurgeLibraryVideosRequestView<'static>,
@@ -66,19 +62,13 @@ pub const LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `RefreshLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/RefreshLibrary",
-        ::connectrpc::StreamType::Unary,
-    )
-    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `PurgeLibraryVideos` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.LibraryService/PurgeLibraryVideos",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
+/// See how much is in the library, and say if the sync of the songs is measured. To look for new songs, use RefreshSongFolder.
 ///
 /// # Implementing handlers
 ///
@@ -129,7 +119,7 @@ pub const LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC: ::connectrpc::Spec = ::conn
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets the library: its state, its problems, and how much is in it.
+    /// Gets the library: how much is in it, and where the server looks for it.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -167,31 +157,6 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
         request: ::connectrpc::ServiceRequest<
             '_,
             crate::messages::grooverr::v1::UpdateLibraryRequest,
-        >,
-    ) -> impl ::std::future::Future<
-        Output = ::connectrpc::ServiceResult<
-            impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Library,
-            > + ::std::marker::Send + use<'a, Self>,
-        >,
-    > + ::std::marker::Send;
-    /// Looks for new and changed songs. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the
-    /// progress. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a network
-    /// disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
-    ///
-    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
-    ///
-    /// `request` is borrowed from the request body and is valid for the
-    /// duration of the call; message fields are read directly on it
-    /// (zero-copy). The response cannot borrow from `request` — use
-    /// `.to_owned_message()` (or copy the specific fields) for anything
-    /// returned, stored, or moved into `tokio::spawn`.
-    fn refresh_library<'a>(
-        &'a self,
-        ctx: ::connectrpc::RequestContext,
-        request: ::connectrpc::ServiceRequest<
-            '_,
-            crate::messages::grooverr::v1::RefreshLibraryRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -315,33 +280,6 @@ impl<S: LibraryService> LibraryServiceExt for S {
             .with_spec(LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC)
             .route_view(
                 LIBRARY_SERVICE_SERVICE_NAME,
-                "RefreshLibrary",
-                {
-                    let svc = ::std::sync::Arc::clone(&self);
-                    ::connectrpc::view_handler_fn(move |
-                        ctx,
-                        req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<
-                                'static,
-                            >,
-                        >,
-                        format|
-                    {
-                        let svc = ::std::sync::Arc::clone(&svc);
-                        async move {
-                            let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::RefreshLibraryRequest,
-                            >::from_parts(req.reborrow(), req.bytes());
-                            svc.refresh_library(ctx, sreq)
-                                .await?
-                                .encode::<crate::messages::grooverr::v1::Library>(format)
-                        }
-                    })
-                },
-            )
-            .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC)
-            .route_view(
-                LIBRARY_SERVICE_SERVICE_NAME,
                 "PurgeLibraryVideos",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -433,12 +371,6 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                         .with_spec(LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC),
                 )
             }
-            "RefreshLibrary" => {
-                ::std::option::Option::Some(
-                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC),
-                )
-            }
             "PurgeLibraryVideos" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -497,26 +429,6 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                         crate::messages::grooverr::v1::UpdateLibraryRequest,
                     >::from_parts(&req, &body);
                     svc.update_library(ctx, req)
-                        .await?
-                        .encode::<crate::messages::grooverr::v1::Library>(format)
-                })
-            }
-            "RefreshLibrary" => {
-                let svc = ::std::sync::Arc::clone(&self.inner);
-                ::std::boxed::Box::pin(async move {
-                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::RefreshLibraryRequest,
-                    >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<
-                        '_,
-                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
-                        &body,
-                        ctx.decode_options(),
-                    )?;
-                    let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::RefreshLibraryRequest,
-                    >::from_parts(&req, &body);
-                    svc.refresh_library(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Library>(format)
                 })
@@ -756,47 +668,6 @@ where
                 &self.transport,
                 &self.config,
                 LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC
-                    .with_origin(::connectrpc::SpecOrigin::Client),
-                request,
-                options,
-            )
-            .await
-    }
-    /// Call the RefreshLibrary RPC. Sends a request to /grooverr.v1.LibraryService/RefreshLibrary.
-    pub async fn refresh_library(
-        &self,
-        request: crate::messages::grooverr::v1::RefreshLibraryRequest,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        self.refresh_library_with_options(
-                request,
-                ::connectrpc::client::CallOptions::default(),
-            )
-            .await
-    }
-    /// Call the RefreshLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn refresh_library_with_options(
-        &self,
-        request: crate::messages::grooverr::v1::RefreshLibraryRequest,
-        options: ::connectrpc::client::CallOptions,
-    ) -> ::std::result::Result<
-        ::connectrpc::client::UnaryResponse<
-            ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
-            >,
-        >,
-        ::connectrpc::ConnectError,
-    > {
-        ::connectrpc::client::call_unary(
-                &self.transport,
-                &self.config,
-                LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

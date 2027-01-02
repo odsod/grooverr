@@ -25,6 +25,10 @@ pub struct SessionView<'a> {
     ///
     /// Field 3: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
+    /// Whose it is.
+    ///
+    /// Field 6: `user`
+    pub user: ::core::option::Option<&'a str>,
     /// When it ends, if it is not used until then. Each use moves this on.
     ///
     /// Field 4: `expire_time`
@@ -43,6 +47,7 @@ impl<'a> ::core::fmt::Debug for SessionView<'a> {
             .field("path", &self.path)
             .field("create_time", &self.create_time)
             .field("display_name", &self.display_name)
+            .field("user", &self.user)
             .field("expire_time", &self.expire_time)
             .field("password", &::core::format_args!("[REDACTED]"))
             .finish()
@@ -113,6 +118,13 @@ impl<'a> ::buffa::MessageView<'a> for SessionView<'a> {
                 )?;
                 view.display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.user = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -174,6 +186,7 @@ impl<'a> ::buffa::MessageView<'a> for SessionView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             display_name: self.display_name.map(|s| s.to_string()),
+            user: self.user.map(|s| s.to_string()),
             expire_time: match self.expire_time.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -220,6 +233,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SessionView<'a> {
         if let Some(ref v) = self.password {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -256,6 +272,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SessionView<'a> {
         if let Some(ref v) = self.password {
             ::buffa::types::put_string_field(5u32, v, buf);
         }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(6u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -287,6 +306,9 @@ impl<'__a> ::serde::Serialize for SessionView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.display_name {
             __map.serialize_entry("displayName", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.user {
+            __map.serialize_entry("user", __v)?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.expire_time.as_option() {
@@ -409,6 +431,13 @@ impl SessionOwnedView {
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
+    }
+    /// Whose it is.
+    ///
+    /// Field 6: `user`
+    #[must_use]
+    pub fn user(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().user
     }
     /// When it ends, if it is not used until then. Each use moves this on.
     ///

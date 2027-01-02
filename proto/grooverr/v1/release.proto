@@ -39,6 +39,11 @@ message Release {
     SONG = 2;
   }
 
+  // The site that offers it.
+  string site = 25 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site"
+  ];
   // The size of the download. Not set if the site does not say.
   int64 size_bytes = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

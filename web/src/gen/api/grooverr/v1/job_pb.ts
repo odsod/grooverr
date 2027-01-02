@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/job.proto.
  */
 export const file_grooverr_v1_job: GenFile = /*@__PURE__*/
-  fileDesc("ChVncm9vdmVyci92MS9qb2IucHJvdG8SC2dyb292ZXJyLnYxIpAKCgNKb2ISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEisKBHR5cGUYAyABKA4yFS5ncm9vdmVyci52MS5Kb2IuVHlwZUIGik8DGgEDEi0KBXN0YXRlGAQgASgOMhYuZ3Jvb3ZlcnIudjEuSm9iLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSNAoIZW5kX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSRQoIcmVzb3VyY2UYByABKAlCM4pPMBIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRITZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZRoBAxIZCglyZXF1ZXN0ZWQYCCABKAhCBopPAxoBAxIhCgpkb25lX2NvdW50GAkgASgFQg26SAQaAigAik8DGgEDEiIKC3RvdGFsX2NvdW50GAogASgFQg26SAQaAigAik8DGgEDEiUKDm5ld19zb25nX2NvdW50GAsgASgFQg26SAQaAigAik8DGgEDEikKEmNoYW5nZWRfc29uZ19jb3VudBgMIAEoBUINukgEGgIoAIpPAxoBAxIpChJkZWxldGVkX3NvbmdfY291bnQYDSABKAVCDbpIBBoCKACKTwMaAQMiYQoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASEwoPTElCUkFSWV9SRUZSRVNIEAESEAoMU0lURV9SRUZSRVNIEAISHAoYTElCUkFSWV9TWU5DX01FQVNVUkVNRU5UEAMiUwoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABILCgdSVU5OSU5HEAESDQoJU1VDQ0VFREVEEAISCgoGRkFJTEVEEAMSCwoHU1RPUFBFRBAEOpkEukjkAxp/Cgxqb2IucHJvYmxlbXMSPmBwcm9ibGVtc2AgaGFzIHNvbWV0aGluZyBpZiBgc3RhdGVgIGlzIGBGQUlMRURgLCBhbmQgb25seSB0aGVuGi8odGhpcy5zdGF0ZSA9PSAzKSA9PSAodGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwKRqAAQoMam9iLmVuZF90aW1lEjRgZW5kX3RpbWVgIGlzIHNldCwgZXhjZXB0IHdoaWxlIGBzdGF0ZWAgaXMgYFJVTk5JTkdgGjp0aGlzLnN0YXRlID09IDAgfHwgaGFzKHRoaXMuZW5kX3RpbWUpID09ICh0aGlzLnN0YXRlICE9IDEpGt0BCglqb2Iuc29uZ3MSWm9ubHkgYExJQlJBUllfUkVGUkVTSGAgaGFzIGBuZXdfc29uZ19jb3VudGAsIGBjaGFuZ2VkX3NvbmdfY291bnRgIGFuZCBgZGVsZXRlZF9zb25nX2NvdW50YBp0dGhpcy50eXBlIGluIFswLCAxXSB8fCAoIWhhcyh0aGlzLm5ld19zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuY2hhbmdlZF9zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuZGVsZXRlZF9zb25nX2NvdW50KSmSTy4KEmdyb292ZXJyLmRhbmNlL2pvYhINam9icy97am9iX2lkfRoDam9iIgRqb2JzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("ChVncm9vdmVyci92MS9qb2IucHJvdG8SC2dyb292ZXJyLnYxIrQKCgNKb2ISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEisKBHR5cGUYAyABKA4yFS5ncm9vdmVyci52MS5Kb2IuVHlwZUIGik8DGgEDEi0KBXN0YXRlGAQgASgOMhYuZ3Jvb3ZlcnIudjEuSm9iLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSNAoIZW5kX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSYQoIcmVzb3VyY2UYByABKAlCT4pPTBIaZ3Jvb3ZlcnIuZGFuY2Uvc29uZy1mb2xkZXISFmdyb292ZXJyLmRhbmNlL2xpYnJhcnkSE2dyb292ZXJyLmRhbmNlL3NpdGUaAQMSGQoJcmVxdWVzdGVkGAggASgIQgaKTwMaAQMSIQoKZG9uZV9jb3VudBgJIAEoBUINukgEGgIoAIpPAxoBAxIiCgt0b3RhbF9jb3VudBgKIAEoBUINukgEGgIoAIpPAxoBAxIlCg5uZXdfc29uZ19jb3VudBgLIAEoBUINukgEGgIoAIpPAxoBAxIpChJjaGFuZ2VkX3NvbmdfY291bnQYDCABKAVCDbpIBBoCKACKTwMaAQMSKQoSZGVsZXRlZF9zb25nX2NvdW50GA0gASgFQg26SAQaAigAik8DGgEDImUKBFR5cGUSFAoQVFlQRV9VTlNQRUNJRklFRBAAEhcKE1NPTkdfRk9MREVSX1JFRlJFU0gQARIQCgxTSVRFX1JFRlJFU0gQAhIcChhMSUJSQVJZX1NZTkNfTUVBU1VSRU1FTlQQAyJTCgVTdGF0ZRIVChFTVEFURV9VTlNQRUNJRklFRBAAEgsKB1JVTk5JTkcQARINCglTVUNDRUVERUQQAhIKCgZGQUlMRUQQAxILCgdTVE9QUEVEEAQ6nQS6SOgDGn8KDGpvYi5wcm9ibGVtcxI+YHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBvbmx5IHRoZW4aLyh0aGlzLnN0YXRlID09IDMpID09ICh0aGlzLnByb2JsZW1zLnNpemUoKSA+IDApGoABCgxqb2IuZW5kX3RpbWUSNGBlbmRfdGltZWAgaXMgc2V0LCBleGNlcHQgd2hpbGUgYHN0YXRlYCBpcyBgUlVOTklOR2AaOnRoaXMuc3RhdGUgPT0gMCB8fCBoYXModGhpcy5lbmRfdGltZSkgPT0gKHRoaXMuc3RhdGUgIT0gMSka4QEKCWpvYi5zb25ncxJeb25seSBgU09OR19GT0xERVJfUkVGUkVTSGAgaGFzIGBuZXdfc29uZ19jb3VudGAsIGBjaGFuZ2VkX3NvbmdfY291bnRgIGFuZCBgZGVsZXRlZF9zb25nX2NvdW50YBp0dGhpcy50eXBlIGluIFswLCAxXSB8fCAoIWhhcyh0aGlzLm5ld19zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuY2hhbmdlZF9zb25nX2NvdW50KSAmJiAhaGFzKHRoaXMuZGVsZXRlZF9zb25nX2NvdW50KSmSTy4KEmdyb292ZXJyLmRhbmNlL2pvYhINam9icy97am9iX2lkfRoDam9iIgRqb2JzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
 
 /**
  * Work that Grooverr does or did by itself in the background, such as to read the library or a site: when, how far it
@@ -26,9 +26,9 @@ export const file_grooverr_v1_job: GenFile = /*@__PURE__*/
  * A job has one beginning, one end and one result: Grooverr began to work on one resource, and went on until nothing was
  * left to do, it failed, or the server stopped.
  *
- * It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
- * RefreshSite or RefreshSitePlayer.
- * To know if the library or a site is right, look at its own `state`, because a job only says what was done.
+ * It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshSongFolder,
+ * RefreshSite or RefreshSiteProfile.
+ * To know if a song folder or a site is right, look at its own `state`, because a job only says what was done.
  *
  * Not all work is here, so that the list stays short:
  * - Work that changed nothing leaves no job, unless somebody asked for it, or the one before it has `FAILED`.
@@ -84,14 +84,14 @@ export type Job = Message<"grooverr.v1.Job"> & {
   endTime?: Timestamp | undefined;
 
   /**
-   * What it reads: `library`, or a site such as `sites/stepmania-online`.
+   * What it reads: a song folder, `library` for all of them, or a site such as `sites/stepmania-online`.
    *
    * @generated from field: string resource = 7;
    */
   resource: string;
 
   /**
-   * Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+   * Somebody asked for it, with RefreshSongFolder, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
    * such as after a change of a file, or once a day.
    *
    * @generated from field: bool requested = 8;
@@ -114,7 +114,7 @@ export type Job = Message<"grooverr.v1.Job"> & {
   totalCount: number;
 
   /**
-   * For `LIBRARY_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
+   * For `SONG_FOLDER_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
    * again, these are all songs.
    *
    * @generated from field: int32 new_song_count = 11;
@@ -122,14 +122,14 @@ export type Job = Message<"grooverr.v1.Job"> & {
   newSongCount: number;
 
   /**
-   * For `LIBRARY_REFRESH`: how many songs had other files than before.
+   * For `SONG_FOLDER_REFRESH`: how many songs had other files than before.
    *
    * @generated from field: int32 changed_song_count = 12;
    */
   changedSongCount: number;
 
   /**
-   * For `LIBRARY_REFRESH`: how many songs are gone.
+   * For `SONG_FOLDER_REFRESH`: how many songs are gone.
    *
    * @generated from field: int32 deleted_song_count = 13;
    */
@@ -157,11 +157,11 @@ export enum Job_Type {
   TYPE_UNSPECIFIED = 0,
 
   /**
-   * Looks for new, changed and deleted songs in the library, and reads them. `resource` is the library.
+   * Looks for new, changed and deleted songs in a song folder, and reads them. `resource` is the song folder.
    *
-   * @generated from enum value: LIBRARY_REFRESH = 1;
+   * @generated from enum value: SONG_FOLDER_REFRESH = 1;
    */
-  LIBRARY_REFRESH = 1,
+  SONG_FOLDER_REFRESH = 1,
 
   /**
    * Reads all lists of a site that are due, such as its packs, and what the chosen players of it played. `resource` is the site.

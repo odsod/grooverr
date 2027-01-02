@@ -15,6 +15,7 @@ use grooverr_proto::v1::{
     download::{Content, State},
     problem::Reason,
     release::Type,
+    song_folder::State as FolderState,
 };
 use grooverr_sites::Failure;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
@@ -34,11 +35,12 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::Error,
-        files::check_writable,
+        files::{NotWritable, check_writable},
         problems, row, time, unpack,
         work::{Progress, blocking},
     },
     site::{self, FetchError},
+    song_folder,
 };
 
 /// A download that is at work.
@@ -47,6 +49,8 @@ struct Claimed {
     content: Content,
     /// Of an upload: the name of its file in [`uploads`].
     source_file: Option<String>,
+    /// Not set if it is gone.
+    song_folder: Option<String>,
 }
 
 /// What is known about the archive, and not in it.
@@ -111,6 +115,19 @@ impl From<FetchError> for Halt {
 
 pub(super) fn failed(problem: Problem) -> Halt {
     Halt::Failed(Box::new(problem))
+}
+
+/// A download cannot go on, also if it is no fault.
+pub(super) fn not_writable(why: NotWritable) -> Halt {
+    let directory = match why {
+        NotWritable::Fault(problem) => return Halt::Failed(problem),
+        NotWritable::ReadOnly(directory) => directory,
+    };
+    let what = "is read-only now, so nothing can be downloaded to it";
+    failed(problems::storage_failed(
+        &directory.display().to_string(),
+        what,
+    ))
 }
 
 fn cannot_use(path: &Path, error: &io::Error) -> Halt {
@@ -185,6 +202,7 @@ fn claim(tx: &Transaction<'_>, _: &mut Changes) -> Result<Option<Claimed>, Error
                 .content
                 .expect("a download has its content"),
             source_file: row.get("source_file")?,
+            song_folder: row.get("destination")?,
         })
     });
     let Some(claimed) = claimed.optional()? else {
@@ -222,13 +240,17 @@ async fn fail(app: &App, id: i64, problem: Problem) -> Result<(), Error> {
 }
 
 async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
+    let mut destination = destination_of(app, &claimed).await?;
+    let song_folder = destination.song_folder.clone();
     // Before that, nobody knows if the pack is there already.
-    if !app.db.read(library::is_read).await? {
-        library::refresh::run(app, &Progress::default()).await?;
+    let wanted = song_folder.clone();
+    let found = app.db.read(move |conn| song_folder::get(conn, &wanted));
+    if found.await?.state == Some(FolderState::INITIALIZING.into()) {
+        library::refresh::run(app, &song_folder, &Progress::default()).await?;
     }
     check(app)?;
     let id = claimed.id;
-    let (archive, mut origin) = get_archive(app, claimed).await?;
+    let (archive, mut origin) = get_archive(app, claimed, &destination.directory).await?;
     check(app)?;
     let plan = {
         let archive = archive.clone();
@@ -237,9 +259,10 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     };
     let is_pack_release = origin.pack_release.is_some() && origin.is_complete == Some(true);
     origin.is_complete = Some(origin.is_complete.unwrap_or(plan.has_pack_folder()));
-    let mut destination = destination(app, &plan.pack_folder, origin.pack_release.clone()).await?;
-    if is_pack_release && let Some(place) = destination.pack.clone() {
-        must_be_same_copy(app, place, plan.songs.clone()).await?;
+    let release = origin.pack_release.clone();
+    destination.pack = known_pack(app, &song_folder, &plan.pack_folder, release).await?;
+    if is_pack_release && let Some((pack, _)) = destination.pack.clone() {
+        must_be_same_copy(app, pack, plan.songs.clone()).await?;
     }
     let tree = staging(&destination.directory)
         .join(id.to_string())
@@ -273,7 +296,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // Their order can have changed while it unpacked.
     destination.series_texts = app.db.read(crate::pack::series_texts).await?;
     let committed = {
-        let files = files.clone();
+        let (files, destination) = (files.clone(), destination.clone());
         work_while_active(app, id, move |stop| {
             commit(&files, &plan, &destination, &tree, stop)
         })
@@ -282,9 +305,9 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // A stop before this is no harm: the next start finds the songs in their place, and records where they are from.
     record(app, &committed, origin).await?;
     drop(files);
-    library::refresh::run(app, &Progress::default()).await?;
+    library::refresh::run(app, &song_folder, &Progress::default()).await?;
     check(app)?;
-    must_be_in_library(app, &committed).await?;
+    must_be_in_library(app, &destination, &committed).await?;
     succeed(app, id, committed).await
 }
 
@@ -332,15 +355,19 @@ async fn if_active(app: &App, id: i64) -> Result<(), Halt> {
     if is_there { Ok(()) } else { Err(Halt::Stopped) }
 }
 
-async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), Halt> {
+async fn get_archive(
+    app: &App,
+    claimed: Claimed,
+    directory: &Path,
+) -> Result<(PathBuf, Origin), Halt> {
     let id = claimed.id;
     let (archive, origin) = match claimed.content {
         Content::FileName(_) => {
             let name = claimed.source_file.unwrap_or_default();
-            return Ok((uploaded(app, name).await?, Origin::default()));
+            return Ok((uploaded(directory, name).await?, Origin::default()));
         }
         Content::Url(url) => {
-            let archive = link::from_url(app, id, &url).await?;
+            let archive = link::from_url(app, id, &url, directory).await?;
             let origin = Origin {
                 pack_page_url: Some(url.clone()),
                 song_page_url: Some(url),
@@ -376,7 +403,10 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
                 }
                 _ => {}
             }
-            (link::from_release(app, id, &path, release).await?, origin)
+            (
+                link::from_release(app, id, &path, release, directory).await?,
+                origin,
+            )
         }
     };
     let save = move |tx: &Transaction<'_>, _: &mut _| {
@@ -387,8 +417,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
     Ok((archive, origin))
 }
 
-async fn uploaded(app: &App, name: String) -> Result<PathBuf, Halt> {
-    let directory = &app.config.packs_dir;
+async fn uploaded(directory: &Path, name: String) -> Result<PathBuf, Halt> {
     let file = uploads(directory).join(&name);
     let found = file.clone();
     if blocking(move || Ok(found.is_file())).await? {
@@ -399,36 +428,56 @@ async fn uploaded(app: &App, name: String) -> Result<PathBuf, Halt> {
     Err(failed(problems::storage_failed(&directory, what)))
 }
 
-/// The folder that the pack has already, or else a new one in the library. The catalogue knows a pack also under another name of its folder.
-async fn destination(
-    app: &App,
-    pack_folder: &str,
-    pack_release: Option<String>,
-) -> Result<Destination, Halt> {
-    let directory = app.config.packs_dir.clone();
-    check_writable(&directory).map_err(failed)?;
-    let name = pack_folder.to_owned();
-    let find = move |conn: &Connection| {
-        let sql = "SELECT place FROM pack WHERE folder_name = ? COLLATE NOCASE LIMIT 1";
-        let place = conn.query_row(sql, [name], |row| row.get(0)).optional()?;
-        match (place, &pack_release) {
-            (None, Some(release)) => publication::place_of(conn, release),
-            (place, _) => Ok(place),
-        }
-    };
+async fn destination_of(app: &App, claimed: &Claimed) -> Result<Destination, Halt> {
+    // Only one that waited during an upgrade has none.
+    let song_folder = claimed.song_folder.clone().ok_or_else(|| {
+        let what = "It has no song folder that it can go to. Try again.";
+        failed(problems::new(Reason::UNEXPECTED, what))
+    })?;
+    let wanted = song_folder.clone();
+    let read = app
+        .db
+        .read(move |conn| song_folder::directory_of(conn, &wanted));
+    let directory = read.await?;
+    check_writable(&directory).map_err(not_writable)?;
     Ok(Destination {
-        pack: app.db.read(find).await?,
+        song_folder,
         directory,
+        pack: None,
         series_texts: HashMap::new(),
     })
 }
 
+/// The path and the place of the pack, if the song folder has it already. The catalogue knows a pack also under another name of its
+/// folder.
+async fn known_pack(
+    app: &App,
+    song_folder: &str,
+    pack_folder: &str,
+    pack_release: Option<String>,
+) -> Result<Option<(String, String)>, Error> {
+    let (song_folder, name) = (song_folder.to_owned(), pack_folder.to_owned());
+    let find = move |conn: &Connection| {
+        let of_release = match &pack_release {
+            Some(release) => publication::pack_of(conn, release)?,
+            None => None,
+        };
+        let sql = "SELECT path, place FROM pack WHERE song_folder = ?1 AND (folder_name = ?2 COLLATE NOCASE OR path = ?3)
+            ORDER BY folder_name = ?2 COLLATE NOCASE DESC LIMIT 1";
+        let pack = conn.query_row(sql, params![song_folder, name, of_release], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        });
+        Ok(pack.optional()?)
+    };
+    app.db.read(find).await
+}
+
 /// Two copies of a pack can have other folder names for one song, and then the pack would have it twice (ADR-0037).
-async fn must_be_same_copy(app: &App, place: String, songs: Vec<String>) -> Result<(), Halt> {
+async fn must_be_same_copy(app: &App, pack: String, songs: Vec<String>) -> Result<(), Halt> {
     let read = move |conn: &Connection| {
-        let sql = "SELECT song.folder_name FROM song JOIN pack ON pack.id = song.pack WHERE pack.place = ? ORDER BY song.folder_name";
+        let sql = "SELECT song.folder_name FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ? ORDER BY song.folder_name";
         let mut statement = conn.prepare(sql)?;
-        let names = statement.query_map([place], |row| row.get::<_, String>(0))?;
+        let names = statement.query_map([pack], |row| row.get::<_, String>(0))?;
         Ok(names.collect::<Result<Vec<_>, _>>()?)
     };
     let own = app.db.read(read).await?;
@@ -483,17 +532,23 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
 }
 
 /// The folder can be there from before, with files that DeadSync cannot use.
-async fn must_be_in_library(app: &App, committed: &Committed) -> Result<(), Halt> {
+async fn must_be_in_library(
+    app: &App,
+    destination: &Destination,
+    committed: &Committed,
+) -> Result<(), Halt> {
     let Committed { pack, song } = committed.clone();
+    let song_folder = destination.song_folder.clone();
     let find = move |conn: &Connection| {
-        let sql = "SELECT EXISTS (SELECT 1 FROM song WHERE pack_folder = ?1 COLLATE NOCASE
-            AND (?2 IS NULL OR folder_name = ?2 COLLATE NOCASE) AND (simfile LIKE '%.sm' OR simfile LIKE '%.ssc'))";
-        Ok(conn.query_row(sql, params![pack, song], |row| row.get(0))?)
+        let sql = "SELECT EXISTS (SELECT 1 FROM song JOIN pack ON pack.id = song.pack
+            WHERE pack.song_folder = ?3 AND pack_folder = ?1 COLLATE NOCASE
+            AND (?2 IS NULL OR song.folder_name = ?2 COLLATE NOCASE) AND (simfile LIKE '%.sm' OR simfile LIKE '%.ssc'))";
+        Ok(conn.query_row(sql, params![pack, song, song_folder], |row| row.get(0))?)
     };
     if app.db.read(find).await? {
         return Ok(());
     }
-    let mut folder = app.config.packs_dir.join(&committed.pack);
+    let mut folder = destination.directory.join(&committed.pack);
     folder.extend(&committed.song);
     let what =
         "was there before, and DeadSync can use no song in it. Delete the folder, and try again";

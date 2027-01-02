@@ -24,6 +24,7 @@ a second version.
 | `deadsync-simfile`     | Scan `Songs/` folders and read `Pack.ini`                                       |
 | `deadsync-score`       | Read score files                                                                |
 | `deadsync-profile`     | Read and change `profile.ini`                                                   |
+| `deadsync-import`      | Read the scores of ITGmania, StepMania and Project OutFox                       |
 | `deadsync-chart`       | Types of the crates above                                                       |
 | `deadsync-rules`       | Get the times of the notes for a preview                                        |
 | `deadlib-audio-decode` | Get the length of the music, and its sound                                      |

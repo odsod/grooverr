@@ -7,6 +7,10 @@
 /// Use it to mark what a player likes or to learn their taste. ListSongs can ask for songs with a heart on a chart,
 /// with `favorited_by()`. A heart on a pack or series does not count there.
 ///
+/// A player with profiles in several games has a heart here if one of the games has it: `games` says which. To set or clear it writes to all of them that can be written. It fails
+/// with `READ_ONLY` if none can, and to clear it also if a game that is read-only has the heart. A heart on a
+/// pack is on its folder name, so it counts for the same pack in each song folder.
+///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
 /// leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, PartialEq, Default)]
@@ -14,7 +18,7 @@
 #[serde(default)]
 pub struct Favorite {
     /// The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
-    /// `chart-4084bc61acb512d3`.
+    /// `chart-4084bc61acb512d3`. For a heart on a song that is not in the library, it is `chart-` and a hash of the text.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
@@ -51,6 +55,20 @@ pub struct Favorite {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub r#type: ::core::option::Option<::buffa::EnumValue<favorite::Type>>,
+    /// Whose it is.
+    ///
+    /// Field 11: `player`
+    #[serde(rename = "player", skip_serializing_if = "::core::option::Option::is_none")]
+    pub player: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The games that have this heart, by the `position` of the games. If the profile in one of them is not `writable`, the heart cannot be cleared here.
+    ///
+    /// Field 12: `games`
+    #[serde(
+        rename = "games",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub games: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     #[serde(flatten)]
     pub target: ::core::option::Option<__buffa::oneof::favorite::Target>,
     #[serde(skip)]
@@ -64,6 +82,8 @@ impl ::core::fmt::Debug for Favorite {
             .field("create_time", &self.create_time)
             .field("display_name", &self.display_name)
             .field("type", &self.r#type)
+            .field("player", &self.player)
+            .field("games", &self.games)
             .field("target", &self.target)
             .finish()
     }
@@ -104,6 +124,16 @@ impl Favorite {
         value: impl Into<::buffa::EnumValue<favorite::Type>>,
     ) -> Self {
         self.r#type = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::player`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_player(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.player = Some(value.into());
         self
     }
 }
@@ -220,6 +250,12 @@ impl ::buffa::Message for Favorite {
                 }
             }
         }
+        if let Some(ref v) = self.player {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.games {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -268,6 +304,12 @@ impl ::buffa::Message for Favorite {
                     ::buffa::types::put_string_field(10u32, x, buf);
                 }
             }
+        }
+        if let Some(ref v) = self.player {
+            ::buffa::types::put_string_field(11u32, v, buf);
+        }
+        for v in &self.games {
+            ::buffa::types::put_string_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -390,6 +432,27 @@ impl ::buffa::Message for Favorite {
                     ),
                 );
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.player.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.games.push(__elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -403,6 +466,8 @@ impl ::buffa::Message for Favorite {
         self.display_name = ::core::option::Option::None;
         self.r#type = ::core::option::Option::None;
         self.target = ::core::option::Option::None;
+        self.player = ::core::option::Option::None;
+        self.games.clear();
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -447,6 +512,12 @@ impl<'de> ::serde::Deserialize<'de> for Favorite {
                 > = None;
                 let mut __f_type: ::core::option::Option<
                     ::core::option::Option<::buffa::EnumValue<favorite::Type>>,
+                > = None;
+                let mut __f_player: ::core::option::Option<
+                    ::core::option::Option<::buffa::alloc::string::String>,
+                > = None;
+                let mut __f_games: ::core::option::Option<
+                    ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
                 > = None;
                 let mut __oneof_target: ::core::option::Option<
                     __buffa::oneof::favorite::Target,
@@ -495,6 +566,34 @@ impl<'de> ::serde::Deserialize<'de> for Favorite {
                                         D::Error,
                                     > {
                                         ::buffa::json_helpers::opt_enum::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            });
+                        }
+                        "player" => {
+                            __f_player = Some(
+                                map
+                                    .next_value::<
+                                        ::core::option::Option<::buffa::alloc::string::String>,
+                                    >()?,
+                            );
+                        }
+                        "games" => {
+                            __f_games = Some({
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::alloc::vec::Vec<
+                                        ::buffa::alloc::string::String,
+                                    >;
+                                    fn deserialize<D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+                                        D::Error,
+                                    > {
+                                        ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
@@ -661,6 +760,12 @@ impl<'de> ::serde::Deserialize<'de> for Favorite {
                 }
                 if let ::core::option::Option::Some(v) = __f_type {
                     __r.r#type = v;
+                }
+                if let ::core::option::Option::Some(v) = __f_player {
+                    __r.player = v;
+                }
+                if let ::core::option::Option::Some(v) = __f_games {
+                    __r.games = v;
                 }
                 __r.target = __oneof_target;
                 Ok(__r)

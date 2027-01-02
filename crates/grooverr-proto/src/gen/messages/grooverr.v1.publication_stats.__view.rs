@@ -13,6 +13,10 @@ pub struct PublicationStatsView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
+    /// The publication.
+    ///
+    /// Field 7: `publication`
+    pub publication: ::core::option::Option<&'a str>,
     /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///
     /// Field 2: `site_stats`
@@ -62,6 +66,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationStatsView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.path = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.publication = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -117,6 +128,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicationStatsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::PublicationStats {
             path: self.path.map(|s| s.to_string()),
+            publication: self.publication.map(|s| s.to_string()),
             site_stats: self
                 .site_stats
                 .iter()
@@ -148,6 +160,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationStatsView<'a> {
         for v in &self.unreachable {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.publication {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -173,6 +188,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationStatsView<'a> {
         for v in &self.unreachable {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
+        if let Some(ref v) = self.publication {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -196,6 +214,9 @@ impl<'__a> ::serde::Serialize for PublicationStatsView<'__a> {
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.publication {
+            __map.serialize_entry("publication", __v)?;
         }
         if !self.site_stats.is_empty() {
             __map.serialize_entry("siteStats", &*self.site_stats)?;
@@ -302,6 +323,13 @@ impl PublicationStatsOwnedView {
     #[must_use]
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
+    }
+    /// The publication.
+    ///
+    /// Field 7: `publication`
+    #[must_use]
+    pub fn publication(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().publication
     }
     /// The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
     ///

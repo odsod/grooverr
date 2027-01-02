@@ -13,14 +13,14 @@ use futures_util::StreamExt;
 use grooverr_proto::v1::{Download, Role, download::Content};
 use tokio::sync::mpsc::Sender;
 
-use super::{HALF_UPLOAD, get, insert, uploads, write_file};
+use super::{HALF_UPLOAD, destination, get, insert, uploads, write_file};
 use crate::{
     app::App,
     server::{
         access,
         caller::Caller,
         error::{self, Error},
-        files::{check_writable, file_name},
+        files::file_name,
         secret,
         unpack::MAX_ARCHIVE_BYTES,
         work::blocking,
@@ -28,7 +28,7 @@ use crate::{
 };
 
 impl App {
-    /// `POST /uploads/{file_name}`: saves the archive in the library, and puts it in the queue.
+    /// `POST /uploads/{file_name}?song_folder=...`: saves the archive in the library, and puts it in the queue.
     ///
     /// # Errors
     ///
@@ -37,6 +37,7 @@ impl App {
         &self,
         headers: &HeaderMap,
         name: String,
+        song_folder: Option<String>,
         body: Body,
     ) -> Result<Json<Download>, ConnectError> {
         let result: Result<Json<Download>, Error> = async {
@@ -46,8 +47,12 @@ impl App {
             let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
             check_size(size.unwrap_or_default())?;
             let name = file_name("file_name", Some(&name))?;
-            let directory = &self.config.packs_dir;
-            check_writable(directory).map_err(error::blocked_by_problem)?;
+            let song_folder = song_folder.ok_or_else(|| {
+                let why = "It must say where the songs go, such as `?song_folder=song-folders/...`. ListSongFolders has them.";
+                error::invalid_field("song_folder", why)
+            })?;
+            let path = song_folder.clone();
+            let directory = &self.db.read(move |conn| destination(conn, &path)).await?;
             let id = secret::random()[..16].to_owned();
             let half = uploads(directory).join(format!("{HALF_UPLOAD}{id}"));
             let file = uploads(directory).join(&id);
@@ -56,7 +61,15 @@ impl App {
                 let (read, written) = tokio::join!(read_chunks(body, send), write);
                 read?;
                 let bytes = written?.map_err(|error| error::storage_failed(directory, &error))?;
-                self.queue(&caller, name, bytes, id, half.clone(), file.clone())
+                let download = Download {
+                    display_name: Some(name.clone()),
+                    content: Some(Content::FileName(name)),
+                    user: caller.signed_in().map(|user| user.user.clone()),
+                    size_bytes: Some(bytes.cast_signed()),
+                    song_folder: Some(song_folder.clone()),
+                    ..Download::default()
+                };
+                self.queue(&caller, download, id, half.clone(), file.clone())
                     .await
             };
             let queued = queued.await;
@@ -82,8 +95,7 @@ impl App {
     async fn queue(
         &self,
         caller: &Caller,
-        name: String,
-        bytes: u64,
+        download: Download,
         id: String,
         half: PathBuf,
         file: PathBuf,
@@ -98,16 +110,9 @@ impl App {
             }
         };
         blocking(rename).await?;
-        let download = Download {
-            display_name: Some(name.clone()),
-            content: Some(Content::FileName(name.clone())),
-            user: caller.signed_in().map(|user| user.user.clone()),
-            size_bytes: Some(bytes.cast_signed()),
-            ..Download::default()
-        };
         let queued = self.db.write(caller, move |tx, changes| {
             let path = insert(tx, &download, Some(&id))?;
-            changes.create(&path, &name);
+            changes.create(&path, download.display_name.as_deref().unwrap_or_default());
             get(tx, &path)
         });
         let queued = queued.await?;

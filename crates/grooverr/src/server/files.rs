@@ -4,9 +4,10 @@
 use std::{
     fs::{self, File},
     io::{self, Write},
+    os::unix::fs::MetadataExt,
     path::{Component, Path, PathBuf},
     sync::{
-        Arc,
+        Arc, PoisonError, RwLock,
         atomic::{AtomicUsize, Ordering},
     },
 };
@@ -14,8 +15,9 @@ use std::{
 use grooverr_core::{conflict_copy, id::sha256};
 use grooverr_proto::v1::Problem;
 use rustix::{
-    fs::{Access, CWD, RenameFlags, access, renameat_with},
+    fs::{Access, CWD, RenameFlags, StatVfsMountFlags, access, renameat_with, statvfs},
     io::Errno,
+    process::geteuid,
 };
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
@@ -35,16 +37,63 @@ pub struct Files {
     changes_left: Arc<AtomicUsize>,
 }
 
-/// Says why Grooverr cannot write in a directory, if it cannot.
+/// Why Grooverr cannot write in a directory (ADR-0057).
+#[derive(Debug, Clone)]
+pub enum NotWritable {
+    /// It is mounted as read-only. That is a choice of the person, and no fault.
+    ReadOnly(PathBuf),
+    /// A person must correct it, such as the rights of the files.
+    Fault(Box<Problem>),
+}
+
+impl NotWritable {
+    /// What a person must correct, if it is a fault.
+    #[must_use]
+    pub fn fault(self) -> Option<Problem> {
+        match self {
+            Self::ReadOnly(_) => None,
+            Self::Fault(problem) => Some(*problem),
+        }
+    }
+}
+
+/// See [`mount_read_only`].
+static READ_ONLY_IN_TESTS: RwLock<Vec<PathBuf>> = RwLock::new(Vec::new());
+
+/// For tests, which may not mount anything: from now on, this directory and all below it count as mounted so that nobody can write
+/// in them.
+pub fn mount_read_only(directory: PathBuf) {
+    let all = READ_ONLY_IN_TESTS.write();
+    all.unwrap_or_else(PoisonError::into_inner).push(directory);
+}
+
+fn is_read_only(directory: &Path) -> bool {
+    let in_tests = READ_ONLY_IN_TESTS.read();
+    in_tests.is_ok_and(|all| all.iter().any(|above| directory.starts_with(above)))
+        || statvfs(directory).is_ok_and(|disk| disk.f_flag.contains(StatVfsMountFlags::RDONLY))
+}
+
+/// Says why Grooverr cannot write in a directory, if it cannot. It asks the system and writes nothing to try, because a sync tool
+/// would send that to the game.
 ///
 /// # Errors
 ///
-/// A problem with `STORAGE_FAILED`.
-pub fn check_writable(directory: &Path) -> Result<(), Problem> {
-    access(directory, Access::WRITE_OK).map_err(|error| {
-        let what = format!("cannot be written: {error}");
-        problems::storage_failed(&directory.display().to_string(), &what)
-    })
+/// It is read-only, or has the problem `NOT_WRITABLE` or `STORAGE_FAILED`.
+pub fn check_writable(directory: &Path) -> Result<(), NotWritable> {
+    if is_read_only(directory) {
+        return Err(NotWritable::ReadOnly(directory.to_owned()));
+    }
+    let Err(error) = access(directory, Access::WRITE_OK | Access::EXEC_OK) else {
+        return Ok(());
+    };
+    let name = directory.display().to_string();
+    let problem = match fs::metadata(directory) {
+        Ok(about) if error == Errno::ACCESS => {
+            problems::not_writable(&name, about.uid(), geteuid().as_raw())
+        }
+        _ => problems::storage_failed(&name, &format!("cannot be written: {error}")),
+    };
+    Err(NotWritable::Fault(Box::new(problem)))
 }
 
 /// The name of a file from a field of a request, without the spaces around it.

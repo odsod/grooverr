@@ -7,7 +7,12 @@ import { useDemoSites } from "./sites.ts";
 
 const FOLDER = "../docs/screenshots";
 
-test.use({ songs: { list: [] }, colorScheme: "dark", deviceScaleFactor: 2, viewport: { width: 1360, height: 850 } });
+test.use({
+  songs: { list: [] },
+  colorScheme: "dark",
+  deviceScaleFactor: 2,
+  viewport: { width: 1360, height: 850 },
+});
 
 test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await grooverr.setUp();
@@ -106,7 +111,7 @@ async function plays({ call }: Grooverr): Promise<Record<string, Buffer>> {
       const hash = hashes[age % hashes.length] ?? "";
       const at = start + evening * 2 * day + place * 4 * 60 * 1000;
       const add = (time: number, file: Buffer) => {
-        files[`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`] = file;
+        files[`game/save/profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`] = file;
       };
       // A new level often fails first.
       if (age < 2 && from > 0) add(at - 30 * 60 * 1000, failedFile(20 + ((evening * 17 + place * 7) % 60)));

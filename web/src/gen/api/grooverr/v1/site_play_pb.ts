@@ -17,12 +17,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/site_play.proto.
  */
 export const file_grooverr_v1_site_play: GenFile = /*@__PURE__*/
-  fileDesc("Chtncm9vdmVyci92MS9zaXRlX3BsYXkucHJvdG8SC2dyb292ZXJyLnYxItUGCghTaXRlUGxheRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSFgoGYXJ0aXN0GAMgASgJQgaKTwMaAQMSLQoFY2hhcnQYBCABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvY2hhcnQaAQNIABI3ChB1bnJlc29sdmVkX2NoYXJ0GAUgASgJQhu6SBJyEDIOXlswLTlhLWZdezE2fSSKTwMaAQNIABIpCgRzb25nGAYgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSQQoQcHVibGljYXRpb25fc29uZxgHIAEoCUInik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgEDEjIKCnN0ZXBzX3R5cGUYCCABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCBopPAxoBAxIcCgVsZXZlbBgJIAEoBUINukgEGgIoAIpPAxoBAxI2Cg1zY29yZV9wZXJjZW50GAogASgBQh+6SBYSFEABGQAAAAAAAFlAKQAAAAAAAAAAik8DGgEDEjkKEGV4X3Njb3JlX3BlcmNlbnQYCyABKAFCH7pIFhIUQAEZAAAAAAAAWUApAAAAAAAAAACKTwMaAQMSKgoKbXVzaWNfcmF0ZRgMIAEoAUIWukgNEgtAASEAAAAAAAAAAIpPAxoBAxI4CgxyZWNlaXZlX3RpbWUYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQM66gG6SGEaXwoOc2l0ZV9wbGF5LnNvbmcSKmBzb25nYCBpcyBzZXQgaWYgYGNoYXJ0YCBpcywgYW5kIG9ubHkgdGhlbhohaGFzKHRoaXMuc29uZykgPT0gaGFzKHRoaXMuY2hhcnQpkk+CAQoYZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZS1wbGF5EjNzaXRlcy97c2l0ZV9pZH0vcGxheWVycy97cGxheWVyX2lkfS9wbGF5cy97cGxheV9pZH0aCXNpdGUtcGxheSIKc2l0ZS1wbGF5cyoaZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZS1wbGF5ZXJCDwoGcGxheWVkEgW6SAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
+  fileDesc("Chtncm9vdmVyci92MS9zaXRlX3BsYXkucHJvdG8SC2dyb292ZXJyLnYxIpMHCghTaXRlUGxheRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSOQoMc2l0ZV9wcm9maWxlGA4gASgJQiOKTyASG2dyb292ZXJyLmRhbmNlL3NpdGUtcHJvZmlsZRoBAxIWCgZhcnRpc3QYAyABKAlCBopPAxoBAxItCgVjaGFydBgEIAEoCUIcik8ZEhRncm9vdmVyci5kYW5jZS9jaGFydBoBA0gAEjcKEHVucmVzb2x2ZWRfY2hhcnQYBSABKAlCG7pIEnIQMg5eWzAtOWEtZl17MTZ9JIpPAxoBA0gAEikKBHNvbmcYBiABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxJBChBwdWJsaWNhdGlvbl9zb25nGAcgASgJQieKTyQSH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcaAQMSMgoKc3RlcHNfdHlwZRgIIAEoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZUIGik8DGgEDEhwKBWxldmVsGAkgASgFQg26SAQaAigAik8DGgEDEjYKDXNjb3JlX3BlcmNlbnQYCiABKAFCH7pIFhIUQAEZAAAAAAAAWUApAAAAAAAAAACKTwMaAQMSOQoQZXhfc2NvcmVfcGVyY2VudBgLIAEoAUIfukgWEhRAARkAAAAAAABZQCkAAAAAAAAAAIpPAxoBAxIqCgptdXNpY19yYXRlGAwgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEjgKDHJlY2VpdmVfdGltZRgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAzrtAbpIYRpfCg5zaXRlX3BsYXkuc29uZxIqYHNvbmdgIGlzIHNldCBpZiBgY2hhcnRgIGlzLCBhbmQgb25seSB0aGVuGiFoYXModGhpcy5zb25nKSA9PSBoYXModGhpcy5jaGFydCmST4UBChhncm9vdmVyci5kYW5jZS9zaXRlLXBsYXkSNXNpdGVzL3tzaXRlX2lkfS9wcm9maWxlcy97cHJvZmlsZV9pZH0vcGxheXMve3BsYXlfaWR9GglzaXRlLXBsYXkiCnNpdGUtcGxheXMqG2dyb292ZXJyLmRhbmNlL3NpdGUtcHJvZmlsZUIPCgZwbGF5ZWQSBbpIAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
 
 /**
- * One play of a chart by a SitePlayer, as the site lists it. Use it to see what somebody has been playing, and to get those songs.
+ * One play of a chart by a SiteProfile, as the site lists it. Use it to see what somebody has been playing, and to get those songs.
  *
- * A site recorded it. A Play is what a Player here danced, from the game and from sites. If a Player has the SitePlayer in `site_players`, each of these
+ * A site recorded it. A Play is what a Player here danced, from the game and from sites. If a Player has the SiteProfile in `site_profiles`, each of these
  * with a result is also in a Play of theirs.
  *
  * @generated from message grooverr.v1.SitePlay
@@ -41,6 +41,13 @@ export type SitePlay = Message<"grooverr.v1.SitePlay"> & {
    * @generated from field: string display_name = 2;
    */
   displayName: string;
+
+  /**
+   * Who played it.
+   *
+   * @generated from field: string site_profile = 14;
+   */
+  siteProfile: string;
 
   /**
    * The artist of the song, as the site says. Not set if it does not say.

@@ -5,7 +5,7 @@ import { meQuery } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import type { HealthIssue } from "@/gen/api/grooverr/v1/health_issue_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
-import { useLinks } from "@/players/use-site-players";
+import { useLinks } from "@/players/use-site-profiles";
 
 type Words = { title: string; help: string };
 
@@ -54,14 +54,22 @@ const WORDS: Record<Problem_Reason, Words> = {
     help: "Set again what is missing, and then delete the copy.",
   },
   [Problem_Reason.WRONG_DIRECTORY]: {
-    title: "The packs folder is the wrong one",
-    help: "Set GROOVERR_PACKS_DIR to the right folder, or connect that one to the container. Then start Grooverr again.",
+    title: "A folder is the wrong one",
+    help: "Choose the right one in the settings of the library.",
   },
   [Problem_Reason.STORAGE_LOW]: {
     title: "The disk is almost full",
     help: "Delete packs that nobody plays, or make room in another way. Else downloads fail soon.",
   },
-  [Problem_Reason.SITE_PLAYER_MISSING]: {
+  [Problem_Reason.STORAGE_NOT_KEPT]: {
+    title: "Files are lost with the next upgrade",
+    help: "Connect a folder of the computer to this place in the container.",
+  },
+  [Problem_Reason.NOT_WRITABLE]: {
+    title: "Grooverr may not write in a folder",
+    help: "Start Grooverr as the user who owns it, or mount it as read-only if nothing in it must change.",
+  },
+  [Problem_Reason.SITE_PROFILE_MISSING]: {
     title: "A player is not on the site any more",
     help: "Link the new one, or take this one away.",
   },
@@ -94,10 +102,10 @@ export function HealthLine({ issue: { resource, problem } }: { issue: HealthIssu
 }
 
 /** Your own player on a site is on the account page, and that of another person is at their name. */
-function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
+function PlaceOfPlayer({ siteProfile }: { siteProfile: string }) {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: player } = useLinks(me.player);
-  const isMine = player?.sitePlayers.includes(sitePlayer) ?? false;
+  const isMine = player?.siteProfiles.includes(siteProfile) ?? false;
   return (
     <Button asChild variant="outline" className="shrink-0">
       {isMine ? <Link to="/settings/account">Account</Link> : <Link to="/settings/people">People</Link>}
@@ -107,7 +115,7 @@ function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
 
 function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reason }) {
   const [kind] = resource.split("/");
-  if (resource.includes("/players/")) return <PlaceOfPlayer sitePlayer={resource} />;
+  if (kind === "sites" && resource.includes("/profiles/")) return <PlaceOfPlayer siteProfile={resource} />;
   const link =
     reason === Problem_Reason.STORAGE_LOW ? (
       <Link to="/library" search={{ show: "packs", sort: "-size_bytes" }}>
@@ -121,7 +129,7 @@ function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reaso
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "users" ? (
       <Link to="/settings/people">People</Link>
-    ) : kind === "library" ? (
+    ) : kind === "song-folders" || kind === "games" ? (
       <Link to="/settings/library">Folder</Link>
     ) : undefined;
   return (

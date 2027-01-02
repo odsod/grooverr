@@ -3,7 +3,7 @@ import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES, TAGS }
 import { ANYONE, resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
 import { Site_Provides } from "@/gen/api/grooverr/v1/site_pb";
 import { keysOf } from "@/library/search";
-import { useSitePlayers } from "@/players/use-site-players";
+import { useSiteProfiles } from "@/players/use-site-profiles";
 import { useSites } from "@/settings/use-sites";
 
 /** The first simfiles of StepMania are from this year. */
@@ -37,7 +37,7 @@ export function FilterArea({ search, onChange }: FilterAreaProps) {
   const { data: sites = [] } = useSites();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
-  const players = useSitePlayers(undefined).data?.results ?? [];
+  const players = useSiteProfiles(undefined).data?.results ?? [];
   return (
     <Filters wraps onClear={isNarrowed(search) ? () => onChange(NO_FILTERS) : undefined}>
       <NameFilter

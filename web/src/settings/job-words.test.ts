@@ -15,7 +15,7 @@ test("a time is in its two largest units", () => {
   expect(durationText(50 * HOUR)).toBe("2 d 2 h");
 });
 
-const library = { type: Type.LIBRARY_REFRESH };
+const library = { type: Type.SONG_FOLDER_REFRESH };
 const sync = { type: Type.LIBRARY_SYNC_MEASUREMENT };
 const site = { type: Type.SITE_REFRESH };
 

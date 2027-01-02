@@ -14,6 +14,10 @@ pub struct PlayerStatsView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
+    /// The player.
+    ///
+    /// Field 7: `player`
+    pub player: ::core::option::Option<&'a str>,
     /// Plays by steps type and level, the easiest first.
     ///
     /// Field 2: `levels`
@@ -73,6 +77,13 @@ impl<'a> ::buffa::MessageView<'a> for PlayerStatsView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.path = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.player = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -156,6 +167,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayerStatsView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::PlayerStats {
             path: self.path.map(|s| s.to_string()),
+            player: self.player.map(|s| s.to_string()),
             levels: self
                 .levels
                 .iter()
@@ -208,6 +220,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayerStatsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.player {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -244,6 +259,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayerStatsView<'a> {
             );
             self.last_play_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.player {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -267,6 +285,9 @@ impl<'__a> ::serde::Serialize for PlayerStatsView<'__a> {
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.player {
+            __map.serialize_entry("player", __v)?;
         }
         if !self.levels.is_empty() {
             __map.serialize_entry("levels", &*self.levels)?;
@@ -383,6 +404,13 @@ impl PlayerStatsOwnedView {
     #[must_use]
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
+    }
+    /// The player.
+    ///
+    /// Field 7: `player`
+    #[must_use]
+    pub fn player(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().player
     }
     /// Plays by steps type and level, the easiest first.
     ///

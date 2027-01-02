@@ -1,5 +1,5 @@
 ---
-date: 2026-12-28
+date: 2027-01-02
 sources:
   - https://www.itgmania.com
   - https://github.com/itgmania/itgmania
@@ -44,3 +44,7 @@ sources:
 
 - [StepMania](https://github.com/stepmania/stepmania), commit `7cbaff8`, has the same model
   of songs, courses and profiles. It has no `Group` with title, series and sync.
+
+## Profiles
+
+The files of a player, and how those of StepMania and Project OutFox differ: [profiles of other games](itgmania-profiles.md).

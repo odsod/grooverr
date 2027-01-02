@@ -8,7 +8,7 @@ use grooverr_proto::v1::Song;
 use serde_json::{Value as Json, json};
 
 use crate::support::{
-    TestServer, assert_fits_rules,
+    self, TestServer, assert_fits_rules,
     files::{Tree, files_under, get_download, stopped_link, tree, upload_good, wait_state},
     songs::{TestSong, zip_with},
 };
@@ -34,7 +34,7 @@ async fn old_pack() -> TestServer {
 }
 
 fn pack_path() -> String {
-    format!("packs/{}", id::from_name("Pack"))
+    support::pack_path("Pack")
 }
 
 fn song_path(song: &str) -> String {
@@ -351,7 +351,7 @@ async fn a_folder_that_cannot_be_written_stays_as_it_is() {
     let failure = failure.unwrap_err();
     assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
     let problem = &failure.json["details"][1]["debug"];
-    assert_eq!(problem["reason"], "STORAGE_FAILED", "{failure}");
+    assert_eq!(problem["reason"], "NOT_WRITABLE", "{failure}");
     assert_eq!(tree(&server.packs()), before);
 }
 

@@ -43,7 +43,7 @@ date: 2026-12-28
 | **chart**    | Steps known by their hash. The same steps are one chart, in every copy                                       |
 | **steps**    | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to its music |
 | **original** | A `Pack.ini` or simfile as it was before Grooverr changed it, kept in the pack                               |
-| **library**  | All packs, in one folder on the server, which Grooverr and the game can both read                            |
+| **library**  | All packs of all song folders on the server, which Grooverr and the games can both read                      |
 | **player**   | A person who dances. Has favorites, playlists and scores                                                     |
 | **user**     | A person or agent with a login or key, and a role                                                            |
 | **profile**  | The folder in which DeadSync keeps one player's data                                                         |

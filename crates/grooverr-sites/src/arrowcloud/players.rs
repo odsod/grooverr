@@ -1,7 +1,7 @@
 //! The players of `ArrowCloud`, and what they played (ADR-0046).
 
 use grooverr_proto::v1::{
-    Play, SitePlayer, StepsType,
+    Play, SiteProfile, StepsType,
     play::{Grade, Judgments, Played, Type},
 };
 use serde::{Deserialize, de::DeserializeOwned};
@@ -15,7 +15,7 @@ use crate::{
 const PAGE: i32 = 100;
 
 /// Finds the players whose name has this text.
-pub(super) async fn find(http: &Http, name: &str) -> Result<Vec<SitePlayer>, Failure> {
+pub(super) async fn find(http: &Http, name: &str) -> Result<Vec<SiteProfile>, Failure> {
     let path = format!("/users?search={}&page=1&limit={PAGE}", percent_encode(name));
     let found: Found = parse(&http.get_text(&path, MAX_BODY_BYTES).await?)?;
     found.data.into_iter().map(found_player).collect()
@@ -38,7 +38,7 @@ fn player_plays(text: &str) -> Result<PlayerPlays, Failure> {
     let answer: Profile = parse(text)?;
     let plays = answer.user.recent_plays.into_iter().map(site_play);
     let plays = plays.collect::<Result<Vec<_>, _>>()?;
-    let player = SitePlayer {
+    let player = SiteProfile {
         region_code: answer
             .user
             .country
@@ -53,24 +53,25 @@ fn player_plays(text: &str) -> Result<PlayerPlays, Failure> {
     })
 }
 
-fn player(id: &str, alias: Option<String>) -> SitePlayer {
+fn player(id: &str, alias: Option<String>) -> SiteProfile {
     let alias = alias.map(|alias| alias.trim().to_owned());
-    SitePlayer {
+    SiteProfile {
         path: Some(player_path(ID, id)),
+        site: Some(format!("sites/{ID}")),
         display_name: Some(
             alias
                 .filter(|alias| !alias.is_empty())
                 .unwrap_or_else(|| id.to_owned()),
         ),
         page_url: Some(format!("{SITE}user/{}", percent_encode(id))),
-        ..SitePlayer::default()
+        ..SiteProfile::default()
     }
 }
 
-fn found_player(found: FoundPlayer) -> Result<SitePlayer, Failure> {
+fn found_player(found: FoundPlayer) -> Result<SiteProfile, Failure> {
     let last = found.last_played_at.as_deref().map(time).transpose()?;
     let plays = found.card.and_then(|card| card.headline);
-    Ok(SitePlayer {
+    Ok(SiteProfile {
         play_count: plays.and_then(|plays| plays.plays),
         last_receive_time: last.into(),
         ..player(&found.id, found.alias)
@@ -390,7 +391,7 @@ mod tests {
         let read = player_plays(&page(&json!([play(&results)]))).unwrap();
         assert_eq!(
             read.player.path.as_deref(),
-            Some("sites/arrowcloud/players/a1")
+            Some("sites/arrowcloud/profiles/a1")
         );
         assert_eq!(read.player.display_name.as_deref(), Some("Ann"));
         assert_eq!(read.player.region_code.as_deref(), Some("SE"));

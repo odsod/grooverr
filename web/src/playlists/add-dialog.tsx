@@ -12,8 +12,9 @@ import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { useChosenPlayer, useOtherPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useCanChange, useCanMake } from "@/playlists/use-can-change";
 import { usePlaylists, usePlaylistsWith } from "@/playlists/use-playlists";
+import { useGameName } from "@/settings/use-games";
 
 type AddDialogProps = {
   song: Song;
@@ -29,8 +30,11 @@ export function AddDialog({ song, chart, onClose }: AddDialogProps) {
   const lists = usePlaylists(player);
   const { paths, error, change } = usePlaylistsWith(song);
   const canChange = useCanChange();
+  const canMake = useCanMake();
+  const gameName = useGameName();
   const [isNew, setIsNew] = useState(false);
-  const showList = ({ path, displayName, songCount, player: owner }: Playlist) => {
+  const showList = (playlist: Playlist) => {
+    const { path, displayName, songCount, game } = playlist;
     const isOn = paths?.has(path) ?? false;
     return (
       <li key={path}>
@@ -38,13 +42,15 @@ export function AddDialog({ song, chart, onClose }: AddDialogProps) {
           variant="ghost"
           aria-pressed={isOn}
           // Without the answer, nobody knows what a press means.
-          disabled={!paths || !canChange(owner)}
+          disabled={!paths || !canChange(playlist)}
           className="w-full justify-start px-2"
           onClick={() => change({ playlist: path, on: !isOn })}
         >
           {isOn ? <CheckIcon className="text-primary" /> : <PlusIcon className="text-muted-foreground" />}
           <span className="min-w-0 flex-1 truncate text-left">{displayName}</span>
-          <span className="text-sm text-muted-foreground tabular-nums">{counted(songCount, "song")}</span>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {[gameName(game), counted(songCount, "song")].filter(Boolean).join(" · ")}
+          </span>
         </Button>
       </li>
     );
@@ -74,7 +80,7 @@ export function AddDialog({ song, chart, onClose }: AddDialogProps) {
         )}
         <CourseChoices song={song} chart={chart} />
         {isNew && <NewPlaylist player={player} songs={[song.path]} onMade={() => setIsNew(false)} />}
-        {!isNew && canChange(player) && (
+        {!isNew && canMake(player) && (
           <Button variant="outline" className="justify-self-start" onClick={() => setIsNew(true)}>
             <PlusIcon />
             New playlist

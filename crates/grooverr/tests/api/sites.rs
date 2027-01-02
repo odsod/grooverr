@@ -145,7 +145,7 @@ async fn sites_are_fixed_and_sorted() {
             "sites/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
-            &["LEVELS", "PLAY_COUNTS", "CHARTS", "PLAYERS"][..],
+            &["LEVELS", "PLAY_COUNTS", "CHARTS", "PROFILES"][..],
         ),
         (
             ETTERNA,
@@ -1879,7 +1879,7 @@ async fn discovery_ac8_preview_then_download_asks_no_file() {
     assert!(
         server
             .folder()
-            .join("config/previews/stepmania-online--song-91/archive.zip")
+            .join("config/cache/previews/stepmania-online--song-91/archive.zip")
             .is_file()
     );
     let before = site
@@ -1928,7 +1928,7 @@ async fn preview_ac4_listing_songs_fetches_no_preview() {
         "{:?}",
         site.paths()
     );
-    assert!(!server.folder().join("config/previews").exists());
+    assert!(!server.folder().join("config/cache/previews").exists());
 }
 
 async fn preview_audio(server: &TestServer, release: &str) -> (String, usize) {
@@ -1962,7 +1962,7 @@ async fn release_preview_audio_needs_login_and_serves_ranges() {
 
     let preview_folder = server
         .folder()
-        .join("config/previews/stepmania-online--song-91");
+        .join("config/cache/previews/stepmania-online--song-91");
     fs::remove_dir_all(preview_folder).unwrap();
     let before = site.asked().len();
     assert_eq!(server.member().get(&audio).await.status(), 404);
@@ -2072,7 +2072,7 @@ async fn discovery_ac5_stepmania_song_then_pack_same_files() {
 async fn release_preview_removes_a_leftover_temp_folder() {
     let (_, server) = smo_alpha_with(sample_archive("Alpha")).await;
     list_alpha_songs(&server).await;
-    let root = server.folder().join("config/previews");
+    let root = server.folder().join("config/cache/previews");
     let leftover = root.join(".tmp-stepmania-online--song-91");
     fs::create_dir_all(&leftover).unwrap();
     fs::write(leftover.join("part"), b"x").unwrap();

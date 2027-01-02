@@ -64,7 +64,7 @@ crates/grooverr/src/
   code. [crates.io](../research/crates-io.md) and [Qdrant](../research/qdrant.md) also divide their calls like this.
 - One struct, `App`, has what each call needs, and implements the traits that are generated from the services. So a method that is
   missing does not compile.
-- **Work belongs to the resource that starts it,** also if it changes others: RefreshLibrary is in `library/`, and saves
+- **Work belongs to the resource that starts it,** also if it changes others: RefreshSongFolder is in `library/`, and saves
   what it reads with functions of `pack`, `song` and `chart`.
 - **The order of the schema is the order of the code** ([ADR-0022](0022-api-schema.md#order)): a module uses only the
   resources before it, and `server/`. A test checks it. So a call of `playlist.rs` can use `song.rs`, and never the other way.

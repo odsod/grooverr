@@ -1,10 +1,10 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect, retainSearchParams, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Outlet, retainSearchParams, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
+import { meQuery, onSessionEnd } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { PlaceBar } from "@/components/places";
 import { ShortcutList } from "@/components/shortcut-list";
@@ -17,7 +17,8 @@ import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
 import { HealthSign } from "@/settings/health-sign";
 import { JobsSign } from "@/settings/jobs-sign";
-import { useLibraryWatch } from "@/settings/use-library-state";
+import { loadState } from "@/settings/load-state";
+import { useSongFolderWatch } from "@/settings/use-song-folders";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
 
@@ -33,12 +34,7 @@ export const Route = createFileRoute("/_app")({
   // Both go along from page to page.
   search: { middlewares: [retainSearchParams(["player", "style"])] },
   beforeLoad: async ({ context, location }) => {
-    try {
-      await context.queryClient.ensureQueryData(meQuery);
-    } catch (error) {
-      if (isSignedOut(error)) throw redirect({ to: "/login", search: { next: location.href } });
-      throw error;
-    }
+    await loadState(context.queryClient, location.href);
   },
   component: App,
 });
@@ -49,7 +45,7 @@ function App() {
   const { data: me } = useSuspenseQuery({ ...meQuery, refetchOnWindowFocus: "always" });
   const [helpIsOpen, setHelpIsOpen] = useState(false);
   useDownloadWatch();
-  useLibraryWatch();
+  useSongFolderWatch();
   useHotkey(shortcuts.help, () => setHelpIsOpen(true));
 
   // The data on the page is that of one user, so another one starts with none.

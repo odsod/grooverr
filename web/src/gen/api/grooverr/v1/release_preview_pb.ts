@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/release_preview.proto.
  */
 export const file_grooverr_v1_release_preview: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIqwDCg5SZWxlYXNlUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAxI3Chdza2lwcGVkX3NpbGVuY2Vfc2Vjb25kcxgGIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAzqOAZJPigEKHmdyb292ZXJyLmRhbmNlL3JlbGVhc2UtcHJldmlldxItc2l0ZXMve3NpdGVfaWR9L3JlbGVhc2VzL3tyZWxlYXNlX2lkfS9wcmV2aWV3Gg9yZWxlYXNlLXByZXZpZXciEHJlbGVhc2UtcHJldmlld3MqFmdyb292ZXJyLmRhbmNlL3JlbGVhc2ViCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
+  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIt0DCg5SZWxlYXNlUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSLwoHcmVsZWFzZRgHIAEoCUIeik8bEhZncm9vdmVyci5kYW5jZS9yZWxlYXNlGgEDEiEKCWF1ZGlvX3VybBgCIAEoCUIOukgFcgM6AS+KTwMaAQMSNQoVc2FtcGxlX29mZnNldF9zZWNvbmRzGAMgASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEjUKFXNhbXBsZV9sZW5ndGhfc2Vjb25kcxgEIAEoAUIWukgNEgtAASEAAAAAAAAAAIpPAxoBAxIpCgVzdGVwcxgFIAMoCzISLmdyb292ZXJyLnYxLlN0ZXBzQgaKTwMaAQMSNwoXc2tpcHBlZF9zaWxlbmNlX3NlY29uZHMYBiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQM6jgGST4oBCh5ncm9vdmVyci5kYW5jZS9yZWxlYXNlLXByZXZpZXcSLXNpdGVzL3tzaXRlX2lkfS9yZWxlYXNlcy97cmVsZWFzZV9pZH0vcHJldmlldxoPcmVsZWFzZS1wcmV2aWV3IhByZWxlYXNlLXByZXZpZXdzKhZncm9vdmVyci5kYW5jZS9yZWxlYXNlYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
 
 /**
  * All that is needed to show and play a song that a site offers, the same as a SongPreview. Each song
@@ -30,6 +30,13 @@ export type ReleasePreview = Message<"grooverr.v1.ReleasePreview"> & {
    * @generated from field: string path = 1;
    */
   path: string;
+
+  /**
+   * The release.
+   *
+   * @generated from field: string release = 7;
+   */
+  release: string;
 
   /**
    * The address of the music, as a path on this server.

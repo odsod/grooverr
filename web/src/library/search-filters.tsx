@@ -18,6 +18,7 @@ import {
   SIMFILES,
   SYNCS,
 } from "@/library/search";
+import { useSongFolders } from "@/settings/use-song-folders";
 import { usePlayStyle } from "@/songs/play-style";
 
 type SearchFiltersProps = {
@@ -31,9 +32,26 @@ type SearchFiltersProps = {
 export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
+  const { data: songFolders } = useSongFolders();
   const { stepsType } = usePlayStyle();
-  const { min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, simfile, heart, event, tag, show } =
-    search;
+  const {
+    min,
+    max,
+    likeMin,
+    likeMax,
+    bpm,
+    length,
+    played,
+    sync,
+    format,
+    bitrate,
+    simfile,
+    heart,
+    event,
+    tag,
+    folder,
+    show,
+  } = search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
     name: names.event(value),
@@ -109,6 +127,14 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
         value={event}
         onChange={(next) => onChange({ event: next })}
       />
+      {songFolders.length > 1 && (
+        <ChoiceFilter
+          name="Song folder"
+          options={songFolders.map(({ path, displayName }) => ({ value: path, name: displayName }))}
+          value={folder}
+          onChange={(next) => onChange({ folder: next })}
+        />
+      )}
       <ChoiceFilter name="Tag" options={tags} value={tag} onChange={(next) => onChange({ tag: next })} />
     </Filters>
   );

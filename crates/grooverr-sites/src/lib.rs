@@ -26,7 +26,7 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 pub use grooverr_proto::v1::site::Provides;
-use grooverr_proto::v1::{LevelCount, Play, Publication, Release, SitePlayer, StepArtist};
+use grooverr_proto::v1::{LevelCount, Play, Publication, Release, SiteProfile, StepArtist};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
@@ -103,7 +103,7 @@ pub trait SiteReader: Send + Sync {
         Err(Failure::NotFound)
     }
     /// Finds players by a part of their name.
-    async fn find_players(&self, _name: &str) -> Result<Vec<SitePlayer>, Failure> {
+    async fn find_players(&self, _name: &str) -> Result<Vec<SiteProfile>, Failure> {
         Err(Failure::NotFound)
     }
     /// Reads a player and a page of their plays, the last received first. The first page is 1.
@@ -120,7 +120,7 @@ pub trait SiteReader: Send + Sync {
 #[derive(Debug, Clone)]
 pub struct PlayerPlays {
     /// What the site says of the player.
-    pub player: SitePlayer,
+    pub player: SiteProfile,
     /// The plays of the page, the last received first.
     pub plays: Vec<RecordedPlay>,
     /// If there is a page after this one.
@@ -190,7 +190,7 @@ pub(crate) fn release_path(site: &str, id: impl Display) -> String {
 
 /// The path of a player of a site, from the IDs of the site and the player.
 pub(crate) fn player_path(site: &str, id: impl Display) -> String {
-    format!("{PATH}{site}/players/{id}")
+    format!("{PATH}{site}/profiles/{id}")
 }
 
 /// The path of the site of a release, and the ID of the release there.
@@ -992,7 +992,7 @@ mod tests {
                 Provides::LEVELS,
                 Provides::PLAY_COUNTS,
                 Provides::CHARTS,
-                Provides::PLAYERS
+                Provides::PROFILES
             ]
         );
         let itg_packs = info("sites/itg-packs").unwrap();

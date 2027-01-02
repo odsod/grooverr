@@ -5,6 +5,8 @@
 
 mod files;
 
+use std::path::PathBuf;
+
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::playlist::{self, Line, song_line};
@@ -20,10 +22,11 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row};
 
+use self::files::Owner;
 pub use self::files::read_files;
 use crate::{
     app::App,
-    player,
+    game, player,
     server::{
         caller::Caller,
         created,
@@ -43,7 +46,8 @@ const MAX_SONGS: usize = 2000;
 const SONG_COUNT: &str =
     "(SELECT count(*) FROM playlist_entry WHERE playlist = playlist.id AND line IS NOT NULL)";
 
-const FROM: &str = "FROM playlist LEFT JOIN player ON player.id = playlist.player
+const FROM: &str = "FROM playlist LEFT JOIN game_profile profile ON profile.id = playlist.profile
+    LEFT JOIN player ON player.id = profile.player
     LEFT JOIN created ON created.path = playlist.path";
 
 const TABLE: Table = Table {
@@ -62,6 +66,11 @@ const TABLE: Table = Table {
             name: "player",
             sql: "player.path",
             kind: Kind::Path(Some(("player", "path"))),
+        },
+        Field {
+            name: "game",
+            sql: "playlist.game",
+            kind: Kind::Path(Some(("game", "path"))),
         },
     ],
     functions: functions::PLAYLIST,
@@ -109,23 +118,15 @@ impl PlaylistService for App {
         let playlist = playlist.into_option().expect("required");
         let name = file_name("display_name", playlist.display_name.as_deref())?;
         let files = self.files.lock().await;
-        let everybody = self.config.playlists_dir.clone();
-        let player = playlist.player.clone();
         let wanted = name.clone();
         let read = self.db.read(move |conn| {
-            check_free(conn, &path_of(playlist.player.as_deref(), &wanted))?;
-            let folder = match &playlist.player {
-                Some(player) => Some(player::folder_of(conn, player)?),
-                None => None,
-            };
-            Ok((folder, lines_of(conn, &playlist.sections)?))
+            let game = playlist.game.as_deref();
+            let (owner, folder) = place(conn, playlist.player.as_deref(), game)?;
+            check_free(conn, &path_of(&owner, &wanted))?;
+            Ok((owner, folder, lines_of(conn, &playlist.sections)?))
         });
-        let (player_folder, lines) = read.await?;
-        let made = blocking(move || {
-            let folder = files::folder(player_folder.as_deref(), &everybody)
-                .map_err(|error| error::storage_failed(&everybody, &error))?;
-            files::create(&files, &folder, player.as_deref(), &name, &lines)
-        });
+        let (owner, folder, lines) = read.await?;
+        let made = blocking(move || files::create(&files, &folder, &owner, &name, &lines));
         let made = made.await?;
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
             files::save(tx, &made)?;
@@ -164,7 +165,7 @@ impl PlaylistService for App {
         let read = self.db.read(move |conn| {
             let old = files::known(conn, &path)?;
             if old.name != wanted {
-                check_free(conn, &path_of(old.player.as_deref(), &wanted))?;
+                check_free(conn, &path_of(&old.owner, &wanted))?;
             }
             Ok(old)
         });
@@ -339,6 +340,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Playlist> {
         display_name: row.get("display_name")?,
         etag: row.get("etag")?,
         player: row.get("player_path")?,
+        game: row.get("game")?,
         song_count: row.get("song_count")?,
         view: Some(View::BASIC.into()),
         ..Playlist::default()
@@ -366,6 +368,7 @@ fn with_sections(conn: &Connection, playlist: Playlist) -> Result<Playlist, Erro
     let sql = "SELECT entry.section, entry.line, song.path AS song, song.display_name
         FROM playlist JOIN playlist_entry entry ON entry.playlist = playlist.id
             LEFT JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+                AND song.pack IN (SELECT id FROM pack WHERE is_first)
         WHERE playlist.path = ? GROUP BY entry.position ORDER BY entry.position";
     let mut entries = conn.prepare_cached(sql)?;
     let mut entries = entries.query([&playlist.path])?;
@@ -431,12 +434,45 @@ fn list(
     })
 }
 
-/// The path of the playlist with this name. Two players can have the same name for one.
-fn path_of(player: Option<&str>, name: &str) -> String {
-    let id = match player {
-        Some(player) => grooverr_core::id::from_name_and(name, &format!("{player}/{name}")),
-        None => grooverr_core::id::from_name(name),
+/// Where a new playlist goes: whose it is, and the folder.
+fn place(
+    conn: &Connection,
+    player: Option<&str>,
+    game: Option<&str>,
+) -> Result<(Owner, PathBuf), Error> {
+    const GAME: &str = "playlist.game";
+    let Some(player) = player else {
+        let (game, folders) = match game {
+            Some(path) => (path.to_owned(), game::folders_of(&game::get(conn, path)?)?),
+            None => game::default_of(conn, |folders| &folders.playlists, GAME)?,
+        };
+        folders.check_writable(&folders.playlists)?;
+        let owner = Owner {
+            game,
+            kind: folders.kind,
+            profile: None,
+        };
+        return Ok((owner, folders.playlists));
     };
+    let mut profiles = player::profiles_of(conn, player)?;
+    if let Some(game) = game {
+        game::get(conn, game)?;
+        profiles.retain(|profile| profile.game == game);
+        if profiles.is_empty() {
+            let why = format!("`{player}` has no profile in `{game}`.");
+            return Err(error::invalid_field(GAME, &why));
+        }
+    }
+    let profile = player::writable(profiles)?.swap_remove(0);
+    let folder = files::folder_of(&profile.folder)
+        .map_err(|error| error::storage_failed(&profile.folder, &error))?;
+    Ok((Owner::of(&profile), folder))
+}
+
+/// The path of the playlist with this name. Two profiles can have the same name for one.
+fn path_of(owner: &Owner, name: &str) -> String {
+    let owner = owner.profile.as_ref().unwrap_or(&owner.game);
+    let id = grooverr_core::id::from_name_and(name, &format!("{owner}/{name}"));
     format!("playlists/{id}")
 }
 

@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/favorite.proto.
  */
 export const file_grooverr_v1_favorite: GenFile = /*@__PURE__*/
-  fileDesc("Chpncm9vdmVyci92MS9mYXZvcml0ZS5wcm90bxILZ3Jvb3ZlcnIudjEijAgKCEZhdm9yaXRlEhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAyABKAlCBopPAxoBAxIwCgR0eXBlGAQgASgOMhouZ3Jvb3ZlcnIudjEuRmF2b3JpdGUuVHlwZUIGik8DGgEDEj4KBWNoYXJ0GAUgASgJQi26SA5yDLoBCWdyb292ZXJyLYpPGRIUZ3Jvb3ZlcnIuZGFuY2UvY2hhcnQaAQVIABIrCgRwYWNrGAYgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQVIABIvCgZzZXJpZXMYByABKAlCHYpPGhIVZ3Jvb3ZlcnIuZGFuY2Uvc2VyaWVzGgEFSAASIgoQdW5yZXNvbHZlZF9jaGFydBgIIAEoCUIGik8DGgEDSAASIQoPdW5yZXNvbHZlZF9wYWNrGAkgASgJQgaKTwMaAQNIABIjChF1bnJlc29sdmVkX3NlcmllcxgKIAEoCUIGik8DGgEDSAAiPQoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCQoFQ0hBUlQQARIICgRQQUNLEAISCgoGU0VSSUVTEAM6hgS6SI0DGooDCg1mYXZvcml0ZS50eXBlEpABYENIQVJUYCBoYXMgYSBgY2hhcnRgLCBgUEFDS2AgYSBgcGFja2AsIGFuZCBgU0VSSUVTYCBhIGBzZXJpZXNgLCBvciBgdW5yZXNvbHZlZF9jaGFydGAsIGB1bnJlc29sdmVkX3BhY2tgIGFuZCBgdW5yZXNvbHZlZF9zZXJpZXNgIGluIHRoZWlyIHBsYWNlGuUBdGhpcy50eXBlID09IDAgfHwgKChoYXModGhpcy5jaGFydCkgfHwgaGFzKHRoaXMudW5yZXNvbHZlZF9jaGFydCkpID09ICh0aGlzLnR5cGUgPT0gMSkgJiYgKGhhcyh0aGlzLnBhY2spIHx8IGhhcyh0aGlzLnVucmVzb2x2ZWRfcGFjaykpID09ICh0aGlzLnR5cGUgPT0gMikgJiYgKGhhcyh0aGlzLnNlcmllcykgfHwgaGFzKHRoaXMudW5yZXNvbHZlZF9zZXJpZXMpKSA9PSAodGhpcy50eXBlID09IDMpKZJPcgoXZ3Jvb3ZlcnIuZGFuY2UvZmF2b3JpdGUSK3BsYXllcnMve3BsYXllcl9pZH0vZmF2b3JpdGVzL3tmYXZvcml0ZV9pZH0aCGZhdm9yaXRlIglmYXZvcml0ZXMqFWdyb292ZXJyLmRhbmNlL3BsYXllckIPCgZ0YXJnZXQSBbpIAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Chpncm9vdmVyci92MS9mYXZvcml0ZS5wcm90bxILZ3Jvb3ZlcnIudjEi0AgKCEZhdm9yaXRlEhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAyABKAlCBopPAxoBAxIwCgR0eXBlGAQgASgOMhouZ3Jvb3ZlcnIudjEuRmF2b3JpdGUuVHlwZUIGik8DGgEDEi0KBnBsYXllchgLIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9wbGF5ZXIaAQMSMgoFZ2FtZXMYDCADKAlCI7pIBZIBAhgBik8YEhNncm9vdmVyci5kYW5jZS9nYW1lGgEDEj4KBWNoYXJ0GAUgASgJQi26SA5yDLoBCWdyb292ZXJyLYpPGRIUZ3Jvb3ZlcnIuZGFuY2UvY2hhcnQaAQVIABIrCgRwYWNrGAYgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQVIABIvCgZzZXJpZXMYByABKAlCHYpPGhIVZ3Jvb3ZlcnIuZGFuY2Uvc2VyaWVzGgEFSAASIgoQdW5yZXNvbHZlZF9jaGFydBgIIAEoCUIGik8DGgEDSAASIQoPdW5yZXNvbHZlZF9wYWNrGAkgASgJQgaKTwMaAQNIABIjChF1bnJlc29sdmVkX3NlcmllcxgKIAEoCUIGik8DGgEDSAAiPQoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCQoFQ0hBUlQQARIICgRQQUNLEAISCgoGU0VSSUVTEAM65wO6SO4CGusCCg1mYXZvcml0ZS50eXBlEnJgQ0hBUlRgIGhhcyBhIGBjaGFydGAsIGBQQUNLYCBhIGBwYWNrYCwgYW5kIGBTRVJJRVNgIGEgYHNlcmllc2AsIG9yIG9uZSBvZiB0aGUgYHVucmVzb2x2ZWRfYCBmaWVsZHMgaW4gdGhlaXIgcGxhY2Ua5QF0aGlzLnR5cGUgPT0gMCB8fCAoKGhhcyh0aGlzLmNoYXJ0KSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NoYXJ0KSkgPT0gKHRoaXMudHlwZSA9PSAxKSAmJiAoaGFzKHRoaXMucGFjaykgfHwgaGFzKHRoaXMudW5yZXNvbHZlZF9wYWNrKSkgPT0gKHRoaXMudHlwZSA9PSAyKSAmJiAoaGFzKHRoaXMuc2VyaWVzKSB8fCBoYXModGhpcy51bnJlc29sdmVkX3NlcmllcykpID09ICh0aGlzLnR5cGUgPT0gMykpkk9yChdncm9vdmVyci5kYW5jZS9mYXZvcml0ZRIrcGxheWVycy97cGxheWVyX2lkfS9mYXZvcml0ZXMve2Zhdm9yaXRlX2lkfRoIZmF2b3JpdGUiCWZhdm9yaXRlcyoVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyQg8KBnRhcmdldBIFukgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * A heart that a player gave to a chart, a pack or a series. It is the same heart as in the game: set in one place,
@@ -23,6 +23,10 @@ export const file_grooverr_v1_favorite: GenFile = /*@__PURE__*/
  *
  * Use it to mark what a player likes or to learn their taste. ListSongs can ask for songs with a heart on a chart,
  * with `favorited_by()`. A heart on a pack or series does not count there.
+ *
+ * A player with profiles in several games has a heart here if one of the games has it: `games` says which. To set or clear it writes to all of them that can be written. It fails
+ * with `READ_ONLY` if none can, and to clear it also if a game that is read-only has the heart. A heart on a
+ * pack is on its folder name, so it counts for the same pack in each song folder.
  *
  * CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
  * leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
@@ -32,7 +36,7 @@ export const file_grooverr_v1_favorite: GenFile = /*@__PURE__*/
 export type Favorite = Message<"grooverr.v1.Favorite"> & {
   /**
    * The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
-   * `chart-4084bc61acb512d3`.
+   * `chart-4084bc61acb512d3`. For a heart on a song that is not in the library, it is `chart-` and a hash of the text.
    *
    * @generated from field: string path = 1;
    */
@@ -60,6 +64,20 @@ export type Favorite = Message<"grooverr.v1.Favorite"> & {
    * @generated from field: grooverr.v1.Favorite.Type type = 4;
    */
   type: Favorite_Type;
+
+  /**
+   * Whose it is.
+   *
+   * @generated from field: string player = 11;
+   */
+  player: string;
+
+  /**
+   * The games that have this heart, by the `position` of the games. If the profile in one of them is not `writable`, the heart cannot be cleared here.
+   *
+   * @generated from field: repeated string games = 12;
+   */
+  games: string[];
 
   /**
    * What has the heart: the one field that belongs to `type`.
@@ -94,8 +112,9 @@ export type Favorite = Message<"grooverr.v1.Favorite"> & {
     case: "series";
   } | {
     /**
-     * Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
-     * `4084bc61acb512d3`. The heart stays, and shows again when a song with the chart comes.
+     * Set in place of `chart` if the library has no such chart. The text from the file. For DeadSync, it is the chart hash, such as
+     * `4084bc61acb512d3`. Other games have hearts on songs: then it is the folder of the song, such as `Pack/Song`. The heart stays, and shows again when a song with the chart comes:
+     * for a song, on each of its charts.
      *
      * @generated from field: string unresolved_chart = 8;
      */

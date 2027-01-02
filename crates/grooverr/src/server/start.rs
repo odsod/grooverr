@@ -1,12 +1,12 @@
 //! Starts and stops the server. The program and the tests use the same function.
 
-use std::{net::SocketAddr, sync::Arc};
+use std::{collections::HashMap, net::SocketAddr, sync::Arc};
 
 use anyhow::{Context, Result};
 use axum::{
     Json, Router,
     body::Body,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     middleware,
     routing::{get, post},
@@ -23,7 +23,7 @@ use crate::{
         call::{Before, catch_panic, check_origin},
         config::Config,
         database::Db,
-        docs, files,
+        docs,
         log::log_call,
         media,
         schema::Schema,
@@ -52,7 +52,6 @@ pub async fn start(config: Config) -> Result<Running> {
     let schema = Arc::new(Schema::load().context("the schema is wrong")?);
     let db = Db::open(&config.config_dir, Arc::clone(&schema))?;
     let app = App::new(config, db, schema)?;
-    delete_half_files(&app.config);
     app.prepare().await?;
     let listener = TcpListener::bind(app.config.address).await;
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
@@ -94,9 +93,16 @@ fn routes(app: &App) -> Router {
     };
     let api = ConnectRpcService::new(app.services()).with_interceptor(before);
     let upload_app = app.clone();
-    let upload = move |Path(file_name): Path<String>, headers: HeaderMap, body: Body| {
+    let upload = move |Path(file_name): Path<String>,
+                       Query(mut query): Query<HashMap<String, String>>,
+                       headers: HeaderMap,
+                       body: Body| {
         let app = upload_app.clone();
-        async move { app.upload_file(&headers, file_name, body).await }
+        let song_folder = query.remove("song_folder");
+        async move {
+            app.upload_file(&headers, file_name, song_folder, body)
+                .await
+        }
     };
     // It compresses the page. The API does that itself, and nothing is compressed twice.
     let page_or_api = Router::new()
@@ -130,18 +136,4 @@ async fn ping(State(db): State<Db>) -> (StatusCode, Json<Value>) {
     // Only a release has a version of its own (ADR-0018).
     let version = option_env!("GROOVERR_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
     (code, Json(json!({"status": status, "version": version})))
-}
-
-/// A crash can leave them, and the game would see them.
-fn delete_half_files(config: &Config) {
-    for folder in [
-        &config.playlists_dir,
-        &config.profiles_dir,
-        &config.courses_dir,
-    ] {
-        // A folder that is not there has none, and a disk that is gone is not a reason to stop.
-        if let Err(error) = files::delete_half_files(folder) {
-            tracing::debug!(folder = %folder.display(), %error, "cannot look for half files");
-        }
-    }
 }

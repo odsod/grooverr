@@ -12,6 +12,11 @@ pub struct ReleasePreview {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The release.
+    ///
+    /// Field 7: `release`
+    #[serde(rename = "release", skip_serializing_if = "::core::option::Option::is_none")]
+    pub release: ::core::option::Option<::buffa::alloc::string::String>,
     /// The address of the music, as a path on this server.
     ///
     /// Field 2: `audio_url`
@@ -70,6 +75,7 @@ impl ::core::fmt::Debug for ReleasePreview {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ReleasePreview")
             .field("path", &self.path)
+            .field("release", &self.release)
             .field("audio_url", &self.audio_url)
             .field("sample_offset_seconds", &self.sample_offset_seconds)
             .field("sample_length_seconds", &self.sample_length_seconds)
@@ -94,6 +100,16 @@ impl ReleasePreview {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.path = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::release`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_release(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.release = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -225,6 +241,9 @@ impl ::buffa::Message for ReleasePreview {
         if self.skipped_silence_seconds.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
+        if let Some(ref v) = self.release {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -257,6 +276,9 @@ impl ::buffa::Message for ReleasePreview {
         }
         if let Some(v) = self.skipped_silence_seconds {
             ::buffa::types::put_double_field(6u32, v, buf);
+        }
+        if let Some(ref v) = self.release {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -332,6 +354,16 @@ impl ::buffa::Message for ReleasePreview {
                     ::buffa::types::decode_double(buf)?,
                 );
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.release.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -346,6 +378,7 @@ impl ::buffa::Message for ReleasePreview {
         self.sample_length_seconds = ::core::option::Option::None;
         self.steps.clear();
         self.skipped_silence_seconds = ::core::option::Option::None;
+        self.release = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

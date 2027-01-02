@@ -39,6 +39,11 @@ pub struct Session {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Whose it is.
+    ///
+    /// Field 6: `user`
+    #[serde(rename = "user", skip_serializing_if = "::core::option::Option::is_none")]
+    pub user: ::core::option::Option<::buffa::alloc::string::String>,
     /// When it ends, if it is not used until then. Each use moves this on.
     ///
     /// Field 4: `expire_time`
@@ -69,6 +74,7 @@ impl ::core::fmt::Debug for Session {
             .field("path", &self.path)
             .field("create_time", &self.create_time)
             .field("display_name", &self.display_name)
+            .field("user", &self.user)
             .field("expire_time", &self.expire_time)
             .field("password", &::core::format_args!("[REDACTED]"))
             .finish()
@@ -100,6 +106,16 @@ impl Session {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.display_name = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::user`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_user(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.user = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -212,6 +228,9 @@ impl ::buffa::Message for Session {
         if let Some(ref v) = self.password {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -246,6 +265,9 @@ impl ::buffa::Message for Session {
         }
         if let Some(ref v) = self.password {
             ::buffa::types::put_string_field(5u32, v, buf);
+        }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(6u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -316,6 +338,16 @@ impl ::buffa::Message for Session {
                     buf,
                 )?;
             }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.user.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -329,6 +361,7 @@ impl ::buffa::Message for Session {
         self.display_name = ::core::option::Option::None;
         self.expire_time = ::buffa::MessageField::none();
         self.password = ::core::option::Option::None;
+        self.user = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -24,47 +24,52 @@ custom method only where none fits.** No call stands without a resource.
   pack, and the page on the web that a pack or song came from.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
+- **A child has a field with the path of its parent too,** such as `GameProfile.game`, as each other link has one. It repeats the start of the `path`, but nobody must take a
+  path apart, and a list over all parents can be filtered by it. Only the direct parent has one.
 - **What exists once is a singleton:** the library, and the preview of a song or release.
 - **A chart is known by its content, and a song or pack by its place.** See
   [Songs and charts](#songs-and-charts).
 
 ### Resources
 
-| Resource       | Path                                 | Standard methods                                | Custom methods                                                               |
-| -------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Series         | `series/{id}`                        | Get, List                                       | OrderSeries                                                                  |
-| Pack           | `packs/{id}`                         | Get, List, Update, Delete                       | UploadPackBanner, ConvertPack. RestorePack and Update, both also in a batch  |
-| Song           | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       | ConvertSong. RestoreSong and Update, both also in a batch                    |
-| Chart          | `charts/{id}`                        | Get, List                                       |                                                                              |
-| SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
-| Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
-| Library        | `library`                            | Get, Update                                     | RefreshLibrary, PurgeLibraryVideos                                           |
-| Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
-| Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
-| Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-| Play           | `players/{id}/plays/{id}`            | Get, List, Delete                               |                                                                              |
-| PlayerStats    | `players/{id}/stats`                 | Get                                             |                                                                              |
-| User           | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
-| UserAccess     | `users/{id}/access`                  | Get, Update                                     |                                                                              |
-| ApiKey         | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
-| Session        | `users/{id}/sessions/{id}`           | Get, List, Create, Delete                       |                                                                              |
-| Site           | `sites/{id}`                         | Get, List, Update                               | TestSite, RefreshSite. Update also in a batch                                |
-| SitePlayer     | `sites/{id}/players/{id}`            | Get, List, Update                               | RefreshSitePlayer                                                            |
-| SitePlay       | `sites/{id}/players/{id}/plays/{id}` | Get, List                                       |                                                                              |
-| Release        | `sites/{id}/releases/{id}`           | Get, List                                       |                                                                              |
-| ReleasePreview | `sites/{id}/releases/{id}/preview`   | Get                                             |                                                                              |
-| Publication    | `publications/{id}`                  | Get, List                                       | LinkPublication                                                              |
-| Download       | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                        |
-| HealthIssue    | `health-issues/{id}`                 | Get, List                                       |                                                                              |
-| Job            | `jobs/{id}`                          | Get, List                                       |                                                                              |
-| Activity       | `activities/{id}`                    | Get, List                                       |                                                                              |
+| Resource       | Path                                  | Standard methods                                | Custom methods                                                               |
+| -------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| SongFolder     | `song-folders/{id}`                   | Get, List, Create, Update, Delete               | DetectSongFolders, RefreshSongFolder                                         |
+| Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                  |
+| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | UploadPackBanner, ConvertPack. RestorePack and Update, both also in a batch  |
+| Song           | `packs/{id}/songs/{id}`               | Get, List, Update, Delete                       | ConvertSong. RestoreSong and Update, both also in a batch                    |
+| Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
+| SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
+| Game           | `games/{id}`                          | Get, List, Create, Update, Delete               | DetectGames                                                                  |
+| GameProfile    | `games/{id}/profiles/{id}`            | Get, List, Update                               |                                                                              |
+| Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
+| Library        | `library`                             | Get, Update                                     | PurgeLibraryVideos                                                           |
+| Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
+| Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                              |
+| Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+| Play           | `players/{id}/plays/{id}`             | Get, List, Delete                               |                                                                              |
+| PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                              |
+| User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                              |
+| UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                              |
+| ApiKey         | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
+| Session        | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                              |
+| Site           | `sites/{id}`                          | Get, List, Update                               | TestSite, RefreshSite. Update also in a batch                                |
+| SiteProfile    | `sites/{id}/profiles/{id}`            | Get, List, Update                               | RefreshSiteProfile                                                           |
+| SitePlay       | `sites/{id}/profiles/{id}/plays/{id}` | Get, List                                       |                                                                              |
+| Release        | `sites/{id}/releases/{id}`            | Get, List                                       |                                                                              |
+| ReleasePreview | `sites/{id}/releases/{id}/preview`    | Get                                             |                                                                              |
+| Publication    | `publications/{id}`                   | Get, List                                       | LinkPublication                                                              |
+| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                        |
+| HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                              |
+| Job            | `jobs/{id}`                           | Get, List                                       |                                                                              |
+| Activity       | `activities/{id}`                     | Get, List                                       |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Site → SitePlayer → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
+`Event → StepArtist → SongFolder → Series → Pack → Song → Chart → SongPreview → Game → Course → Library → Site → SiteProfile → Player → GameProfile → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -84,14 +89,15 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                          | Call                                                    |
-| --------------------------------- | ------------------------------------------------------- |
-| Which charts does this song have? | ListCharts, with the filter `in_song()`                 |
-| Who has a heart on this song?     | ListFavorites for `players/-`, with a filter on `chart` |
-| Which playlists have this song?   | ListPlaylists, with the filter `has_song()`             |
-| Who has played this chart?        | ListPlays for `players/-`, with a filter on `chart`     |
-| Which download brought this pack? | ListDownloads, with the filter `"packs/..." in packs`   |
-| Who changed this pack last?       | ListActivities, with a filter on `changes`              |
+| Question                                   | Call                                                      |
+| ------------------------------------------ | --------------------------------------------------------- |
+| Which charts does this song have?          | ListCharts, with the filter `in_song()`                   |
+| Which game profiles does this player have? | ListGameProfiles for `games/-`, with a filter on `player` |
+| Who has a heart on this song?              | ListFavorites for `players/-`, with a filter on `chart`   |
+| Which playlists have this song?            | ListPlaylists, with the filter `has_song()`               |
+| Who has played this chart?                 | ListPlays for `players/-`, with a filter on `chart`       |
+| Which download brought this pack?          | ListDownloads, with the filter `"packs/..." in packs`     |
+| Who changed this pack last?                | ListActivities, with a filter on `changes`                |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all plays. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -124,18 +130,21 @@ guess or look up where a call is.
 
 | Resource                                        | ID                                                                             | Example                   |
 | ----------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
-| Pack, Song                                      | Name of the folder, and hash                                                   | `get-lucky-c86adc`        |
+| Pack                                            | Name of the folder, and hash of it and the song folder                         | `itl-online-2024-e29c1c`  |
+| Song                                            | Name of the folder, and hash                                                   | `get-lucky-c86adc`        |
 | Series, Playlist                                | Name, and hash                                                                 | `not-for-me-d81123`       |
-| Course                                          | Name of the file, and hash of its path                                         | `weekend-25014b`          |
+| Course                                          | Name of the file, and hash of its path and the game                            | `weekend-25014b`          |
 | Play                                            | Date in UTC, and hash of what and when                                         | `2026-12-28-83d347baf304` |
 | Favorite                                        | `chart-`, `pack-` or `series-`, and its ID                                     | `chart-4084bc61acb512d3`  |
 | Chart                                           | The chart hash of GrooveStats                                                  | `4084bc61acb512d3`        |
-| Player                                          | The `Guid` of the game                                                         |                           |
+| GameProfile                                     | The `Guid` of the game                                                         |                           |
+| Player                                          | The `Guid` of its first profile                                                |                           |
+| SongFolder, Game                                | Name at the start, and hash                                                    | `deadsync-dev-91c2aa`     |
 | ApiKey                                          | Name, and hash                                                                 | `laptop-agent-3f2a91`     |
 | User                                            | Chosen. It is the name to log in with                                          | `alice`                   |
 | Site                                            | Fixed, the name of the site                                                    | `stepmania-online`        |
 | HealthIssue                                     | Reason, and hash of the problem and its resource                               | `site-changed-7d1e0c`     |
-| SitePlayer, SitePlay                            | Its ID at the site                                                             |                           |
+| SiteProfile, SitePlay                           | Its ID at the site                                                             |                           |
 | Release                                         | Its ID at the site                                                             | `pack-1234`               |
 | Event, StepArtist, Publication, PublicationSong | The slug of the name alone ([ADR-0037](0037-one-catalogue.md#one-way-to-join)) | `g-rosewood`              |
 | Download, Session, Job, Activity                | A number                                                                       | `42`                      |
@@ -149,13 +158,13 @@ How an ID is made from a name:
 3. Add `-` and the first 6 characters of the SHA-256 of the name, in Unicode form NFC. If the slug is
    empty, the hash is the ID.
 
-- **A playlist of a player** has the hash of the `Guid` and the name, because two players can have lists with the same
+- **A playlist** has the hash of its game, the `Guid` if it is of a player, and the name, because two players or two games can have lists with the same
   name.
 - **A play has 12 characters of its hash.** A site can bring years of them, and two of one day with the same ID would stop the whole reading.
 - **The hash is always there.** `Sorry` and `Sorry!` in one pack need it. An ID that got a hash only
   after a clash would change when another folder comes.
-- **It comes from the name alone,** or with the `Guid`, so it is the same after the index is built again. For a key
-  the database keeps it.
+- **It comes from the name alone,** or with the `Guid`, so it is the same after the index is built again. For a key,
+  a game and a song folder the database keeps it.
 - The slug is a help to read and not a translation. Japanese in kanji gets its Chinese sound: `東京` is
   `dong-jing`.
 - A test has a list of names with their IDs, so that a new version of the crate cannot change them
@@ -296,17 +305,21 @@ DeadSync uses both, and so do we:
   hear and get one of them.
 - **A preview** has the same fields for a song and a release, so one player on the page shows both.
 - **Links and uploads** become a download at once, in the same queue as releases. An upload is a normal
-  HTTP call, `POST /uploads/{file_name}`, and answers with the download.
+  HTTP call, `POST /uploads/{file_name}?song_folder=...`, and answers with the download.
+- **`CREATING` and `INITIALIZING` are two states:**
+  - `CREATING`: the thing itself is being made, and does not exist yet.
+  - `INITIALIZING`: the thing exists already, and Grooverr reads it for the first time to fill the resource. Nothing is made. So it is for a song folder, a site and a profile of a site.
+  - [AEP-216](../aep/0216-states.md) has only `CREATING`, which would say that Grooverr makes the folder. No resource needs `CREATING` now.
 - **A download** has a state. To create it again while it is at work gives the one that exists. To delete it
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its site, which comes
   later in the order.
-- **Health issues** are read from the `problems` of the library, packs, sites, downloads, players and users when
+- **Health issues** are read from the `problems` of song folders, packs, games, profiles, sites, downloads and users when
   somebody asks, and from checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session in `users/alice`, and logout deletes `users/me/sessions/current`.
 - **The `secret_value` of an API key** is in the answer of CreateApiKey, and never again.
-- **`force`** is needed to delete a pack with songs, and a user with keys or sessions
+- **`force`** is needed to delete a pack with songs, a game with profiles, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
   `PlaylistService`, where agents read them.
@@ -315,17 +328,9 @@ DeadSync uses both, and so do we:
 
 ### The library
 
-**All packs are in one directory, and it is one resource, `library`.** The game can read the same directory.
-
-- **The directory is a setting,** `GROOVERR_PACKS_DIR` ([ADR-0018](0018-deployment.md#settings)), as those of the courses, playlists and
-  players are. So all places are chosen in the same way, and no call can point Grooverr at another part of the server.
-- **It says how the directory is:** its state, problems, free space, if it can be written, and how much is in it. What is in it is a question
-  to ListPacks and ListSongs.
-- **It is a resource, because reading it takes minutes.** A client shows the progress, and what a person must correct. RefreshLibrary reads it
-  again.
-- **Courses, playlists and players** have no such resource. These are small, so Grooverr looks through them every 30 s, and there is no
-  refresh for them. If one cannot be read, it is a health issue of the server.
-- **DeadSync has rules for a pack that is there two times,** and Grooverr uses its code. Two folders whose names differ only in capitals are one
+- **The library is all packs of all song folders,** and it is one resource, `library`. It has the totals, and what Grooverr does with all songs.
+- **Where the packs are is a SongFolder, and where the players, courses and playlists are is a Game** ([ADR-0057](0057-games-and-song-folders.md)).
+- **DeadSync has rules for a pack that is there two times in one song folder,** and Grooverr uses its code. Two folders whose names differ only in capitals are one
   pack. A pack in two series is not used, and that is a health issue.
 
 ## Alternatives considered
@@ -336,13 +341,6 @@ DeadSync uses both, and so do we:
   does not have, and no simple call for all that the game shows a player. A list can exist without a player, so the
   player is a field, as in User.
 
-### Several folders, each a resource
-
-- We had it: `Folder`, with Create, Delete and a filter `in_folder()`, as the root folders of Sonarr. It helps if the songs are on two disks. But
-  each call and each file change then had to know which folder has a pack, what happens if two have it, and where a download goes. Nobody
-  needed it. A person with two disks can join them with a mount.
-- If somebody needs it, a list of directories in the setting comes first, and a resource only if a person must change it on the page.
-
 ### `Source` as a name for a site that offers songs
 
 - It can mean a site or a place with packs, so it is clear for neither. The word is `Site`, as
@@ -350,7 +348,7 @@ DeadSync uses both, and so do we:
 
 ### A resource for settings
 
-- Other servers have one. But the port and the folders are needed before the server starts, and all else is
+- Other servers have one. But the port and the two folders of the server are needed before it starts, and all else is
   a resource already. If a real setting comes, it gets one.
 
 ### Origin as a resource, or a site in each pack

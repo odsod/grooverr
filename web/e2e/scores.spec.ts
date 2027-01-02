@@ -14,7 +14,11 @@ async function addPlays(grooverr: Grooverr) {
 }
 
 /** Each play is of one chart of the song: level 9 in singles, level 6 in doubles, and level 3 in singles. */
-async function addPlaysOf({ call, addFiles }: Grooverr, plays: ({ time: number; file: string } | undefined)[]) {
+async function addPlaysOf(
+  { call, addFiles }: Grooverr,
+  plays: ({ time: number; file: string } | undefined)[],
+  profile = "game/save/profiles/Alice",
+) {
   const filter = 'display_name == "Neon Harbor"';
   const { results } = await call("ChartService/ListCharts", { filter, orderBy: "-level" });
   if (!Array.isArray(results)) throw new Error("no charts");
@@ -23,7 +27,7 @@ async function addPlaysOf({ call, addFiles }: Grooverr, plays: ({ time: number; 
     if (!play) return [];
     const { time, file } = play;
     const hash = hashes[index] ?? "";
-    return [[`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")]];
+    return [[`${profile}/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")]];
   });
   await addFiles(Object.fromEntries(files));
 }
@@ -63,6 +67,42 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
   // The panel has the levels in doubles, and not those in singles.
   const levels = page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: /^(Easy|Hard) / });
   await expect(levels).toHaveText(["Hard 6"]);
+});
+
+test("the plays of one source, and the column that names it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPlaysOf(grooverr, [PLAYS[0]]);
+  // A copy of the profile is the same person.
+  const { results } = await grooverr.call("PlayerService/ListPlayers", {});
+  const [player] = Array.isArray(results) ? results : [];
+  const guid = String(player?.path).slice("players/".length);
+  const profile = "dev/save/profiles/Copy";
+  await grooverr.addFiles({
+    [`${profile}/profile.ini`]: Buffer.from(`[userprofile]\nDisplayName=Alice\nPlayerInitials=\nGuid=${guid}\n`),
+  });
+  await addPlaysOf(grooverr, [undefined, PLAYS[1]], profile);
+  const { dataDirectories } = await grooverr.call("LibraryService/GetLibrary", { path: "library" });
+  const [data] = Array.isArray(dataDirectories) ? dataDirectories : [];
+  await grooverr.call("GameService/CreateGame", {
+    game: { type: "DEADSYNC", directory: `${String(data)}/dev`, displayName: "Dev" },
+  });
+  await page.goto("/scores");
+  await logIn(page);
+  await expect(page.getByText("2 plays")).toBeVisible();
+  await page.getByRole("button", { name: "All sources" }).click();
+  await page.getByRole("menuitemradio", { name: "Dev" }).click();
+  await expect(page.getByText("1 play", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Plays" })).toContainText("Failed");
+  await page.reload();
+  await page.getByRole("button", { name: "Dev", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "All sources" }).click();
+  await expect(page.getByText("2 plays")).toBeVisible();
+
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("switch", { name: "Source" }).click();
+  await page.keyboard.press("Escape");
+  const plays = page.getByRole("table", { name: "Plays" });
+  if ((page.viewportSize()?.width ?? 0) > 800) await expect(plays.getByRole("cell", { name: "Game" })).toBeVisible();
 });
 
 test("AC-11, AC-12: each level has a line, and the first pass at a higher level has a mark", async ({
@@ -138,13 +178,12 @@ test("AC-22: a play that only a site has says when the site received it", async 
     sites: ["sites/arrowcloud"],
     passed: true,
     scorePercent: 97.25,
-    fromGame: false,
   };
   const both = {
     ...play,
     path: "players/alice/plays/2",
     playTime: new Date(2026, 11, 2, 20).toISOString(),
-    fromGame: true,
+    games: ["games/deadsync-1"],
   };
   await page.route("**/grooverr.v1.PlayService/ListPlays", (route) =>
     route.fulfill({ json: { results: [both, play], totalSize: 2 } }),

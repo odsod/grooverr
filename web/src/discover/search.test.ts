@@ -55,9 +55,9 @@ test("a filter that a kind cannot use hides the kind", () => {
 });
 
 test("a player of a site is a filter for packs and songs, and the last played comes first", () => {
-  const search = { player: "sites/a/players/1" };
+  const search = { player: "sites/a/profiles/1" };
   expect(kindsOf(search)).toEqual(["packs", "songs"]);
-  expect(filterOf("songs", search)).toBe('played_by("sites/a/players/1") && !repeat');
+  expect(filterOf("songs", search)).toBe('played_by("sites/a/profiles/1") && !repeat');
   expect(orderOf("songs", search, []).value).toBe("last");
   expect(orderOf("songs", {}, []).value).not.toBe("last");
 });

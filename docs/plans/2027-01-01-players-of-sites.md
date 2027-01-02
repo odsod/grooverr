@@ -19,7 +19,7 @@ design:
 
 ### Schema
 
-- New: [`IndexerPlayer`](../../proto/grooverr/v1/site_player.proto) and [its service](../../proto/grooverr/v1/site_player_service.proto), with Get, List, Update and Refresh.
+- New: [`IndexerPlayer`](../../proto/grooverr/v1/site_profile.proto) and [its service](../../proto/grooverr/v1/site_profile_service.proto), with Get, List, Update and Refresh.
 - New: [`IndexerPlay`](../../proto/grooverr/v1/site_play.proto) and [its service](../../proto/grooverr/v1/site_play_service.proto), with Get and List.
 - `Player` gets `indexer_players`, and `Play` gets `from_game`, `indexers` and `receive_time`.
 - `Indexer.provides` gets `PLAYERS`, and `Problem` the reason `INDEXER_PLAYER_MISSING`.

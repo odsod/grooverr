@@ -27,7 +27,7 @@ message Pack {
     plural: "packs"
     pattern: "packs/{pack_id}"
   };
-  // The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
+  // The ID is made from the name of the folder and its song folder, such as `itl-online-2024-e29c1c`. The same pack in two song folders is two packs.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it came into the library: by a download, or else the time of its directory. A copy can keep an older time.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -54,6 +54,11 @@ message Pack {
   ];
   // The name of its directory, exactly as on disk. Playlists of the game use it.
   string folder_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The song folder that it is in. If that is not `writable`, the pack cannot be corrected or deleted.
+  string song_folder = 27 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder"
+  ];
   // The series it belongs to, if any. To change it, write `series_display_name`.
   string series = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -68,7 +73,7 @@ message Pack {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+  // The name of the directory between the song folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
   // there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
   // from it (`SelectMusicSeriesSource`).
   string series_folder_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

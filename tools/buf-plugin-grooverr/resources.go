@@ -233,6 +233,23 @@ func showsPath(f protoreflect.FieldDescriptor, r *aep.ResourceDescriptor) bool {
 	})
 }
 
+// PARENT_FIELD checks that a resource with a parent has an output only field that refers to it and has its name.
+func parentField(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	r := resourceOpt(m)
+	if r == nil {
+		return nil
+	}
+	for _, parent := range r.GetParent() {
+		name := strings.ReplaceAll(trimType(parent), "-", "_")
+		f := m.Fields().ByName(protoreflect.Name(name))
+		if f == nil || f.IsList() || !slices.Equal(info(f).GetResourceReference(), []string{parent}) ||
+			!hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) {
+			w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add an output only field `%s` with `resource_reference = \"%s\"`, because it is the parent", name, parent))
+		}
+	}
+	return nil
+}
+
 // LINK_NAME checks that a reference ends in the name of its resource, or in `resource` if it can be of many types, and that a text with such a name, one called
 // `unreachable`, and one whose comment shows a path are references.
 func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {

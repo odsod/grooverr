@@ -200,12 +200,12 @@ async fn library_ac20_a_pack_of_a_person_is_linked_and_then_completed() {
 
     let set_state = |state: &str| {
         let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
-        conn.execute("UPDATE library SET state = ?", [state])
+        conn.execute("UPDATE song_folder_state SET state = ?", [state])
             .unwrap();
     };
     // The server looks for new songs by itself, and would set the state back.
     let no_refresh = server.running.app.refreshing.lock().await;
-    set_state("CREATING");
+    set_state("INITIALIZING");
     let early = server.editor().call("LinkPublication", update(SHARED));
     assert_eq!(early.await.unwrap_err().reason, "BUSY");
     set_state("ACTIVE");
@@ -599,7 +599,7 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
     let held = gate.clone();
     let smo = FakeSite::start(move |path| reply(path).behind(&held)).await;
     let server = smo_server(&smo).await;
-    assert_eq!(site_state(&server).await, "CREATING");
+    assert_eq!(site_state(&server).await, "INITIALIZING");
     assert!(names_site(&server).await);
     gate.open();
 
@@ -627,7 +627,7 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
     wait_for_count(&server, "ListPublications", json!({}), 0).await;
     assert!(!names_site(&server).await);
     gate.close();
-    assert_eq!(turn(true).await["state"], "CREATING");
+    assert_eq!(turn(true).await["state"], "INITIALIZING");
     gate.open();
     server.until(done).await;
 

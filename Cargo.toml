@@ -62,8 +62,10 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 # build it two times. `Cargo.lock` has the commit of `rssp`, the same as in the `Cargo.lock` of DeadSync.
 deadlib-audio-decode = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadlib-audio-decode-mp3 = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
+deadlib-compress = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-chart = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-core = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
+deadsync-import = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-profile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-rules = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-score = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }

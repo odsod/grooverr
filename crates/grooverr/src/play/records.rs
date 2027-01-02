@@ -22,7 +22,7 @@ use crate::{
         error::{self, Error},
         row, time,
     },
-    site_player::changed,
+    site_profile::changed,
 };
 
 /// How many charts are done in one transaction, so that others can write in between.
@@ -90,7 +90,7 @@ pub fn settle_chart(conn: &Connection, player: &str, hash: &str) -> Result<(), E
         .execute(params![id, hash])?;
     let mut ids = BTreeSet::new();
     for mut group in groups {
-        // In the order of the records: the game, and then the sites by their priority.
+        // In the order of the records: the games by their position, and then the sites by their priority.
         group.sort_unstable();
         let dance = group.iter().map(|&index| &found[index]);
         insert(
@@ -107,16 +107,20 @@ pub fn settle_chart(conn: &Connection, player: &str, hash: &str) -> Result<(), E
 /// All records of a player on a chart or course, with the one whose values win first.
 fn records(conn: &Connection, id: i64, player: &str, hash: &str) -> Result<Vec<Found>, Error> {
     let mut found = Vec::new();
-    let sql = "SELECT *, id AS record, NULL AS receive_time, NULL AS display_name FROM score_file WHERE player = ? AND hash = ?";
+    let sql = "SELECT score_file.*, score_file.id AS record, NULL AS receive_time, NULL AS display_name, game.path AS game
+        FROM score_file JOIN game_profile ON game_profile.id = score_file.profile
+            JOIN game ON game.path = game_profile.game
+        WHERE game_profile.player = ? AND score_file.hash = ? AND game.plays_enabled ORDER BY game.position, score_file.id";
     let mut files = conn.prepare_cached(sql)?;
     for file in files.query_map(params![id, hash], |row| {
-        from_row(row, Source::Game, row.get::<_, i64>("record")?.to_string())
+        let id = row.get::<_, i64>("record")?.to_string();
+        from_row(row, Source::Game(row.get("game")?), id)
     })? {
         found.push(file?);
     }
     let sql = "SELECT site_play.*, 'CHART' AS type, NULL AS play_time, NULL AS fail_offset_seconds, player_link.site
         FROM player_link
-            JOIN site_play ON site_play.player = player_link.site_player
+            JOIN site_play ON site_play.player = player_link.site_profile
             JOIN site ON site.path = player_link.site
         WHERE player_link.player = ? AND site_play.hash = ? AND site_play.judgments IS NOT NULL
         ORDER BY site.priority, site.path";
@@ -179,11 +183,14 @@ fn insert(
     let (Some(best), false) = (dance.first(), dance.iter().any(is_deleted)) else {
         return Ok(());
     };
-    let sites = dance.iter().filter_map(|found| match &found.record.source {
-        Source::Site(site) => Some(site),
-        Source::Game | Source::Deletion => None,
-    });
-    let sites = sites.collect::<Vec<_>>();
+    let (mut games, mut sites) = (Vec::new(), Vec::new());
+    for found in dance {
+        match &found.record.source {
+            Source::Game(game) => games.push(game),
+            Source::Site(site) => sites.push(site),
+            Source::Deletion => {}
+        }
+    }
     let play_ms = best.record.play_ms;
     let receive_ms = dance.iter().filter_map(|found| found.record.receive_ms);
     let receive_ms = receive_ms.min();
@@ -199,15 +206,16 @@ fn insert(
         let time = milliseconds.and_then(|time| jiff::Timestamp::from_millisecond(time).ok());
         time.map(time::text)
     };
-    let sites = serde_json::to_string(&sites).map_err(|error| error::internal(&error))?;
+    let json =
+        |paths: &[&String]| serde_json::to_string(paths).map_err(|error| error::internal(&error));
     let values = &best.values;
     let display_name = dance
         .iter()
         .find_map(|found| found.values.display_name.as_ref());
     let sql = "INSERT INTO play
-        (path, player, type, hash, play_time, receive_time, sites, display_name, score_percent, ex_score_percent,
+        (path, player, type, hash, play_time, receive_time, games, sites, display_name, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     conn.prepare_cached(sql)?.execute(params![
         format!("{path}/plays/{id}"),
         player,
@@ -215,7 +223,8 @@ fn insert(
         hash,
         text(play_ms),
         text(receive_ms),
-        sites,
+        json(&games)?,
+        json(&sites)?,
         display_name,
         values.score_percent,
         values.ex_score_percent,
@@ -239,7 +248,7 @@ pub fn remember_deleted(
     let json = play.judgments.as_option().map(serde_json::to_string);
     let json = json.transpose().map_err(|error| error::internal(&error))?;
     let time = |at: Option<&buffa_types::google::protobuf::Timestamp>| {
-        at.and_then(crate::site_player::text_of)
+        at.and_then(crate::site_profile::text_of)
     };
     let kind = play.r#type.and_then(|kind| kind.as_known());
     let sql = "INSERT INTO deleted_play

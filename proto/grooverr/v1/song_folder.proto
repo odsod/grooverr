@@ -1,0 +1,110 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/rules.proto";
+
+// A directory on the server with packs, such as the `songs` of DeadSync. The library is all packs of all song folders.
+//
+// A pack is directly in it, such as `ITL Online 2024/`, or in a folder for its series, such as `ITL/ITL Online 2024/`.
+//
+// Most people have one, and need not think of it. More are for songs on two disks, or for two games that each have songs of their own.
+// Each download names the one that it goes to. The first one by `position` wins if a playlist names a pack that several of them have.
+//
+// It is not part of a Game. Several games can read one song folder, or none, and Grooverr does not know which do.
+//
+// Grooverr reads it when it is added, at the start of the server, when a file changes, and once a day, and only what is new or changed. To read
+// it now, such as when a new song does not show, call RefreshSongFolder.
+message SongFolder {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/song-folder"
+    singular: "song-folder"
+    plural: "song-folders"
+    pattern: "song-folders/{song_folder_id}"
+  };
+  // The ID is made from the first `display_name`, such as `deadsync-songs-5b0c1e`, and stays when the name changes.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When somebody added it.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When somebody last changed its name, directory or position.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // A name for people, such as `NAS`. If nobody chooses one, it is made from the directory. No two have the same.
+  string display_name = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // If it can be read, and if Grooverr is reading it.
+  State state = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // If a song folder can be read, and if Grooverr is reading it. More values can be added.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // It is read for the first time, and not all of its songs are in answers yet.
+    INITIALIZING = 1;
+    // All is read.
+    ACTIVE = 2;
+    // Grooverr looks for changes and reads them. Answers have what was read until now.
+    UPDATING = 3;
+    // It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
+    // were. Grooverr tries again by itself, or at once with RefreshSongFolder.
+    FAILED = 4;
+  }
+
+  // What a person must correct. For `FAILED`, it says why. In another state the folder can be read, such as with `STORAGE_LOW`, or with `STORAGE_FAILED` for one folder in it.
+  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "song_folder.problems"
+    message: "`problems` says why if `state` is `FAILED`"
+    expression: "this.state != 4 || this.problems.size() > 0"
+  };
+  // The full path on the server, such as `/data/songs`. In a container, it is the path inside it. It must be one of the
+  // `data_directories` of the Library or below one, and not inside another song folder, or around one. If CreateSongFolder leaves it out, it is the place for new
+  // songs, such as `/data/songs`. An answer always has it.
+  string directory = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(absolute_path) = true
+  ];
+  // Its place among the song folders: 1 is the first. A new one is the last. To write it moves this one there, and the others make room.
+  int32 position = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 1
+  ];
+  // Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or deleted. All else works.
+  // With `NOT_WRITABLE` in `problems`, the rights of the files are wrong. Without it, the directory is mounted as read-only, and all is as the person
+  // wants it. Not set until Grooverr has looked at it for the first time.
+  bool writable = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The free space on its disk. Not set if it cannot be read.
+  int64 free_bytes = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
+  // How many packs are in it.
+  int32 pack_count = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many songs are in it. DetectSongFolders leaves it out, because it does not read the songs.
+  int32 song_count = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many new or changed songs must still be read: the progress of `INITIALIZING` and `UPDATING`. 0 if all are.
+  int32 pending_song_count = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // When it was last read to the end. Not set before the first time.
+  google.protobuf.Timestamp refresh_time = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
+  int64 size_bytes = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
+}

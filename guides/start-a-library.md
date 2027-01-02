@@ -17,21 +17,25 @@ export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
 - The first `grooverr` is the name of the container. `docker ps` shows it.
 - With systemd, the command is `sudo -u grooverr GROOVERR_CONFIG_DIR=/var/lib/grooverr grooverr create-api-key alice "Laptop agent"`.
 - If you have a file with a key from before, use that one.
-- If there is no user yet, ask the person to open the page and make the first one.
+- If there is no user yet, begin with the guide "Set up Grooverr" (`/docs/guides/set-up`).
 - If you are on another computer, ask the person to make a key with the role Editor in Settings, under "Account", and to save it in that file.
 
 ## 2. Look at the library
 
-Page: `/docs/GetLibrary,ListSites`
+Page: `/docs/ListSongFolders,ListSites`
 
-Call `GetLibrary` with `library`:
+Call `ListSongFolders`. If there is none, do step 4 of the guide "Set up Grooverr" (`/docs/guides/set-up`) first. It needs the role Admin: with another role, ask the
+person to do it in Settings, under "Games and songs".
 
-- `writable` is not true: nothing can be downloaded. Tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
+For each song folder:
+
+- `writable` is not true: nothing can be downloaded to it. If it is so for all, tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
 - `problems` has something: download nothing. `WRONG_DIRECTORY` means that the packs are probably in another folder. Tell the person what `message` says, and wait until it is corrected.
 - `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
+- If several can be written, ask the person in which one the new packs must be. Each download names its `song_folder`.
 - `freeBytes` is the space on the disk. Never plan to use all of it.
 
-Then call `ListSites`. **While one has the `state` `CREATING`, do not search.** It is being read, which takes some minutes after the first start, and until then packs have
+Then call `ListSites`. **While one has the `state` `INITIALIZING`, do not search.** It is being read, which takes some minutes after the first start, and until then packs have
 no levels, tags or step artists, or wrong dates. Ask the person your questions in the meantime. If one is `SUSPENDED` or `FAILED`, go on without it, and say so.
 
 ## 3. Ask the person

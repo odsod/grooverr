@@ -12,21 +12,29 @@ Grooverr is a self-hosted server for your simfile library. Think Jellyfin and So
 
 ## Try it
 
-You need Docker and a folder with songs. Put the path of that folder in the third line:
+You need Docker, and DeadSync, ITGmania or only a folder with songs. Put the path of the data folder of your game in the fourth line, such as `~/.local/share/deadsync`
+or `~/.itgmania`:
 
 ```sh
 docker run --detach --name grooverr --publish 9481:9481 \
+  --user "$(id -u):$(id -g)" \
   --volume grooverr:/config \
-  --volume /path/to/Songs:/data/packs:ro \
+  --volume /path/to/deadsync:/data/deadsync:ro \
   ghcr.io/odsod/grooverr
 ```
 
-Open <http://localhost:9481> and choose a name and a password. Your songs show while Grooverr reads them.
+Open <http://localhost:9481> and choose a name and a password. Grooverr shows the games and the songs that it found. Say which to use, and who you are.
 
-`:ro` means that Grooverr can only read the folder, so it cannot change your songs. On Fedora and other systems with SELinux, add
+Songs in another place, or a second game, are one more line: `--volume /path/to/songs:/data/songs:ro`. Grooverr looks in all that is below `/data`.
+
+`:ro` means that Grooverr can only read the folder, so it cannot change your files. Without it, hearts, playlists and downloads work too. On Fedora and other systems with SELinux, add
 `--security-opt label=disable`.
 
-Grooverr runs as user 1000, so that user must be able to read the folder.
+Or give this to your coding agent. It finds the game, and asks before it starts or adds anything:
+
+```text
+Set up Grooverr on this computer for me. Read https://raw.githubusercontent.com/odsod/grooverr/main/guides/set-up.md first, and follow it.
+```
 
 To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 
@@ -52,14 +60,13 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
   <img src="docs/screenshots/phone.png" width="31.9%" alt="The library on a phone">
 </p>
 
-Hearts, playlists and scores need DeadSync. With ITGmania you can search, listen and download.
+Grooverr reads and writes the files of DeadSync. Of ITGmania, StepMania 5 and Project OutFox it only reads: your scores and hearts show, and you can search, listen and download.
 
 ## Keep it
 
-The command above is enough to look around. To make playlists and download packs, Grooverr must write to the folders of the game.
-[Install Grooverr](guides/install.md) has a Compose file for that, and a service for systemd. It also has the settings, backups and upgrades. Your own server shows the same guide at `/docs/guides/install`.
+The command above is enough to look around. [Install Grooverr](guides/install.md) has a Compose file and a service for systemd, with the settings, backups and upgrades. Your own server shows the same guide at `/docs/guides/install`.
 
-**No songs yet?** Start with empty folders, and make the first user. The empty library then shows a prompt for your coding agent. It asks what you like
+**No songs yet?** Start with an empty folder, and say yes to the new song folder. The empty library then shows a prompt for your coding agent. It asks what you like
 to play, proposes some packs, and gets those that you agree to.
 
 Grooverr changes a pack only when you ask it to correct one, and it keeps the original.

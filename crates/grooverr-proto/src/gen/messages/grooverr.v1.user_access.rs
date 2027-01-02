@@ -26,6 +26,11 @@ pub struct UserAccess {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
+    /// The user.
+    ///
+    /// Field 5: `user`
+    #[serde(rename = "user", skip_serializing_if = "::core::option::Option::is_none")]
+    pub user: ::core::option::Option<::buffa::alloc::string::String>,
     /// What they can do. `MEMBER` for a new user, but `ADMIN` for the first one.
     ///
     /// Field 3: `role`
@@ -51,6 +56,7 @@ impl ::core::fmt::Debug for UserAccess {
         f.debug_struct("UserAccess")
             .field("path", &self.path)
             .field("update_time", &self.update_time)
+            .field("user", &self.user)
             .field("role", &self.role)
             .field("player", &self.player)
             .finish()
@@ -72,6 +78,16 @@ impl UserAccess {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.path = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::user`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_user(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.user = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -183,6 +199,9 @@ impl ::buffa::Message for UserAccess {
         if let Some(ref v) = self.player {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -209,6 +228,9 @@ impl ::buffa::Message for UserAccess {
         }
         if let Some(ref v) = self.player {
             ::buffa::types::put_string_field(4u32, v, buf);
+        }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(5u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -263,6 +285,16 @@ impl ::buffa::Message for UserAccess {
                     buf,
                 )?;
             }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.user.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -275,6 +307,7 @@ impl ::buffa::Message for UserAccess {
         self.update_time = ::buffa::MessageField::none();
         self.role = ::core::option::Option::None;
         self.player = ::core::option::Option::None;
+        self.user = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

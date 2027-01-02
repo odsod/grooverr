@@ -61,6 +61,11 @@ async fn existing_library_ac3_one_form() {
     let user = json!({"id": "ann", "user": {"password": PASSWORD}});
     nobody.call("CreateUser", user).await.unwrap();
     let ann = nobody.log_in("users/ann", PASSWORD).await;
+    // What was found is confirmed as it is.
+    let found = ann.call("DetectSongFolders", json!({})).await.unwrap();
+    assert_eq!(found["songFolders"].as_array().unwrap().len(), 1);
+    let new = json!({"song_folder": found["songFolders"][0]});
+    ann.call("CreateSongFolder", new).await.unwrap();
     let songs = async || {
         let all = json!({"parent": "packs/-"});
         ann.call("ListSongs", all).await.unwrap()["totalSize"].clone()
@@ -138,7 +143,7 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
         .with_charts(new)
         .write(&packs.join("Pack"));
     let ini = "[Group]\nVersion=1\nSyncOffset=ITG\n";
-    let profile = folder.path().join("profiles/Ann");
+    let profile = folder.path().join("save/profiles/Ann");
     let playlists = folder.path().join("playlists");
     for (folder, file, text) in [
         (packs.join("Pack"), "Pack.ini", ini),
@@ -155,7 +160,7 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
         fs::write(folder.join(file), text).unwrap();
     }
     deadsync_judge::write_score(&profile, HASH, &ScoreFile::default()).unwrap();
-    let of_the_user = [&packs, &folder.path().join("profiles"), &playlists].map(Clone::clone);
+    let of_the_user = [&packs, &folder.path().join("save/profiles"), &playlists].map(Clone::clone);
     let before = of_the_user.each_ref().map(|folder| tree(folder));
     set_writable(&of_the_user, false);
     assert!(fs::write(packs.join("x"), "").is_err());
@@ -270,7 +275,7 @@ async fn existing_library_ac7_the_game_needs_no_grooverr() {
 /// The files of the players and the playlists.
 fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut found = BTreeMap::new();
-    let mut folders = vec![folder.join("profiles"), folder.join("playlists")];
+    let mut folders = vec![folder.join("save/profiles"), folder.join("playlists")];
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();
@@ -304,6 +309,22 @@ async fn a_song_that_cannot_be_read_stays() {
 }
 
 #[tokio::test]
+async fn a_pack_that_cannot_be_read_is_a_problem_of_its_song_folder() {
+    let server = TestServer::start().await;
+    for pack in ["Pack", "Other"] {
+        TestSong::new("Song").write(&server.packs().join(pack));
+    }
+    let pack = server.packs().join("Pack");
+    fs::set_permissions(&pack, fs::Permissions::from_mode(0o000)).unwrap();
+    server.refresh().await;
+    // Before the right is back, because then the watcher reads it again.
+    let song_folder = server.song_folder().await;
+    fs::set_permissions(&pack, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(song_folder["state"], "ACTIVE");
+    assert_eq!(song_folder["problems"][0]["directory"], json!(pack));
+}
+
+#[tokio::test]
 async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
@@ -314,7 +335,7 @@ async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
     server.refresh().await;
     server.read_small_folders().await;
-    assert_eq!(server.library().await["state"], "FAILED");
+    assert_eq!(server.song_folder().await["state"], "FAILED");
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
     assert_eq!(fs::read_to_string(list).unwrap(), "Pack/Song\n");
@@ -345,7 +366,7 @@ async fn existing_library_ac11_nothing_left_is_a_problem_and_not_a_change() {
     assert!(before.iter().all(|list| list.len() == 1), "{before:?}");
     assert_eq!(issues.len(), 0, "{issues:?}");
 
-    let names = ["profiles", "courses", "playlists"];
+    let names = ["save/profiles", "courses", "playlists"];
     let folders = names.map(|name| server.folder().join(name));
     let away = names.map(|name| server.folder().join(format!("{name}-away")));
     let gone = || {

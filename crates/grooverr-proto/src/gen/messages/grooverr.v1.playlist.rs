@@ -5,16 +5,18 @@
 /// in a row, use a Course.
 ///
 /// It belongs to one player, or to everybody, because the game has these two places for the files:
-/// - With a `player`, it is in the profile of that player, and the game shows it only to them.
-/// - Without one, it is in the data folder of the game, and the game shows it to everybody.
+/// - With a `player`, it is in their profile in the `game`, and the game shows it only to them.
+/// - Without one, it is in the data folder of the `game`, which shows it to everybody.
+///
+/// A playlist is in one game. To have it in two, make one in each.
 ///
 /// It is for:
 /// - Songs for an evening or a goal, that a person or an agent has put together.
 /// - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
 ///   `Not for me` says what to leave out. See PlaylistService.
 ///
-/// It is a file of the game, so a person can also make or change it without Grooverr. A song that the library does
-/// not have stays on it, as `unresolved_song`.
+/// It is a file of the game, so a person can also make or change it without Grooverr. It names a pack by its folder: if several song folders have that pack, the
+/// first one counts. A song that the library does not have stays on it, as `unresolved_song`.
 ///
 /// To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
 /// and `in_playlist()`.
@@ -22,7 +24,7 @@
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Playlist {
-    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
+    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name, the game and the profile in it.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
@@ -72,6 +74,12 @@ pub struct Playlist {
     /// Field 6: `player`
     #[serde(rename = "player", skip_serializing_if = "::core::option::Option::is_none")]
     pub player: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The game that shows it. It is chosen in CreatePlaylist and stays. If not set there, it is the first one where the `player`
+    /// has a profile that can be written, or for everybody the first one that can be written. Without any, CreatePlaylist fails with `READ_ONLY`. An answer always has it.
+    ///
+    /// Field 10: `game`
+    #[serde(rename = "game", skip_serializing_if = "::core::option::Option::is_none")]
+    pub game: ::core::option::Option<::buffa::alloc::string::String>,
     /// How many songs it has.
     ///
     /// Field 7: `song_count`
@@ -114,6 +122,7 @@ impl ::core::fmt::Debug for Playlist {
             .field("display_name", &self.display_name)
             .field("etag", &self.etag)
             .field("player", &self.player)
+            .field("game", &self.game)
             .field("song_count", &self.song_count)
             .field("view", &self.view)
             .field("sections", &self.sections)
@@ -166,6 +175,16 @@ impl Playlist {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.player = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::game`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_game(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.game = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -302,6 +321,9 @@ impl ::buffa::Message for Playlist {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.game {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -353,6 +375,9 @@ impl ::buffa::Message for Playlist {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(ref v) = self.game {
+            ::buffa::types::put_string_field(10u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -461,6 +486,16 @@ impl ::buffa::Message for Playlist {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.sections.push(elem);
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.game.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -478,6 +513,7 @@ impl ::buffa::Message for Playlist {
         self.song_count = ::core::option::Option::None;
         self.view = ::core::option::Option::None;
         self.sections.clear();
+        self.game = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -12,17 +12,17 @@ import { useColumns } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { dayText } from "@/discover/format";
 import { useSiteNames } from "@/discover/use-catalogue";
-import { type SitePlayer, SitePlayer_State, SitePlayerSchema } from "@/gen/api/grooverr/v1/site_player_pb";
-import { aboutText, stateText } from "@/players/site-player-words";
-import { isReading, useSitePlayer, useSitePlayerChanges } from "@/players/use-site-players";
+import { type SiteProfile, SiteProfile_State, SiteProfileSchema } from "@/gen/api/grooverr/v1/site_profile_pb";
+import { aboutText, stateText } from "@/players/site-profile-words";
+import { isReading, useSiteProfile, useSiteProfileChanges } from "@/players/use-site-profiles";
 import { useIsEditor } from "@/playlists/use-can-change";
 
-type PlayerLine = { player: SitePlayer; site: string };
+type PlayerLine = { player: SiteProfile; site: string };
 
 const helper = createColumnHelper<Features, PlayerLine>();
 
 /** Not each site says it. */
-const hasPlayCount = (player: SitePlayer) => isFieldSet(player, SitePlayerSchema.field.playCount);
+const hasPlayCount = (player: SiteProfile) => isFieldSet(player, SiteProfileSchema.field.playCount);
 
 const lastOf = ({ player: { lastReceiveTime } }: PlayerLine) => (lastReceiveTime ? dayText(lastReceiveTime) : "");
 
@@ -35,7 +35,7 @@ const COLUMNS = helper.columns([
       width: 10,
       isName: true,
       words: ({ player }) =>
-        isReading(player) || player.state === SitePlayer_State.FAILED ? (stateText(player) ?? "") : "",
+        isReading(player) || player.state === SiteProfile_State.FAILED ? (stateText(player) ?? "") : "",
     },
   }),
   helper.accessor(({ site }) => site, {
@@ -64,14 +64,14 @@ const COLUMNS = helper.columns([
 ]);
 
 /** Players of the sites. Those that Grooverr reads lead to what they played. */
-export function PlayerList({ players }: { players: SitePlayer[] }) {
-  const { watch } = useSitePlayerChanges();
+export function PlayerList({ players }: { players: SiteProfile[] }) {
+  const { watch } = useSiteProfileChanges();
   const canWatch = useIsEditor();
   const nameOf = useSiteNames();
   const { table, layout, menu, measure } = useColumns({
-    kind: "site-players",
+    kind: "site-profiles",
     columns: COLUMNS,
-    rows: players.map((player) => ({ player, site: nameOf(player.path.split("/players/")[0] ?? "") })),
+    rows: players.map((player) => ({ player, site: nameOf(player.path.split("/profiles/")[0] ?? "") })),
     getRowId: ({ player }) => player.path,
     actions: 9.25,
   });
@@ -84,7 +84,7 @@ export function PlayerList({ players }: { players: SitePlayer[] }) {
         <tbody className="block">
           {table.getRowModel().rows.map((row) => {
             const { player } = row.original;
-            const isRead = player.state !== SitePlayer_State.STATE_UNSPECIFIED;
+            const isRead = player.state !== SiteProfile_State.STATE_UNSPECIFIED;
             return (
               <TableRow
                 key={row.id}
@@ -107,7 +107,7 @@ export function PlayerList({ players }: { players: SitePlayer[] }) {
   );
 }
 
-type PlayerButtonsProps = { player: SitePlayer; isSaving: boolean; onWatch: (monitored: boolean) => void };
+type PlayerButtonsProps = { player: SiteProfile; isSaving: boolean; onWatch: (monitored: boolean) => void };
 
 function PlayerButtons({ player, isSaving, onWatch }: PlayerButtonsProps) {
   const { displayName, pageUrl, monitored } = player;
@@ -136,7 +136,7 @@ function PlayerButtons({ player, isSaving, onWatch }: PlayerButtonsProps) {
 
 /** Who it is whose songs show, and if there can be more soon. */
 export function OpenedPlayer({ path }: { path: string }) {
-  const { data: player } = useSitePlayer(path);
+  const { data: player } = useSiteProfile(path);
   if (!player) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 text-muted-foreground">

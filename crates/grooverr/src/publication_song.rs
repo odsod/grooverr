@@ -8,7 +8,7 @@ use std::{
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{
-    id::{from_name_alone, sha256},
+    id::{self, from_name_alone, sha256},
     text::fold,
 };
 use grooverr_proto::v1::{
@@ -506,6 +506,7 @@ fn build_song(
     library: &mut release::Library<'_>,
 ) -> Result<Option<PublicationSong>, Error> {
     let mut song = PublicationSong {
+        publication: id::parent(&path),
         path: Some(path),
         display_name: Some(builder.title().to_owned()),
         artist: builder.artist().map(ToOwned::to_owned),

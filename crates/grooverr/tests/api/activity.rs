@@ -3,7 +3,7 @@
 use reqwest::header::AUTHORIZATION;
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer};
+use crate::support::{self, Client, PASSWORD, TestServer};
 
 async fn list(client: &Client, request: Json) -> Vec<Json> {
     let answer = client.call("ListActivities", request).await.unwrap();
@@ -47,14 +47,14 @@ async fn activity_visibility_own_keys_and_logins() {
     let (member, editor, admin) = (server.member(), server.editor(), server.admin());
 
     let playlist_path = create_playlist(member, "Public").await;
-    let refresh = json!({"path": "library"});
-    member.call("RefreshLibrary", refresh).await.unwrap();
+    let refresh = json!({"path": support::song_folder()});
+    member.call("RefreshSongFolder", refresh).await.unwrap();
     let (ann, session, key) = ann_with_key(&server).await;
 
     for client in [member, editor] {
         let filter = format!("changes.exists(c, c.resource == \"{playlist_path}\")");
         assert_eq!(filtered(client, &filter).await.len(), 1);
-        let refreshed = filtered(client, "method == \"RefreshLibrary\"").await;
+        let refreshed = filtered(client, "method == \"RefreshSongFolder\"").await;
         assert_eq!(refreshed[0]["changeCount"], 0);
         assert!(refreshed[0].get("changes").is_none());
     }

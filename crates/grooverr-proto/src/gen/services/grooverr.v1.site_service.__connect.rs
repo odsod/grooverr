@@ -320,7 +320,7 @@ pub trait SiteService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Asks a site again for what Grooverr has saved of it, such as its packs and their numbers. It answers at once, and the reading goes on
     /// in the background: the site is `UPDATING` until it is done. Without it, Grooverr reads them again after a day. A site that is `SUSPENDED` is asked
-    /// at its `retry_time`. What was saved stays until then. For the plays of one person, call RefreshSitePlayer.
+    /// at its `retry_time`. What was saved stays until then. For the plays of one person, call RefreshSiteProfile.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

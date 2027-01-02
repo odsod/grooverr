@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Dialog = Primitive.Root;
+export const DialogTrigger = Primitive.Trigger;
 
 type DialogContentProps = ComponentProps<typeof Primitive.Content> & { title: string };
 

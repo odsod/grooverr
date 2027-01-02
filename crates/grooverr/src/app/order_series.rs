@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeSet, HashSet},
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 
 use grooverr_deadsync::series::{LAST_POSITION, join};
@@ -48,15 +48,14 @@ pub(crate) async fn order_series(
     caller: &Caller,
     request: OrderSeriesRequest,
 ) -> Result<OrderSeriesResponse, Error> {
-    let root = app.config.packs_dir.clone();
     if request.validate_only.unwrap_or_default() {
         // It changes nothing, so it does not wait for a refresh.
-        let plan = app.db.read(move |conn| plan(conn, &root, &request)).await?;
+        let plan = app.db.read(move |conn| plan(conn, &request)).await?;
         return Ok(plan.answer);
     }
     let _only_one = app.refreshing.lock().await;
     let files = app.files.lock().await;
-    let plan = app.db.read(move |conn| plan(conn, &root, &request)).await?;
+    let plan = app.db.read(move |conn| plan(conn, &request)).await?;
     let Plan {
         answer,
         planned,
@@ -90,24 +89,26 @@ pub(crate) async fn order_series(
         })
         .await?;
     // The hearts follow. It is the same as every 30 seconds, so nothing is lost if it fails here.
-    let players = app.db.read(player::folders).await?;
-    favorite::read_files(app, &files, Some(&players)).await?;
+    let profiles = app.db.read(player::profiles).await?;
+    favorite::read_files(app, &files, &profiles).await?;
     Ok(answer)
 }
 
-fn plan(conn: &Connection, root: &Path, request: &OrderSeriesRequest) -> Result<Plan, Error> {
+fn plan(conn: &Connection, request: &OrderSeriesRequest) -> Result<Plan, Error> {
     let all = series::all(conn)?;
     let ordered = new_order(&all, request)?;
     let mut changed = Vec::new();
     for old in &all {
         let place = ordered.iter().position(|series| series.path == old.path);
         let position = place.and_then(|place| ordered[place].position);
-        let sql = "SELECT id, place FROM pack WHERE series = ? AND series_position IS NOT ? ORDER BY path";
+        let sql = "SELECT pack.id, song_folder.directory, pack.place
+            FROM pack JOIN song_folder ON song_folder.path = pack.song_folder
+            WHERE pack.series = ? AND pack.series_position IS NOT ? ORDER BY pack.path";
         let mut packs = conn.prepare_cached(sql)?;
         let packs = packs.query_map(params![old.path, position], |row| {
             Ok(PackChange {
                 id: row.get(0)?,
-                folder: root.join(row.get::<_, String>(1)?),
+                folder: PathBuf::from(row.get::<_, String>(1)?).join(row.get::<_, String>(2)?),
                 position,
             })
         })?;

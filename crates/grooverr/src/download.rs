@@ -40,6 +40,7 @@ use crate::{
         work::blocking,
     },
     site::answer,
+    song_folder,
 };
 
 /// The folder in [`staging`] for the files that somebody uploaded.
@@ -51,9 +52,10 @@ const CHUNKS: usize = 8;
 
 const PACKS: &str = "COALESCE((SELECT json_group_array(pack.path ORDER BY pack.path)
     FROM download_pack JOIN pack ON pack.folder_name = download_pack.pack_folder COLLATE NOCASE
-    WHERE download_pack.download = download.id), '[]')";
+    WHERE download_pack.download = download.id AND iif(download.destination IS NULL, pack.is_first, pack.song_folder = download.destination)), '[]')";
 const SONG: &str = "(SELECT song.path FROM song JOIN pack ON pack.id = song.pack
     WHERE download.song_folder IS NOT NULL
+        AND iif(download.destination IS NULL, pack.is_first, pack.song_folder = download.destination)
         AND song.folder_name = download.song_folder COLLATE NOCASE
         AND song.pack_folder = download.pack_folder COLLATE NOCASE LIMIT 1)";
 
@@ -151,7 +153,7 @@ impl DownloadService for App {
         request: ServiceRequest<'_, CreateDownloadRequest>,
     ) -> ServiceResult<Download> {
         let request = request.to_owned_message();
-        let new = self.new_download(content_of(request)).await?;
+        let new = self.new_download(asked(request)).await?;
         let mut created = self.create_downloads(&ctx, vec![new]).await?;
         Response::ok(created.pop().expect("one for each"))
     }
@@ -162,19 +164,19 @@ impl DownloadService for App {
         request: ServiceRequest<'_, BatchCreateDownloadsRequest>,
     ) -> ServiceResult<BatchCreateDownloadsResponse> {
         let contents = request.to_owned_message().requests.into_iter();
-        let contents = contents.map(content_of).collect::<Vec<_>>();
+        let asked = contents.map(asked).collect::<Vec<_>>();
         let mut mistakes = Mistakes::default();
-        for (place, content) in contents.iter().enumerate() {
-            if let Content::Release(path) = content
+        for (place, asked) in asked.iter().enumerate() {
+            if let Some(Content::Release(path)) = &asked.content
                 && site_of(path).is_none()
             {
                 mistakes.add_missing(place, "download.release", path);
             }
         }
         mistakes.check()?;
-        let mut new = Vec::with_capacity(contents.len());
-        for content in contents {
-            new.push(self.new_download(content).await?);
+        let mut new = Vec::with_capacity(asked.len());
+        for asked in asked {
+            new.push(self.new_download(asked).await?);
         }
         Response::ok(BatchCreateDownloadsResponse {
             results: self.create_downloads(&ctx, new).await?,
@@ -194,41 +196,33 @@ impl DownloadService for App {
             .write(&caller, {
                 let path = path.clone();
                 move |tx, changes| {
-                    let found = tx
-                        .query_row(
-                            "SELECT id, display_name FROM download WHERE path = ?",
-                            [&path],
-                            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?)),
-                        )
-                        .optional()?;
-                    let Some((id, display_name)) = found else {
-                        return Err(error::not_found(&path));
-                    };
-                    let changed = tx.execute(
-                        "UPDATE download SET state = ?, problems = '[]', update_time = ?,
-                        downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
-                    WHERE id = ? AND state = ?",
-                        params![
-                            row::name(State::PENDING),
-                            time::now(),
-                            row::name(Type::Link),
-                            row::name(Type::Release),
-                            id,
-                            row::name(State::FAILED)
-                        ],
-                    )? > 0;
-                    if changed {
-                        changes.update(
-                            &path,
-                            display_name.as_deref().unwrap_or_default(),
-                            vec![
-                                "state".to_owned(),
-                                "problems".to_owned(),
-                                "downloaded_bytes".to_owned(),
-                            ],
-                        );
+                    let download = get(tx, &path)?;
+                    if download.state != Some(State::FAILED.into()) {
+                        return Ok((download, false));
                     }
-                    get(tx, &path).map(|download| (download, changed))
+                    let Some(song_folder) = &download.song_folder else {
+                        let why = "Its song folder is gone. Delete it, and create one to another song folder.";
+                        return Err(error::invalid_field("path", why));
+                    };
+                    destination(tx, song_folder)?;
+                    let sql = "UPDATE download SET state = ?, problems = '[]', update_time = ?,
+                            downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
+                        WHERE path = ?";
+                    let values = params![
+                        row::name(State::PENDING),
+                        time::now(),
+                        row::name(Type::Link),
+                        row::name(Type::Release),
+                        path,
+                    ];
+                    tx.execute(sql, values)?;
+                    let fields = ["state", "problems", "downloaded_bytes"];
+                    changes.update(
+                        &path,
+                        download.display_name.as_deref().unwrap_or_default(),
+                        fields.map(str::to_owned).to_vec(),
+                    );
+                    Ok((get(tx, &path)?, true))
                 }
             })
             .await?;
@@ -268,9 +262,8 @@ impl DownloadService for App {
     }
 }
 
-fn content_of(request: CreateDownloadRequest) -> Content {
-    let download = request.download.into_option().expect("required");
-    download.content.expect("required")
+fn asked(request: CreateDownloadRequest) -> Download {
+    request.download.into_option().expect("required")
 }
 
 /// The site of a release, if this version knows it.
@@ -280,7 +273,8 @@ fn site_of(release: &str) -> Option<String> {
 
 impl App {
     /// What is known about a download before it starts.
-    async fn new_download(&self, content: Content) -> Result<Download, Error> {
+    async fn new_download(&self, asked: Download) -> Result<Download, Error> {
+        let content = asked.content.expect("required");
         let (name, size) = match &content {
             Content::Url(url) => (Some(display_name_of_url(url)), None),
             Content::Release(path) => {
@@ -295,6 +289,7 @@ impl App {
         Ok(Download {
             display_name: name,
             content: Some(content),
+            song_folder: asked.song_folder,
             downloaded_bytes: Some(0),
             size_bytes: size,
             ..Download::default()
@@ -307,7 +302,6 @@ impl App {
         ctx: &RequestContext,
         downloads: Vec<Download>,
     ) -> Result<Vec<Download>, Error> {
-        let writable = check_writable(&self.config.packs_dir);
         let caller = Caller::of(ctx);
         let user = caller.signed_in().map(|user| user.user.clone());
         let created = self.db.write(caller, move |tx, changes| {
@@ -318,14 +312,17 @@ impl App {
                     Some(Content::Url(address) | Content::Release(address)) => address.clone(),
                     _ => unreachable!("a call cannot set it"),
                 };
-                let sql = "SELECT path FROM download WHERE ? IN (url, release)
+                let song_folder = download.song_folder.as_deref().expect("required");
+                destination(tx, song_folder)?;
+                let sql =
+                    "SELECT path FROM download WHERE ?1 IN (url, release) AND destination = ?2
                     AND state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
-                let existing = tx.query_row(sql, [&address], |row| row.get::<_, String>(0));
+                let existing =
+                    tx.query_row(sql, [&*address, song_folder], |row| row.get::<_, String>(0));
                 if let Some(path) = existing.optional()? {
                     created.push(get(tx, &path)?);
                     continue;
                 }
-                writable.clone().map_err(error::blocked_by_problem)?;
                 let path = insert(tx, &download, None)?;
                 let name = download.display_name.as_deref();
                 let id = address.rsplit('/').next().unwrap_or_default();
@@ -338,6 +335,17 @@ impl App {
         self.signals.downloads.wake();
         Ok(created)
     }
+}
+
+/// The directory of the song folder that the caller names, if songs can come into it.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or why nothing can be written there.
+fn destination(conn: &Connection, song_folder: &str) -> Result<PathBuf, Error> {
+    let directory = song_folder::directory_of(conn, song_folder)?;
+    check_writable(&directory)?;
+    Ok(directory)
 }
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {
@@ -363,6 +371,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {
         size_bytes: row.get("size_bytes")?,
         packs: row::json::<Vec<String>>(row, "packs")?.unwrap_or_default(),
         song: row.get("song")?,
+        song_folder: row.get("destination")?,
         ..Download::default()
     })
 }
@@ -419,8 +428,8 @@ pub(crate) fn insert(
     let now = time::now();
     conn.execute(
         "INSERT INTO download (display_name, type, state, problems, release, url, file_name,
-            source_file, user, downloaded_bytes, size_bytes, create_time, update_time)
-        VALUES (?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            source_file, user, downloaded_bytes, size_bytes, create_time, update_time, destination)
+        VALUES (?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         params![
             download.display_name.as_deref(),
             row::name(kind),
@@ -434,6 +443,7 @@ pub(crate) fn insert(
             download.size_bytes,
             &now,
             &now,
+            download.song_folder,
         ],
     )?;
     Ok(format!("downloads/{}", conn.last_insert_rowid()))

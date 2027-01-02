@@ -13,9 +13,12 @@ const KINDS: [RegExp, string][] = [
   [/\/api-keys\//, "the key"],
   [/\/sessions\//, "the login on"],
   [/^users\//, "the person"],
-  [/^sites\/[^/]+\/players\//, "the player on a site"],
+  [/^sites\/[^/]+\/profiles\//, "the player on a site"],
   [/^sites\//, "the site"],
   [/^downloads\//, "the download of"],
+  [/^song-folders\//, "the song folder"],
+  [/^games\/[^/]+$/, "the game"],
+  [/^games\//, "the profile of"],
   [/^library$/, "the library"],
 ];
 
@@ -40,7 +43,10 @@ export function wordsOf({ changes, changeCount }: Pick<Activity, "changes" | "ch
     return { what: "deleted the videos of", name: "the library", others: 0 };
   const kind = KINDS.find(([form]) => form.test(main.resource))?.[1] ?? "";
   // It is not there yet when somebody asks for it.
-  const verb = main.type === Type.CREATE && main.resource.startsWith("downloads/") ? "started" : VERBS[main.type];
+  const isStart = main.type === Type.CREATE && main.resource.startsWith("downloads/");
+  // No file is deleted.
+  const isTakenOut = main.type === Type.DELETE && /^(song-folders|games)\//.test(main.resource);
+  const verb = isStart ? "started" : isTakenOut ? "took out" : VERBS[main.type];
   return { what: `${verb} ${kind}`.trim(), name: main.displayName, others: changeCount - 1 };
 }
 

@@ -11,7 +11,7 @@
 /// library may not have.
 #[derive(Clone, Debug, Default)]
 pub struct PackView<'a> {
-    /// The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
+    /// The ID is made from the name of the folder and its song folder, such as `itl-online-2024-e29c1c`. The same pack in two song folders is two packs.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
@@ -53,6 +53,10 @@ pub struct PackView<'a> {
     ///
     /// Field 8: `folder_name`
     pub folder_name: ::core::option::Option<&'a str>,
+    /// The song folder that it is in. If that is not `writable`, the pack cannot be corrected or deleted.
+    ///
+    /// Field 27: `song_folder`
+    pub song_folder: ::core::option::Option<&'a str>,
     /// The series it belongs to, if any. To change it, write `series_display_name`.
     ///
     /// Field 9: `series`
@@ -64,7 +68,7 @@ pub struct PackView<'a> {
     ///
     /// Field 10: `series_display_name`
     pub series_display_name: ::core::option::Option<&'a str>,
-    /// The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// The name of the directory between the song folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
     /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
     /// from it (`SelectMusicSeriesSource`).
     ///
@@ -255,6 +259,13 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.folder_name = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            27u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.song_folder = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -482,6 +493,7 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             translit_title: self.translit_title.map(|s| s.to_string()),
             sort_title: self.sort_title.map(|s| s.to_string()),
             folder_name: self.folder_name.map(|s| s.to_string()),
+            song_folder: self.song_folder.map(|s| s.to_string()),
             series: self.series.map(|s| s.to_string()),
             series_display_name: self.series_display_name.map(|s| s.to_string()),
             series_folder_name: self.series_folder_name.map(|s| s.to_string()),
@@ -622,6 +634,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(v) = self.size_bytes {
             size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.song_folder {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -736,6 +751,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(v) = self.size_bytes {
             ::buffa::types::put_int64_field(26u32, v, buf);
         }
+        if let Some(ref v) = self.song_folder {
+            ::buffa::types::put_string_field(27u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -784,6 +802,9 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.folder_name {
             __map.serialize_entry("folderName", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.song_folder {
+            __map.serialize_entry("songFolder", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.series {
             __map.serialize_entry("series", __v)?;
@@ -926,7 +947,7 @@ impl PackOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
+    /// The ID is made from the name of the folder and its song folder, such as `itl-online-2024-e29c1c`. The same pack in two song folders is two packs.
     ///
     /// Field 1: `path`
     #[must_use]
@@ -995,6 +1016,13 @@ impl PackOwnedView {
     pub fn folder_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().folder_name
     }
+    /// The song folder that it is in. If that is not `writable`, the pack cannot be corrected or deleted.
+    ///
+    /// Field 27: `song_folder`
+    #[must_use]
+    pub fn song_folder(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().song_folder
+    }
     /// The series it belongs to, if any. To change it, write `series_display_name`.
     ///
     /// Field 9: `series`
@@ -1012,7 +1040,7 @@ impl PackOwnedView {
     pub fn series_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_display_name
     }
-    /// The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// The name of the directory between the song folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
     /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
     /// from it (`SelectMusicSeriesSource`).
     ///

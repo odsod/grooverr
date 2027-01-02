@@ -522,6 +522,43 @@ impl ::protovalidate_buffa::Validate for Play {
             }
         }
         {
+            let mut seen = ::std::collections::HashSet::with_capacity(self.games.len());
+            let dup = self.games.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(20i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("games")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
             let mut seen = ::std::collections::HashSet::with_capacity(self.sites.len());
             let dup = self.sites.iter().any(|item| { !seen.insert(item) });
             if dup {
@@ -565,56 +602,45 @@ impl ::protovalidate_buffa::Validate for Play {
                     reason = "closed enums need the Enumeration trait"
                 )]
                 use ::buffa::Enumeration as _;
+                if (::core::convert::AsRef::<
+                    str,
+                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
+                    .chars()
+                    .count() < 1usize
                 {
-                    static RE_PATTERN: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = RE_PATTERN
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new("^[0-9a-f]{16}$")
-                                .expect("the generator compiled this pattern")
-                        });
-                    if !re
-                        .is_match(
-                            ::core::convert::AsRef::<
-                                str,
-                            >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))),
-                        )
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("unresolved_chart")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::String),
-                                        key_type : None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("pattern")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.pattern"),
-                                message: ::std::borrow::Cow::Owned(
-                                    ::std::format!(
-                                        "value must match pattern /{}/", "^[0-9a-f]{16}$"
-                                    ),
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(6i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("unresolved_chart")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::String),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(14i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
+                            message: ::std::borrow::Cow::Owned(
+                                ::std::format!(
+                                    "value length must be at least {} characters", 1usize
                                 ),
-                                for_key: false,
-                            });
-                    }
+                            ),
+                            for_key: false,
+                        });
                 }
             }
             Some(__buffa::oneof::play::Played::UnresolvedCourse(v)) => {
@@ -623,58 +649,45 @@ impl ::protovalidate_buffa::Validate for Play {
                     reason = "closed enums need the Enumeration trait"
                 )]
                 use ::buffa::Enumeration as _;
+                if (::core::convert::AsRef::<
+                    str,
+                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
+                    .chars()
+                    .count() < 1usize
                 {
-                    static RE_PATTERN: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = RE_PATTERN
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new(
-                                    "^course-[0-9a-f]{16}$",
-                                )
-                                .expect("the generator compiled this pattern")
-                        });
-                    if !re
-                        .is_match(
-                            ::core::convert::AsRef::<
-                                str,
-                            >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))),
-                        )
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(7i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("unresolved_course")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::String),
-                                        key_type : None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("pattern")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.pattern"),
-                                message: ::std::borrow::Cow::Owned(
-                                    ::std::format!(
-                                        "value must match pattern /{}/", "^course-[0-9a-f]{16}$"
-                                    ),
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(7i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("unresolved_course")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::String),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(14i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
+                            message: ::std::borrow::Cow::Owned(
+                                ::std::format!(
+                                    "value length must be at least {} characters", 1usize
                                 ),
-                                for_key: false,
-                            });
-                    }
+                            ),
+                            for_key: false,
+                        });
                 }
             }
             Some(_) => {}
@@ -735,7 +748,7 @@ impl ::protovalidate_buffa::Validate for Play {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
+                            "`CHART` has a `chart`, and `COURSE` a `course`, or one of the `unresolved_` fields in their place",
                         ),
                         for_key: false,
                     });
@@ -788,7 +801,7 @@ impl ::protovalidate_buffa::Validate for Play {
             if !(((((self
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                == (0i64 as i64)) || (self.from_game.unwrap_or(false)))
+                == (0i64 as i64)) || ((((&self.games)).len() as i64) > (0i64 as i64)))
                 || ((((&self.sites)).len() as i64) > (0i64 as i64))))
             {
                 violations
@@ -797,7 +810,7 @@ impl ::protovalidate_buffa::Validate for Play {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.sites"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "a play is from the game, or from at least one of `sites`",
+                            "a play is from at least one of `games` or `sites`",
                         ),
                         for_key: false,
                     });
@@ -808,7 +821,8 @@ impl ::protovalidate_buffa::Validate for Play {
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
-                || (((self.play_time.is_set()) == (self.from_game.unwrap_or(false)))
+                || (((self.play_time.is_set())
+                    == ((((&self.games)).len() as i64) > (0i64 as i64)))
                     && ((self.receive_time.is_set())
                         == ((((&self.sites)).len() as i64) > (0i64 as i64))))))
             {
@@ -818,7 +832,7 @@ impl ::protovalidate_buffa::Validate for Play {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.times"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`play_time` is set if the play is `from_game`, and `receive_time` if it has `sites`, and only then",
+                            "`play_time` is set if the play has `games`, and `receive_time` if it has `sites`, and only then",
                         ),
                         for_key: false,
                     });
@@ -1350,6 +1364,43 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
             }
         }
         {
+            let mut seen = ::std::collections::HashSet::with_capacity(self.games.len());
+            let dup = self.games.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(20i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("games")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
             let mut seen = ::std::collections::HashSet::with_capacity(self.sites.len());
             let dup = self.sites.iter().any(|item| { !seen.insert(item) });
             if dup {
@@ -1393,56 +1444,45 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                     reason = "closed enums need the Enumeration trait"
                 )]
                 use ::buffa::Enumeration as _;
+                if (::core::convert::AsRef::<
+                    str,
+                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
+                    .chars()
+                    .count() < 1usize
                 {
-                    static RE_PATTERN: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = RE_PATTERN
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new("^[0-9a-f]{16}$")
-                                .expect("the generator compiled this pattern")
-                        });
-                    if !re
-                        .is_match(
-                            ::core::convert::AsRef::<
-                                str,
-                            >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))),
-                        )
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("unresolved_chart")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::String),
-                                        key_type : None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("pattern")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.pattern"),
-                                message: ::std::borrow::Cow::Owned(
-                                    ::std::format!(
-                                        "value must match pattern /{}/", "^[0-9a-f]{16}$"
-                                    ),
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(6i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("unresolved_chart")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::String),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(14i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
+                            message: ::std::borrow::Cow::Owned(
+                                ::std::format!(
+                                    "value length must be at least {} characters", 1usize
                                 ),
-                                for_key: false,
-                            });
-                    }
+                            ),
+                            for_key: false,
+                        });
                 }
             }
             Some(__buffa::view::oneof::play::Played::UnresolvedCourse(v)) => {
@@ -1451,58 +1491,45 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                     reason = "closed enums need the Enumeration trait"
                 )]
                 use ::buffa::Enumeration as _;
+                if (::core::convert::AsRef::<
+                    str,
+                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
+                    .chars()
+                    .count() < 1usize
                 {
-                    static RE_PATTERN: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = RE_PATTERN
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new(
-                                    "^course-[0-9a-f]{16}$",
-                                )
-                                .expect("the generator compiled this pattern")
-                        });
-                    if !re
-                        .is_match(
-                            ::core::convert::AsRef::<
-                                str,
-                            >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))),
-                        )
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(7i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("unresolved_course")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::String),
-                                        key_type : None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(6i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("pattern")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.pattern"),
-                                message: ::std::borrow::Cow::Owned(
-                                    ::std::format!(
-                                        "value must match pattern /{}/", "^course-[0-9a-f]{16}$"
-                                    ),
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(7i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("unresolved_course")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::String),
+                                    key_type : None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(14i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
+                            message: ::std::borrow::Cow::Owned(
+                                ::std::format!(
+                                    "value length must be at least {} characters", 1usize
                                 ),
-                                for_key: false,
-                            });
-                    }
+                            ),
+                            for_key: false,
+                        });
                 }
             }
             Some(_) => {}
@@ -1564,7 +1591,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
+                            "`CHART` has a `chart`, and `COURSE` a `course`, or one of the `unresolved_` fields in their place",
                         ),
                         for_key: false,
                     });
@@ -1618,7 +1645,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
             if !(((((self
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                == (0i64 as i64)) || (self.from_game.unwrap_or(false)))
+                == (0i64 as i64)) || ((((&self.games)).len() as i64) > (0i64 as i64)))
                 || ((((&self.sites)).len() as i64) > (0i64 as i64))))
             {
                 violations
@@ -1627,7 +1654,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.sites"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "a play is from the game, or from at least one of `sites`",
+                            "a play is from at least one of `games` or `sites`",
                         ),
                         for_key: false,
                     });
@@ -1638,7 +1665,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
-                || (((self.play_time.is_set()) == (self.from_game.unwrap_or(false)))
+                || (((self.play_time.is_set())
+                    == ((((&self.games)).len() as i64) > (0i64 as i64)))
                     && ((self.receive_time.is_set())
                         == ((((&self.sites)).len() as i64) > (0i64 as i64))))))
             {
@@ -1648,7 +1676,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("play.times"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`play_time` is set if the play is `from_game`, and `receive_time` if it has `sites`, and only then",
+                            "`play_time` is set if the play has `games`, and `receive_time` if it has `sites`, and only then",
                         ),
                         for_key: false,
                     });

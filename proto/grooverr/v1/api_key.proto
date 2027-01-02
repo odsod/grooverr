@@ -30,6 +30,11 @@ message ApiKey {
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
+  // Whose it is.
+  string user = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/user"
+  ];
   // What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower
   // role later.
   Role role = 4 [

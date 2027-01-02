@@ -9,8 +9,9 @@ import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
+import { useChosenPlayer } from "@/players/player-menu";
 import { PutOnPlaylist } from "@/playlists/add-many";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanChangeCourse, useCanMake } from "@/playlists/use-can-change";
 import { BarPlace } from "@/selection/bar-place";
 import { LevelStep } from "@/selection/level-step";
 import { type Level, levelWithin, type Line } from "@/selection/lines";
@@ -35,7 +36,8 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
   const [dialog, setDialog] = useState<"playlist" | "hearts" | "course">();
   const close = () => setDialog(undefined);
   const songs = [...new Set(lines.map(({ song }) => song))];
-  const canCourse = useIsEditor();
+  const canPlaylist = useCanMake()(useChosenPlayer());
+  const canCourse = useCanChangeCourse()();
   const isNone = lines.length === 0;
   const openDifficulty = useOpenDifficulty(open);
   const startAt = (all: Level[]) => levelWithin(all, openDifficulty() ?? Difficulty.HARD, levels);
@@ -46,8 +48,8 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
   const isLoved = canHeart.length > 0 && canHeart.every((line) => line.levels.some(({ chart }) => hearts?.has(chart)));
   const pressHeart = () => {
     const charts = canHeart.flatMap((line) => line.levels.map(({ chart }) => chart));
-    if (isLoved) change({ paths: charts.filter((chart) => hearts?.has(chart)), on: false });
-    else if (what === "chart") change({ paths: charts, on: true });
+    if (isLoved) change?.({ paths: charts.filter((chart) => hearts?.has(chart)), on: false });
+    else if (what === "chart") change?.({ paths: charts, on: true });
     else setDialog("hearts");
   };
   const [count, noun] = counted(lines.length, what).split(" ");
@@ -66,12 +68,13 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
         {/* A phone has no room for the word, and for two of the icons. */}
         {count} <span className="max-sm:sr-only">{noun}</span>
       </output>
-      <Button variant="outline" disabled={isNone} className="max-sm:px-2" onClick={() => setDialog("playlist")}>
-        <ListPlusIcon className="max-sm:hidden" />
-        Playlist
-      </Button>
-      {/* Without the hearts of now, nobody knows what a press means. */}
-      {hearts && (
+      {canPlaylist && (
+        <Button variant="outline" disabled={isNone} className="max-sm:px-2" onClick={() => setDialog("playlist")}>
+          <ListPlusIcon className="max-sm:hidden" />
+          Playlist
+        </Button>
+      )}
+      {change && (
         <Button
           variant="outline"
           disabled={canHeart.length === 0}
@@ -106,7 +109,7 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
             canAll
             goName={(hearted) => `Give ${counted(hearted, "heart")}`}
             onGo={(picks) => {
-              change({ paths: [...new Set(picks.map(({ chart }) => chart))], on: true });
+              change?.({ paths: [...new Set(picks.map(({ chart }) => chart))], on: true });
               close();
             }}
             isPending={false}

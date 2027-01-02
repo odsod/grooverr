@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { siteOf, sizeText } from "@/discover/format";
 import { useRelease, useSiteNames } from "@/discover/use-catalogue";
-import { useRetry, type Wanted } from "@/discover/use-downloads";
+import { useRetry } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import type { Site } from "@/gen/api/grooverr/v1/site_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet } from "@/playlists/use-can-change";
 import { isInTrouble } from "@/settings/site-words";
 import { useSites } from "@/settings/use-sites";
 
@@ -31,13 +31,13 @@ type DownloadProgressProps = {
   download: Download;
   /** All releases of the same thing, and how to get one, if the page knows them. */
   releases?: string[];
-  onGet?: ((wanted: Wanted) => void) | undefined;
+  onGet?: ((release: string) => void) | undefined;
 };
 
 /** How much has come, or a way to try again. */
 export function DownloadProgress({ download, releases = [], onGet }: DownloadProgressProps) {
   const retry = useRetry();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
   const { path, displayName, state, problems, downloadedBytes, sizeBytes } = download;
   const release = download.content.case === "release" ? download.content.value : "";
   const site = useSites().data?.find((each) => each.path === siteOf(release));
@@ -110,7 +110,7 @@ function OtherWays({ download, site, releases = [], onGet }: DownloadProgressPro
           releases
             .filter((release) => siteOf(release) !== site.path)
             .map((release) => (
-              <DropdownMenuItem key={release} onSelect={() => onGet({ release })}>
+              <DropdownMenuItem key={release} onSelect={() => onGet(release)}>
                 Get from {nameOf(siteOf(release))}
               </DropdownMenuItem>
             ))}

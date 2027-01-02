@@ -23,6 +23,14 @@ pub struct PublicationSong {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Its publication.
+    ///
+    /// Field 19: `publication`
+    #[serde(
+        rename = "publication",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub publication: ::core::option::Option<::buffa::alloc::string::String>,
     /// The artist. Not set if no site says.
     ///
     /// Field 3: `artist`
@@ -158,6 +166,7 @@ impl ::core::fmt::Debug for PublicationSong {
         f.debug_struct("PublicationSong")
             .field("path", &self.path)
             .field("display_name", &self.display_name)
+            .field("publication", &self.publication)
             .field("artist", &self.artist)
             .field("releases", &self.releases)
             .field("song", &self.song)
@@ -201,6 +210,16 @@ impl PublicationSong {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.display_name = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::publication`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_publication(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.publication = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -410,6 +429,9 @@ impl ::buffa::Message for PublicationSong {
         if let Some(v) = self.arrowcloud_weekly_play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.publication {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -472,6 +494,9 @@ impl ::buffa::Message for PublicationSong {
         }
         if let Some(v) = self.arrowcloud_weekly_play_count {
             ::buffa::types::put_int32_field(18u32, v, buf);
+        }
+        if let Some(ref v) = self.publication {
+            ::buffa::types::put_string_field(19u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -648,6 +673,18 @@ impl ::buffa::Message for PublicationSong {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            19u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .publication
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -672,6 +709,7 @@ impl ::buffa::Message for PublicationSong {
         self.other_publications.clear();
         self.repeat = ::core::option::Option::None;
         self.arrowcloud_weekly_play_count = ::core::option::Option::None;
+        self.publication = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

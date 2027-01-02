@@ -2,10 +2,10 @@
 
 use std::fs;
 
-use grooverr_proto::v1::Player;
+use grooverr_proto::v1::GameProfile;
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, assert_fits_rules, hash_of};
+use crate::support::{TestServer, assert_fits_rules, game, hash_of, profile_path};
 
 const TAG: &str = "sync-conflict-20270101-094500-ABCDEF2";
 
@@ -33,7 +33,7 @@ async fn players_ac14_hearts_only_in_a_conflict_copy_are_named() {
 
     let found = issues(&server).await;
     assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0]["resource"], player);
+    assert_eq!(found[0]["resource"], profile_path(&player));
     assert_eq!(found[0]["problem"]["file"], copy.to_str().unwrap());
     let named = message(&found[0]);
     assert!(
@@ -41,10 +41,10 @@ async fn players_ac14_hearts_only_in_a_conflict_copy_are_named() {
         "{named}"
     );
     assert!(named.ends_with("), 1 chart not in the library."), "{named}");
-    let me = json!({"path": "players/me"});
-    let answer = server.call("GetPlayer", me).await;
+    let profile = json!({"path": profile_path(&player)});
+    let answer = server.call("GetGameProfile", profile).await;
     assert_eq!(answer["problems"], json!([found[0]["problem"]]));
-    assert_fits_rules::<Player>(&answer);
+    assert_fits_rules::<GameProfile>(&answer);
 
     // The copy changes nothing by itself.
     let hearts = json!({"parent": "players/me"});
@@ -96,7 +96,10 @@ async fn players_ac14_a_conflict_copy_is_no_playlist() {
 
     let found = issues(&server).await;
     let resources = found.iter().map(|issue| &issue["resource"]);
-    assert_eq!(resources.collect::<Vec<_>>(), [&Json::Null, &json!(player)]);
+    assert_eq!(
+        resources.collect::<Vec<_>>(),
+        [&json!(game()), &json!(profile_path(&player))]
+    );
     assert!(
         found
             .iter()
@@ -123,7 +126,7 @@ async fn the_other_name_in_a_copy_of_a_profile_is_named() {
 
     let found = issues(&server).await;
     assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0]["resource"], player);
+    assert_eq!(found[0]["resource"], profile_path(&player));
     let named = message(&found[0]);
     assert!(
         named.ends_with("Only the copy has the name `Anna`."),

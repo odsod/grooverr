@@ -8,9 +8,8 @@
 /// job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
 ///
 /// Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
-/// a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or a site
-/// that is on. So are the `problems` of a pack, a player, a player of a site or a user. The others are about the server itself, and are only
-/// here, such as when the folder of the courses, playlists or players cannot be read.
+/// a copy of the `problems` of a resource: of a song folder, a pack, a game, a profile or a user, and of a download or a site that is on, if its state is `FAILED`. The others are about the server itself, and are only
+/// here, such as when the directory of its database is not kept.
 ///
 /// A song or course that cannot be read is not here, but in its own `problems`.
 #[derive(Clone, PartialEq, Default)]
@@ -24,7 +23,7 @@ pub struct HealthIssue {
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
     /// What has the problem, such as `sites/stepmania-online`. Not set for the server itself, such as when the
-    /// folder of the players cannot be read.
+    /// directory of its database is not kept.
     ///
     /// Field 2: `resource`
     #[serde(

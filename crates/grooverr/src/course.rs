@@ -2,7 +2,7 @@
 
 mod files;
 
-use std::{collections::HashMap, path::Path};
+use std::collections::HashMap;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -17,11 +17,13 @@ use rusqlite::{Connection, OptionalExtension, Row};
 pub use self::files::read_files;
 use crate::{
     app::App,
+    game,
     server::{
         caller::Caller,
         created,
         error::{self, Error, Mistake},
         files::file_name,
+        filter::{self, Field, Kind, Table},
         mask,
         media::{self, MediaFile},
         page::Page,
@@ -31,6 +33,23 @@ use crate::{
 };
 
 const SELECT: &str = "SELECT course.*, created.create_time FROM course LEFT JOIN created ON created.path = course.path";
+
+const TABLE: Table = Table {
+    fields: &[
+        Field {
+            name: "display_name",
+            sql: "course.display_name",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "game",
+            sql: "course.game",
+            kind: Kind::Path(Some(("game", "path"))),
+        },
+    ],
+    functions: &[],
+    lists: &[],
+};
 
 #[expect(
     refining_impl_trait,
@@ -48,12 +67,19 @@ impl CourseService for App {
 
     async fn list_courses(
         &self,
-        _: RequestContext,
+        ctx: RequestContext,
         request: ServiceRequest<'_, ListCoursesRequest>,
     ) -> ServiceResult<ListCoursesResponse> {
         let request = request.to_owned_message();
-        let page = Page::new(request.max_page_size, request.page_token.as_deref(), &[])?;
-        Response::ok(self.db.read(move |conn| list(conn, &page)).await?)
+        let caller = Caller::of(&ctx).clone();
+        let filter = request.filter.unwrap_or_default();
+        let page = Page::new(
+            request.max_page_size,
+            request.page_token.as_deref(),
+            &[&filter],
+        )?;
+        let read = move |conn: &Connection| list(conn, &caller, &filter, &page);
+        Response::ok(self.db.read(read).await?)
     }
 
     async fn create_course(
@@ -68,22 +94,25 @@ impl CourseService for App {
             .expect("required");
         let name = file_name("display_name", course.display_name.as_deref())?;
         let files = self.files.lock().await;
-        let root = self.config.courses_dir.clone();
-        let path = files::path_of(&format!("{name}.crs"));
-        let wanted_path = path.clone();
-        let entries = course.entries.clone();
-        let songs = self
-            .db
-            .read(move |conn| {
-                check_free(conn, &wanted_path)?;
-                check_entries(conn, &entries)
-            })
-            .await?;
+        let (game, entries) = (course.game.clone(), course.entries.clone());
+        let file = format!("{name}.crs");
+        let read = self.db.read(move |conn| {
+            let (game, folders) = match game {
+                Some(path) => {
+                    let folders = game::folders_of(&game::get(conn, &path)?)?;
+                    (path, folders)
+                }
+                None => game::default_of(conn, |folders| &folders.courses, "course.game")?,
+            };
+            check_free(conn, &files::path_of(&game, &file))?;
+            Ok((game, folders, check_entries(conn, &entries)?))
+        });
+        let (game, folders, songs) = read.await?;
         let fields = mask::fields(None, &course);
         let made = blocking(move || {
             let (bytes, _) =
                 course_core::update(b"", &course, &fields, &songs).map_err(fields_error)?;
-            files::create(&files, &root, &name, &bytes)
+            files::create(&files, &game, &folders, &name, &bytes)
         })
         .await?;
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
@@ -108,11 +137,10 @@ impl CourseService for App {
         let etag = course.etag.clone();
         let fields = mask::fields(request.update_mask.as_option(), &course);
         let files = self.files.lock().await;
-        let root = self.config.courses_dir.clone();
         let wanted = path.clone();
         let known = self
             .db
-            .read(move |conn| files::known(conn, &root, &wanted))
+            .read(move |conn| files::known(conn, &wanted))
             .await?;
         let known_etag = known.etag.clone();
         let current = blocking(move || files::read_again(&known)).await?;
@@ -164,11 +192,10 @@ impl CourseService for App {
     ) -> ServiceResult<Empty> {
         let path = request.to_owned_message().path.expect("required");
         let files = self.files.lock().await;
-        let root = self.config.courses_dir.clone();
         let wanted = path.clone();
         let old = self
             .db
-            .read(move |conn| files::known(conn, &root, &wanted))
+            .read(move |conn| files::known(conn, &wanted))
             .await?;
         let old = blocking(move || files::delete(&files, old)).await?;
         self.db
@@ -198,6 +225,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Course> {
         display_name: row.get("display_name")?,
         etag: row.get("etag")?,
         problems: row::problems(row)?,
+        game: row.get("game")?,
         translit_title: row.get("translit_title")?,
         scripter: row.get("scripter")?,
         description: row.get("description")?,
@@ -222,28 +250,20 @@ pub fn get(conn: &Connection, path: &str) -> Result<Course, Error> {
     with_entries(conn, course.ok_or_else(|| error::not_found(path))?)
 }
 
-/// The file for `/media/{path}/{kind}`, if there is one. It is in the folder of the courses, `root`.
+/// The file for `/media/{path}/{kind}`, if there is one.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(
-    conn: &Connection,
-    root: &Path,
-    path: &str,
-    kind: &str,
-) -> Result<Option<MediaFile>, Error> {
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
     let file = match kind {
         "banner" => "banner",
         "background" => "background",
         _ => return Ok(None),
     };
-    media::find(
-        conn,
-        root,
-        &format!("SELECT {file} FROM course WHERE path = ?"),
-        path,
-    )
+    let root = files::known(conn, path)?.folders.courses;
+    let sql = format!("SELECT ?1, {file} FROM course WHERE path = ?2");
+    media::find(conn, &sql, [&root.display().to_string(), path])
 }
 
 fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
@@ -261,6 +281,7 @@ fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
                 WHERE entry.song_folder IS NOT NULL
                     AND other.folder_name = entry.song_folder COLLATE NOCASE
                     AND (entry.pack_folder IS NULL OR other.pack_folder = entry.pack_folder COLLATE NOCASE)
+                    AND other.pack IN (SELECT id FROM pack WHERE is_first)
                 ORDER BY other.path LIMIT 1)
         WHERE course.path = ? ORDER BY entry.position";
     let mut entries = conn.prepare_cached(sql)?;
@@ -312,14 +333,21 @@ fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<Entry> {
     })
 }
 
-fn list(conn: &Connection, page: &Page) -> Result<ListCoursesResponse, Error> {
-    let count = "SELECT count(*) FROM course";
+fn list(
+    conn: &Connection,
+    caller: &Caller,
+    filter: &str,
+    page: &Page,
+) -> Result<ListCoursesResponse, Error> {
+    let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
+    let count = format!("SELECT count(*) FROM course WHERE {}", condition.sql);
     let limit = page.limit();
     let sql = format!(
-        "{SELECT} ORDER BY course.display_name IS NULL, course.display_name COLLATE NOCASE, course.path
-            {limit}"
+        "{SELECT} WHERE {} ORDER BY course.display_name IS NULL, course.display_name COLLATE NOCASE, course.path
+            {limit}",
+        condition.sql
     );
-    let found = page.read(conn, count, &sql, &[], from_row)?;
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
     let results = found.results.into_iter();
     let results = results.map(|course| with_entries(conn, course));
     Ok(ListCoursesResponse {

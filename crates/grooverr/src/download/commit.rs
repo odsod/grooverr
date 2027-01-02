@@ -1,4 +1,4 @@
-//! Moves what a download unpacked to its place in the library.
+//! Moves what a download unpacked to its place in the song folder.
 
 use std::{
     collections::HashMap,
@@ -18,11 +18,13 @@ use crate::{
 };
 
 /// Where a pack goes.
+#[derive(Debug, Clone)]
 pub(super) struct Destination {
-    /// The directory of the library.
+    /// The path of the song folder.
+    pub(super) song_folder: String,
     pub(super) directory: PathBuf,
-    /// The place of the pack in it, if the index has it already.
-    pub(super) pack: Option<String>,
+    /// The path and the place of the pack in it, if the index has it already.
+    pub(super) pack: Option<(String, String)>,
     /// The text of each series in a file, by its name.
     pub(super) series_texts: HashMap<String, String>,
 }
@@ -45,7 +47,7 @@ pub(super) fn commit(
 ) -> Result<Committed, Halt> {
     let directory = &destination.directory;
     let pack = match &destination.pack {
-        Some(place) => directory.join(place),
+        Some((_, place)) => directory.join(place),
         // It can be there for less time than a refresh needs.
         None => at(child(directory, &plan.pack_folder), directory)?
             .unwrap_or_else(|| directory.join(&plan.pack_folder)),

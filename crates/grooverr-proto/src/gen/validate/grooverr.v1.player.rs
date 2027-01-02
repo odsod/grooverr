@@ -105,49 +105,6 @@ impl ::protovalidate_buffa::Validate for Player {
                 }
             }
         }
-        for (idx, elem) in self.problems.iter().enumerate() {
-            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
-                break;
-            }
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if let Err(sub) = (elem).validate() {
-                    if sub.compile_error.is_some() || sub.runtime_error.is_some() {
-                        return Err(sub);
-                    }
-                    violations
-                        .extend(
-                            sub
-                                .violations
-                                .into_iter()
-                                .map(|mut v| {
-                                    v.field
-                                        .elements
-                                        .splice(
-                                            0..0,
-                                            (::protovalidate_buffa::FieldPath {
-                                                elements: ::std::vec![
-                                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                                    Some(5i32), field_name :
-                                                    Some(::std::borrow::Cow::Borrowed("problems")), field_type :
-                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                                    None, value_type : None, subscript :
-                                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
-                                                    },
-                                                ],
-                                            })
-                                                .elements,
-                                        );
-                                    v
-                                }),
-                        );
-                }
-            }
-        }
         if let Some(v) = self.initials.as_deref() {
             {
                 #[allow(
@@ -171,7 +128,7 @@ impl ::protovalidate_buffa::Validate for Player {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(6i32), field_name :
+                                    Some(5i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("initials")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -200,9 +157,9 @@ impl ::protovalidate_buffa::Validate for Player {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
-                self.site_players.len(),
+                self.site_profiles.len(),
             );
-            let dup = self.site_players.iter().any(|item| { !seen.insert(item) });
+            let dup = self.site_profiles.iter().any(|item| { !seen.insert(item) });
             if dup {
                 violations
                     .push(::protovalidate_buffa::Violation {
@@ -210,7 +167,7 @@ impl ::protovalidate_buffa::Validate for Player {
                             elements: ::std::vec![
                                 ::protovalidate_buffa::FieldPathElement { field_number :
                                 Some(7i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("site_players")),
+                                Some(::std::borrow::Cow::Borrowed("site_profiles")),
                                 field_type : Some(::protovalidate_buffa::FieldType::String),
                                 key_type : None, value_type : None, subscript : None, },
                             ],
@@ -346,49 +303,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
                 }
             }
         }
-        for (idx, elem) in self.problems.iter().enumerate() {
-            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
-                break;
-            }
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if let Err(sub) = (elem).validate() {
-                    if sub.compile_error.is_some() || sub.runtime_error.is_some() {
-                        return Err(sub);
-                    }
-                    violations
-                        .extend(
-                            sub
-                                .violations
-                                .into_iter()
-                                .map(|mut v| {
-                                    v.field
-                                        .elements
-                                        .splice(
-                                            0..0,
-                                            (::protovalidate_buffa::FieldPath {
-                                                elements: ::std::vec![
-                                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                                    Some(5i32), field_name :
-                                                    Some(::std::borrow::Cow::Borrowed("problems")), field_type :
-                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                                    None, value_type : None, subscript :
-                                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
-                                                    },
-                                                ],
-                                            })
-                                                .elements,
-                                        );
-                                    v
-                                }),
-                        );
-                }
-            }
-        }
         if let Some(v) = self.initials.as_deref() {
             {
                 #[allow(
@@ -412,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(6i32), field_name :
+                                    Some(5i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("initials")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -441,9 +355,9 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
-                self.site_players.len(),
+                self.site_profiles.len(),
             );
-            let dup = self.site_players.iter().any(|item| { !seen.insert(item) });
+            let dup = self.site_profiles.iter().any(|item| { !seen.insert(item) });
             if dup {
                 violations
                     .push(::protovalidate_buffa::Violation {
@@ -451,7 +365,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayerView<'_> {
                             elements: ::std::vec![
                                 ::protovalidate_buffa::FieldPathElement { field_number :
                                 Some(7i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("site_players")),
+                                Some(::std::borrow::Cow::Borrowed("site_profiles")),
                                 field_type : Some(::protovalidate_buffa::FieldType::String),
                                 key_type : None, value_type : None, subscript : None, },
                             ],

@@ -1,6 +1,7 @@
 //! `GetPublicationStats`: the plays of the charts of a publication, counted from the list of a site (ADR-0037).
 
 use buffa_types::google::protobuf::Timestamp;
+use grooverr_core::id;
 use grooverr_proto::v1::{PublicationStats, publication_stats};
 use grooverr_sites::Provides;
 use rusqlite::{Connection, OptionalExtension};
@@ -81,6 +82,7 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
         .await?;
     let mut stats = PublicationStats {
         path: Some(path.to_owned()),
+        publication: id::parent(path),
         ..PublicationStats::default()
     };
     let Some(target) = target else {

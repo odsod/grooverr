@@ -14,31 +14,37 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-pub(crate) use self::files::check_series;
+pub(crate) use self::files::{charts_of, check_series, save_kind};
 pub use self::files::{read_conflict_copies, read_files};
 use crate::{
     app::App,
-    player::{self, Folder},
+    player::{self, Profile},
     server::{
         caller::Caller,
         created,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
         page::Page,
-        row, time,
+        row,
         work::blocking,
     },
 };
 
 const SELECT: &str = "SELECT favorite.path, favorite.type, favorite.target, created.create_time,
     chart.path AS chart_path, pack.path AS pack_path, fav_series.series AS series_path,
-    COALESCE(song.display_name, pack.display_name, fav_series.series_display_name) AS display_name";
+    COALESCE(song.display_name, pack.display_name, fav_series.series_display_name) AS display_name,
+    player.path AS player_path,
+    (SELECT json_group_array(path) FROM (SELECT DISTINCT game.path, game.position
+        FROM profile_favorite heart JOIN game_profile profile ON profile.id = heart.profile
+            JOIN game ON game.path = profile.game
+        WHERE profile.player = favorite.player AND heart.type = favorite.type AND heart.target = favorite.target
+        ORDER BY game.position)) AS games";
 
 const FROM: &str = "FROM favorite
     LEFT JOIN player ON player.id = favorite.player
     LEFT JOIN chart ON favorite.type = 'CHART' AND chart.path = 'charts/' || favorite.target
     LEFT JOIN song ON song.id = chart.song
-    LEFT JOIN pack ON favorite.type = 'PACK' AND pack.folder_name = favorite.target
+    LEFT JOIN pack ON favorite.type = 'PACK' AND pack.folder_name = favorite.target AND pack.is_first
     LEFT JOIN (SELECT DISTINCT series, series_display_name FROM pack WHERE series IS NOT NULL) fav_series
         ON favorite.type = 'SERIES' AND fav_series.series_display_name = favorite.target
     LEFT JOIN created ON created.path = favorite.path";
@@ -49,6 +55,11 @@ const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
 
 const TABLE: Table = Table {
     fields: &[
+        field(
+            "player",
+            "player.path",
+            Kind::Path(Some(("player", "path"))),
+        ),
         field("type", "favorite.type", Kind::Name(filter::names::<Type>)),
         field("chart", "chart.path", Kind::Path(Some(("chart", "path")))),
         field("pack", "pack.path", Kind::Path(Some(("pack", "path")))),
@@ -78,6 +89,7 @@ const TABLE: Table = Table {
 };
 
 /// A change to one heart: add it or remove it.
+#[derive(Clone)]
 pub(super) struct Change {
     /// The kind of heart.
     pub(super) kind: Type,
@@ -87,10 +99,12 @@ pub(super) struct Change {
     pub(super) set: bool,
 }
 
-/// A player and the changes to their hearts.
+/// The changes to the hearts of a player.
 struct Edit {
-    /// The player.
-    player: Folder,
+    /// The path of the player.
+    player: String,
+    /// The profiles that get the changes.
+    profiles: Vec<Profile>,
     /// The hearts to change.
     changes: Vec<Change>,
     /// The series of the library.
@@ -195,14 +209,15 @@ impl App {
         let edit = self
             .db
             .read(move |conn| {
-                let player = player::folder(conn, &parent)?;
+                let profiles = player::writable(player::profiles_of(conn, &parent)?)?;
                 let changes = favorites
                     .iter()
                     .map(|favorite| change_for(conn, favorite))
                     .collect::<Result<Vec<_>, _>>()?;
                 let series = files::SeriesTexts::read(conn)?;
                 Ok(Edit {
-                    player,
+                    player: parent,
+                    profiles,
                     changes,
                     series,
                 })
@@ -211,7 +226,7 @@ impl App {
         let paths = edit
             .changes
             .iter()
-            .map(|change| path_of(&edit.player.path, change.kind, &change.target))
+            .map(|change| path_of(&edit.player, change.kind, &change.target))
             .collect::<Vec<_>>();
         self.edit_hearts(ctx, edit).await?;
         let paths = move |conn: &Connection| {
@@ -232,7 +247,7 @@ impl App {
             .db
             .read(move |conn| {
                 let owner = paths[0].rsplit_once("/favorites/").expect("a player").0;
-                let player = player::folder(conn, owner)?;
+                let profiles = player::profiles_of(conn, owner)?;
                 let changes = paths
                     .iter()
                     .map(|path| {
@@ -253,9 +268,16 @@ impl App {
                         })
                     })
                     .collect::<Result<Vec<_>, Error>>()?;
+                for change in &changes {
+                    // Else it would be gone in one game and stay in another.
+                    for profile in files::with_heart(conn, &profiles, change)? {
+                        profile.check_writable()?;
+                    }
+                }
                 let series = files::SeriesTexts::read(conn)?;
                 Ok(Edit {
-                    player,
+                    player: owner.to_owned(),
+                    profiles: player::writable(profiles)?,
                     changes,
                     series,
                 })
@@ -264,55 +286,77 @@ impl App {
         self.edit_hearts(ctx, edit).await
     }
 
-    /// Changes the favorite files of a player, and the index with them.
+    /// Changes the favorite files in the profiles of a player, and the index with them.
     async fn edit_hearts(&self, ctx: &RequestContext, edit: Edit) -> Result<(), Error> {
         let Edit {
             player,
+            profiles,
             changes,
             series,
         } = edit;
         let files = self.files.lock().await;
-        let folder = player.folder.clone();
-        let written =
-            blocking(move || files::write_changes(&files, &folder, &changes, &series)).await?;
+        let wanted = changes.clone();
+        let written = blocking(move || {
+            let write = |profile: Profile| {
+                let written = files::write_changes(&files, &profile.folder, &wanted, &series)?;
+                Ok((profile, written))
+            };
+            profiles
+                .into_iter()
+                .map(write)
+                .collect::<Result<Vec<_>, Error>>()
+        });
+        let written = written.await?;
         self.db
             .write(Caller::of(ctx), move |tx, changes_log| {
-                for hearts in &written.after {
-                    files::save_kind(tx, &player, hearts.kind, &hearts.targets)?;
+                let mut before = Vec::new();
+                for change in &changes {
+                    let path = path_of(&player, change.kind, &change.target);
+                    before.push((games_with(tx, &path)?, path));
                 }
-                for change in &written.moved {
-                    let value = if change.set { "SET" } else { "CLEAR" };
-                    let sql = "INSERT INTO player_edit
-                        (player, type, target, value, old_value, update_time)
-                        VALUES (?, ?, ?, ?, NULL, ?)
-                        ON CONFLICT (player, type, target) DO UPDATE SET
-                            value = excluded.value,
-                            old_value = NULL,
-                            update_time = excluded.update_time";
-                    tx.execute(
-                        sql,
-                        params![
-                            &player.path,
-                            row::name(change.kind),
-                            change.target,
-                            value,
-                            time::now()
-                        ],
-                    )?;
-                    let path = path_of(&player.path, change.kind, &change.target);
-                    if change.set {
+                for (profile, written) in &written {
+                    for hearts in &written.after {
+                        files::save_kind(tx, profile, hearts.kind, &hearts.targets)?;
+                    }
+                    for change in &written.moved {
+                        files::insert_edit(tx, profile, change)?;
+                    }
+                }
+                before.sort_by(|(_, one), (_, other)| one.cmp(other));
+                before.dedup();
+                for (before, path) in before {
+                    let after = games_with(tx, &path)?;
+                    if before == after {
+                        continue;
+                    }
+                    if after == 0 {
+                        changes_log.delete(&path, &path);
+                        continue;
+                    }
+                    if before == 0 {
                         created::set(tx, &path)?;
-                        let favorite = get(tx, &path)?;
-                        let name = favorite.display_name.as_deref().unwrap_or(&path);
+                    }
+                    let favorite = get(tx, &path)?;
+                    let name = favorite.display_name.as_deref().unwrap_or(&path);
+                    if before == 0 {
                         changes_log.create(&path, name);
                     } else {
-                        changes_log.delete(&path, &path);
+                        changes_log.update(&path, name, vec!["games".to_owned()]);
                     }
                 }
                 Ok(())
             })
             .await?;
         Ok(())
+    }
+}
+
+/// How many games have a heart.
+fn games_with(conn: &Connection, path: &str) -> Result<usize, Error> {
+    match get(conn, path) {
+        Ok(favorite) => Ok(favorite.games.len()),
+        Err(error) if error.missing_path().is_some() => Ok(0),
+        Err(error) => Err(error),
     }
 }
 
@@ -345,13 +389,19 @@ fn change_for(conn: &Connection, favorite: &Favorite) -> Result<Change, Error> {
 
 /// The path of one heart in the API.
 fn path_of(player: &str, kind: Type, target: &str) -> String {
-    let favorite = match kind {
+    format!("{player}/favorites/{}", name_of(kind, target))
+}
+
+/// The last part of that path.
+fn name_of(kind: Type, target: &str) -> String {
+    match kind {
+        // Another game has a heart on a song, by its folder.
+        Type::CHART if target.contains('/') => format!("chart-{}", id::from_name(target)),
         Type::CHART => format!("chart-{target}"),
         Type::PACK => format!("pack-{}", id::from_name(target)),
         Type::SERIES => format!("series-{}", id::from_name(target)),
         Type::TYPE_UNSPECIFIED => format!("unknown-{}", id::from_name(target)),
-    };
-    format!("{player}/favorites/{favorite}")
+    }
 }
 
 /// One favorite as the API sends it.
@@ -371,6 +421,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Favorite> {
     };
     Ok(Favorite {
         path: row.get("path")?,
+        player: row.get("player_path")?,
+        games: row::json(row, "games")?.unwrap_or_default(),
         create_time: row::time(row, "create_time")?.into(),
         display_name: row.get("display_name")?,
         r#type: Some(kind.into()),

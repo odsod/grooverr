@@ -214,12 +214,9 @@ async fn a_favorite_file_that_cannot_be_read_keeps_its_hearts() {
         .await;
     assert_eq!(favorites.len(), 1);
     assert_eq!(favorites[0]["path"], path);
-    let player_answer = server
-        .call("GetPlayer", json!({"path": "players/me"}))
-        .await;
-    assert_eq!(player_answer["problems"][0]["reason"], "INVALID_FILE");
-    let file_name = file.display().to_string();
-    assert_eq!(player_answer["problems"][0]["file"], file_name);
+    let problems = server.problems_of(&setup.player).await;
+    assert_eq!(problems[0]["reason"], "INVALID_FILE");
+    assert_eq!(problems[0]["file"], file.display().to_string());
 
     fs::write(&file, hash).unwrap();
     server.read_small_folders().await;
@@ -228,8 +225,5 @@ async fn a_favorite_file_that_cannot_be_read_keeps_its_hearts() {
         .await;
     assert_eq!(favorites.len(), 1);
     assert_eq!(favorites[0]["path"], path);
-    let player_answer = server
-        .call("GetPlayer", json!({"path": "players/me"}))
-        .await;
-    assert_eq!(player_answer["problems"], Json::Null);
+    assert_eq!(server.problems_of(&setup.player).await, Vec::<Json>::new());
 }

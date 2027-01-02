@@ -15,6 +15,7 @@ import { type Line, toLines, toSections } from "@/playlists/lines";
 import { PlaylistMenu } from "@/playlists/playlist-menu";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use-playlists";
+import { useGameName } from "@/settings/use-games";
 import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch } from "@/songs/play-style";
 import { SongRow, useSongTable } from "@/songs/song-row";
@@ -55,6 +56,7 @@ function PlaylistOf({ path }: { path: string }) {
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();
+  const game = useGameName()(playlist.data?.game ?? "");
   const lines = toLines(sections);
   const changeLines = (next: Line[]) => write.mutate(toSections(next));
 
@@ -73,11 +75,11 @@ function PlaylistOf({ path }: { path: string }) {
     <Page
       from={<Link to="/picks">Picks</Link>}
       title={playlist.data?.displayName ?? "Playlist"}
-      note={playlist.data && counted(playlist.data.songCount, "song")}
+      note={playlist.data && [game, counted(playlist.data.songCount, "song")].filter(Boolean).join(" · ")}
       tools={
         <>
           <PlayStyleSwitch />
-          {playlist.data && canChange(playlist.data.player) && (
+          {playlist.data && canChange(playlist.data) && (
             <div className="ml-auto flex gap-2">
               {isEditing && (
                 <Button

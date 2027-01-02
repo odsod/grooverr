@@ -888,7 +888,8 @@ test("files that are dropped show while they are sent, and each of them comes", 
   await page.route("**/uploads/*", async (route) => {
     await held.promise;
     // A proxy before Grooverr answers with a page.
-    if (route.request().url().endsWith("large.zip")) return route.fulfill({ status: 413, body: "<h1>Too large</h1>" });
+    if (route.request().url().includes("/large.zip?"))
+      return route.fulfill({ status: 413, body: "<h1>Too large</h1>" });
     return route.continue();
   });
   const files = [
@@ -980,7 +981,7 @@ test("the order keeps the focus, for who changes it with the keyboard", async ({
 test("a search for players that fails says so beside the other kinds", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "");
   await expect(pack(page, "Lantern Nights")).toBeVisible();
-  await page.route("**/grooverr.v1.SitePlayerService/ListSitePlayers", (route) =>
+  await page.route("**/grooverr.v1.SiteProfileService/ListSiteProfiles", (route) =>
     route.fulfill({ status: 400, json: { code: "internal", message: "The site of the players is lost." } }),
   );
   await page.goto("/discover?q=kite");

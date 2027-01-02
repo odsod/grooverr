@@ -57,9 +57,10 @@ export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsP
   const canLoad = list.hasNextPage && !list.isFetching && !list.isError;
 
   const { hearts, error: heartError, change } = useHearts();
-  const setHeart = useCallback((chart: Chart, on: boolean) => change({ paths: [chart.path], on }), [change]);
-  // Without the hearts of now, nobody knows what a press means.
-  const onHeart = hearts ? setHeart : undefined;
+  const onHeart = useMemo(
+    () => change && ((chart: Chart, on: boolean) => change({ paths: [chart.path], on })),
+    [change],
+  );
 
   const index = charts.findIndex((chart) => chart.path === search.chart);
   const move = (count: number) => {

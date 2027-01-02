@@ -7,7 +7,7 @@ import { ErrorReason } from "@/gen/api/grooverr/v1/error_reason_pb";
 import { UserService } from "@/gen/api/grooverr/v1/user_service_pb";
 
 /** The page and the API have one address, so the browser sends the cookie of the session by itself (ADR-0012). */
-export const transport = createConnectTransport({ baseUrl: window.location.origin });
+export const transport = createConnectTransport({ baseUrl: "/" });
 
 /** The user of the session. All pages with data need it, so it is read before they show. */
 export const meQuery = createQueryOptions(UserService.method.getUser, { path: "users/me" }, { transport });

@@ -7,9 +7,9 @@
 /// A job has one beginning, one end and one result: Grooverr began to work on one resource, and went on until nothing was
 /// left to do, it failed, or the server stopped.
 ///
-/// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
-/// RefreshSite or RefreshSitePlayer.
-/// To know if the library or a site is right, look at its own `state`, because a job only says what was done.
+/// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshSongFolder,
+/// RefreshSite or RefreshSiteProfile.
+/// To know if a song folder or a site is right, look at its own `state`, because a job only says what was done.
 ///
 /// Not all work is here, so that the list stays short:
 /// - Work that changed nothing leaves no job, unless somebody asked for it, or the one before it has `FAILED`.
@@ -51,11 +51,11 @@ pub struct JobView<'a> {
     pub end_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// What it reads: `library`, or a site such as `sites/stepmania-online`.
+    /// What it reads: a song folder, `library` for all of them, or a site such as `sites/stepmania-online`.
     ///
     /// Field 7: `resource`
     pub resource: ::core::option::Option<&'a str>,
-    /// Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+    /// Somebody asked for it, with RefreshSongFolder, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
     /// such as after a change of a file, or once a day.
     ///
     /// Field 8: `requested`
@@ -69,16 +69,16 @@ pub struct JobView<'a> {
     ///
     /// Field 10: `total_count`
     pub total_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
+    /// For `SONG_FOLDER_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
     /// again, these are all songs.
     ///
     /// Field 11: `new_song_count`
     pub new_song_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs had other files than before.
+    /// For `SONG_FOLDER_REFRESH`: how many songs had other files than before.
     ///
     /// Field 12: `changed_song_count`
     pub changed_song_count: ::core::option::Option<i32>,
-    /// For `LIBRARY_REFRESH`: how many songs are gone.
+    /// For `SONG_FOLDER_REFRESH`: how many songs are gone.
     ///
     /// Field 13: `deleted_song_count`
     pub deleted_song_count: ::core::option::Option<i32>,
@@ -653,14 +653,14 @@ impl JobOwnedView {
     > {
         &self.0.reborrow().end_time
     }
-    /// What it reads: `library`, or a site such as `sites/stepmania-online`.
+    /// What it reads: a song folder, `library` for all of them, or a site such as `sites/stepmania-online`.
     ///
     /// Field 7: `resource`
     #[must_use]
     pub fn resource(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().resource
     }
-    /// Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+    /// Somebody asked for it, with RefreshSongFolder, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
     /// such as after a change of a file, or once a day.
     ///
     /// Field 8: `requested`
@@ -683,7 +683,7 @@ impl JobOwnedView {
     pub fn total_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_count
     }
-    /// For `LIBRARY_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
+    /// For `SONG_FOLDER_REFRESH`: how many songs came into the library. At the first start, and after an upgrade that reads all songs
     /// again, these are all songs.
     ///
     /// Field 11: `new_song_count`
@@ -691,14 +691,14 @@ impl JobOwnedView {
     pub fn new_song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().new_song_count
     }
-    /// For `LIBRARY_REFRESH`: how many songs had other files than before.
+    /// For `SONG_FOLDER_REFRESH`: how many songs had other files than before.
     ///
     /// Field 12: `changed_song_count`
     #[must_use]
     pub fn changed_song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().changed_song_count
     }
-    /// For `LIBRARY_REFRESH`: how many songs are gone.
+    /// For `SONG_FOLDER_REFRESH`: how many songs are gone.
     ///
     /// Field 13: `deleted_song_count`
     #[must_use]

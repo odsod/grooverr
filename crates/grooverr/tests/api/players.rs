@@ -246,11 +246,9 @@ async fn a_profile_that_cannot_be_read_keeps_the_player() {
     let me = json!({"path": "players/me"});
     let player = server.member().call("GetPlayer", me).await.unwrap();
     assert_eq!(player["path"], json!(path));
-    assert_eq!(player["problems"][0]["reason"], json!("INVALID_FILE"));
-    assert_eq!(
-        player["problems"][0]["file"],
-        json!(file.display().to_string())
-    );
+    let problems = server.problems_of(&path).await;
+    assert_eq!(problems[0]["reason"], "INVALID_FILE");
+    assert_eq!(problems[0]["file"], file.display().to_string());
     let playlists = server.list("ListPlaylists", json!({})).await;
     assert_eq!(playlists.len(), 1);
 }
@@ -259,7 +257,7 @@ async fn a_profile_that_cannot_be_read_keeps_the_player() {
 async fn a_file_among_the_players_is_no_health_issue() {
     let server = TestServer::start().await;
     server.player("Ann", "users/member").await;
-    let profiles = server.folder().join("profiles");
+    let profiles = server.folder().join("save/profiles");
     let issues = async || {
         server.read_small_folders().await;
         server.list("ListHealthIssues", json!({})).await
@@ -436,7 +434,7 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
         (1, 2, 1, 1)
     );
     let (profiles, away) = (
-        server.folder().join("profiles"),
+        server.folder().join("save/profiles"),
         server.folder().join("away"),
     );
     server

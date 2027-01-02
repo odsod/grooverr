@@ -31,8 +31,8 @@ enum ErrorReason {
   HAS_CHILDREN = 8;
   // The change would leave no Admin who can log in. Make another user Admin first, with a password.
   LAST_ADMIN = 9;
-  // Grooverr has no user yet. Ask the person for a name and a password, and call CreateUser without a
-  // login.
+  // Grooverr has no user yet. Ask the person to open the page and make the first one, who is Admin. Or call CreateUser without a login, with a
+  // password from a file or a store of secrets, so that it is in no conversation.
   NO_USER = 10;
   // There is no valid key or session. Do not try again without a new one.
   NOT_SIGNED_IN = 11;
@@ -53,4 +53,10 @@ enum ErrorReason {
   // A file that Grooverr corrected was changed again by a person or the game. Send `force` to put the original back:
   // the change of the person is lost.
   FILE_CHANGED = 17;
+  // The profile cannot go to another player, because the one who has it would be left without any, and has a user or `site_profiles`. Give the
+  // user another `player` with UpdateUserAccess, or take the `site_profiles` away, and try again.
+  PLAYER_IN_USE = 18;
+  // The song folder or the game is mounted as read-only, or Grooverr only reads games of its type. So nothing in it can be changed, and this is no fault. Do not try again, and do
+  // not ask them to change it, unless they want what you tried. Nothing was changed.
+  READ_ONLY = 19;
 }

@@ -13,8 +13,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { useChosenPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
-import { useCanChange } from "@/playlists/use-can-change";
+import { useCanChange, useCanMake } from "@/playlists/use-can-change";
 import { useAddSongs, usePlaylists } from "@/playlists/use-playlists";
+import { useGameName } from "@/settings/use-games";
 
 /** What goes on a playlist: a whole pack, or one song of it. */
 type AddManyProps = { name: string; pack: string; song?: string };
@@ -60,10 +61,12 @@ export function PutOnPlaylist({ name, songs, problem = null }: PutOnPlaylistProp
   const lists = usePlaylists(player);
   const add = useAddSongs();
   const canChange = useCanChange();
+  const canMake = useCanMake();
+  const gameName = useGameName();
   const [done, setDone] = useState<string[]>([]);
   const [isNew, setIsNew] = useState(false);
   const error = add.error ?? lists.error ?? problem;
-  const all = [...(lists.data?.own ?? []), ...(lists.data?.shared ?? [])].filter((list) => canChange(list.player));
+  const all = [...(lists.data?.own ?? []), ...(lists.data?.shared ?? [])].filter(canChange);
   return (
     <DialogContent title={name === undefined ? "Put them on a playlist" : "Put it on a playlist"}>
       <p className="wrap-anywhere">
@@ -73,7 +76,7 @@ export function PutOnPlaylist({ name, songs, problem = null }: PutOnPlaylistProp
       {(lists.isPending || (!songs && !error)) && <Loading />}
       {songs && all.length > 0 && (
         <ul aria-label="Playlists">
-          {all.map(({ path, displayName, songCount, player: owner }) => (
+          {all.map(({ path, displayName, songCount, player: owner, game }) => (
             <li key={path}>
               <Button
                 variant="ghost"
@@ -88,8 +91,9 @@ export function PutOnPlaylist({ name, songs, problem = null }: PutOnPlaylistProp
                 )}
                 <span className="min-w-0 flex-1 truncate text-left">{displayName}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {owner === "" && "for everybody · "}
-                  {counted(songCount, "song")}
+                  {[owner === "" && "for everybody", gameName(game), counted(songCount, "song")]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </Button>
             </li>
@@ -107,7 +111,7 @@ export function PutOnPlaylist({ name, songs, problem = null }: PutOnPlaylistProp
           }}
         />
       )}
-      {songs && !isNew && canChange(player) && (
+      {songs && !isNew && canMake(player) && (
         <Button variant="outline" className="justify-self-start" onClick={() => setIsNew(true)}>
           <PlusIcon />
           New playlist

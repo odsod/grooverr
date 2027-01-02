@@ -6,11 +6,14 @@ import { useMutation, useMutationState, useQuery, useQueryClient } from "@tansta
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { isFromSites } from "@/api/from-sites";
+import { downloadFolder } from "@/discover/download-to";
 import { type Download, Download_State, DownloadSchema } from "@/gen/api/grooverr/v1/download_pb";
 import { DownloadService } from "@/gen/api/grooverr/v1/download_service_pb";
+import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import type { PublicationSong } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { SITES } from "@/settings/use-sites";
+import { songFoldersQuery } from "@/settings/use-song-folders";
 
 const DOWNLOADS = ["downloads"];
 const GETS = ["get"];
@@ -55,12 +58,13 @@ export function useDownloadWatch() {
   }, [data, queryClient]);
 }
 
-/** What a person gets: a release of a site, the address of a file, or a file. */
-export type Wanted = { release: string } | { url: string } | { file: File };
+/** What a person gets: a release of a site, the address of a file, or a file. A release can bring the rest of a `pack` of the library, or else that is empty. */
+export type Wanted = { release: string; pack?: string } | { url: string } | { file: File };
 
 export function useGet() {
   const transport = useTransport();
   const client = useMemo(() => createClient(DownloadService, transport), [transport]);
+  const packs = useMemo(() => createClient(PackService, transport), [transport]);
   const queryClient = useQueryClient();
   // Of several at once, such as files that are dropped together, a mutation knows only how the last one went.
   const [error, setError] = useState<Error | null>(null);
@@ -70,13 +74,17 @@ export function useGet() {
       if (queryClient.isMutating({ mutationKey: GETS }) === 1) setError(null);
     },
     onError: setError,
-    mutationFn: (wanted: Wanted) => {
-      if ("file" in wanted) return upload(wanted.file);
+    mutationFn: async (wanted: Wanted) => {
+      // The rest of a pack goes to the songs that are there already.
+      const ofPack =
+        "pack" in wanted && wanted.pack ? (await packs.getPack({ path: wanted.pack })).songFolder : undefined;
+      const songFolder = ofPack ?? downloadFolder(await queryClient.ensureQueryData(songFoldersQuery)) ?? "";
+      if ("file" in wanted) return upload(wanted.file, songFolder);
       const content =
         "release" in wanted
           ? { case: "release" as const, value: wanted.release }
           : { case: "url" as const, value: wanted.url };
-      return client.createDownload({ download: { content } });
+      return client.createDownload({ download: { content, songFolder } });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: DOWNLOADS }),
   });
@@ -128,8 +136,9 @@ export function downloadOf(downloads: Download[], { song, publication }: PackOrS
 const TOO_LARGE = "The file is too large for the proxy before Grooverr.";
 
 /** An upload is a normal HTTP call and not one of the API (ADR-0022). Its errors look the same. */
-async function upload(file: File): Promise<Download> {
-  const response = await fetch(`/uploads/${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+async function upload(file: File, songFolder: string): Promise<Download> {
+  const address = `/uploads/${encodeURIComponent(file.name)}?${new URLSearchParams({ song_folder: songFolder }).toString()}`;
+  const response = await fetch(address, { method: "POST", body: file });
   // A proxy before Grooverr can refuse a large file, and its answer is a page.
   const answer = await response.json().catch(() => null);
   if (response.ok) return fromJson(DownloadSchema, answer);

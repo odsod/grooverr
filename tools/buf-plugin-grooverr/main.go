@@ -20,6 +20,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_NESTED_BELOW_USE", "Checks that a nested type is directly below the first field that has it.", checkutil.NewMessageRuleHandler(nestedBelowUse, o)),
 			rule("GROOVERR_ONE_PATTERN", "Checks that a resource has one pattern.", checkutil.NewMessageRuleHandler(onePattern, o)),
 			rule("GROOVERR_RESOURCE_ORDER", "Checks that resources are in order and refer only to those before them.", checkutil.NewMessageRuleHandler(resourceOrder, o)),
+			rule("GROOVERR_PARENT_FIELD", "Checks that a resource with a parent has a field that refers to it.", checkutil.NewMessageRuleHandler(parentField, o)),
 			rule("GROOVERR_STANDARD_FIELDS", "Checks that the standard fields come first, in order.", checkutil.NewMessageRuleHandler(standardFields, o)),
 			rule("GROOVERR_PROBLEMS", "Checks that problems are repeated Problem problems and not text.", checkutil.NewMessageRuleHandler(problems, o)),
 			rule("GROOVERR_FIELD_BEHAVIOR", "Checks that each resource and request field has a field_behavior.", checkutil.NewFieldRuleHandler(fieldBehavior, o)),

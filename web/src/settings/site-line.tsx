@@ -48,7 +48,7 @@ export function SiteLine(props: SiteLineProps) {
 }
 
 function listText({ state, readTime }: Site): string {
-  if (state === Site_State.CREATING) return "Grooverr reads its list now.";
+  if (state === Site_State.INITIALIZING) return "Grooverr reads its list now.";
   return readTime ? `Its list is from ${dayWord(timestampDate(readTime))}.` : "Its list is not read yet.";
 }
 

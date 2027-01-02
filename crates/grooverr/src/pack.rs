@@ -6,7 +6,7 @@ pub(crate) mod originals;
 pub use self::files::delete_files;
 use self::originals::Planned;
 
-use std::{collections::HashMap, path::Path};
+use std::collections::HashMap;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -33,6 +33,7 @@ use crate::{
         page::Page,
         problems, row,
     },
+    song_folder,
 };
 
 const SONG_COUNT: &str = "(SELECT count(*) FROM song WHERE song.pack = pack.id)";
@@ -120,6 +121,11 @@ const TABLE: Table = Table {
             kind: Kind::Flag,
         },
         Field {
+            name: "song_folder",
+            sql: "pack.song_folder",
+            kind: Kind::Path(Some(("song_folder", "path"))),
+        },
+        Field {
             name: "series",
             sql: "pack.series",
             kind: Kind::Path(Some(("pack", "series"))),
@@ -179,15 +185,15 @@ const ORDERS: &[Order] = &[
 pub struct OnDisk {
     /// What `Pack.ini` and the folders say.
     pub pack: Pack,
-    /// Its folder, relative to the directory of the library.
+    /// Its folder, relative to the directory of the song folder.
     pub place: String,
     /// When the folder last changed.
     pub folder_time: String,
     /// When `Pack.ini` last changed, if there is one.
     pub ini_time: Option<String>,
-    /// The banner, relative to the directory of the library.
+    /// The banner, relative to the directory of the song folder.
     pub banner: Option<String>,
-    /// The background, relative to the directory of the library.
+    /// The background, relative to the directory of the song folder.
     pub background: Option<String>,
     /// Of all files in its folder, if they can be read.
     pub size_bytes: Option<i64>,
@@ -238,9 +244,8 @@ impl PackService for App {
         if let Err(why) = update.check_series() {
             return Err(error::invalid_field("pack.series_display_name", why).into());
         }
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let (planned, _) = plan_updates(conn, &root, std::slice::from_ref(&update))?;
+            let (planned, _) = plan_updates(conn, std::slice::from_ref(&update))?;
             Ok((vec![update.path], planned))
         };
         let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
@@ -255,12 +260,11 @@ impl PackService for App {
         let request = request.to_owned_message();
         let updates = request.requests.into_iter().map(Update::new);
         let updates = updates.collect::<Vec<_>>();
-        let root = self.config.packs_dir.clone();
         let packs = if request.validate_only.unwrap_or_default() {
             // It changes nothing, so it does not wait for a refresh.
             let preview = move |tx: &Transaction<'_>, _: &mut _| {
                 check_updates(tx, &updates)?;
-                let (_, corrected) = plan_updates(tx, &root, &updates)?;
+                let (_, corrected) = plan_updates(tx, &updates)?;
                 preview(tx, &updates, &corrected)
             };
             // Nor is it an activity of the person.
@@ -268,7 +272,7 @@ impl PackService for App {
         } else {
             let plan = move |conn: &Connection| {
                 check_updates(conn, &updates)?;
-                let (planned, _) = plan_updates(conn, &root, &updates)?;
+                let (planned, _) = plan_updates(conn, &updates)?;
                 let paths = updates.into_iter().map(|update| update.path);
                 Ok((paths.collect(), planned))
             };
@@ -292,9 +296,8 @@ impl PackService for App {
             let why = "It must be the content of a PNG or JPEG file.";
             return Err(error::invalid_field("image", why).into());
         };
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let layout = originals::load_pack(conn, &root, &path)?;
+            let layout = originals::load_pack(conn, &path)?;
             let planned = originals::plan_banner(&layout, image, extension)?;
             Ok((vec![path], planned))
         };
@@ -308,9 +311,8 @@ impl PackService for App {
         request: ServiceRequest<'_, ConvertPackRequest>,
     ) -> ServiceResult<Pack> {
         let path = request.to_owned_message().path.expect("required");
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let layout = originals::load_pack(conn, &root, &path)?;
+            let layout = originals::load_pack(conn, &path)?;
             let planned = originals::plan_convert_pack(&layout)?;
             Ok((vec![path], planned))
         };
@@ -326,9 +328,8 @@ impl PackService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
-            let layout = originals::load_pack(conn, &root, &path)?;
+            let layout = originals::load_pack(conn, &path)?;
             let planned = originals::plan_restore_packs(&[(layout, force)])?;
             Ok((vec![path], planned))
         };
@@ -350,7 +351,6 @@ impl PackService for App {
                 )
             })
             .collect::<(Vec<_>, Vec<_>)>();
-        let root = self.config.packs_dir.clone();
         let plan = move |conn: &Connection| {
             let mut mistakes = Mistakes::default();
             mistakes.add_missing_paths(conn, "pack", &paths)?;
@@ -358,7 +358,7 @@ impl PackService for App {
             let layouts = paths
                 .iter()
                 .zip(forces)
-                .map(|(path, force)| Ok((originals::load_pack(conn, &root, path)?, force)));
+                .map(|(path, force)| Ok((originals::load_pack(conn, path)?, force)));
             let layouts = layouts.collect::<Result<Vec<_>, Error>>()?;
             let planned = originals::plan_restore_packs(&layouts)?;
             Ok((paths, planned))
@@ -383,6 +383,11 @@ impl PackService for App {
         let files = self.files.lock().await;
         let wanted = path.clone();
         let pack = self.db.read(move |conn| get(conn, &wanted)).await?;
+        let wanted = pack.song_folder.unwrap_or_default();
+        let root = self
+            .db
+            .read(move |conn| song_folder::directory_to_delete_in(conn, &wanted));
+        let root = root.await?;
         let folder_name = pack.folder_name.unwrap_or_default();
         let song_count = usize::try_from(pack.song_count.unwrap_or_default()).unwrap_or(usize::MAX);
         if song_count > 0 && !force {
@@ -392,7 +397,7 @@ impl PackService for App {
             }];
             return Err(error::has_children(&path, &children).into());
         }
-        delete_files(self, &files, &folder_name, None).await?;
+        delete_files(&files, root, &folder_name, None).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let (pack, songs) = delete(tx, &path)?;
             changes.delete(&path, pack.display_name.as_deref().unwrap_or_default());
@@ -483,7 +488,6 @@ fn basic(mut packs: Vec<Pack>) -> Vec<Pack> {
 /// `Pack.ini` then differs from the original, or nothing if it does not change.
 fn plan_updates(
     conn: &Connection,
-    root: &Path,
     updates: &[Update],
 ) -> Result<(Planned, Vec<Option<bool>>), Error> {
     let texts = series_texts(conn)?;
@@ -496,7 +500,7 @@ fn plan_updates(
         {
             name.clone_from(text);
         }
-        let layout = originals::load_pack(conn, root, &update.path)?;
+        let layout = originals::load_pack(conn, &update.path)?;
         let change = originals::append_update_pack(&mut planned, &layout, &new, &update.fields)?;
         corrected.push(change);
     }
@@ -602,6 +606,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         display_name: row.get("display_name")?,
         translit_title: row.get("translit_title")?,
         sort_title: row.get("sort_title")?,
+        song_folder: row.get("song_folder")?,
         folder_name: row.get("folder_name")?,
         series: row.get("series")?,
         series_display_name: row.get("series_display_name")?,
@@ -673,23 +678,17 @@ pub fn get_all(conn: &Connection, paths: &[String]) -> Result<Vec<Pack>, Error> 
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(
-    conn: &Connection,
-    root: &Path,
-    path: &str,
-    kind: &str,
-) -> Result<Option<MediaFile>, Error> {
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
     let file = match kind {
         "banner" => "banner",
         "background" => "background",
         _ => return Ok(None),
     };
-    media::find(
-        conn,
-        root,
-        &format!("SELECT {file} FROM pack WHERE path = ?"),
-        path,
-    )
+    let sql = format!(
+        "SELECT song_folder.directory, pack.{file} FROM pack JOIN song_folder ON song_folder.path = pack.song_folder
+            WHERE pack.path = ?"
+    );
+    media::find(conn, &sql, [path])
 }
 
 fn list(
@@ -735,16 +734,21 @@ pub fn delete(conn: &Connection, path: &str) -> Result<(Pack, Vec<(String, Strin
     let pack = get(conn, path)?;
     let folder = pack.folder_name.clone().unwrap_or_default();
     let mut select = conn.prepare(
-        "SELECT path, ifnull(display_name, path) FROM song WHERE pack_folder = ? ORDER BY path",
+        "SELECT path, ifnull(display_name, path) FROM song
+            WHERE pack = (SELECT id FROM pack WHERE path = ?) ORDER BY path",
     )?;
-    let songs = select.query_map([&folder], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    let songs = select.query_map([path], |row| Ok((row.get(0)?, row.get(1)?)))?;
     let songs = songs.collect::<Result<Vec<_>, _>>()?;
     conn.execute(
-        "DELETE FROM song_text WHERE rowid IN (SELECT id FROM song WHERE pack_folder = ?)",
-        [&folder],
+        "DELETE FROM song_text WHERE rowid IN (
+            SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?)",
+        [path],
     )?;
     conn.execute("DELETE FROM pack WHERE path = ?", [path])?;
-    conn.execute("DELETE FROM origin WHERE pack_folder = ?", [&folder])?;
+    // Another song folder can have this pack too.
+    let sql = "DELETE FROM origin WHERE pack_folder = ?1
+        AND NOT EXISTS (SELECT 1 FROM pack WHERE folder_name = ?1)";
+    conn.execute(sql, [&folder])?;
     Ok((pack, songs))
 }
 
@@ -780,10 +784,10 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .as_ref()
         .filter(|time| *time > &found.folder_time)
         .unwrap_or(&found.folder_time);
-    let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
+    let sql = "INSERT INTO pack (path, song_folder, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
             problems, incomplete, page_url, create_time, update_time, series_position, folded_name, slug, size_bytes)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19, ?20, ?21)
+        VALUES (?1, ?22, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19, ?20, ?21)
         ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
             translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
             series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
@@ -811,6 +815,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         fold(&display_name),
         id::from_name_alone(&display_name),
         found.size_bytes,
+        pack.song_folder,
     ])?;
     let sql = "UPDATE song_text SET pack = spellings(?1)
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";

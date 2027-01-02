@@ -4,7 +4,9 @@ import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { useOtherPlayer } from "@/players/player-menu";
+import { GameSelect } from "@/playlists/game-select";
 import { nameProblem } from "@/playlists/name-problem";
+import { useWritableGames } from "@/playlists/use-can-change";
 import { useCreatePlaylist } from "@/playlists/use-playlists";
 
 type NewPlaylistProps = {
@@ -22,6 +24,7 @@ export function NewPlaylist({ player, name, songs = [], onMade }: NewPlaylistPro
   const create = useCreatePlaylist();
   const other = useOtherPlayer(player);
   const [isShared, setIsShared] = useState(player === "");
+  const games = useWritableGames();
   const problem = nameProblem(create.error);
   // Said only if it is not your own.
   const whose = isShared ? "It is for everybody." : other && `It is for ${other}.`;
@@ -30,9 +33,16 @@ export function NewPlaylist({ player, name, songs = [], onMade }: NewPlaylistPro
       className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        const displayName = textOf(new FormData(event.currentTarget), "name").trim();
+        const form = new FormData(event.currentTarget);
+        const displayName = textOf(form, "name").trim();
+        const game = form.get("game");
         const entries = songs.map((song) => ({ line: { case: "song" as const, value: song } }));
-        const playlist = { displayName, ...(!isShared && { player }), sections: [{ entries }] };
+        const playlist = {
+          displayName,
+          ...(!isShared && { player }),
+          ...(typeof game === "string" && { game }),
+          sections: [{ entries }],
+        };
         create.mutate(playlist, { onSuccess: ({ path }) => onMade(path) });
       }}
     >
@@ -56,6 +66,7 @@ export function NewPlaylist({ player, name, songs = [], onMade }: NewPlaylistPro
           For everybody
         </label>
       )}
+      <GameSelect games={games(isShared ? "" : player)} />
       {create.error && problem === undefined && <ErrorNotice error={create.error} />}
       <Button type="submit" disabled={create.isPending} className="justify-self-end">
         Make the playlist

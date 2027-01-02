@@ -21,8 +21,9 @@ import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
-import { useCanChange, useIsEditor } from "@/playlists/use-can-change";
+import { useCanChangeCourse, useCanMake, useIsEditor } from "@/playlists/use-can-change";
 import { useHeartCount, usePlaylists } from "@/playlists/use-playlists";
+import { useGameName } from "@/settings/use-games";
 
 export const Route = createFileRoute("/_app/picks/")({ component: Picks });
 
@@ -33,7 +34,8 @@ function Picks() {
   const courses = useCourses();
   const error = playlistError ?? courses.error;
   const hearts = useHeartCount(player);
-  const canChange = useCanChange();
+  const canMake = useCanMake();
+  const canMakeCourse = useCanChangeCourse()();
   const isEditor = useIsEditor();
   const navigate = Route.useNavigate();
   const [making, setMaking] = useState<"playlist" | "course">();
@@ -51,7 +53,7 @@ function Picks() {
       tools={
         <>
           <PlayerMenu />
-          {canChange(player) && (
+          {(canMake(player) || canMakeCourse) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="ml-auto">
@@ -60,8 +62,10 @@ function Picks() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setMaking("playlist")}>Playlist</DropdownMenuItem>
-                <DropdownMenuItem disabled={!isEditor || !first} onSelect={() => setMaking("course")}>
+                <DropdownMenuItem disabled={!canMake(player)} onSelect={() => setMaking("playlist")}>
+                  Playlist
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!canMakeCourse || !first} onSelect={() => setMaking("course")}>
                   Course {isEditor ? "from a playlist" : "(only an Editor can)"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -147,25 +151,31 @@ function RowText({ name, note }: { name: string; note: ReactNode }) {
 }
 
 function Rows({ playlists }: { playlists: Playlist[] }) {
+  const gameName = useGameName();
   if (playlists.length === 0) return <li className="border-b px-4 py-3 text-muted-foreground">No playlists yet.</li>;
-  return playlists.map(({ path, displayName, songCount }) => (
+  return playlists.map(({ path, displayName, songCount, game }) => (
     <li key={path}>
       <Link to="/picks/playlists/$playlist" params={{ playlist: path.slice("playlists/".length) }} className={ROW}>
         <ListMusicIcon className="size-5 text-muted-foreground" />
-        <RowText name={displayName} note={counted(songCount, "song")} />
+        <RowText name={displayName} note={[gameName(game), counted(songCount, "song")].filter(Boolean).join(" · ")} />
       </Link>
     </li>
   ));
 }
 
 function CourseRows({ courses }: { courses: Course[] }) {
-  return courses.map(({ path, displayName, entries, lengthSeconds }) => (
+  const gameName = useGameName();
+  return courses.map(({ path, displayName, entries, lengthSeconds, game }) => (
     <li key={path}>
       <Link to="/picks/courses/$course" params={{ course: path.slice("courses/".length) }} className={ROW}>
         <RouteIcon className="size-5 text-muted-foreground" />
         <RowText
           name={displayName}
-          note={[counted(entries.length, "song"), lengthSeconds > 0 && `${Math.round(lengthSeconds / 60)} min`]
+          note={[
+            gameName(game),
+            counted(entries.length, "song"),
+            lengthSeconds > 0 && `${Math.round(lengthSeconds / 60)} min`,
+          ]
             .filter(Boolean)
             .join(" · ")}
         />

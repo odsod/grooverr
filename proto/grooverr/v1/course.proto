@@ -26,7 +26,7 @@ message Course {
     plural: "courses"
     pattern: "courses/{course_id}"
   };
-  // The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+  // The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
   // `display_name` changes.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreateCourse made it. Not set if it was made in another way, such as a file put there by hand.
@@ -46,6 +46,13 @@ message Course {
   ];
   // What is wrong with the file, such as `INVALID_FILE`. Empty if nothing is.
   repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+  // has it.
+  string game = 17 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game"
+  ];
   // The name in Latin letters, if the file has it (`COURSETRANSLIT`).
   string translit_title = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

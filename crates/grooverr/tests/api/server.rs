@@ -3,15 +3,12 @@
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 
 use connectrpc::CodecFormat;
-use grooverr::{
-    library::refresh,
-    server::{config::Config, start::start, work::Progress},
-};
+use grooverr::server::{config::Config, start::start};
 use reqwest::header::{AUTHORIZATION, COOKIE, ORIGIN};
 use rusqlite::{Connection, types::Value};
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
+use crate::support::{self, Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
 
 #[tokio::test]
 async fn a_config_folder_that_is_read_only_is_named() {
@@ -355,14 +352,8 @@ async fn first_library_ac2_an_agent_gets_a_key_on_the_server_while_it_runs() {
     let agent = server
         .nobody()
         .with(AUTHORIZATION, &format!("Bearer {key}"));
-    agent.call("ListDownloads", json!({})).await.unwrap();
-    // It can download, and cannot manage users.
-    let missing = json!({"path": "downloads/1"});
-    let failure = agent.call("DeleteDownload", missing).await.unwrap_err();
-    assert_eq!(failure.reason, "NOT_FOUND");
-    let user = json!({"id": "eve", "user": {}});
-    let failure = agent.call("CreateUser", user).await.unwrap_err();
-    assert_eq!(failure.reason, "ROLE_TOO_LOW");
+    // It can set up the server, as its user can.
+    agent.call("DetectGames", json!({})).await.unwrap();
 
     create("member", "Laptop agent").unwrap();
     let keys = server
@@ -431,7 +422,10 @@ fn lasting_rows(file: &Path) -> Vec<String> {
         "user",
         "api_key",
         "session",
-        "player_edit",
+        "song_folder",
+        "game",
+        "profile_player",
+        "profile_edit",
         "created",
         "activity",
         "activity_change",
@@ -480,9 +474,7 @@ async fn a_new_index_has_the_same_and_changes_nothing_lasting() {
         .unwrap();
     drop(conn);
     let running = start(config(folder.path())).await.unwrap();
-    refresh::run(&running.app, &Progress::default())
-        .await
-        .unwrap();
+    support::refresh(&running.app).await;
     running.app.read_small_folders().await.unwrap();
     assert_eq!(all(&member.at(&running)).await, before);
     running.stop().await.unwrap();

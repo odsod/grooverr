@@ -2,37 +2,26 @@
 // @generated from file grooverr/v1/library.proto (package grooverr.v1, edition 2024)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Problem } from "./problem_pb";
-import { file_grooverr_v1_problem } from "./problem_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/library.proto.
  */
 export const file_grooverr_v1_library: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSL1BwoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEiEKCnNpemVfYnl0ZXMYDSABKANCDbpIBCICKACKTwMaAQMSKAoYc3luY19tZWFzdXJlbWVudF9lbmFibGVkGAwgASgIQgaKTwMaAQESGwoLdmlkZW9zX2tlcHQYDiABKAhCBopPAxoBARIsChVkZWxldGFibGVfdmlkZW9fY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSLAoVZGVsZXRhYmxlX3ZpZGVvX2J5dGVzGBAgASgDQg26SAQiAigAik8DGgEDIlIKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASDAoIQ1JFQVRJTkcQARIKCgZBQ1RJVkUQAhIMCghVUERBVElORxADEgoKBkZBSUxFRBAEOpoCukjeARrbAQoQbGlicmFyeS5wcm9ibGVtcxJiYHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBlbHNlIG9ubHkgYFdST05HX0RJUkVDVE9SWWAgYW5kIGBTVE9SQUdFX0xPV2AaY3RoaXMuc3RhdGUgPT0gNCA/IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCA6IHRoaXMucHJvYmxlbXMuYWxsKHByb2JsZW0sIHByb2JsZW0ucmVhc29uIGluIFsxNCwgMTVdKZJPNQoWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIHbGlicmFyeRoHbGlicmFyeSIJbGlicmFyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSLIAwoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKAoQZGF0YV9kaXJlY3RvcmllcxgDIAMoCUIOukgFkgECGAGKTwMaAQMSIQoKcGFja19jb3VudBgEIAEoBUINukgEGgIoAIpPAxoBAxIhCgpzb25nX2NvdW50GAUgASgFQg26SAQaAigAik8DGgEDEiEKCnNpemVfYnl0ZXMYDSABKANCDbpIBCICKACKTwMaAQMSKAoYc3luY19tZWFzdXJlbWVudF9lbmFibGVkGAYgASgIQgaKTwMaAQESGwoLdmlkZW9zX2tlcHQYByABKAhCBopPAxoBARIsChVkZWxldGFibGVfdmlkZW9fY291bnQYCCABKAVCDbpIBBoCKACKTwMaAQMSLAoVZGVsZXRhYmxlX3ZpZGVvX2J5dGVzGAkgASgDQg26SAQiAigAik8DGgEDOjiSTzUKFmdyb292ZXJyLmRhbmNlL2xpYnJhcnkSB2xpYnJhcnkaB2xpYnJhcnkiCWxpYnJhcmllc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
- * All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
+ * All packs and songs that Grooverr has, in all song folders together. There is exactly one.
  *
- * It says how the directory is: if it can be read and written, how much is in it, and how much of it is still to be
- * read. For what is in it, use ListPacks and ListSongs. A game can read the same directory.
- *
- * A pack is directly in the directory, such as `ITL Online 2024/`, or in a folder for its series, such as
- * `ITL/ITL Online 2024/`.
- *
- * Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
- * To read it now, such as when a new song does not show, call RefreshLibrary.
- *
- * The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it. UpdateLibrary only changes what Grooverr does
- * with the songs, such as `sync_measurement_enabled`.
+ * It has how much there is, and what Grooverr does with all songs. Where the packs are, and if they can be read and written, is in each SongFolder.
+ * For what is in it, use ListPacks and ListSongs.
  *
  * @generated from message grooverr.v1.Library
  */
@@ -47,74 +36,32 @@ export type Library = Message<"grooverr.v1.Library"> & {
   /**
    * When UpdateLibrary last changed it. Not set if nobody has.
    *
-   * @generated from field: google.protobuf.Timestamp update_time = 11;
+   * @generated from field: google.protobuf.Timestamp update_time = 2;
    */
   updateTime?: Timestamp | undefined;
 
   /**
-   * If it can be read, and if Grooverr is reading it.
+   * The directories on the server that all games and song folders are in. In a container it is one, such as `/data`. Without a container, it is the data folder of the
+   * user, and the folders in their home where games keep their data, such as `~/.itgmania`, if they are there. Set where the server is started: no call changes them or
+   * goes outside them. If one is not kept when the container is gone, ListHealthIssues has `STORAGE_NOT_KEPT`.
    *
-   * @generated from field: grooverr.v1.Library.State state = 2;
+   * @generated from field: repeated string data_directories = 3;
    */
-  state: Library_State;
+  dataDirectories: string[];
 
   /**
-   * For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
-   * packs, and `STORAGE_LOW` if its disk is almost full.
+   * How many packs are in all song folders.
    *
-   * @generated from field: repeated grooverr.v1.Problem problems = 3;
-   */
-  problems: Problem[];
-
-  /**
-   * The full path on the server, such as `/data/packs`. In a container, it is the path inside it.
-   *
-   * @generated from field: string directory = 4;
-   */
-  directory: string;
-
-  /**
-   * Grooverr can write in it. If not, it takes no downloads, and packs and songs cannot be corrected, restored or
-   * deleted. Not set until Grooverr has looked at it for the first time.
-   *
-   * @generated from field: bool writable = 5;
-   */
-  writable: boolean;
-
-  /**
-   * How many packs are in it.
-   *
-   * @generated from field: int32 pack_count = 6;
+   * @generated from field: int32 pack_count = 4;
    */
   packCount: number;
 
   /**
-   * How many songs are in it.
+   * How many songs are in all song folders.
    *
-   * @generated from field: int32 song_count = 7;
+   * @generated from field: int32 song_count = 5;
    */
   songCount: number;
-
-  /**
-   * How many new or changed songs must still be read: the progress of `CREATING` and `UPDATING`. 0 if all are.
-   *
-   * @generated from field: int32 pending_song_count = 8;
-   */
-  pendingSongCount: number;
-
-  /**
-   * When it was last read to the end. Not set before the first time.
-   *
-   * @generated from field: google.protobuf.Timestamp refresh_time = 9;
-   */
-  refreshTime?: Timestamp | undefined;
-
-  /**
-   * The free space on its disk. Not set if it cannot be read.
-   *
-   * @generated from field: int64 free_bytes = 10;
-   */
-  freeBytes: bigint;
 
   /**
    * How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
@@ -128,7 +75,7 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
    * always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
    *
-   * @generated from field: bool sync_measurement_enabled = 12;
+   * @generated from field: bool sync_measurement_enabled = 6;
    */
   syncMeasurementEnabled: boolean;
 
@@ -138,22 +85,22 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
    * of DeadSync.
    *
-   * @generated from field: bool videos_kept = 14;
+   * @generated from field: bool videos_kept = 7;
    */
   videosKept: boolean;
 
   /**
    * How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
-   * still picture to show instead, or if it has a script.
+   * still picture to show instead, if it has a script, or if Grooverr cannot write in its song folder.
    *
-   * @generated from field: int32 deletable_video_count = 15;
+   * @generated from field: int32 deletable_video_count = 8;
    */
   deletableVideoCount: number;
 
   /**
    * How much space that frees.
    *
-   * @generated from field: int64 deletable_video_bytes = 16;
+   * @generated from field: int64 deletable_video_bytes = 9;
    */
   deletableVideoBytes: bigint;
 };
@@ -164,53 +111,4 @@ export type Library = Message<"grooverr.v1.Library"> & {
  */
 export const LibrarySchema: GenMessage<Library> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_library, 0);
-
-/**
- * If the library can be read, and if Grooverr is reading it. More values can be added.
- *
- * @generated from enum grooverr.v1.Library.State
- */
-export enum Library_State {
-  /**
-   * Never used.
-   *
-   * @generated from enum value: STATE_UNSPECIFIED = 0;
-   */
-  STATE_UNSPECIFIED = 0,
-
-  /**
-   * It is read for the first time, and not all of its songs are in answers yet.
-   *
-   * @generated from enum value: CREATING = 1;
-   */
-  CREATING = 1,
-
-  /**
-   * All is read.
-   *
-   * @generated from enum value: ACTIVE = 2;
-   */
-  ACTIVE = 2,
-
-  /**
-   * Grooverr looks for changes and reads them. Answers have what was read until now.
-   *
-   * @generated from enum value: UPDATING = 3;
-   */
-  UPDATING = 3,
-
-  /**
-   * It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
-   * were. Grooverr tries again by itself, or at once with RefreshLibrary.
-   *
-   * @generated from enum value: FAILED = 4;
-   */
-  FAILED = 4,
-}
-
-/**
- * Describes the enum grooverr.v1.Library.State.
- */
-export const Library_StateSchema: GenEnum<Library_State> = /*@__PURE__*/
-  enumDesc(file_grooverr_v1_library, 0, 0);
 

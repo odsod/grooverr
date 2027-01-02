@@ -89,6 +89,16 @@ pub struct Download {
     /// Field 11: `user`
     #[serde(rename = "user", skip_serializing_if = "::core::option::Option::is_none")]
     pub user: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
+    ///
+    /// Field 16: `song_folder`
+    #[serde(
+        rename = "songFolder",
+        alias = "song_folder",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub song_folder: ::core::option::Option<::buffa::alloc::string::String>,
     /// For `RELEASE` and `LINK`: how much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
     ///
     /// Field 12: `downloaded_bytes`
@@ -141,6 +151,7 @@ impl ::core::fmt::Debug for Download {
             .field("state", &self.state)
             .field("problems", &self.problems)
             .field("user", &self.user)
+            .field("song_folder", &self.song_folder)
             .field("downloaded_bytes", &self.downloaded_bytes)
             .field("size_bytes", &self.size_bytes)
             .field("packs", &self.packs)
@@ -205,6 +216,16 @@ impl Download {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.user = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::song_folder`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_song_folder(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.song_folder = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -370,6 +391,9 @@ impl ::buffa::Message for Download {
         if let Some(ref v) = self.song {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.song_folder {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -443,6 +467,9 @@ impl ::buffa::Message for Download {
         }
         if let Some(ref v) = self.song {
             ::buffa::types::put_string_field(15u32, v, buf);
+        }
+        if let Some(ref v) = self.song_folder {
+            ::buffa::types::put_string_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -613,6 +640,18 @@ impl ::buffa::Message for Download {
                     buf,
                 )?;
             }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .song_folder
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -634,6 +673,7 @@ impl ::buffa::Message for Download {
         self.size_bytes = ::core::option::Option::None;
         self.packs.clear();
         self.song = ::core::option::Option::None;
+        self.song_folder = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -692,6 +732,9 @@ impl<'de> ::serde::Deserialize<'de> for Download {
                     ::buffa::alloc::vec::Vec<Problem>,
                 > = None;
                 let mut __f_user: ::core::option::Option<
+                    ::core::option::Option<::buffa::alloc::string::String>,
+                > = None;
+                let mut __f_song_folder: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
                 > = None;
                 let mut __f_downloaded_bytes: ::core::option::Option<
@@ -809,6 +852,14 @@ impl<'de> ::serde::Deserialize<'de> for Download {
                         }
                         "user" => {
                             __f_user = Some(
+                                map
+                                    .next_value::<
+                                        ::core::option::Option<::buffa::alloc::string::String>,
+                                    >()?,
+                            );
+                        }
+                        "songFolder" | "song_folder" => {
+                            __f_song_folder = Some(
                                 map
                                     .next_value::<
                                         ::core::option::Option<::buffa::alloc::string::String>,
@@ -980,6 +1031,9 @@ impl<'de> ::serde::Deserialize<'de> for Download {
                 }
                 if let ::core::option::Option::Some(v) = __f_user {
                     __r.user = v;
+                }
+                if let ::core::option::Option::Some(v) = __f_song_folder {
+                    __r.song_folder = v;
                 }
                 if let ::core::option::Option::Some(v) = __f_downloaded_bytes {
                     __r.downloaded_bytes = v;

@@ -22,7 +22,7 @@ date: 2027-01-02
 - **What fits best comes first:** the same name, then names with all words, then names where the last one is unfinished, then those that have the words elsewhere, such as in the artist.
   After that, and with an `order_by`, the list has its usual order.
 - **`search()` can stand anywhere in a filter.** `search("eurobeat") || search("j-pop")` finds what has one of them, and the order is that of the first.
-- **A search that asks the sites is there only once,** and not inside `||` or `!`: in ListReleases, ListPublicationSongs and ListSitePlayers. Each site has its own rule.
+- **A search that asks the sites is there only once,** and not inside `||` or `!`: in ListReleases, ListPublicationSongs and ListSiteProfiles. Each site has its own rule.
 - **Songs and charts use FTS5 of SQLite,** with `unicode61` and the text of our rule. The short lists read each name with the same rule.
 - **The page asks the server for packs too,** and has no rule of its own. A pack is also found by the name of its series.
 - **The genre of the simfile is searched, but is no filter.** Few songs have one, and it is free text.

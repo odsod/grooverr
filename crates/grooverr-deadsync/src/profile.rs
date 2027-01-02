@@ -9,34 +9,43 @@ use deadsync_profile::{
     folder_name_for_display, generate_profile_guid, initials_from_name, read_userprofile_identity,
     read_userprofile_initials_content,
 };
-use grooverr_proto::v1::Player;
+
+/// What the file says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Profile {
+    /// Who it is, for the game.
+    pub guid: String,
+    /// The name of the player.
+    pub name: String,
+    /// The short name.
+    pub initials: Option<String>,
+}
 
 /// The name of the file in the folder of a player.
 pub const FILE: &str = "profile.ini";
 
-/// The player in a folder: the path, the name and the initials. Nothing if the folder is not one of a player.
+/// The profile in a folder. Nothing if the folder is not one of a player.
 ///
 /// # Errors
 ///
 /// If the file is there and cannot be read.
-pub fn read(folder: &Path) -> io::Result<Option<Player>> {
+pub fn read(folder: &Path) -> io::Result<Option<Profile>> {
     match fs::read_to_string(folder.join(FILE)) {
-        Ok(ini) => Ok(player(&ini)),
+        Ok(ini) => Ok(parse(&ini)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
     }
 }
 
-/// The player in a `profile.ini`. Nothing if it has no `Guid`: the game gives it one at its next start.
+/// What a `profile.ini` says. Nothing if it has no `Guid`: the game gives it one at its next start.
 #[must_use]
-pub fn player(ini: &str) -> Option<Player> {
+pub fn parse(ini: &str) -> Option<Profile> {
     let (guid, name) = read_userprofile_identity(ini);
     let guid = guid?;
-    Some(Player {
-        path: Some(format!("players/{guid}")),
-        display_name: Some(name.unwrap_or(guid)),
+    Some(Profile {
+        name: name.unwrap_or_else(|| guid.clone()),
+        guid,
         initials: read_userprofile_initials_content(ini),
-        ..Player::default()
     })
 }
 
@@ -61,7 +70,7 @@ pub fn with_name(ini: &str, name: &str) -> String {
 pub fn with_initials(ini: &str, initials: Option<&str>) -> String {
     let initials = initials.map_or_else(
         || {
-            let name = player(ini).and_then(|player| player.display_name);
+            let name = parse(ini).map(|profile| profile.name);
             initials_from_name(&name.unwrap_or_default())
         },
         str::to_owned,
@@ -118,8 +127,8 @@ mod tests {
         displayname = Alice\nPlayerInitials=ALIC\nMaxHeartRate=190\n\n[Stats]\nDisplayName=not this\n";
 
     fn names(ini: &str) -> (String, String) {
-        let player = player(ini).unwrap();
-        (player.display_name.unwrap(), player.initials.unwrap())
+        let profile = parse(ini).unwrap();
+        (profile.name, profile.initials.unwrap())
     }
 
     #[test]
@@ -154,6 +163,6 @@ mod tests {
 
     #[test]
     fn a_file_without_a_guid_is_no_player() {
-        assert!(player("[userprofile]\nDisplayName=Alice\n").is_none());
+        assert!(parse("[userprofile]\nDisplayName=Alice\n").is_none());
     }
 }

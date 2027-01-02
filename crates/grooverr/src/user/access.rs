@@ -89,6 +89,7 @@ fn check_player(conn: &Connection, player: &str) -> Result<(), Error> {
 fn from_row(row: &Row<'_>) -> rusqlite::Result<UserAccess> {
     Ok(UserAccess {
         path: Some(format!("{}/access", row.get::<_, String>("path")?)),
+        user: row.get("path")?,
         update_time: row::time(row, "access_update_time")?.into(),
         role: row::value(row, "role")?,
         player: row.get("found_player")?,

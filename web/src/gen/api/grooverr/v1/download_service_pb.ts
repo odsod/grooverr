@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/download_service.proto.
  */
 export const file_grooverr_v1_download_service: GenFile = /*@__PURE__*/
-  fileDesc("CiJncm9vdmVyci92MS9kb3dubG9hZF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJJChJHZXREb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAiJwChRMaXN0RG93bmxvYWRzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASKAAQoVTGlzdERvd25sb2Fkc1Jlc3BvbnNlEjEKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIk4KFUNyZWF0ZURvd25sb2FkUmVxdWVzdBI1Cghkb3dubG9hZBgBIAEoCzIVLmdyb292ZXJyLnYxLkRvd25sb2FkQgy6SAPIAQGKTwMaAQIi+wEKG0JhdGNoQ3JlYXRlRG93bmxvYWRzUmVxdWVzdBJICghyZXF1ZXN0cxgBIAMoCzIiLmdyb292ZXJyLnYxLkNyZWF0ZURvd25sb2FkUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOpEBukiNARqKAQoRcmVxdWVzdHMuZG93bmxvYWQSMWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcmVsZWFzZWAgb3IgYHVybGAaQnRoaXMucmVxdWVzdHMubWFwKHIsIHIuZG93bmxvYWQucmVsZWFzZSArIHIuZG93bmxvYWQudXJsKS51bmlxdWUoKSJGChxCYXRjaENyZWF0ZURvd25sb2Fkc1Jlc3BvbnNlEiYKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZCJLChRSZXRyeURvd25sb2FkUmVxdWVzdBIzCgRwYXRoGAEgASgJQiW6SAPIAQGKTxwSF2dyb292ZXJyLmRhbmNlL2Rvd25sb2FkGgECIkwKFURlbGV0ZURvd25sb2FkUmVxdWVzdBIzCgRwYXRoGAEgASgJQiW6SAPIAQGKTxwSF2dyb292ZXJyLmRhbmNlL2Rvd25sb2FkGgECMrwECg9Eb3dubG9hZFNlcnZpY2USUAoLR2V0RG93bmxvYWQSHy5ncm9vdmVyci52MS5HZXREb3dubG9hZFJlcXVlc3QaFS5ncm9vdmVyci52MS5Eb3dubG9hZCIJkAIBirUYAggBEmEKDUxpc3REb3dubG9hZHMSIS5ncm9vdmVyci52MS5MaXN0RG93bmxvYWRzUmVxdWVzdBoiLmdyb292ZXJyLnYxLkxpc3REb3dubG9hZHNSZXNwb25zZSIJkAIBirUYAggBElMKDkNyZWF0ZURvd25sb2FkEiIuZ3Jvb3ZlcnIudjEuQ3JlYXRlRG93bmxvYWRSZXF1ZXN0GhUuZ3Jvb3ZlcnIudjEuRG93bmxvYWQiBoq1GAIIAhJzChRCYXRjaENyZWF0ZURvd25sb2FkcxIoLmdyb292ZXJyLnYxLkJhdGNoQ3JlYXRlRG93bmxvYWRzUmVxdWVzdBopLmdyb292ZXJyLnYxLkJhdGNoQ3JlYXRlRG93bmxvYWRzUmVzcG9uc2UiBoq1GAIIAhJUCg1SZXRyeURvd25sb2FkEiEuZ3Jvb3ZlcnIudjEuUmV0cnlEb3dubG9hZFJlcXVlc3QaFS5ncm9vdmVyci52MS5Eb3dubG9hZCIJkAICirUYAggCElQKDkRlbGV0ZURvd25sb2FkEiIuZ3Jvb3ZlcnIudjEuRGVsZXRlRG93bmxvYWRSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IgaKtRgCCAJiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_download]);
+  fileDesc("CiJncm9vdmVyci92MS9kb3dubG9hZF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJJChJHZXREb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAiJwChRMaXN0RG93bmxvYWRzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASKAAQoVTGlzdERvd25sb2Fkc1Jlc3BvbnNlEjEKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIt8BChVDcmVhdGVEb3dubG9hZFJlcXVlc3QSNQoIZG93bmxvYWQYASABKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZEIMukgDyAEBik8DGgECOo4BukiKARqHAQoUZG93bmxvYWQuc29uZ19mb2xkZXIST3RoZSBkb3dubG9hZCBtdXN0IGhhdmUgYSBgc29uZ19mb2xkZXJgOiB3aGVyZSBpdCBnb2VzLiBMaXN0U29uZ0ZvbGRlcnMgaGFzIHRoZW0aHmhhcyh0aGlzLmRvd25sb2FkLnNvbmdfZm9sZGVyKSL7AQobQmF0Y2hDcmVhdGVEb3dubG9hZHNSZXF1ZXN0EkgKCHJlcXVlc3RzGAEgAygLMiIuZ3Jvb3ZlcnIudjEuQ3JlYXRlRG93bmxvYWRSZXF1ZXN0QhK6SAnIAQGSAQMQ6AeKTwMaAQI6kQG6SI0BGooBChFyZXF1ZXN0cy5kb3dubG9hZBIxZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGByZWxlYXNlYCBvciBgdXJsYBpCdGhpcy5yZXF1ZXN0cy5tYXAociwgci5kb3dubG9hZC5yZWxlYXNlICsgci5kb3dubG9hZC51cmwpLnVuaXF1ZSgpIkYKHEJhdGNoQ3JlYXRlRG93bmxvYWRzUmVzcG9uc2USJgoHcmVzdWx0cxgBIAMoCzIVLmdyb292ZXJyLnYxLkRvd25sb2FkIksKFFJldHJ5RG93bmxvYWRSZXF1ZXN0EjMKBHBhdGgYASABKAlCJbpIA8gBAYpPHBIXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQaAQIiTAoVRGVsZXRlRG93bmxvYWRSZXF1ZXN0EjMKBHBhdGgYASABKAlCJbpIA8gBAYpPHBIXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQaAQIyvAQKD0Rvd25sb2FkU2VydmljZRJQCgtHZXREb3dubG9hZBIfLmdyb292ZXJyLnYxLkdldERvd25sb2FkUmVxdWVzdBoVLmdyb292ZXJyLnYxLkRvd25sb2FkIgmQAgGKtRgCCAESYQoNTGlzdERvd25sb2FkcxIhLmdyb292ZXJyLnYxLkxpc3REb3dubG9hZHNSZXF1ZXN0GiIuZ3Jvb3ZlcnIudjEuTGlzdERvd25sb2Fkc1Jlc3BvbnNlIgmQAgGKtRgCCAESUwoOQ3JlYXRlRG93bmxvYWQSIi5ncm9vdmVyci52MS5DcmVhdGVEb3dubG9hZFJlcXVlc3QaFS5ncm9vdmVyci52MS5Eb3dubG9hZCIGirUYAggCEnMKFEJhdGNoQ3JlYXRlRG93bmxvYWRzEiguZ3Jvb3ZlcnIudjEuQmF0Y2hDcmVhdGVEb3dubG9hZHNSZXF1ZXN0GikuZ3Jvb3ZlcnIudjEuQmF0Y2hDcmVhdGVEb3dubG9hZHNSZXNwb25zZSIGirUYAggCElQKDVJldHJ5RG93bmxvYWQSIS5ncm9vdmVyci52MS5SZXRyeURvd25sb2FkUmVxdWVzdBoVLmdyb292ZXJyLnYxLkRvd25sb2FkIgmQAgKKtRgCCAISVAoORGVsZXRlRG93bmxvYWQSIi5ncm9vdmVyci52MS5EZWxldGVEb3dubG9hZFJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiBoq1GAIIAmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_download]);
 
 /**
  * The request of GetDownload.
@@ -132,7 +132,7 @@ export const ListDownloadsResponseSchema: GenMessage<ListDownloadsResponse> = /*
  */
 export type CreateDownloadRequest = Message<"grooverr.v1.CreateDownloadRequest"> & {
   /**
-   * What to get: only `release`, from ListReleases, or `url`. To upload a file, see DownloadService.
+   * What to get: `release`, from ListReleases, or `url`. And where it goes: `song_folder`, from ListSongFolders. To complete a pack, it is that of the Pack. To upload a file, see DownloadService.
    *
    * @generated from field: grooverr.v1.Download download = 1;
    */
@@ -233,7 +233,7 @@ export const DeleteDownloadRequestSchema: GenMessage<DeleteDownloadRequest> = /*
 /**
  * Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
  *
- * To upload an archive, send it as the body of `POST /uploads/{file_name}`, with the key or cookie of a
+ * To upload an archive, send it as the body of `POST /uploads/{file_name}?song_folder=song-folders/...`, with the key or cookie of a
  * call. The answer is the Download, as in GetDownload. Needs Editor.
  *
  * @generated from service grooverr.v1.DownloadService
@@ -261,9 +261,9 @@ export const DownloadService: GenService<{
   },
   /**
    * Gets a pack or a song into the library, from a release or a link. The answer comes at once, with the state
-   * `PENDING`: call GetDownload every 2 s for the progress. If the same is on its way already, the answer is that
-   * download, and nothing is made. Songs that the library has already stay as they are. Fails if the
-   * library is not `writable`.
+   * `PENDING`: call GetDownload every 2 s for the progress. If the same is on its way to that song folder already, the answer is that
+   * download, and nothing is made. Songs that the library has already stay as they are. Fails
+   * with `READ_ONLY` if the song folder is read-only.
    *
    * @generated from rpc grooverr.v1.DownloadService.CreateDownload
    */
@@ -285,7 +285,7 @@ export const DownloadService: GenService<{
     output: typeof BatchCreateDownloadsResponseSchema;
   },
   /**
-   * Starts a download again that has `FAILED`. In any other state nothing changes.
+   * Starts a download again that has `FAILED`, to the same song folder. In any other state nothing changes.
    *
    * @generated from rpc grooverr.v1.DownloadService.RetryDownload
    */

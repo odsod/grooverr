@@ -15,7 +15,7 @@ use tokio::{io::AsyncWriteExt, net::TcpStream};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::support::{
-    Client, Failure, PASSWORD, TestServer, assert_fits_rules,
+    self, Client, Failure, PASSWORD, TestServer, assert_fits_rules,
     files::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
         upload_sources, visible_in_folder, wait_state,
@@ -486,7 +486,8 @@ async fn an_upload_that_stops_leaves_nothing() {
     let headers = server.editor().headers.iter();
     let headers = headers.map(|(name, value)| format!("{name}: {}\r\n", value.to_str().unwrap()));
     let request = format!(
-        "POST /uploads/pack.zip HTTP/1.1\r\nhost: localhost\r\ncontent-length: 1000\r\n{}\r\nonly a part",
+        "POST /uploads/pack.zip?song_folder={} HTTP/1.1\r\nhost: localhost\r\ncontent-length: 1000\r\n{}\r\nonly a part",
+        support::song_folder(),
         headers.collect::<String>()
     );
     let mut browser = TcpStream::connect(server.running.address).await.unwrap();
@@ -553,7 +554,7 @@ async fn upload_cap_and_bad_name() {
     fs::set_permissions(server.packs(), fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(blocked.reason, "BLOCKED_BY_PROBLEM", "{blocked}");
     assert_eq!(
-        blocked.json["details"][1]["debug"]["reason"], "STORAGE_FAILED",
+        blocked.json["details"][1]["debug"]["reason"], "NOT_WRITABLE",
         "{blocked}"
     );
 }
