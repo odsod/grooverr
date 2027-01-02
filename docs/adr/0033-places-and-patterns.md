@@ -101,6 +101,20 @@ flowchart LR
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
 - **"Get" on a song gets its pack,** because most people want whole packs. "Only this song" is in the menu.
 
+### Many songs at once
+
+- **"Select" in the heading of a table of songs or charts gives each row a box.** A press on a row then selects it, and opens nothing. The box in the heading takes all, also those that
+  are not loaded yet. So "the whole pack" and "all that a filter finds" need nothing of their own.
+- **A bar below the list says how many, and what can be done with them.** A new action for many goes there, and not in a menu of a pack or a search.
+- **A playlist takes songs. A heart and a course take levels.** So with songs selected, these two ask for the levels: one difficulty for all, and a menu for each song. A heart has "All levels" too. A course is chosen first. A
+  selected chart is a level already, so nothing asks.
+  - A song without the difficulty gets the next easier one, or else its easiest, and says so.
+  - The first choice is the difficulty that is open, or else Hard. With a filter for levels, it is a level that fits.
+- **The heart in the bar is full if all that is selected has one,** and a press then takes them away. For a song, one chart with a heart is enough, as in the game.
+- **The selection belongs to its table.** Another tab, filter or pack starts an empty one.
+- At most 1,000, which is what one call of the API takes. With more, the box for all is closed and says to filter further.
+- It is only in Library. Discover has songs that nobody has yet, and Picks has tools of its own to edit a list.
+
 ### One user looks the same everywhere
 
 - **Who did or owns something shows with an avatar and a name,** such as in the downloads, the activity and the list of people. The name is the one to show, or else the one to log in with.
@@ -149,6 +163,10 @@ flowchart LR
 ### One search for the library and all sites
 
 - Each search would wait for the slowest site, and mix what is there with what is not.
+
+### A line "Put on a playlist" in the menu of a pack, and a button for all that a filter finds
+
+- Fewer presses for a whole pack. But each is a special case of "these songs", and hearts and courses would each need the same again.
 
 ### A picture that each user uploads, or a profile of a user in the API
 

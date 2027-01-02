@@ -109,6 +109,9 @@ type ChartRowProps = {
   layout: TableLayout;
   isOpen: boolean;
   heart: boolean;
+  /** Not set while nobody selects. */
+  isSelected: boolean | undefined;
+  onSelect: ((id: string) => void) | undefined;
   /** Not there if the user has no player. */
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onOpen: (chart: Chart) => void;
@@ -120,7 +123,7 @@ type ChartRowProps = {
 
 /** One chart in the list. A list has thousands, and each scroll draws it again. */
 export const ChartRow = memo(function ChartRow(props: ChartRowProps) {
-  const { row, layout, isOpen, heart, onHeart, onOpen, className, top, height } = props;
+  const { row, layout, isOpen, isSelected, onSelect, heart, onHeart, onOpen, className, top, height } = props;
   const chart = row.original;
   return (
     <TableRow
@@ -128,6 +131,9 @@ export const ChartRow = memo(function ChartRow(props: ChartRowProps) {
       layout={layout}
       isOpen={isOpen}
       onPress={() => onOpen(chart)}
+      select={
+        isSelected === undefined || !onSelect ? undefined : { isOn: isSelected, onPress: () => onSelect(chart.path) }
+      }
       isFixed
       className={className}
       style={{ height, transform: `translateY(${top}px)` }}

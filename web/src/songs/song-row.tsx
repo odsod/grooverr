@@ -12,6 +12,7 @@ import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import type { Selection } from "@/selection/use-selection";
 import { bitrateText, formatText } from "@/songs/audio";
 import { isOpened } from "@/songs/open-search";
 import { simfileText } from "@/songs/simfile";
@@ -23,6 +24,8 @@ type SongTableOptions = Omit<SongLine, keyof SongWithCharts> & {
   songs: SongWithCharts[];
   /** Says the pack, in a list with songs of many. */
   withPack?: boolean;
+  /** Which songs are selected. Not set if this table cannot select. */
+  selection?: Selection | undefined;
 };
 
 const helper = createColumnHelper<Features, SongLine>();
@@ -111,7 +114,7 @@ const COLUMNS = helper.columns([
 ]);
 
 /** The table of songs of the library, the same in a pack, a search and Picks. */
-export function useSongTable({ songs, withPack = false, ...rest }: SongTableOptions) {
+export function useSongTable({ songs, withPack = false, selection, ...rest }: SongTableOptions) {
   return useColumns({
     kind: "songs",
     columns: COLUMNS,
@@ -119,26 +122,30 @@ export function useSongTable({ songs, withPack = false, ...rest }: SongTableOpti
     rows: songs.map((each) => ({ ...each, ...rest })),
     getRowId: ({ song }) => song.path,
     actions: 0,
+    selection,
   });
 }
 
 /** Songs without parts. */
 export function SongTable({ name, ...options }: SongTableOptions & { name: string }) {
   const { table, layout, menu, measure } = useSongTable(options);
+  const { selection } = options;
   return (
     <Table ref={measure} aria-label={name}>
-      <TableHeading table={table} layout={layout} menu={menu} />
+      <TableHeading table={table} layout={layout} menu={menu} selection={selection} />
       <tbody className="block">
         {table.getRowModel().rows.map((row) => (
-          <SongRow key={row.id} row={row} layout={layout} />
+          <SongRow key={row.id} row={row} layout={layout} selection={selection} />
         ))}
       </tbody>
     </Table>
   );
 }
 
+type SongRowProps = { row: Row<Features, SongLine>; layout: TableLayout; selection?: Selection | undefined };
+
 /** A song with all its levels. */
-export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout: TableLayout }) {
+export function SongRow({ row, layout, selection }: SongRowProps) {
   const line = row.original;
   const { charts, open } = line;
   const openSong = useOpenSong(line);
@@ -154,6 +161,7 @@ export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout:
       layout={layout}
       isOpen={isOpen}
       onPress={openSong}
+      select={selection?.chosen && { isOn: selection.chosen.has(row.id), onPress: () => selection.onSelect(row.id) }}
       isFixed
       // The margin is as high as the names of the series and the pack, which stay above the songs.
       className="scroll-mt-23 [content-visibility:auto]"

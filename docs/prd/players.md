@@ -30,7 +30,10 @@ design:
 - A playlist can have sections, and keeps its order.
 - Add a song of the library to a playlist or to favorites → it is on that list in the game. This works for every user who can edit the list. A song
   that must be downloaded first needs the Editor role.
-- Heart a song in Grooverr → it is a favorite in the game, at every difficulty.
+- Heart a level of a song in Grooverr → the song is a favorite in the game.
+- Select many songs in Library and give them hearts → the page asks at which levels, one difficulty for all or another for a song, or all levels. Selected charts get them at once.
+- Select many songs in Library and put them in a course → the page asks for the course, and then for the levels in the same way. A course takes no edits, and the page says how many songs
+  are left out.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
   it is gone from all.
 - Heart a pack in Library → it is a favorite in the game, and the filter "Hearts" finds it. Its songs get no heart from it. ITGmania has no hearts on packs.
@@ -135,6 +138,10 @@ design:
     deleted, the play is still there. _Check: system test._
 24. **AC-24** Two quick changes of a playlist or a course both stay. _Check: page flow._
 25. **AC-25** A player sets a heart on a pack on the page → the filter "Hearts" finds it, and a second press takes it back. _Check: page flow._
+26. **AC-26** A person gives hearts to many songs, and chooses the level of each, or all levels → exactly those charts have a heart. Many charts get theirs without a question. If all have one, a
+    press takes them away. _Check: page flow._
+27. **AC-27** An Editor puts many songs in a course, or in a new one, and chooses the level of each → they are at its end at those levels. Many charts go in without a question. What is in
+    it already stays where it is. _Check: page flow._
 
 ## Boundaries
 

@@ -141,9 +141,30 @@ export function useWriteEntries(path: string) {
 /** One level of a song. */
 export type Stage = { song: string; difficulty: Difficulty };
 
+/** The entry of a course that plays it. */
+export function entryOf({ song, difficulty }: Stage): MessageInitShape<typeof Course_EntrySchema> {
+  return { pick: { case: "song", value: song }, difficulty };
+}
+
 /** If a course has a level of a song. */
 export function hasStage({ entries }: Course, { song, difficulty }: Stage): boolean {
   return entries.some(({ pick, difficulty: each }) => pick.value === song && each === difficulty);
+}
+
+/** Puts levels of songs at the end of a course. Those that are in it already stay where they are. */
+export function useAddStages() {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    ...IN_ORDER,
+    mutationFn: async ({ path, stages }: { path: string; stages: Stage[] }) => {
+      const course = await client.getCourse({ path });
+      const added = stages.filter((stage) => !hasStage(course, stage)).map(entryOf);
+      return client.updateCourse({ path, course: { etag: course.etag, entries: [...course.entries, ...added] } });
+    },
+    onSuccess: (answer) => keepAnswer(queryClient, answer),
+    onSettled: () => readAgain(queryClient),
+  });
 }
 
 /** Puts a level of a song at the end of a course, or takes it off. */
@@ -157,11 +178,7 @@ export function useChangeStage() {
       const others = entries.filter(
         ({ pick, difficulty }) => pick.value !== stage.song || difficulty !== stage.difficulty,
       );
-      const added: MessageInitShape<typeof Course_EntrySchema> = {
-        pick: { case: "song", value: stage.song },
-        difficulty: stage.difficulty,
-      };
-      return client.updateCourse({ path, course: { etag, entries: on ? [...others, added] : others } });
+      return client.updateCourse({ path, course: { etag, entries: on ? [...others, entryOf(stage)] : others } });
     },
     onSuccess: (answer) => keepAnswer(queryClient, answer),
     onSettled: () => readAgain(queryClient),

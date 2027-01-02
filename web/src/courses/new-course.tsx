@@ -8,7 +8,7 @@ import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { planCourse, shuffled } from "@/courses/plan";
-import { useCreateCourse } from "@/courses/use-courses";
+import { entryOf, useCreateCourse } from "@/courses/use-courses";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { nameProblem } from "@/playlists/name-problem";
 import { usePlaylist, usePlaylistSongs } from "@/playlists/use-playlists";
@@ -45,12 +45,8 @@ export function NewCourse({ playlists }: NewCourseProps) {
         onSubmit={(event) => {
           event.preventDefault();
           const displayName = textOf(new FormData(event.currentTarget), "name").trim();
-          const entries = stages.map(({ song, difficulty }) => ({
-            pick: { case: "song" as const, value: song },
-            difficulty,
-          }));
           create.mutate(
-            { displayName, entries },
+            { displayName, entries: stages.map(entryOf) },
             {
               onSuccess: (course) =>
                 void navigate({

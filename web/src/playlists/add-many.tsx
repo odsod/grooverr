@@ -41,18 +41,31 @@ export function AddManyButton(props: AddManyProps) {
 }
 
 function AddMany({ name, pack, song }: AddManyProps) {
+  const packSongs = useSongPaths(pack, song === undefined);
+  return <PutOnPlaylist name={name} songs={song === undefined ? packSongs.data : [song]} problem={packSongs.error} />;
+}
+
+type PutOnPlaylistProps = {
+  /** What the songs are together, such as a pack. */
+  name?: string;
+  /** Not set until they are read. */
+  songs: string[] | undefined;
+  /** Why they cannot be read. */
+  problem?: Error | null;
+};
+
+/** What is in the dialog: the playlists that this person can change, and a new one. */
+export function PutOnPlaylist({ name, songs, problem = null }: PutOnPlaylistProps) {
   const player = useChosenPlayer();
   const lists = usePlaylists(player);
-  const packSongs = useSongPaths(pack, song === undefined);
-  const songs = song === undefined ? packSongs.data : [song];
   const add = useAddSongs();
   const canChange = useCanChange();
   const [done, setDone] = useState<string[]>([]);
   const [isNew, setIsNew] = useState(false);
-  const error = add.error ?? lists.error ?? packSongs.error;
+  const error = add.error ?? lists.error ?? problem;
   const all = [...(lists.data?.own ?? []), ...(lists.data?.shared ?? [])].filter((list) => canChange(list.player));
   return (
-    <DialogContent title="Put it on a playlist">
+    <DialogContent title={name === undefined ? "Put them on a playlist" : "Put it on a playlist"}>
       <p className="wrap-anywhere">
         {name} {songs && <span className="text-muted-foreground">{counted(songs.length, "song")}</span>}
       </p>
@@ -86,7 +99,7 @@ function AddMany({ name, pack, song }: AddManyProps) {
       {songs && isNew && (
         <NewPlaylist
           player={player}
-          name={name}
+          {...(name !== undefined && { name })}
           songs={songs}
           onMade={(path) => {
             setDone([...done, path]);
