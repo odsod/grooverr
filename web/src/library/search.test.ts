@@ -47,6 +47,19 @@ test("only songs have a sync", () => {
   expect(labelsOf(search, String)).toEqual([{ text: "Out of sync", without: { sync: undefined } }]);
 });
 
+test("the format and the bitrate of the music are two filters, and only songs have them", () => {
+  // The router reads `?bitrate=256` as a number.
+  const search = readLibrarySearch({ format: "mp3", bitrate: 256 });
+  expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps.exists(s, s.steps_type == "DANCE_SINGLE") && audio_format == "MP3" && audio_bitrate_kbps >= 256',
+  );
+  expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe("false");
+  expect(labelsOf(search, String)).toEqual([
+    { text: "MP3", without: { format: undefined } },
+    { text: "256 kbit/s and up", without: { bitrate: undefined } },
+  ]);
+});
+
 test("an 11 plays like 11.0 to 11.9, and doubles have no such number", () => {
   const search = readLibrarySearch({ likeMin: 11, likeMax: "12" });
   expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe(

@@ -197,4 +197,38 @@ message Song {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
+  // The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+  // `.ogg`. Not set if the song has no music, or cannot be read.
+  AudioFormat audio_format = 32 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // How music is stored in a file: the formats that DeadSync plays.
+  enum AudioFormat {
+    // Never used.
+    AUDIO_FORMAT_UNSPECIFIED = 0;
+    // There is a file, but it has none of these formats, or it cannot be opened.
+    AUDIO_FORMAT_UNKNOWN = 1;
+    // Ogg with Vorbis, the usual one. Each game plays it.
+    OGG_VORBIS = 2;
+    // MP3. Its measured sync is less sure than that of the others.
+    MP3 = 3;
+    // WAV, which is not compressed.
+    WAV = 4;
+    // FLAC, alone or in Ogg.
+    FLAC = 5;
+    // Ogg with Opus.
+    OPUS = 6;
+  }
+  // How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+  // within one `audio_format`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+  // saved again with more. Not set if DeadSync cannot read the length.
+  int32 audio_bitrate_kbps = 33 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
 }

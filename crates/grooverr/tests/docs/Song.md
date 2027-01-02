@@ -120,6 +120,18 @@ interface Song {
    * 0 or more.
    */
   readonly playCount?: number;
+  /**
+   * The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+   * `.ogg`. Not set if the song has no music, or cannot be read.
+   */
+  readonly audioFormat?: SongAudioFormat;
+  /**
+   * How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+   * within one `audioFormat`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+   * saved again with more. Not set if DeadSync cannot read the length.
+   * 0 or more.
+   */
+  readonly audioBitrateKbps?: number;
 }
 
 /**
@@ -164,6 +176,21 @@ interface SongSyncMeasurement {
    */
   confidence?: number;
 }
+
+/** How music is stored in a file: the formats that DeadSync plays. */
+type SongAudioFormat =
+  /** There is a file, but it has none of these formats, or it cannot be opened. */
+  | "AUDIO_FORMAT_UNKNOWN"
+  /** Ogg with Vorbis, the usual one. Each game plays it. */
+  | "OGG_VORBIS"
+  /** MP3. Its measured sync is less sure than that of the others. */
+  | "MP3"
+  /** WAV, which is not compressed. */
+  | "WAV"
+  /** FLAC, alone or in Ogg. */
+  | "FLAC"
+  /** Ogg with Opus. */
+  | "OPUS";
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =

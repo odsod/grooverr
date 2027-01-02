@@ -59,6 +59,7 @@ stateDiagram-v2
 | `UPDATING` | Shows how many songs are left, from `pending_song_count`                   |
 | `FAILED`   | Shows `problems`, and what a person must correct. It is a health issue too |
 
+- **A health issue of the library stays during a refresh,** until the directory was looked at again. Else a warning would go and come back with each change of a file.
 - **RefreshLibrary answers at once,** and the work goes on.
 - **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
 - **It starts the work at once**, as in Jellyfin. It can be called at any time, and changes nothing if all is right.

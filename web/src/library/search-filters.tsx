@@ -6,7 +6,9 @@ import { useNames } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import {
+  BITRATES,
   BPMS,
+  FORMATS,
   hasFilter,
   keysOf,
   LENGTHS,
@@ -29,7 +31,7 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
   const { stepsType } = usePlayStyle();
-  const { min, max, likeMin, likeMax, bpm, length, played, sync, heart, event, tag, show } = search;
+  const { min, max, likeMin, likeMax, bpm, length, played, sync, format, bitrate, heart, event, tag, show } = search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
     name: names.event(value),
@@ -58,12 +60,26 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
             onChange={(next) => onChange({ length: next })}
           />
           {show !== "charts" && (
-            <ChoiceFilter
-              name="Sync"
-              options={optionsOf(SYNCS)}
-              value={sync}
-              onChange={(next) => onChange({ sync: next })}
-            />
+            <>
+              <ChoiceFilter
+                name="Sync"
+                options={optionsOf(SYNCS)}
+                value={sync}
+                onChange={(next) => onChange({ sync: next })}
+              />
+              <ChoiceFilter
+                name="Format"
+                options={optionsOf(FORMATS)}
+                value={format}
+                onChange={(next) => onChange({ format: next })}
+              />
+              <ChoiceFilter
+                name="Bitrate"
+                options={optionsOf(BITRATES)}
+                value={bitrate}
+                onChange={(next) => onChange({ bitrate: next })}
+              />
+            </>
           )}
           {/* A user without a player has played nothing, and has no hearts. */}
           {me.player !== "" && (

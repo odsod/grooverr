@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { type Grooverr, logIn, test } from "./server.ts";
+import { type Grooverr, logIn, silentMp3, test } from "./server.ts";
 
 // Each test writes its own songs, because only these need music with a beat.
 test.use({ songs: { list: [] } });
@@ -213,6 +213,38 @@ test("AC-57: the words of experts are only behind a press", async ({ page, groov
   await expect(dialog.getByLabel("New offset of Drift Protocol")).toHaveValue("−0.009");
 });
 
+test("AC-58, AC-59: the details say the format and bitrate of the music, and an MP3 says why it is not sure", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
+  // The tests cannot make an MP3 with a beat, so the answer calls this WAV one.
+  await page.route("**/grooverr.v1.SongService/*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll('"WAV"', '"MP3"') });
+  });
+  await openPack(page, grooverr, NINTH);
+  const sync = await openSong(page, "Ninth Floor", isMobile);
+  await expect(sync).toContainText("The music is an MP3, and those are often measured wrong.");
+  await sync.getByText("Details").click();
+  await expect(sync.getByRole("definition").nth(0)).toHaveText("MP3");
+  await expect(sync.getByRole("definition").nth(1)).toHaveText("353 kbit/s");
+});
+
+test("AC-58: an MP3 with the name of an Ogg says what it is", async ({ page, grooverr, isMobile }) => {
+  const silent = Object.entries(files("Silent Pier", "0.000", 9, silentMp3()));
+  const renamed = silent.map(([path, file]) =>
+    path.endsWith(".sm")
+      ? [path, Buffer.from(file.toString().replace("song.wav", "song.ogg"))]
+      : [path.replace(".wav", ".ogg"), file],
+  );
+  await openPack(page, grooverr, Object.fromEntries(renamed));
+  const sync = await openSong(page, "Silent Pier", isMobile);
+  await expect(sync).toContainText("Cannot check");
+  await sync.getByText("Details").click();
+  await expect(sync.getByRole("definition").first()).toHaveText("MP3");
+});
+
 test("a pack that is right, but does not say so, is fixed without a change of its songs", async ({
   page,
   grooverr,
@@ -263,6 +295,36 @@ test("find the songs that are out of sync", async ({ page, grooverr }) => {
   const songs = page.getByRole("table", { name: "Songs", exact: true });
   await expect(songs.getByRole("button", { name: "Amber Tide" })).toBeVisible();
   await expect(songs.getByRole("button", { name: "Drift Protocol" })).toHaveCount(0);
+});
+
+test("AC-60: find songs by the format and the bitrate of their music", async ({ page, grooverr }) => {
+  const silent = Object.entries(files("Silent Pier", "0.000", 9, silentMp3()));
+  const named = silent.map(([path, file]) =>
+    path.endsWith(".sm")
+      ? [path, Buffer.from(file.toString().replace("song.wav", "song.mp3"))]
+      : [path.replace(".wav", ".mp3"), file],
+  );
+  await openPack(page, grooverr, { ...DRIFT, ...Object.fromEntries(named) });
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "MP3" }).click();
+  const songs = page.getByRole("table", { name: "Songs", exact: true });
+  await expect(songs.getByRole("button", { name: "Silent Pier" })).toBeVisible();
+  await expect(songs.getByRole("button", { name: "Drift Protocol" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Charts" })).toHaveCount(0);
+
+  const row = songs.getByRole("row").filter({ hasText: "Silent Pier" });
+  await expect(row).not.toContainText("128");
+  await songs.getByRole("button", { name: "Columns" }).click();
+  const menu = page.getByRole("dialog", { name: "Columns" });
+  await menu.getByRole("switch", { name: "Format" }).click();
+  await menu.getByRole("switch", { name: "Bitrate" }).click();
+  await page.keyboard.press("Escape");
+  await expect(row).toContainText(/MP3.*128/);
+
+  await page.goto("/library?bitrate=256");
+  await expect(songs.getByRole("button", { name: "Drift Protocol" })).toBeVisible();
+  await expect(songs.getByRole("button", { name: "Silent Pier" })).toHaveCount(0);
 });
 
 test("AC-53: an Admin turns the check off and on", async ({ page, grooverr }) => {
