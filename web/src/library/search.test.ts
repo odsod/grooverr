@@ -101,28 +101,17 @@ test("no chart is in no pack", () => {
 const pack = (displayName: string, facts: { event?: string; tags?: string[] } = {}) =>
   create(PackSchema, { path: `packs/${displayName}`, displayName, ...facts });
 
-test("a pack is found by its event and its tag", () => {
+test("a pack is found by its event, its tag and what the server found", () => {
   const packs = [
     pack("One", { event: "events/e", tags: ["stream"] }),
     pack("Two", { event: "events/e" }),
     pack("Three"),
   ];
-  const names = (search: object) =>
-    findPacks([{ path: "", name: "No series", packs }], search).flatMap((group) =>
+  const names = (search: object, found?: string[]) =>
+    findPacks([{ path: "", name: "No series", packs }], search, { found }).flatMap((group) =>
       group.packs.map((each) => each.displayName),
     );
   expect(names({ event: "events/e" })).toEqual(["One", "Two"]);
   expect(names({ event: "events/e", tag: "stream" })).toEqual(["One"]);
-  expect(names({ event: "events/e", q: "two" })).toEqual(["Two"]);
-});
-
-test("a pack is found by words of its name and its series, without capitals and accents", () => {
-  const groups = [
-    { path: "series/s", name: "Pokémon", packs: [pack("Late Mix"), pack("Early Mix")] },
-    { path: "", name: "No series", packs: [pack("Late Mix 2")] },
-  ];
-  const names = (q: string) => findPacks(groups, { q }).flatMap(({ packs }) => packs.map((each) => each.displayName));
-  expect(names("late pokemon")).toEqual(["Late Mix"]);
-  expect(names("MIX late")).toEqual(["Late Mix", "Late Mix 2"]);
-  expect(names("no series")).toEqual([]);
+  expect(names({ event: "events/e" }, ["packs/Two", "packs/Three"])).toEqual(["Two"]);
 });

@@ -15,10 +15,14 @@ use anyhow::{Context, Result, bail};
 use buffa::Enumeration;
 use grooverr_core::{
     id::{from_name_alone, sha256},
+    search::{Question, spellings},
     text::fold,
 };
 use grooverr_proto::v1::activity::change::Type;
-use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, functions::FunctionFlags};
+use rusqlite::{
+    Connection, OpenFlags, Transaction, TransactionBehavior,
+    functions::{self, FunctionFlags},
+};
 use rusqlite_migration::{M, Migrations};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
@@ -583,19 +587,24 @@ fn tables(conn: &Connection) -> rusqlite::Result<Vec<String>> {
 
 /// Our own functions for SQL:
 ///
-/// - `has_words(text, words)`: each word is the start of one in the text, as in FTS5. For short lists, such as packs.
+/// - `spellings(text)`, `fts5_question(words)`, `fits(text, words)` and `fit_rank(name, words)`: how `search()` reads text (ADR-0055).
 /// - `fold(text)`: the text without capitals and accents, as in filters.
 /// - `name_slug(text)`: the ID of a thing known by its name alone (ADR-0037).
 /// - `shuffle(id, seed)`: a number that looks random, and is the same for the same seed. For `order_by: "random"`.
 fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
-    conn.create_scalar_function("has_words", 2, flags, |values| {
-        let (text, words) = (
-            fold(values.get_raw(0).as_str()?),
-            fold(values.get_raw(1).as_str()?),
-        );
-        let found = |word: &str| words_of(&text).any(|other| other.starts_with(word));
-        Ok(words_of(&words).all(found))
+    conn.create_scalar_function("spellings", 1, flags, |values| {
+        Ok(spellings(values.get_raw(0).as_str()?))
+    })?;
+    conn.create_scalar_function("fts5_question", 1, flags, |values| {
+        Ok(Question::new(values.get_raw(0).as_str()?).to_fts5())
+    })?;
+    conn.create_scalar_function("fits", 2, flags, |values| {
+        Ok(question(values)?.fits(values.get_raw(0).as_str()?))
+    })?;
+    conn.create_scalar_function("fit_rank", 2, flags, |values| {
+        let name = values.get::<Option<String>>(0)?;
+        Ok(question(values)?.rank(&name.unwrap_or_default()))
     })?;
     conn.create_scalar_function("fold", 1, flags, |values| {
         let text = values.get_raw(0).as_str()?;
@@ -617,9 +626,9 @@ fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     })
 }
 
-fn words_of(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|letter: char| !letter.is_alphanumeric())
-        .filter(|word| !word.is_empty())
+/// The question in the second value. SQLite keeps it for all rows.
+fn question(values: &functions::Context<'_>) -> rusqlite::Result<Arc<Question>> {
+    values.get_or_create_aux(1, |words| words.as_str().map(Question::new))
 }
 
 #[cfg(test)]

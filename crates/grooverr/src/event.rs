@@ -142,10 +142,10 @@ const TABLE: Table = Table {
     ],
     functions: &[Function {
         name: "search",
-        arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(event.search, ?)",
+        arguments: [Some(Argument::Words), None, None],
+        sql: "fits(event.search, ?)",
         number: false,
-        order: None,
+        order: Some("fit_rank(event.search, :first)"),
     }],
     lists: &[],
 };
@@ -349,18 +349,26 @@ impl EventService for App {
             let usual = format!(
                 "CASE ({STATE}) WHEN 'CURRENT' THEN 0 WHEN 'UPCOMING' THEN 1 ELSE 2 END, {YEAR} DESC NULLS LAST, event.path"
             );
-            let order = if order_by.trim().is_empty() {
+            let usual = if order_by.trim().is_empty() {
                 usual
             } else {
                 filter::order(Some(&order_by), "", ORDERS, "", &usual)
             };
+            let (order, order_values) = condition.best_first(Some(&order_by), usual);
             let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
             let sql = format!(
                 "SELECT event.value, {STATE} AS state, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE {} ORDER BY {order} {}",
                 condition.sql,
                 page.limit()
             );
-            let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+            let found = page.read_ordered(
+                conn,
+                &count,
+                &sql,
+                &condition.values,
+                &order_values,
+                from_row,
+            )?;
             Ok(ListEventsResponse {
                 results: found.results,
                 next_page_token: found.next_token,

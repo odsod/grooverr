@@ -43,7 +43,7 @@ message ListStepArtistsRequest {
   // Which step artists to list, as a CEL expression.
   //
   // Supported:
-  // - `search("words")`: those with all of these words in the name, or in one of the known aliases.
+  // - `search("words")`: those with all of these words in the name, or in one of the known aliases. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
   // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
   // - Numbers: `publication_count`, `library_publication_count`,
   //   `arrowcloud_weekly_play_count`, `itgcontent_score`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
@@ -58,7 +58,7 @@ message ListStepArtistsRequest {
   // - By a part of the name: `search("wood")`
   // - Who made a technical pack since 2026: `"technical" in tags && latest_publish_time >= timestamp("2026-01-01T00:00:00Z")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the names.
+  // Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the best match of `search()`, and then the names.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {

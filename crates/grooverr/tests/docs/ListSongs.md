@@ -25,9 +25,10 @@ interface ListSongsRequest {
    * Which songs to list, as a CEL expression.
    *
    * Supported:
-   * - `search("words")`: all words are in the name, subtitle, artist or pack, or in the
+   * - `search("words")`: all words are in the name, subtitle, artist, pack or genre, or in the
    *   `credit`, `description` or `chartName` of its steps, in any order. Capitals and accents do not
-   *   count, and Latin letters find other scripts if the simfile has them.
+   *   count, and Latin letters find other scripts if the simfile has them. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
+   *   Few songs say a genre.
    * - `has_step_artist("name")`: the `credit`, `description` or `chartName` of one of its charts has this text.
    *   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
    * - Text: `displayName`, `folderName`, `subtitle`, `artist`, `packDisplayName`, `genre`, `credit`, `origin`.
@@ -74,10 +75,11 @@ interface ListSongsRequest {
    * - Those that can sound poor: `audioFormat == "MP3" && audioBitrateKbps < 128`
    * - Songs that only an old game can read, and ConvertSong can help: `simfileFormat == "DWI"`
    * - Songs that Grooverr corrected: `corrected`
+   * - Of one kind of music, by any of its names: `search("j-pop") || search("anime")`
    * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
   filter?: string;
-  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, `playCount`, `audioBitrateKbps`, or only `random`. */
+  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. If not set, the best match of `search()`, and then by `displayName`. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, `playCount`, `audioBitrateKbps`, or only `random`. */
   orderBy?: string;
   /** List each copy of a song by itself. */
   includeCopies?: boolean;

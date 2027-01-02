@@ -601,24 +601,9 @@ fn list(
     mut extra_unreachable: Vec<String>,
 ) -> Result<ListPublicationsResponse, Error> {
     let count = format!("SELECT count(*) FROM publication WHERE {}", condition.sql);
-    let explicit = order_by.trim();
     let newest = format!("{PUBLISH_TIME} DESC, publication.path");
-    let (order, order_values) = if !explicit.is_empty() {
-        (
-            filter::order(Some(explicit), "", ORDERS, "", &newest),
-            Vec::new(),
-        )
-    } else if let Some(default) = &condition.order {
-        (
-            format!("{} ASC, publication.path", default.sql),
-            default.values.clone(),
-        )
-    } else {
-        (
-            filter::order(None, "-publish_time", ORDERS, "", "publication.path"),
-            Vec::new(),
-        )
-    };
+    let usual = filter::order(Some(order_by), "-publish_time", ORDERS, "", &newest);
+    let (order, order_values) = condition.best_first(Some(order_by), usual);
     let limit = page.limit();
     let sql = format!(
         "{} WHERE {} ORDER BY {order} {limit}",

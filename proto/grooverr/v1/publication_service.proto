@@ -74,7 +74,8 @@ message ListPublicationsRequest {
   // Which publications to list, as a CEL expression.
   //
   // Supported:
-  // - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
+  // - `search("words")`: those with all of these words in the name. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
+  //   For one of several words: `search("eurobeat") || search("j-pop")`.
   // - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
   //   order of `publish_time`, the oldest first, and those whose date is not known come last.
   // - `played_by("sites/arrowcloud/players/...")`: those with at least one chart that this player of a site has played. `sites/-/players/-` is all

@@ -75,7 +75,7 @@ const TABLE: Table = Table {
     ],
     functions: &[Function {
         name: "search",
-        arguments: [Some(Argument::Words), None, None],
+        arguments: [Some(Argument::SiteWords), None, None],
         // The sites have done it.
         sql: "? IS NOT NULL",
         number: false,

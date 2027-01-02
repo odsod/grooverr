@@ -8,5 +8,6 @@ pub mod course;
 pub mod id;
 pub mod play_match;
 pub mod playlist;
+pub mod search;
 pub mod steps_type;
 pub mod text;

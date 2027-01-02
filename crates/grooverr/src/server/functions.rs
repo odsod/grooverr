@@ -21,13 +21,20 @@ macro_rules! publication_of_pack {
 }
 pub(crate) use publication_of_pack;
 
-/// The players of sites that a path means, as SQL with one `?`. One with `-` means those that are `monitored`, on sites that are on.
+/// The players of sites that a path means, as SQL with one `?`, or the name of a value. One with `-` means those that are `monitored`, on sites that are on.
 macro_rules! asked_site_players {
     () => {
-        "(SELECT site_player.path FROM (SELECT ? AS path) asked
+        $crate::server::functions::asked_site_players!("?")
+    };
+    ($value:literal) => {
+        concat!(
+            "(SELECT site_player.path FROM (SELECT ",
+            $value,
+            " AS path) asked
             JOIN site_player ON site_player.path GLOB asked.path
             WHERE site_player.path = asked.path OR (site_player.monitored AND EXISTS (
                 SELECT 1 FROM site WHERE site.enabled AND site_player.path GLOB site.path || '/players/*')))"
+        )
     };
 }
 pub(crate) use asked_site_players;
@@ -46,27 +53,23 @@ const fn path(name: &'static str, table: &'static str, sql: &'static str) -> Fun
     }
 }
 
-const fn words(sql: &'static str) -> Function {
+/// `search()` in what Grooverr has, with the order that puts what fits best first.
+const fn words(sql: &'static str, order: &'static str) -> Function {
     Function {
         name: "search",
-        arguments: one(Argument::Folded),
+        arguments: one(Argument::Words),
         sql,
         number: false,
-        order: None,
+        order: Some(order),
     }
 }
 
-const SEARCH: Function = Function {
-    name: "search",
-    arguments: one(Argument::Words),
-    sql: "song.id IN (SELECT rowid FROM song_text WHERE song_text MATCH ?)",
-    number: false,
-    order: None,
-};
-
 /// For `ListSongs`.
 pub const SONG: &[Function] = &[
-    SEARCH,
+    words(
+        "song.id IN (SELECT rowid FROM song_text WHERE song_text MATCH fts5_question(?))",
+        "min(fit_rank(song.display_name, :first), fit_rank(song.translit_title, :first))",
+    ),
     path(
         "in_publication",
         "publication",
@@ -128,13 +131,10 @@ pub const SONG: &[Function] = &[
 
 /// For `ListCharts`.
 pub const CHART: &[Function] = &[
-    Function {
-        name: "search",
-        arguments: one(Argument::Words),
-        sql: "chart.id IN (SELECT chart FROM steps WHERE song IN (SELECT rowid FROM song_text WHERE song_text MATCH ?))",
-        number: false,
-        order: None,
-    },
+    words(
+        "chart.id IN (SELECT chart FROM steps WHERE song IN (SELECT rowid FROM song_text WHERE song_text MATCH fts5_question(?)))",
+        "(SELECT min(fit_rank(named.display_name, :first), fit_rank(named.translit_title, :first)) FROM song named WHERE named.id = chart.song)",
+    ),
     Function {
         name: "has_step_artist",
         arguments: one(Argument::Folded),
@@ -186,7 +186,10 @@ pub const CHART: &[Function] = &[
 
 /// For `ListPacks`.
 pub const PACK: &[Function] = &[
-    words("has_words(pack.display_name || ' ' || pack.folder_name, ?)"),
+    words(
+        "fits(concat_ws(' ', pack.display_name, pack.folder_name, pack.series_display_name), ?)",
+        "fit_rank(pack.display_name, :first)",
+    ),
     path(
         "favorited_by",
         "player",
@@ -197,7 +200,10 @@ pub const PACK: &[Function] = &[
 
 /// For `ListSeries`.
 pub const SERIES: &[Function] = &[
-    words("has_words(series.display_name, ?)"),
+    words(
+        "fits(series.display_name, ?)",
+        "fit_rank(series.display_name, :first)",
+    ),
     path(
         "favorited_by",
         "player",
@@ -212,16 +218,10 @@ const CHART_COUNT_TYPE: &str = "CASE WHEN json_extract(publication.value, '$.lev
 
 /// For `ListPublications`.
 pub const PUBLICATION: &[Function] = &[
-    Function {
-        name: "search",
-        arguments: one(Argument::Folded),
-        sql: "has_words(publication.search, ?)",
-        number: false,
-        order: Some((
-            "CASE WHEN publication.search = ? THEN 0 WHEN instr(publication.search, ?) > 0 THEN 1 ELSE 2 END",
-            2,
-        )),
-    },
+    words(
+        "fits(publication.search, ?)",
+        "fit_rank(publication.search, :first)",
+    ),
     Function {
         name: "chart_count",
         arguments: [Some(Argument::Number), Some(Argument::Number), None],
@@ -249,11 +249,10 @@ pub const PUBLICATION: &[Function] = &[
             JOIN chart_publication ON chart_publication.hash = substr(chart.path, 8)
             WHERE song.path = ?)",
         number: false,
-        order: Some((
+        order: Some(
             "(strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime')) IS NULL),
                 strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime'))",
-            0,
-        )),
+        ),
     },
     Function {
         name: "played_by",
@@ -266,16 +265,15 @@ pub const PUBLICATION: &[Function] = &[
             ")"
         ),
         number: false,
-        order: Some((
+        order: Some(
             concat!(
                 "(SELECT -max(unixepoch(site_play.receive_time, 'subsec')) FROM chart_publication
                     JOIN site_play ON site_play.hash = chart_publication.hash
                     WHERE chart_publication.publication = publication.path AND site_play.player IN ",
-                asked_site_players!(),
+                asked_site_players!(":first"),
                 ")"
             ),
-            1,
-        )),
+        ),
     },
     Function {
         name: "has_songs_by",
@@ -303,15 +301,12 @@ pub const PLAYED_BY_SONG: Function = Function {
         ")"
     ),
     number: false,
-    order: Some((
-        concat!(
-            "(SELECT -max(unixepoch(site_play.receive_time, 'subsec')) FROM chart_publication_song
+    order: Some(concat!(
+        "(SELECT -max(unixepoch(site_play.receive_time, 'subsec')) FROM chart_publication_song
                 JOIN site_play ON site_play.hash = chart_publication_song.hash
                 WHERE chart_publication_song.path = item.value ->> 'path' AND site_play.player IN ",
-            asked_site_players!(),
-            ")"
-        ),
-        1,
+        asked_site_players!(":first"),
+        ")"
     )),
 };
 

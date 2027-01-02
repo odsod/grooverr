@@ -10,7 +10,7 @@ import { usePublicationsOfLibrary } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { LibraryPack } from "@/library/pack-row";
 import type { LibrarySearch } from "@/library/search";
-import { type PackGroup, usePackOrder } from "@/library/use-library";
+import { type PackGroup, usePackPaths } from "@/library/use-library";
 import { CLOSED } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 
@@ -31,7 +31,7 @@ type PackTreeProps = {
 /** From series to pack to song, all in one list. As in the game, only one pack is open. */
 export function PackTree({ groups, closed = [], onToggle, open, onChange, orderBy, onOrderBy }: PackTreeProps) {
   const packs = groups.flatMap((group) => group.packs);
-  const order = usePackOrder(orderBy);
+  const order = usePackPaths({ orderBy });
   const { table, layout, menu, measure, error, ofRow } = useLibraryPacks(packs, { orderBy, onOrderBy });
   if (order.error) return <ErrorNotice error={order.error} />;
   if (orderBy !== undefined && !order.data) return <Loading />;

@@ -49,8 +49,7 @@ Page: `/docs/ListPublications,ListPublicationSongs,GetRelease`
 
 Find them as in step 2 of the guide "Find and download songs" (`/docs/guides/find-and-download`).
 
-- **For a kind of music, search for words,** such as `search("eurobeat")`, one call for each word. Tags are about the steps and not about the music. Try a word also with a hyphen: `j-pop`
-  finds more than `jpop`.
+- **For a kind of music, search for words,** with all its names in one call, such as `search("eurobeat") || search("italo")`. Tags are about the steps and not about the music.
 - `chartCount()` counts charts, and one song can have several in the range. It leaves out the packs without known levels, which are most of the less played ones.
 
 - **Propose three to five packs,** and not all that fit. A person can ask for more when they have played these.

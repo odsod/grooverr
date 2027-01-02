@@ -68,6 +68,23 @@ the question. "Last" is the same, but only the last word of the question can be 
 - **Size and time do not matter here:** the index has 6.9 MB and not 3.4 MB, is built in 0.2 s, and the slowest question took 4 ms. An index for the starts of words (`prefix`) made it 11.2 MB and saved at most 2 ms.
 - With weights alone, `heart` gives "Heartbeatz" first. With `(heart OR heart*)`, "Heart To Heart" is first.
 
+Then we tried the rule in Rust, with each three neighbors as one word too, and with the genre, for the same songs. The numbers are by title, artist and pack:
+
+| Question                 | Now   | By name | With the genre |
+| ------------------------ | ----- | ------- | -------------- |
+| `jpop`                   | 0     | 1       | 17             |
+| `j-pop`                  | 1     | 1       | 17             |
+| `j pop`                  | 45    | 1       | 19             |
+| `hardcore`               | 36    | 37      | 125            |
+| `hard core`              | 1     | 37      | 126            |
+| `ddr`                    | 514   | 515     | 515            |
+| `d.d.r`                  | 1     | 515     | 515            |
+| `dancedancerevolution`   | 917   | 2,169   | 2,169          |
+| `dance dance revolution` | 1,258 | 2,172   | 2,214          |
+
+- The 300 common words have 175 more hits than now. The index has 7.0 MB and not 2.5 MB, and the slowest question took 3 ms.
+- `j pop` still finds a few more than `jpop`: those with a `J` and a `Pop...` in two places.
+
 ### Genres
 
 - 2,798 of 17,430 songs (16%) say a genre, in 156 of 301 packs. It is free text with 875 different values, such as `trance`, `dark psytrance` and `drum & bass`.
@@ -88,4 +105,4 @@ the question. "Last" is the same, but only the last word of the question can be 
 - More spellings belong in a column of the index, and in the question, both from one function.
 - The names of packs, publications, events and step artists do not use FTS5 but `has_words()`, which reads each name. The page has a third way for packs, which finds any part of a word. So the same words
   can find different things in each place.
-- The genre can be one more column of the search, with a low weight.
+- The genre can be one more column of the search.

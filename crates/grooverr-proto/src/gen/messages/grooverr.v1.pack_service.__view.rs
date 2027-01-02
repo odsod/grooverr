@@ -267,8 +267,8 @@ pub struct ListPacksRequestView<'a> {
     /// Which packs to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the name or the folder name, in any order. Capitals and
-    ///   accents do not count.
+    /// - `search("words")`: all words are in the name, the folder name or the name of its series, in any order. Capitals and
+    ///   accents do not count. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
     /// - Numbers: `year`, `song_count`, `play_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
@@ -298,7 +298,7 @@ pub struct ListPacksRequestView<'a> {
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
     /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
-    /// `display_name` there. `-size_bytes` has the largest first. By `display_name` if not set.
+    /// `display_name` there. `-size_bytes` has the largest first. If not set, the best match of `search()`, and then by `display_name`.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -604,8 +604,8 @@ impl ListPacksRequestOwnedView {
     /// Which packs to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the name or the folder name, in any order. Capitals and
-    ///   accents do not count.
+    /// - `search("words")`: all words are in the name, the folder name or the name of its series, in any order. Capitals and
+    ///   accents do not count. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
     /// - Numbers: `year`, `song_count`, `play_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
@@ -638,7 +638,7 @@ impl ListPacksRequestOwnedView {
         self.0.reborrow().filter
     }
     /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
-    /// `display_name` there. `-size_bytes` has the largest first. By `display_name` if not set.
+    /// `display_name` there. `-size_bytes` has the largest first. If not set, the best match of `search()`, and then by `display_name`.
     ///
     /// Field 4: `order_by`
     #[must_use]

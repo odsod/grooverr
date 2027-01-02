@@ -98,8 +98,8 @@ pub struct Function {
     pub sql: &'static str,
     /// True if it gives a number to compare, such as `chart_count()`.
     pub number: bool,
-    /// The SQL of the default order that it sets, with `?` for its first value, and how often that value is used.
-    pub order: Option<(&'static str, usize)>,
+    /// The SQL of the default order that it sets, with `:first` for its first value.
+    pub order: Option<&'static str>,
 }
 
 /// What a function takes.
@@ -110,8 +110,10 @@ pub enum Argument {
     Path(&'static str, &'static str),
     /// The exact path of a resource by its table and column, without `-` as any.
     ExactPath(&'static str, &'static str),
-    /// Words to search for, for FTS5. The start of a word is enough.
+    /// Words to search for in what Grooverr has, as [`Question`](grooverr_core::search::Question) reads them.
     Words,
+    /// Words that the sites are asked for, so there is only one such question in a filter.
+    SiteWords,
     /// Text without capitals and accents.
     Folded,
     /// A number.
@@ -140,7 +142,7 @@ pub struct Condition {
     pub values: Vec<Value>,
     /// The filter with real paths in place of `me`, for a filter that is saved and used later without a caller.
     pub filter: String,
-    /// The words of `search()`, if the filter has it.
+    /// The words that the sites are asked for, if the filter has them.
     pub search: Option<String>,
     /// Paths required with `==` outside `||` and `!`.
     pub exact_paths: Vec<(&'static str, String)>,
@@ -150,13 +152,28 @@ pub struct Condition {
     pub credit: Option<String>,
 }
 
-/// The default order of a list, from a function such as `search()`.
+/// The default order of a list, from a function such as `search()`. If there are several, the first one counts.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DefaultOrder {
-    /// SQL for after `ORDER BY`, with `?` for each value.
-    pub sql: String,
-    /// The values for the `?` in `sql`.
-    pub values: Vec<Value>,
+    /// SQL for after `ORDER BY`, with `:first` for the value.
+    pub sql: &'static str,
+    /// The first value of the function.
+    pub first: Value,
+}
+
+impl Condition {
+    /// The SQL for after `ORDER BY`, with its values: if the request has no `order_by`, what fits best comes before the `usual` order.
+    #[must_use]
+    pub fn best_first(&self, order_by: Option<&str>, usual: String) -> (String, Vec<Value>) {
+        match &self.order {
+            Some(best) if order_by.is_none_or(|order_by| order_by.trim().is_empty()) => {
+                let has_value = best.sql.contains(":first");
+                let values = has_value.then(|| best.first.clone()).into_iter().collect();
+                (format!("{}, {usual}", best.sql), values)
+            }
+            _ => (usual, Vec::new()),
+        }
+    }
 }
 
 /// The names of all values of an enum, for [`Kind::Name`].
@@ -315,7 +332,7 @@ struct Compiler<'a> {
     order: Option<DefaultOrder>,
     /// The step artist whose credits the filter asks a site for.
     credit: Option<String>,
-    /// True inside `||` or `!`, where `search()` may not be.
+    /// True inside `||` or `!`, where a question to the sites may not be.
     in_disjunction: bool,
 }
 
@@ -567,19 +584,6 @@ impl Compiler<'_> {
                 &format!("`{name}()` gives a number. Compare it with something."),
             ));
         }
-        if name == "search" {
-            if self.in_disjunction {
-                return Err(self.wrong(expression, "`search()` cannot be inside `||` or `!`."));
-            }
-            if self.search.is_some() {
-                return Err(self.wrong(expression, "`search()` can be used only once."));
-            }
-            let text = arguments
-                .first()
-                .and_then(text_of)
-                .ok_or_else(|| self.wrong(expression, "`search()` needs words in quotes."))?;
-            self.search = Some(text.to_owned());
-        }
         let values = self.function_values(&name, function, arguments)?;
         if name == "has_songs_by" {
             if self.credit.is_some() {
@@ -589,14 +593,11 @@ impl Compiler<'_> {
                 self.credit = Some(path.clone());
             }
         }
-        if let Some((sql, times)) = function.order
+        if let Some(sql) = function.order
             && self.order.is_none()
         {
             let first = values.first().cloned().unwrap_or(Value::Null);
-            self.order = Some(DefaultOrder {
-                sql: sql.to_owned(),
-                values: vec![first; times],
-            });
+            self.order = Some(DefaultOrder { sql, first });
         }
         self.values.extend(values);
         self.push(function.sql);
@@ -649,11 +650,18 @@ impl Compiler<'_> {
                 }
                 Argument::Words => {
                     let text = self.text_argument(argument_expression, name, "words in quotes")?;
-                    text.split_whitespace()
-                        .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                        .into()
+                    text.trim().to_owned().into()
+                }
+                Argument::SiteWords => {
+                    let text = self.text_argument(argument_expression, name, "words in quotes")?;
+                    if self.in_disjunction || self.search.is_some() {
+                        let message = format!(
+                            "`{name}()` asks the sites here, so it can be used only once, and not inside `||` or `!`."
+                        );
+                        return Err(self.wrong(argument_expression, &message));
+                    }
+                    self.search = Some(text.to_owned());
+                    text.trim().to_owned().into()
                 }
                 Argument::Folded => self
                     .text_argument(argument_expression, name, "text in quotes")
@@ -1069,10 +1077,10 @@ mod tests {
             },
             Function {
                 name: "search",
-                arguments: [Some(Argument::Folded), None, None],
+                arguments: [Some(Argument::SiteWords), None, None],
                 sql: "? IS NOT NULL",
                 number: false,
-                order: Some(("CASE WHEN song.title = ? THEN 0 ELSE 1 END", 1)),
+                order: Some("song.title = :first DESC"),
             },
         ],
         lists: &[List {
@@ -1180,12 +1188,14 @@ mod tests {
         );
         assert_eq!(run("chart_count(9, 11) == 5").unwrap().1, None);
         let order = run(r#"search("One")"#).unwrap().1.unwrap();
-        assert!(order.sql.contains("song.title = ?"), "{order:?}");
-        assert_eq!(order.values, [Value::Text("one".to_owned())]);
+        assert_eq!(order.first, Value::Text("One".to_owned()));
         for filter in [
             r#"in_playlist("playlists/none")"#,
             r#"chart_count("DANCE_SINGLE", 9, 11) >= 1"#,
             r"chart_count(9) >= 1",
+            r#"search("One") && search("Two")"#,
+            r#"search("One") || has_lua"#,
+            r#"!search("One")"#,
             r"chart_count(9, 11)",
         ] {
             let error = run(filter).unwrap_err();

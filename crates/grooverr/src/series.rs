@@ -174,12 +174,20 @@ fn list(
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
     let limit = page.limit();
+    let (order, order_values) = condition.best_first(None, ORDER.to_owned());
     let sql = format!(
         "SELECT series.*, {STEPS_TYPES} AS steps_types FROM {FROM} WHERE {}
-            ORDER BY {ORDER} {limit}",
+            ORDER BY {order} {limit}",
         condition.sql
     );
-    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+    let found = page.read_ordered(
+        conn,
+        &count,
+        &sql,
+        &condition.values,
+        &order_values,
+        from_row,
+    )?;
     Ok(ListSeriesResponse {
         results: found.results,
         next_page_token: found.next_token,

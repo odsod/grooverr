@@ -220,7 +220,7 @@ pub struct ListEventsRequest {
     /// Which events to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: events with all of these words in the name.
+    /// - `search("words")`: events with all of these words in the name. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
     /// - Numbers: `year`, `publication_count`, `library_publication_count`,
@@ -237,7 +237,7 @@ pub struct ListEventsRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the best match of `search()`, then what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     #[serde(

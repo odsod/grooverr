@@ -267,7 +267,7 @@ pub struct ListEventsRequestView<'a> {
     /// Which events to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: events with all of these words in the name.
+    /// - `search("words")`: events with all of these words in the name. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
     /// - Numbers: `year`, `publication_count`, `library_publication_count`,
@@ -283,7 +283,7 @@ pub struct ListEventsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the best match of `search()`, then what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -568,7 +568,7 @@ impl ListEventsRequestOwnedView {
     /// Which events to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: events with all of these words in the name.
+    /// - `search("words")`: events with all of these words in the name. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
     /// - Numbers: `year`, `publication_count`, `library_publication_count`,
@@ -587,7 +587,7 @@ impl ListEventsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the best match of `search()`, then what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     #[must_use]

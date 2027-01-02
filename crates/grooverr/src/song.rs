@@ -769,7 +769,7 @@ fn list(
         "pack.path = ?"
     };
     let condition = filter::compile(conn, &TABLE, caller, request.filter.as_deref())?;
-    values.extend(condition.values);
+    values.extend(condition.values.iter().cloned());
     // The first that fits stands for its copies, so what is shown always fits the filter itself.
     let group = if request.include_copies.unwrap_or_default() {
         "song.id"
@@ -783,14 +783,15 @@ fn list(
     let count = format!("SELECT count(*) FROM ({found})");
     let shuffled = format!("shuffle(song.id, {})", page.seed);
     let order_by = request.order_by.as_deref();
-    let order = filter::order(order_by, "display_name", ORDERS, &shuffled, "song.path");
+    let usual = filter::order(order_by, "display_name", ORDERS, &shuffled, "song.path");
+    let (order, order_values) = condition.best_first(order_by, usual);
     let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
         "{SELECT}, {PLAY_COUNT} AS play_count {FROM} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
             ORDER BY {order} {limit}) ORDER BY {order}"
     );
-    let found = page.read(conn, &count, &sql, &values, from_row)?;
+    let found = page.read_ordered(conn, &count, &sql, &values, &order_values, from_row)?;
     Ok(ListSongsResponse {
         results: found.results,
         next_page_token: found.next_token,
@@ -876,10 +877,11 @@ pub fn insert(
 ///
 /// If the database cannot be written.
 pub fn write_text(conn: &Connection, id: i64) -> Result<(), Error> {
-    let sql = "INSERT INTO song_text (rowid, titles, artists, pack, step_artists)
-        SELECT song.id, concat_ws(' ', song.display_name, song.subtitle, song.translit_title, song.translit_subtitle),
-            concat_ws(' ', song.artist, song.translit_artist), pack.display_name,
-            (SELECT group_concat(DISTINCT artist_text) FROM steps WHERE steps.song = song.id)
+    let sql = "INSERT INTO song_text (rowid, titles, artists, pack, step_artists, genre)
+        SELECT song.id, spellings(concat_ws(' ', song.display_name, song.subtitle, song.translit_title, song.translit_subtitle)),
+            spellings(concat_ws(' ', song.artist, song.translit_artist)), spellings(pack.display_name),
+            spellings(ifnull((SELECT group_concat(DISTINCT artist_text) FROM steps WHERE steps.song = song.id), '')),
+            spellings(ifnull(song.genre, ''))
         FROM song JOIN pack ON pack.id = song.pack WHERE song.id = ?";
     conn.prepare_cached(sql)?.execute([id])?;
     Ok(())

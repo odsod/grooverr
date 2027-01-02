@@ -271,9 +271,10 @@ pub struct ListSongsRequestView<'a> {
     /// Which songs to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the name, subtitle, artist or pack, or in the
+    /// - `search("words")`: all words are in the name, subtitle, artist, pack or genre, or in the
     ///   `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do not
-    ///   count, and Latin letters find other scripts if the simfile has them.
+    ///   count, and Latin letters find other scripts if the simfile has them. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
+    ///   Few songs say a genre.
     /// - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its charts has this text.
     ///   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
     /// - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `genre`, `credit`, `origin`.
@@ -322,11 +323,12 @@ pub struct ListSongsRequestView<'a> {
     /// - Those that can sound poor: `audio_format == "MP3" && audio_bitrate_kbps < 128`
     /// - Songs that only an old game can read, and ConvertSong can help: `simfile_format == "DWI"`
     /// - Songs that Grooverr corrected: `corrected`
+    /// - Of one kind of music, by any of its names: `search("j-pop") || search("anime")`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. If not set, the best match of `search()`, and then by `display_name`.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -654,9 +656,10 @@ impl ListSongsRequestOwnedView {
     /// Which songs to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the name, subtitle, artist or pack, or in the
+    /// - `search("words")`: all words are in the name, subtitle, artist, pack or genre, or in the
     ///   `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do not
-    ///   count, and Latin letters find other scripts if the simfile has them.
+    ///   count, and Latin letters find other scripts if the simfile has them. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
+    ///   Few songs say a genre.
     /// - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its charts has this text.
     ///   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
     /// - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `genre`, `credit`, `origin`.
@@ -705,6 +708,7 @@ impl ListSongsRequestOwnedView {
     /// - Those that can sound poor: `audio_format == "MP3" && audio_bitrate_kbps < 128`
     /// - Songs that only an old game can read, and ConvertSong can help: `simfile_format == "DWI"`
     /// - Songs that Grooverr corrected: `corrected`
+    /// - Of one kind of music, by any of its names: `search("j-pop") || search("anime")`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///
     /// Field 4: `filter`
@@ -712,7 +716,7 @@ impl ListSongsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. If not set, the best match of `search()`, and then by `display_name`.
     ///
     /// Field 5: `order_by`
     #[must_use]

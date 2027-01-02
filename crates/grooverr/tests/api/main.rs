@@ -32,6 +32,7 @@ mod plays_of_sites;
 mod preview;
 mod publications;
 mod schema;
+mod search;
 mod series_order;
 mod server;
 mod site_players;

@@ -169,12 +169,13 @@ CREATE TABLE steps (
 
 CREATE INDEX steps_chart ON steps (chart);
 
--- For `search()`. The `rowid` is the `id` of the song.
+-- For `search()`, each with `spellings()` (ADR-0055). The `rowid` is the `id` of the song.
 CREATE VIRTUAL TABLE song_text USING fts5 (
   titles,
   artists,
   pack,
   step_artists,
+  genre,
   tokenize = 'unicode61 remove_diacritics 2'
 );
 
