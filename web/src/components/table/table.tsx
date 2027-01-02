@@ -136,7 +136,7 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
       style={style}
       aria-current={expands ? undefined : isOpen}
       className={cn(
-        "wheel relative flex min-h-12 items-center gap-3 border-b px-3",
+        "relative flex min-h-12 items-center gap-3 border-b px-3",
         !isFixed && "py-1.5",
         // On a phone, the buttons go below a name that needs the room.
         !isFixed && layout.isNarrow && "flex-wrap gap-2",

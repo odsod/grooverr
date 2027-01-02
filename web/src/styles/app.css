@@ -104,8 +104,3 @@
 @utility gloss {
   background-image: linear-gradient(var(--gloss), transparent 45%);
 }
-
-/* The bar of a song: round at its right end, as in the song wheel. */
-@utility wheel {
-  border-radius: var(--radius) 999px 999px var(--radius);
-}
