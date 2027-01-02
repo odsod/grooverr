@@ -7,6 +7,7 @@ mod upload;
 pub mod worker;
 
 use std::{
+    borrow::Cow,
     fs::File,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -21,6 +22,7 @@ use grooverr_proto::v1::{
     ListDownloadsResponse, Release, RetryDownloadRequest,
     download::{Content, State, Type},
 };
+use percent_encoding::percent_decode_str;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use tokio::sync::mpsc::{self, Sender};
 
@@ -437,6 +439,7 @@ pub(crate) fn insert(
     Ok(format!("downloads/{}", conn.last_insert_rowid()))
 }
 
+/// The last part of the address, as text that people read, or the host if there is none.
 fn display_name_of_url(url: &str) -> String {
     let parsed = reqwest::Url::parse(url).ok();
     let name = parsed
@@ -444,7 +447,9 @@ fn display_name_of_url(url: &str) -> String {
         .and_then(reqwest::Url::path_segments)
         .and_then(|mut segments| segments.rfind(|part| !part.is_empty()));
     match name {
-        Some(name) => name.to_owned(),
+        Some(name) => percent_decode_str(name)
+            .decode_utf8()
+            .map_or_else(|_| name.to_owned(), Cow::into_owned),
         None => parsed
             .as_ref()
             .and_then(reqwest::Url::host_str)
@@ -496,4 +501,27 @@ fn write_file(
         blocking(move || Ok(write())).await
     };
     (send, write)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::display_name_of_url;
+
+    #[test]
+    fn the_name_of_a_link_is_text_that_people_read() {
+        for (url, name) in [
+            ("https://example.com/Tide%20Pack.zip", "Tide Pack.zip"),
+            (
+                "https://example.com/a/Caf%C3%A9%20%E6%B3%A2.zip?b=c",
+                "Café 波.zip",
+            ),
+            ("https://example.com/Café.zip", "Café.zip"),
+            // Not text in UTF-8.
+            ("https://example.com/Caf%E9%20.zip", "Caf%E9%20.zip"),
+            ("https://example.com/100%.zip", "100%.zip"),
+            ("https://example.com/", "example.com"),
+        ] {
+            assert_eq!(display_name_of_url(url), name, "{url}");
+        }
+    }
 }

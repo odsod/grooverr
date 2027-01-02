@@ -1145,6 +1145,7 @@ dependencies = [
  "grooverr-sites",
  "jiff 1.1.1",
  "notify",
+ "percent-encoding",
  "protovalidate-buffa",
  "reqwest",
  "rusqlite",
