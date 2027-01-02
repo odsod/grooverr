@@ -888,7 +888,8 @@ test("files that are dropped show while they are sent, and each of them comes", 
   await page.route("**/uploads/*", async (route) => {
     await held.promise;
     // A proxy before Grooverr answers with a page.
-    if (route.request().url().endsWith("large.zip")) return route.fulfill({ status: 413, body: "<h1>Too large</h1>" });
+    if (route.request().url().includes("/large.zip?"))
+      return route.fulfill({ status: 413, body: "<h1>Too large</h1>" });
     return route.continue();
   });
   const files = [

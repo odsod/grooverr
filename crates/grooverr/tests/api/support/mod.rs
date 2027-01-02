@@ -54,7 +54,7 @@ pub struct TestServer {
 /// Calls the server as somebody.
 #[derive(Clone)]
 pub struct Client {
-    http: reqwest::Client,
+    pub http: reqwest::Client,
     address: String,
     /// With the login.
     pub headers: HeaderMap,
@@ -512,7 +512,7 @@ impl Client {
         client
     }
 
-    /// Uploads an archive to `/uploads/{name}`, with an optional declared length.
+    /// Uploads an archive to the song folder of the tests, with an optional declared length.
     pub async fn upload(
         &self,
         name: &str,
@@ -521,7 +521,11 @@ impl Client {
     ) -> Result<Json, Failure> {
         let mut request = self
             .http
-            .post(format!("{}/uploads/{name}", self.address))
+            .post(format!(
+                "{}/uploads/{name}?song_folder={}",
+                self.address,
+                song_folder()
+            ))
             .headers(self.headers.clone())
             .body(body);
         if let Some(length) = length {

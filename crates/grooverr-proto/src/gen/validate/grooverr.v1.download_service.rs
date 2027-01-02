@@ -577,6 +577,20 @@ impl ::protovalidate_buffa::Validate for CreateDownloadRequest {
                 }
             }
         }
+        {
+            if !(((&*self.download).song_folder.is_some())) {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("download.song_folder"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "the download must have a `song_folder`: where it goes. ListSongFolders has them",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
         ::protovalidate_buffa::__private::validation_result(violations)
     }
 }
@@ -658,6 +672,20 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateDownloadRequestVie
                             );
                     }
                 }
+            }
+        }
+        {
+            if !(((&*self.download).song_folder.is_some())) {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("download.song_folder"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "the download must have a `song_folder`: where it goes. ListSongFolders has them",
+                        ),
+                        for_key: false,
+                    });
             }
         }
         ::protovalidate_buffa::__private::validation_result(violations)

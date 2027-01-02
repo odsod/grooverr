@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { siteOf, sizeText } from "@/discover/format";
 import { useRelease, useSiteNames } from "@/discover/use-catalogue";
-import { useRetry, type Wanted } from "@/discover/use-downloads";
+import { useRetry } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import type { Site } from "@/gen/api/grooverr/v1/site_pb";
@@ -31,7 +31,7 @@ type DownloadProgressProps = {
   download: Download;
   /** All releases of the same thing, and how to get one, if the page knows them. */
   releases?: string[];
-  onGet?: ((wanted: Wanted) => void) | undefined;
+  onGet?: ((release: string) => void) | undefined;
 };
 
 /** How much has come, or a way to try again. */
@@ -110,7 +110,7 @@ function OtherWays({ download, site, releases = [], onGet }: DownloadProgressPro
           releases
             .filter((release) => siteOf(release) !== site.path)
             .map((release) => (
-              <DropdownMenuItem key={release} onSelect={() => onGet({ release })}>
+              <DropdownMenuItem key={release} onSelect={() => onGet(release)}>
                 Get from {nameOf(siteOf(release))}
               </DropdownMenuItem>
             ))}

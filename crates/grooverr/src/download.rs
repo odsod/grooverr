@@ -28,7 +28,7 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    pack, publication, release,
+    release,
     server::{
         batch::Mistakes,
         caller::Caller,
@@ -200,14 +200,17 @@ impl DownloadService for App {
                     if download.state != Some(State::FAILED.into()) {
                         return Ok((download, false));
                     }
-                    let sql = "UPDATE download SET state = ?, problems = '[]', update_time = ?, destination = ?,
+                    let Some(song_folder) = &download.song_folder else {
+                        let why = "Its song folder is gone. Delete it, and create one to another song folder.";
+                        return Err(error::invalid_field("path", why));
+                    };
+                    destination(tx, song_folder)?;
+                    let sql = "UPDATE download SET state = ?, problems = '[]', update_time = ?,
                             downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
                         WHERE path = ?";
                     let values = params![
                         row::name(State::PENDING),
                         time::now(),
-                        // That from before can be gone.
-                        destination_for(tx, &download)?,
                         row::name(Type::Link),
                         row::name(Type::Release),
                         path,
@@ -309,14 +312,17 @@ impl App {
                     Some(Content::Url(address) | Content::Release(address)) => address.clone(),
                     _ => unreachable!("a call cannot set it"),
                 };
-                let sql = "SELECT path FROM download WHERE ? IN (url, release)
+                let song_folder = download.song_folder.as_deref().expect("required");
+                destination(tx, song_folder)?;
+                let sql =
+                    "SELECT path FROM download WHERE ?1 IN (url, release) AND destination = ?2
                     AND state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
-                let existing = tx.query_row(sql, [&address], |row| row.get::<_, String>(0));
+                let existing =
+                    tx.query_row(sql, [&*address, song_folder], |row| row.get::<_, String>(0));
                 if let Some(path) = existing.optional()? {
                     created.push(get(tx, &path)?);
                     continue;
                 }
-                download.song_folder = Some(destination_for(tx, &download)?);
                 let path = insert(tx, &download, None)?;
                 let name = download.display_name.as_deref();
                 let id = address.rsplit('/').next().unwrap_or_default();
@@ -331,21 +337,15 @@ impl App {
     }
 }
 
-/// The song folder that the caller chose. If not, the one that has the pack already, or else the first one that is not read-only.
-fn destination_for(conn: &Connection, download: &Download) -> Result<String, Error> {
-    if let Some(chosen) = &download.song_folder {
-        check_writable(&song_folder::directory_of(conn, chosen)?)?;
-        return Ok(chosen.clone());
-    }
-    if let Some(Content::Release(release)) = &download.content
-        && let Some(pack) = publication::pack_of(conn, release)?
-        && let Some(own) = pack::get(conn, &pack)?.song_folder
-        && check_writable(&song_folder::directory_of(conn, &own)?).is_ok()
-    {
-        return Ok(own);
-    }
-    let all = song_folder::directories(conn)?;
-    Ok(song_folder::default_of(all, "download.song_folder")?.0)
+/// The directory of the song folder that the caller names, if songs can come into it.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or why nothing can be written there.
+fn destination(conn: &Connection, song_folder: &str) -> Result<PathBuf, Error> {
+    let directory = song_folder::directory_of(conn, song_folder)?;
+    check_writable(&directory)?;
+    Ok(directory)
 }
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {

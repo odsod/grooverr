@@ -53,7 +53,7 @@ function SongFolders() {
       title="Song folders"
       note={
         songFolders.length > 1
-          ? "The packs of all of them are the library. Downloads go to the first one that can be written."
+          ? "The packs of all of them are the library. Discover has the choice where downloads go."
           : "All packs are in this folder. Grooverr finds new songs by itself, soon after they are there."
       }
     >

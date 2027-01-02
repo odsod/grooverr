@@ -56,7 +56,8 @@ pub struct DownloadView<'a> {
     ///
     /// Field 11: `user`
     pub user: ::core::option::Option<&'a str>,
-    /// The song folder that it goes to. If CreateDownload did not choose, the one that has the pack already, or else the first one that is not read-only. Not set if that song folder is gone.
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
     ///
     /// Field 16: `song_folder`
     pub song_folder: ::core::option::Option<&'a str>,
@@ -756,7 +757,8 @@ impl DownloadOwnedView {
     pub fn user(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().user
     }
-    /// The song folder that it goes to. If CreateDownload did not choose, the one that has the pack already, or else the first one that is not read-only. Not set if that song folder is gone.
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
     ///
     /// Field 16: `song_folder`
     #[must_use]

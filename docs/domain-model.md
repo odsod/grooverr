@@ -66,7 +66,7 @@ erDiagram
 
 | Entity          | Is                                                                                                                        | Identity                         | Home     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------- |
-| **Song folder** | A directory with packs. The first one gets the downloads                                                                  | ID                               | Database |
+| **Song folder** | A directory with packs. Each download names one                                                                           | ID                               | Database |
 | **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                         | Files    |
 | **Pack**        | A folder of songs, as its maker published it. A user can correct it. In two song folders, it is two packs                 | Song folder and folder name      | Files    |
 | **Song**        | A folder in one pack                                                                                                      | Pack and song folder             | Files    |

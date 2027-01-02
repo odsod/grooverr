@@ -27,7 +27,6 @@ use crate::{
         caller::Caller,
         directory,
         error::{self, Error},
-        files::{NotWritable, check_writable},
         mask, name,
         page::Page,
         position, row, time,
@@ -410,28 +409,6 @@ pub(crate) fn directories(conn: &Connection) -> Result<Vec<(String, PathBuf)>, E
     let found =
         statement.query_map([], |row| Ok((row.get(0)?, row.get::<_, String>(1)?.into())))?;
     Ok(found.collect::<Result<_, _>>()?)
-}
-
-/// Where new songs go if nobody says it: the first one that is not read-only.
-///
-/// # Errors
-///
-/// `READ_ONLY` if all are, `BLOCKED_BY_PROBLEM` if it has a fault, or `INVALID_FIELD` for `field` if there is none.
-pub(crate) fn default_of(
-    directories: Vec<(String, PathBuf)>,
-    field: &str,
-) -> Result<(String, PathBuf), Error> {
-    let mut read_only = None;
-    for (path, directory) in directories {
-        match check_writable(&directory) {
-            Err(why @ NotWritable::ReadOnly(_)) => read_only = read_only.or(Some(why)),
-            // The songs do not go somewhere else without a word.
-            Err(fault) => return Err(fault.into()),
-            Ok(()) => return Ok((path, directory)),
-        }
-    }
-    let none = "There is no song folder yet. Add one with CreateSongFolder.";
-    Err(read_only.map_or_else(|| error::invalid_field(field, none), Error::from))
 }
 
 /// Says for each pack if it is the one that a playlist means. Call it after packs came or went, or the order changed.

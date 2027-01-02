@@ -209,7 +209,7 @@ fn writes(there: &There, new: &Path) -> Vec<(&'static str, Json)> {
         ("OrderSeries", json!({"unordered_series": [series]})),
         (
             "CreateDownload",
-            json!({"download": {"url": "http://127.0.0.1:1/pack.zip"}}),
+            json!({"download": {"url": "http://127.0.0.1:1/pack.zip", "song_folder": support::song_folder()}}),
         ),
         ("CreateSongFolder", json!({"song_folder": {}})),
         (

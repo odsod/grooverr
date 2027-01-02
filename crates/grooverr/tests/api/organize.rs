@@ -268,8 +268,8 @@ async fn many_downloads_start_together() {
     let editor = server.editor();
     let first = serve(song_zip("A", &["One"])).await;
     let second = serve(song_zip("B", &["Two"])).await;
-    let good = json!({"download": {"url": first}});
-    let wrong = json!({"requests": [good, {"download": {"release": "sites/nope/releases/1"}}]});
+    let good = json!({"download": {"url": first, "song_folder": support::song_folder()}});
+    let wrong = json!({"requests": [good, {"download": {"release": "sites/nope/releases/1", "song_folder": support::song_folder()}}]});
     let failure = editor
         .call("BatchCreateDownloads", wrong)
         .await
@@ -285,7 +285,7 @@ async fn many_downloads_start_together() {
     assert_eq!(failure.unwrap_err().reason, "INVALID_FIELD");
     assert_eq!(server.list("ListDownloads", json!({})).await.len(), 0);
 
-    let requests = json!({"requests": [good, {"download": {"url": second}}]});
+    let requests = json!({"requests": [good, {"download": {"url": second, "song_folder": support::song_folder()}}]});
     let made = editor.call("BatchCreateDownloads", requests).await.unwrap();
     let made = made["results"].as_array().unwrap();
     assert_eq!(made[0]["url"], json!(first));

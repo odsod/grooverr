@@ -27,7 +27,7 @@ design:
 
 ## Behavior
 
-- The library is all packs of one or more song folders. Games read the same folders. Downloads go to the first one, if the user chooses no other.
+- The library is all packs of one or more song folders. Games read the same folders. Each download names the one that it goes to.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
 - Search for a name in any of its spellings, such as `jpop`, `j-pop` or `j pop` → the same packs, songs and charts, and the same name comes first. The last word can be unfinished.
 - Search for a kind of music → also the songs whose simfile names it as the genre. An agent can ask for several names at once, of which one is enough.

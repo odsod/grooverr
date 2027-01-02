@@ -9,6 +9,7 @@ import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
 import { DownloadProgress } from "@/discover/download-progress";
+import { DownloadTo } from "@/discover/download-to";
 import { InLibrary } from "@/discover/get-button";
 import type { Opened } from "@/discover/publication-list";
 import { Results } from "@/discover/results";
@@ -121,6 +122,7 @@ function Discover() {
             : "You can look around. Only an Editor can get something."}
         </p>
       )}
+      {canGet && <DownloadTo />}
       {lookError && <ErrorNotice error={lookError} />}
       {get.error && <ErrorNotice error={get.error} />}
       {sending.length > 0 && (

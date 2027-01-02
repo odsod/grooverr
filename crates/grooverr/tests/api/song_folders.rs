@@ -11,7 +11,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     self, TestServer,
-    files::{create_link, tree, upload_good, wait_state},
+    files::{create_link, tree, wait_state},
     site::serve,
     songs::{TestSong, song_zip},
 };
@@ -202,70 +202,63 @@ async fn a_new_position_moves_the_others() {
 }
 
 #[tokio::test]
-async fn a_download_goes_to_the_first_song_folder_or_to_the_chosen_one() {
+async fn a_download_goes_to_the_song_folder_that_it_names() {
     let server = TestServer::start().await;
     let other = add(&server, "other").await;
-    let first = upload_good(&server, "First.zip", song_zip("First", &["One"])).await;
-    assert_eq!(first["songFolder"], support::song_folder());
-    assert!(server.packs().join("First/One/song.sm").exists());
-
     let url = serve(song_zip("Second", &["Two"])).await;
-    let second = json!({"download": {"url": url, "song_folder": other["path"]}});
-    let second = server.editor().call("CreateDownload", second).await;
-    let second = second.unwrap()["path"].as_str().unwrap().to_owned();
-    let second = wait_state(&server, &second, "SUCCEEDED").await;
-    assert_eq!(second["songFolder"], other["path"]);
+    let create = async |download: Json| {
+        let call = server.editor();
+        call.call("CreateDownload", json!({ "download": download }))
+            .await
+    };
+    let made = create(json!({"url": url, "song_folder": other["path"]})).await;
+    let made = made.unwrap();
+    assert_eq!(made["songFolder"], other["path"]);
+    let done = wait_state(&server, made["path"].as_str().unwrap(), "SUCCEEDED").await;
     assert!(server.folder().join("other/Second/Two/song.sm").exists());
     let packs = server.list("ListPacks", json!({})).await;
-    let second_pack = packs.iter().find(|pack| pack["folderName"] == "Second");
-    assert_eq!(second["packs"], json!([second_pack.unwrap()["path"]]));
+    let pack = packs.iter().find(|pack| pack["folderName"] == "Second");
+    assert_eq!(done["packs"], json!([pack.unwrap()["path"]]));
 
-    let nowhere = json!({"download": {"url": url, "song_folder": "song-folders/nope"}});
-    let nowhere = server.editor().call("CreateDownload", nowhere).await;
-    assert_eq!(nowhere.unwrap_err().reason, "NOT_FOUND");
+    // There is no default, so nobody must guess where the songs are.
+    let nowhere = create(json!({ "url": url })).await.unwrap_err();
+    assert_eq!(nowhere.reason, "INVALID_FIELD");
+    assert!(nowhere.to_string().contains("song_folder"), "{nowhere}");
+    let upload = format!("http://{}/uploads/pack.zip", server.running.address);
+    let editor = server.editor();
+    let upload = editor.http.post(upload).headers(editor.headers.clone());
+    let refused = upload.body("PK").send().await.unwrap();
+    assert_eq!(refused.status(), 400);
+    let refused = refused.text().await.unwrap();
+    assert!(refused.contains("ListSongFolders"), "{refused}");
+    let gone = create(json!({"url": url, "song_folder": "song-folders/nope"})).await;
+    assert_eq!(gone.unwrap_err().reason, "NOT_FOUND");
 }
 
 #[tokio::test]
-async fn without_a_song_folder_a_download_says_what_to_do() {
+async fn another_try_goes_to_the_same_song_folder_or_fails() {
     let server = TestServer::start().await;
-    let delete = json!({"path": support::song_folder()});
-    server
-        .admin()
-        .call("DeleteSongFolder", delete)
-        .await
-        .unwrap();
-    let download = json!({"download": {"url": "https://example.com/pack.zip"}});
-    let refused = server.editor().call("CreateDownload", download).await;
-    let refused = refused.unwrap_err();
-    assert!(
-        refused.to_string().contains("CreateSongFolder"),
-        "{refused}"
-    );
-}
-
-#[tokio::test]
-async fn another_try_goes_to_a_song_folder_that_is_there() {
-    let server = TestServer::start().await;
+    add(&server, "other").await;
     // Nobody listens there any more.
     let gone = std::net::TcpListener::bind("127.0.0.1:0").map(|all| all.local_addr());
     let gone = gone.unwrap().unwrap();
     let made = create_link(&server, &format!("http://{gone}/pack.zip")).await;
     let path = made["path"].as_str().unwrap();
     wait_state(&server, path, "FAILED").await;
+    let retry = json!({ "path": path });
+    let again = server.editor().call("RetryDownload", retry.clone()).await;
+    assert_eq!(again.unwrap()["songFolder"], support::song_folder());
+    wait_state(&server, path, "FAILED").await;
+
     let delete = json!({"path": support::song_folder()});
     let deleted = server.admin().call("DeleteSongFolder", delete).await;
     deleted.unwrap();
-
-    let retry = json!({ "path": path });
-    let refused = server.editor().call("RetryDownload", retry.clone()).await;
+    let refused = server.editor().call("RetryDownload", retry).await;
     let refused = refused.unwrap_err();
     assert!(
-        refused.to_string().contains("CreateSongFolder"),
+        refused.to_string().contains("song folder is gone"),
         "{refused}"
     );
-    let other = add(&server, "other").await;
-    let again = server.editor().call("RetryDownload", retry).await;
-    assert_eq!(again.unwrap()["songFolder"], other["path"]);
 }
 
 #[tokio::test]

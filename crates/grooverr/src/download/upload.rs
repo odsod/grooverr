@@ -13,7 +13,7 @@ use futures_util::StreamExt;
 use grooverr_proto::v1::{Download, Role, download::Content};
 use tokio::sync::mpsc::Sender;
 
-use super::{HALF_UPLOAD, get, insert, uploads, write_file};
+use super::{HALF_UPLOAD, destination, get, insert, uploads, write_file};
 use crate::{
     app::App,
     server::{
@@ -25,11 +25,10 @@ use crate::{
         unpack::MAX_ARCHIVE_BYTES,
         work::blocking,
     },
-    song_folder,
 };
 
 impl App {
-    /// `POST /uploads/{file_name}`: saves the archive in the library, and puts it in the queue.
+    /// `POST /uploads/{file_name}?song_folder=...`: saves the archive in the library, and puts it in the queue.
     ///
     /// # Errors
     ///
@@ -38,6 +37,7 @@ impl App {
         &self,
         headers: &HeaderMap,
         name: String,
+        song_folder: Option<String>,
         body: Body,
     ) -> Result<Json<Download>, ConnectError> {
         let result: Result<Json<Download>, Error> = async {
@@ -47,8 +47,12 @@ impl App {
             let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
             check_size(size.unwrap_or_default())?;
             let name = file_name("file_name", Some(&name))?;
-            let all = self.db.read(song_folder::directories).await?;
-            let (song_folder, directory) = &song_folder::default_of(all, "download.song_folder")?;
+            let song_folder = song_folder.ok_or_else(|| {
+                let why = "It must say where the songs go, such as `?song_folder=song-folders/...`. ListSongFolders has them.";
+                error::invalid_field("song_folder", why)
+            })?;
+            let path = song_folder.clone();
+            let directory = &self.db.read(move |conn| destination(conn, &path)).await?;
             let id = secret::random()[..16].to_owned();
             let half = uploads(directory).join(format!("{HALF_UPLOAD}{id}"));
             let file = uploads(directory).join(&id);

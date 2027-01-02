@@ -41,6 +41,8 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
   // Not set if no site offers this song by itself.
   const onlySong = song?.releases.find((release) => !releases.includes(release));
   const same = releases.find((release) => isIncomplete && release === publication?.packRelease);
+  // The rest of a pack goes to where the pack is.
+  const get = (release: string) => onGet({ release, pack });
   const first = isInPack ? onlySong : (same ?? releases[0]);
   const download = downloadOf(downloads, wanted);
   const isDone = download?.state === Download_State.SUCCEEDED;
@@ -48,7 +50,7 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
   if (download && !isDone) {
     // Another site can have the whole pack too.
     const others = [...(song?.releases ?? []), ...releases];
-    return <DownloadProgress download={download} releases={[...new Set(others)]} onGet={onGet} />;
+    return <DownloadProgress download={download} releases={[...new Set(others)]} onGet={get} />;
   }
   // One that is done, and whose pack is gone again, can come a second time.
   if (isDone && !isIncomplete && download.packs[0] !== undefined)
@@ -66,7 +68,7 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
           song && !isInPack ? `Get the pack of ${name}` : isIncomplete ? `Get all songs of ${name}` : `Get ${name}`
         }
         disabled={!canGet}
-        onClick={() => onGet({ release: first })}
+        onClick={() => get(first)}
       >
         {!song && <DownloadIcon />}
         {isInPack ? "Get song" : song ? "Get pack" : isIncomplete ? "Get all" : "Get"}
@@ -86,12 +88,12 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {onlySong !== undefined && (
-              <DropdownMenuItem onSelect={() => onGet({ release: onlySong })}>Only this song</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => get(onlySong)}>Only this song</DropdownMenuItem>
             )}
             {releases
               .filter((release) => release !== first)
               .map((release) => (
-                <DropdownMenuItem key={release} onSelect={() => onGet({ release })}>
+                <DropdownMenuItem key={release} onSelect={() => get(release)}>
                   Get {song && "the pack "}from {nameOf(siteOf(release))}
                 </DropdownMenuItem>
               ))}

@@ -1,7 +1,7 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 
 import { type Grooverr, logIn, SLOW_TIDE, test } from "./server.ts";
-import { makeUpSites } from "./sites.ts";
+import { makeUpSites, zipOf } from "./sites.ts";
 
 const PROFILE = (name: string, guid: string) =>
   Buffer.from(`[userprofile]\nDisplayName=${name}\nPlayerInitials=\nGuid=${guid}\n`);
@@ -19,6 +19,8 @@ const ITGMANIA = {
     "<Stats>\n<GeneralData>\n<DisplayName>Cleo</DisplayName>\n<Guid>0123456789abcdef</Guid>\n</GeneralData>\n</Stats>\n",
   ),
 };
+
+const isCreate = (request: Request) => request.url().endsWith("/CreateDownload");
 
 async function open(page: Page, path: string) {
   await page.goto(path);
@@ -103,6 +105,42 @@ test("existing-library AC-13: with two, each pack and list says which one it is 
   await dialog.getByRole("button", { name: "Choose the levels" }).click();
   await dialog.getByRole("button", { name: /^Add \d+ songs?$/ }).click();
   await expect(dialog.getByRole("button", { name: /^Tests/ })).toContainText("Dev · ");
+});
+
+test("discovery AC-41: with two song folders, a person chooses once where downloads go", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await makeUpSites(page, grooverr);
+  sites.loseSongs();
+  await open(page, "/discover");
+  const choice = page.getByLabel("Download to");
+  await expect(page.getByRole("button", { name: /^Get all songs of/ })).toBeVisible();
+  await expect(choice).toBeHidden();
+  const nas = await grooverr.call("SongFolderService/CreateSongFolder", {
+    songFolder: { directory: await folderOf(grooverr, "nas"), displayName: "NAS" },
+  });
+  await page.reload();
+  await expect(choice).not.toHaveValue(String(nas.path));
+  const first = await choice.inputValue();
+  await choice.selectOption("NAS");
+  await page.reload();
+  await expect(choice).toHaveValue(String(nas.path));
+
+  // The rest of a pack goes to the songs that are there.
+  const rest = page.waitForRequest(isCreate);
+  await page
+    .getByRole("button", { name: /^Get all songs of/ })
+    .first()
+    .click();
+  expect((await rest).postDataJSON()).toMatchObject({ download: { songFolder: first } });
+
+  await page.unrouteAll({ behavior: "wait" });
+  await page.getByRole("button", { name: /^Downloads/ }).click();
+  const panel = page.getByRole("dialog", { name: "Downloads" });
+  const buffer = zipOf({ "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
+  await panel.locator("input[type=file]").setInputFiles({ name: "tides.zip", mimeType: "application/zip", buffer });
+  const line = panel.getByRole("listitem").filter({ hasText: "tides.zip" });
+  await expect(line).toContainText("To NAS");
+  await expect(line).toContainText("In library");
 });
 
 test("order, edit and take away a song folder", async ({ page, grooverr }) => {

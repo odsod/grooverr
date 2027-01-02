@@ -15,7 +15,7 @@ use tokio::{io::AsyncWriteExt, net::TcpStream};
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::support::{
-    Client, Failure, PASSWORD, TestServer, assert_fits_rules,
+    self, Client, Failure, PASSWORD, TestServer, assert_fits_rules,
     files::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
         upload_sources, visible_in_folder, wait_state,
@@ -486,7 +486,8 @@ async fn an_upload_that_stops_leaves_nothing() {
     let headers = server.editor().headers.iter();
     let headers = headers.map(|(name, value)| format!("{name}: {}\r\n", value.to_str().unwrap()));
     let request = format!(
-        "POST /uploads/pack.zip HTTP/1.1\r\nhost: localhost\r\ncontent-length: 1000\r\n{}\r\nonly a part",
+        "POST /uploads/pack.zip?song_folder={} HTTP/1.1\r\nhost: localhost\r\ncontent-length: 1000\r\n{}\r\nonly a part",
+        support::song_folder(),
         headers.collect::<String>()
     );
     let mut browser = TcpStream::connect(server.running.address).await.unwrap();

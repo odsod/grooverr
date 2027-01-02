@@ -1,12 +1,12 @@
 //! Starts and stops the server. The program and the tests use the same function.
 
-use std::{net::SocketAddr, sync::Arc};
+use std::{collections::HashMap, net::SocketAddr, sync::Arc};
 
 use anyhow::{Context, Result};
 use axum::{
     Json, Router,
     body::Body,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     middleware,
     routing::{get, post},
@@ -93,9 +93,16 @@ fn routes(app: &App) -> Router {
     };
     let api = ConnectRpcService::new(app.services()).with_interceptor(before);
     let upload_app = app.clone();
-    let upload = move |Path(file_name): Path<String>, headers: HeaderMap, body: Body| {
+    let upload = move |Path(file_name): Path<String>,
+                       Query(mut query): Query<HashMap<String, String>>,
+                       headers: HeaderMap,
+                       body: Body| {
         let app = upload_app.clone();
-        async move { app.upload_file(&headers, file_name, body).await }
+        let song_folder = query.remove("song_folder");
+        async move {
+            app.upload_file(&headers, file_name, song_folder, body)
+                .await
+        }
     };
     // It compresses the page. The API does that itself, and nothing is compressed twice.
     let page_or_api = Router::new()

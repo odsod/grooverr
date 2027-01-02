@@ -89,7 +89,8 @@ pub struct Download {
     /// Field 11: `user`
     #[serde(rename = "user", skip_serializing_if = "::core::option::Option::is_none")]
     pub user: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The song folder that it goes to. If CreateDownload did not choose, the one that has the pack already, or else the first one that is not read-only. Not set if that song folder is gone.
+    /// The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+    /// song folder is gone.
     ///
     /// Field 16: `song_folder`
     #[serde(

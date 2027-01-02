@@ -72,12 +72,19 @@ If `packRelease` is not set, nobody knows which copy the library has. If the per
 
 ## 4. Start and follow the download
 
-Page: `/docs/CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`
+Page: `/docs/ListSongFolders,CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`
+
+Each download names the song folder that it goes to. Call `ListSongFolders`. If only one has `writable: true`, use it. If several do, ask the person where the songs must go. To complete a pack, use the `songFolder` of the pack.
 
 Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
-{ "download": { "release": "sites/stepmania-online/releases/pack-1234" } }
+{
+  "download": {
+    "release": "sites/stepmania-online/releases/pack-1234",
+    "song_folder": "song-folders/deadsync-songs-5b0c1e"
+  }
+}
 ```
 
 For many, such as all packs of an event, call `BatchCreateDownloads` once, with one of these for each in `requests`. All of them are in the list then, or none. Follow them with `ListDownloads`.

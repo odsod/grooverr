@@ -356,12 +356,12 @@ fn writes(
         ),
         (
             "CreateDownload",
-            json!({"download": {"url": slow_url}}),
+            json!({"download": {"url": slow_url, "song_folder": support::song_folder()}}),
             "CREATE downloads/*",
         ),
         (
             "BatchCreateDownloads",
-            json!({"requests": [{"download": {"url": format!("{slow_url}?again")}}]}),
+            json!({"requests": [{"download": {"url": format!("{slow_url}?again"), "song_folder": support::song_folder()}}]}),
             "CREATE downloads/*",
         ),
         ("RetryDownload", json!({"path": "downloads/1"}), ""),

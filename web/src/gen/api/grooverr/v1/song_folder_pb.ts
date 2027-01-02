@@ -26,8 +26,7 @@ export const file_grooverr_v1_song_folder: GenFile = /*@__PURE__*/
  * A pack is directly in it, such as `ITL Online 2024/`, or in a folder for its series, such as `ITL/ITL Online 2024/`.
  *
  * Most people have one, and need not think of it. More are for songs on two disks, or for two games that each have songs of their own.
- * The first one by `position` is the default: downloads go to the first
- * one that is not read-only, and the first one wins if a playlist names a pack that several of them have.
+ * Each download names the one that it goes to. The first one by `position` wins if a playlist names a pack that several of them have.
  *
  * It is not part of a Game. Several games can read one song folder, or none, and Grooverr does not know which do.
  *

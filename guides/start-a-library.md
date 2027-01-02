@@ -32,6 +32,7 @@ For each song folder:
 - `writable` is not true: nothing can be downloaded to it. If it is so for all, tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
 - `problems` has something: download nothing. `WRONG_DIRECTORY` means that the packs are probably in another folder. Tell the person what `message` says, and wait until it is corrected.
 - `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
+- If several can be written, ask the person in which one the new packs must be. Each download names its `song_folder`.
 - `freeBytes` is the space on the disk. Never plan to use all of it.
 
 Then call `ListSites`. **While one has the `state` `INITIALIZING`, do not search.** It is being read, which takes some minutes after the first start, and until then packs have

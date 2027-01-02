@@ -26,9 +26,9 @@ date: 2027-01-02
 | `Library`    | All packs of all song folders                             | `library`           | The totals                   |
 
 - **Neither owns the other.** Two games can read one song folder, and a song folder can have no game. They are added and taken away apart.
-- **Both have an order,** `position`, and the first is the default: for which copy of a pack a playlist means, and, leaving out those that are read-only, for downloads and for new
-  courses, playlists and players. So
-  a call names one only if it wants another.
+- **Both have an order,** `position`. The first song folder is the one that a playlist means, if several have the same pack. The first game that can be written gets new courses, playlists and
+  players, if a call names no other.
+- **A download always names its song folder.** The API has no default and never chooses, so it is clear in the call and in the answer where the songs are. An upload names it in `?song_folder=`. Another try goes to the same one.
 - **To write `position` moves one,** and the others make room in the same call. So no batch is needed.
 - **The other paths stay.** A pack has a field `song_folder`, a playlist and a course a field `game`, and a play the field `games`. A parent would be in every path, also for
   those who have one.
@@ -187,7 +187,9 @@ of files show what is general. How they differ is in the [research](../research/
 - Settings has two lists, each with its own button to add. After a game with songs of its own is added, the page offers to add those too.
 - Players of the games are in Settings, on the page for people: each with who it is. To choose the same person for two of them joins them, and "Somebody else" separates them.
 - Scores are of a player, and can be filtered by source: a game or a site. The numbers of each level are those of all sources, so they do not show then.
-- **A new list asks for its game only if there are two that can be written.** A download asks nothing, and goes to the default. Who wants it in another song folder moves that one up, or uses the API.
+- **A new list asks for its game only if there are two that can be written.**
+- **Discover has one choice, "Download to", if there are two song folders that can be written.** It is for "Get", links and uploads, and the browser remembers it. At first it is the first of them. So "Get" stays one press. The rest of an
+  incomplete pack always goes to the folder of that pack, and the list of downloads names the folder of each.
 - **Each play can show its source,** such as "DeadSync" or "ArrowCloud", in a column "Source" that is hidden at first. The word is not "Game", because a play can be only on a site, which does not say
   which game it was.
 

@@ -9,7 +9,7 @@ use grooverr::server::start::start;
 use serde_json::json;
 
 use crate::support::{
-    PASSWORD, TestServer, config,
+    self, PASSWORD, TestServer, config,
     site::{FakeSite, Reply},
 };
 
@@ -116,7 +116,10 @@ async fn sites_have_no_cookie_field_in_answers_or_logs() {
         ("GetRelease", json!({"path": release})),
         ("RefreshSite", json!({"path": SITE})),
         ("UpdateSite", json!({"path": SITE, "site": {"priority": 1}})),
-        ("CreateDownload", json!({"download": {"release": release}})),
+        (
+            "CreateDownload",
+            json!({"download": {"release": release, "song_folder": support::song_folder()}}),
+        ),
         ("ListDownloads", json!({})),
         ("ListHealthIssues", json!({})),
         ("ListJobs", json!({})),

@@ -107,7 +107,8 @@ message Download {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/user"
   ];
-  // The song folder that it goes to. If CreateDownload did not choose, the one that has the pack already, or else the first one that is not read-only. Not set if that song folder is gone.
+  // The song folder that it goes to, and never another. CreateDownload needs it: there is no default, also if there is only one. An answer leaves it out if that
+  // song folder is gone.
   string song_folder = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,

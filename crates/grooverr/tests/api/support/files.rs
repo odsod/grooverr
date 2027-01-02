@@ -8,7 +8,7 @@ use std::{
 
 use serde_json::{Value as Json, json};
 
-use super::{TestServer, site::serve};
+use super::{TestServer, site::serve, song_folder};
 
 /// The content of all files in a folder, by their paths in it. A folder has none.
 pub type Tree = BTreeMap<PathBuf, Option<Vec<u8>>>;
@@ -110,7 +110,10 @@ pub async fn wait_state(server: &TestServer, path: &str, state: &str) -> Json {
 pub async fn create_link(server: &TestServer, url: &str) -> Json {
     server
         .editor()
-        .call("CreateDownload", json!({"download": {"url": url}}))
+        .call(
+            "CreateDownload",
+            json!({"download": {"url": url, "song_folder": song_folder()}}),
+        )
         .await
         .unwrap()
 }
@@ -134,7 +137,10 @@ pub async fn stopped_link(server: &TestServer, zip: Vec<u8>, changes: usize) -> 
 pub async fn create_release(server: &TestServer, release: &str) -> Json {
     server
         .editor()
-        .call("CreateDownload", json!({"download": {"release": release}}))
+        .call(
+            "CreateDownload",
+            json!({"download": {"release": release, "song_folder": song_folder()}}),
+        )
         .await
         .unwrap()
 }

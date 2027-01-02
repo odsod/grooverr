@@ -10,6 +10,7 @@ import { isAtWork, useClear, useDownloads, useGet, useSending } from "@/discover
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useCanGet } from "@/playlists/use-can-change";
 import { useUserNames } from "@/settings/use-people";
+import { useSongFolderName } from "@/settings/use-song-folders";
 
 /** How many are on their way, and how many failed. Its panel has the list, and takes a file. */
 export function DownloadsSign() {
@@ -66,7 +67,8 @@ export function DownloadsSign() {
 }
 
 function DownloadLine({ download, onClear }: { download: Download; onClear: (() => void) | undefined }) {
-  const { displayName, problems, state, packs, song, user } = download;
+  const { displayName, problems, state, packs, song, user, songFolder } = download;
+  const folder = useSongFolderName()(songFolder);
   const nameOf = useUserNames();
   const [pack] = packs;
   return (
@@ -74,6 +76,7 @@ function DownloadLine({ download, onClear }: { download: Download; onClear: (() 
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{displayName}</span>
         <UserBadge user={user} displayName={nameOf(user)} className="text-sm text-muted-foreground" />
+        {folder !== undefined && <span className="block truncate text-sm text-muted-foreground">To {folder}</span>}
         {problems.map(({ message }) => (
           <span key={message} className="block text-sm wrap-anywhere text-destructive">
             {message}

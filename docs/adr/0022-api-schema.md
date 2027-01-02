@@ -305,7 +305,7 @@ DeadSync uses both, and so do we:
   hear and get one of them.
 - **A preview** has the same fields for a song and a release, so one player on the page shows both.
 - **Links and uploads** become a download at once, in the same queue as releases. An upload is a normal
-  HTTP call, `POST /uploads/{file_name}`, and answers with the download.
+  HTTP call, `POST /uploads/{file_name}?song_folder=...`, and answers with the download.
 - **`CREATING` and `INITIALIZING` are two states:**
   - `CREATING`: the thing itself is being made, and does not exist yet.
   - `INITIALIZING`: the thing exists already, and Grooverr reads it for the first time to fill the resource. Nothing is made. So it is for a song folder, a site and a profile of a site.

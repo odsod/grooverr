@@ -143,3 +143,5 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: The image was tried by hand with no mount, an empty folder, a folder of another user, and two games with one shared song folder, each with rights to write and without. Each gives its hint, and no file of a game changed.
 - 2027-01-02: AC-16 passes. An agent with only the prompt of the README asked before the start, the key and each thing to add, and linked the player. No password or key was in the conversation, and no file of the game changed. Its questions made the guide clearer.
 - 2027-01-02: Two reviews for simplicity found no fault, and ten things to make simpler. All are done.
+- 2027-01-02: The maintainer wants it to be clear where a download goes. So `song_folder` is now required in each download and upload, and the page has the choice.
+- 2027-01-02: With a real, large library, a correction was three times as slow as before, because the unique key of `pack` began with the song folder. The key is turned around. `validate` now prints the time of the corrections.
