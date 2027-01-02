@@ -138,13 +138,13 @@ async fn refresh(app: &App, progress: &Progress) -> Result<(End, Songs), Error> 
 }
 
 /// From here on, a client that asks for a refresh gets one more. Says if the library has songs, and if somebody asked for this
-/// refresh.
+/// refresh. The older problems stay until [`save_state`], because nobody knows yet if they are gone.
 fn begin(conn: &Connection) -> Result<(bool, bool), Error> {
     let sql = "SELECT EXISTS (SELECT 1 FROM library WHERE must_refresh)";
     let requested = conn.query_row(sql, [], |row| row.get(0))?;
     conn.execute(
         "INSERT INTO library (id, state) VALUES (1, ?) ON CONFLICT DO UPDATE
-            SET must_refresh = 0, problems = '[]', state = iif(refresh_time IS NULL, ?, ?)",
+            SET must_refresh = 0, state = iif(refresh_time IS NULL, ?, ?)",
         [State::CREATING, State::CREATING, State::UPDATING].map(row::name),
     )?;
     let sql = "SELECT EXISTS (SELECT 1 FROM song)";
@@ -720,6 +720,30 @@ mod tests {
             let found = look(&directory, false);
             save_state(tx, found.failure.as_ref(), None, found.writable, 0)?;
             assert_eq!(library::get(tx, &directory)?.writable, Some(true));
+            Ok(())
+        };
+        db.write(&Caller::server(), check).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_problem_stays_until_the_next_look() {
+        let data = tempfile::tempdir().unwrap();
+        let db = Db::open(data.path(), Arc::new(Schema::load().unwrap())).unwrap();
+        let check = |tx: &rusqlite::Transaction<'_>, _: &mut Changes| {
+            // What the health issues read.
+            let problems = || tx.query_row("SELECT * FROM library", [], row::problems);
+            let wrong = problems::new(Reason::WRONG_DIRECTORY, "It is too high.");
+            let gone = problems::storage_failed("/packs", "is empty");
+            for (failure, misplaced) in [(None, Some(&wrong)), (Some(&gone), None)] {
+                begin(tx)?;
+                save_state(tx, failure, misplaced, true, 0)?;
+                finish(tx)?;
+                begin(tx)?;
+                let problem = failure.or(misplaced).unwrap();
+                assert_eq!(problems()?, std::slice::from_ref(problem));
+            }
+            save_state(tx, None, None, true, 0)?;
+            assert_eq!(problems()?, []);
             Ok(())
         };
         db.write(&Caller::server(), check).await.unwrap();
