@@ -22,7 +22,7 @@ type AddDialogProps = {
   onClose: () => void;
 };
 
-/** Shows which playlists and courses have a song. A press adds it or takes it back, so no question and no undo is needed. */
+/** Shows which playlists and courses have a song. A press adds it or takes it off, so no question is needed. */
 export function AddDialog({ song, chart, onClose }: AddDialogProps) {
   const player = useChosenPlayer();
   const other = useOtherPlayer(player);

@@ -12,8 +12,7 @@ type EntryEditorProps = {
   rows: Row[];
   /** Those of all songs of the course, in one style. */
   charts: Chart[];
-  /** `what` says it to the person, such as "Moved Neon Harbor". */
-  onChange: (entries: Course_Entry[], what: string) => void;
+  onChange: (entries: Course_Entry[]) => void;
 };
 
 /** Changes the order, the songs and the levels of a course. */
@@ -22,18 +21,8 @@ export function EntryEditor({ entries, rows, charts, onChange }: EntryEditorProp
     <SortableList
       items={toItems(entries, rows)}
       keepsOne
-      onMove={(moved, { name }) =>
-        onChange(
-          moved.map(({ entry }) => entry),
-          `Moved ${name}`,
-        )
-      }
-      onRemove={({ entry, name }) =>
-        onChange(
-          entries.filter((each) => each !== entry),
-          `Removed ${name}`,
-        )
-      }
+      onMove={(moved) => onChange(moved.map(({ entry }) => entry))}
+      onRemove={({ entry }) => onChange(entries.filter((each) => each !== entry))}
     >
       {({ entry, name, row }) => (
         <div className="flex items-center gap-2 py-1.5">
@@ -48,10 +37,7 @@ export function EntryEditor({ entries, rows, charts, onChange }: EntryEditorProp
               choices={difficultiesOf(entry.pick.value, charts)}
               hasRange={entry.maxLevel > 0}
               onChoose={(difficulty) =>
-                onChange(
-                  entries.map((each) => (each === entry ? atDifficulty(entry, difficulty) : each)),
-                  `Changed the level of ${name}`,
-                )
+                onChange(entries.map((each) => (each === entry ? atDifficulty(entry, difficulty) : each)))
               }
             />
           ) : (

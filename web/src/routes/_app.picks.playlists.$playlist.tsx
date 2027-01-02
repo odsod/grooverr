@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { HeadingIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useUndo } from "@/api/use-undo";
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
 import { TableSection } from "@/components/list-section";
@@ -10,7 +9,6 @@ import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
-import { UndoBar } from "@/components/undo-bar";
 import type { Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
 import { LineEditor, NEW_HEADING } from "@/playlists/line-editor";
 import { type Line, toLines, toSections } from "@/playlists/lines";
@@ -29,7 +27,7 @@ export const Route = createFileRoute("/_app/picks/playlists/$playlist")({
 
 function PlaylistPage() {
   const path = `playlists/${Route.useParams().playlist}`;
-  // Another list starts without the undo of this one.
+  // Another list starts without the state of this one.
   return <PlaylistOf key={path} path={path} />;
 }
 
@@ -57,9 +55,8 @@ function PlaylistOf({ path }: { path: string }) {
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();
-  const { change, undo } = useUndo({ list: sections, etag: playlist.data?.etag, write });
   const lines = toLines(sections);
-  const changeLines = (next: Line[], what: string) => change(toSections(next), what);
+  const changeLines = (next: Line[]) => write.mutate(toSections(next));
 
   const showEntry = ({ displayName, line }: Playlist_Section_Entry, index: number) => {
     const song = found.get(line.value ?? "");
@@ -85,9 +82,7 @@ function PlaylistOf({ path }: { path: string }) {
               {isEditing && (
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    changeLines([{ id: "new", type: "heading", name: NEW_HEADING }, ...lines], "Added a heading")
-                  }
+                  onClick={() => changeLines([{ id: "new", type: "heading", name: NEW_HEADING }, ...lines])}
                 >
                   <HeadingIcon />
                   Add heading
@@ -127,7 +122,6 @@ function PlaylistOf({ path }: { path: string }) {
           </Table>
         </ListBox>
       )}
-      {undo && <UndoBar {...undo} />}
     </Page>
   );
 }

@@ -6,8 +6,7 @@ import { type Line, toLines, toSections } from "@/playlists/lines";
 
 type LineEditorProps = {
   lines: Line[];
-  /** `what` says it to the person, such as "Moved Neon Harbor". */
-  onChange: (lines: Line[], what: string) => void;
+  onChange: (lines: Line[]) => void;
 };
 
 /** Changes the order, the songs and the headings of a playlist. */
@@ -25,23 +24,13 @@ export function LineEditor({ lines, onChange }: LineEditorProps) {
     const next = items.map(({ line }) => (line === item.line && line.type === "heading" ? { ...line, name } : line));
     const renamed = toLines(toSections(next))[items.indexOf(item)];
     if (renamed) setKept(new Map(kept).set(renamed.id, item.id));
-    onChange(next, `Renamed ${item.name}`);
+    onChange(next);
   };
   return (
     <SortableList
       items={items}
-      onMove={(moved, { name }) =>
-        onChange(
-          moved.map(({ line }) => line),
-          `Moved ${name}`,
-        )
-      }
-      onRemove={({ line, name }) =>
-        onChange(
-          lines.filter((each) => each !== line),
-          `Removed ${name}`,
-        )
-      }
+      onMove={(moved) => onChange(moved.map(({ line }) => line))}
+      onRemove={({ line }) => onChange(lines.filter((each) => each !== line))}
     >
       {(item) =>
         item.isHeading ? (
