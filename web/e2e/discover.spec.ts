@@ -752,7 +752,7 @@ test("a zip file comes into the library, and one without songs says why not", as
   // The library reads the new pack without a reload.
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("2 packs");
-  await expect(page.getByRole("button", { name: "Tide Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tide Pack", exact: true })).toBeVisible();
 });
 
 test("AC-35: watch a player of a site, see what they played last, and get a pack of it", async ({ page, grooverr }) => {

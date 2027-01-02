@@ -131,7 +131,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 
 ### Files that go and come
 
-- Delete a song or a pack → its files are gone, after a clear question. It needs the Admin role.
+- Delete a song or a pack → its files are gone, after a clear question that says how many of its songs are on a playlist or in a course. It needs the
+  Admin role. Scores and hearts stay, and the lists keep their lines, so all is there again if it comes back.
 - Make, change or delete a course → the game shows it after the sync and its next start.
 
 ### When something fails
@@ -264,6 +265,9 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     _Check: page flow._
 61. **AC-61** Songs with an `.ssc` and an `.sm`, only an `.sm`, only a `.dwi` and only an `.sma` → each says the file that is read, also if it is broken, and a filter finds each. A
     `.dwi` that was converted says SM. The page has the filter, a column and a line in "Details". _Check: system test, page flow._
+62. **AC-62** An Admin deletes a pack on the page → it asks first and says what is on a list, then the pack is gone. If the files cannot be deleted, the question stays and says why. _Check: page flow._
+63. **AC-63** An Admin deletes one song on the page → the others of its pack stay. _Check: page flow._
+64. **AC-64** An Editor opens a pack → there is no way to delete it. _Check: page flow._
 
 ## Boundaries
 

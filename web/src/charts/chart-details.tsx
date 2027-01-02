@@ -18,6 +18,7 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { DeleteMenu } from "@/library/delete-menu";
 import { SongSync } from "@/sync/song-sync";
 import { useCheckInterval } from "@/sync/use-sync";
 
@@ -71,6 +72,7 @@ export function ChartDetails({ path, ofSong: song, onClose, ...rest }: ChartDeta
       isWhole={isWhole}
       onWhole={setIsWhole}
       sync={songData && <SongSync key={songData.path} song={songData} />}
+      menu={songData && <DeleteMenu of={{ song: songData }} onDeleted={onClose} />}
       {...rest}
     />
   );
@@ -110,12 +112,28 @@ type ChartCardProps = Omit<ChartDetailsProps, "path" | "ofSong"> & {
   onWhole: (isWhole: boolean) => void;
   /** If the song is in time with its music. */
   sync: ReactNode;
+  /** What concerns the whole song. */
+  menu: ReactNode;
 };
 
 /** One chart: its banner, the other levels of the song, and its numbers. */
 export function ChartCard(props: ChartCardProps) {
-  const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole, sync } =
-    props;
+  const {
+    chart,
+    song,
+    others,
+    isPlaying,
+    onPlay,
+    heart,
+    onHeart,
+    onAdd,
+    onOpen,
+    onClose,
+    isWhole,
+    onWhole,
+    sync,
+    menu,
+  } = props;
   const { stats } = chart;
   // The chart says only how its first song is called.
   const { displayName, artist } = song ?? chart;
@@ -169,6 +187,7 @@ export function ChartCard(props: ChartCardProps) {
             <PlusIcon />
           </Button>
         )}
+        {menu}
         <Button variant="ghost" size="icon" aria-label="Close the chart" onClick={onClose}>
           <XIcon />
         </Button>

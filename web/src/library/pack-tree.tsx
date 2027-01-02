@@ -1,5 +1,7 @@
+import { useHearts } from "@/charts/use-hearts";
 import { counted } from "@/components/counted";
 import { TableFold } from "@/components/fold";
+import { ErrorNotice } from "@/components/notice";
 import { usePackTable } from "@/components/pack-row";
 import { ListBox } from "@/components/page";
 import { Table, TableHeading } from "@/components/table/table";
@@ -24,36 +26,39 @@ type PackTreeProps = {
 
 /** From series to pack to song, all in one list. As in the game, only one pack is open. */
 export function PackTree({ groups, closed = [], onToggle, open, onChange }: PackTreeProps) {
-  const { table, layout, menu, measure, publications } = useLibraryPacks(groups.flatMap(({ packs }) => packs));
+  const { table, layout, menu, measure, error, ofRow } = useLibraryPacks(groups.flatMap(({ packs }) => packs));
   return (
-    <ListBox>
-      <Table ref={measure} aria-label="Packs">
-        <TableHeading table={table} layout={layout} menu={menu} expands />
-        {groups.map(({ path, name, packs }) => (
-          <TableFold
-            key={path}
-            name={name}
-            note={counted(packs.length, "pack")}
-            isOpen={!closed.includes(path)}
-            onToggle={onToggle && (() => onToggle(path))}
-          >
-            {packs.map((pack) => (
-              <LibraryPack
-                key={pack.path}
-                pack={pack}
-                row={table.getRow(pack.path)}
-                layout={layout}
-                publication={publications?.get(pack.path)}
-                isOpen={pack.path === open.pack}
-                onToggle={() => onChange({ pack: pack.path === open.pack ? undefined : pack.path, ...CLOSED })}
-                opened={open}
-                onOpen={onChange}
-              />
-            ))}
-          </TableFold>
-        ))}
-      </Table>
-    </ListBox>
+    <>
+      {error && <ErrorNotice error={error} />}
+      <ListBox>
+        <Table ref={measure} aria-label="Packs">
+          <TableHeading table={table} layout={layout} menu={menu} expands />
+          {groups.map(({ path, name, packs }) => (
+            <TableFold
+              key={path}
+              name={name}
+              note={counted(packs.length, "pack")}
+              isOpen={!closed.includes(path)}
+              onToggle={onToggle && (() => onToggle(path))}
+            >
+              {packs.map((pack) => (
+                <LibraryPack
+                  key={pack.path}
+                  pack={pack}
+                  row={table.getRow(pack.path)}
+                  layout={layout}
+                  {...ofRow(pack)}
+                  isOpen={pack.path === open.pack}
+                  onToggle={() => onChange({ pack: pack.path === open.pack ? undefined : pack.path, ...CLOSED })}
+                  opened={open}
+                  onOpen={onChange}
+                />
+              ))}
+            </TableFold>
+          ))}
+        </Table>
+      </ListBox>
+    </>
   );
 }
 
@@ -64,24 +69,27 @@ type PackListProps = {
 
 /** A few packs without their songs, which need more room than there is here. */
 export function PackList({ packs, onOpen }: PackListProps) {
-  const { table, layout, menu, measure, publications } = useLibraryPacks(packs);
+  const { table, layout, menu, measure, error, ofRow } = useLibraryPacks(packs);
   return (
-    <Table ref={measure} aria-label="Packs">
-      <TableHeading table={table} layout={layout} menu={menu} expands />
-      {packs.map((pack) => (
-        <LibraryPack
-          key={pack.path}
-          pack={pack}
-          row={table.getRow(pack.path)}
-          layout={layout}
-          publication={publications?.get(pack.path)}
-          isOpen={false}
-          onToggle={() => onOpen(pack.path)}
-          opened={CLOSED}
-          onOpen={() => {}}
-        />
-      ))}
-    </Table>
+    <>
+      {error && <ErrorNotice error={error} />}
+      <Table ref={measure} aria-label="Packs">
+        <TableHeading table={table} layout={layout} menu={menu} expands />
+        {packs.map((pack) => (
+          <LibraryPack
+            key={pack.path}
+            pack={pack}
+            row={table.getRow(pack.path)}
+            layout={layout}
+            {...ofRow(pack)}
+            isOpen={false}
+            onToggle={() => onOpen(pack.path)}
+            opened={CLOSED}
+            onOpen={() => {}}
+          />
+        ))}
+      </Table>
+    </>
   );
 }
 
@@ -95,5 +103,12 @@ function useLibraryPacks(packs: Pack[]) {
     facts: ofPack(pack, publications?.get(pack.path), stepsType),
     picture: pack.bannerUrl,
   }));
-  return { publications, ...usePackTable({ lines, missing: MISSING_IN_LIBRARY }) };
+  const { hearts, error, change } = useHearts();
+  const ofRow = ({ path }: Pack) => ({
+    publication: publications?.get(path),
+    heart: hearts?.has(path) ?? false,
+    // Without the hearts of now, nobody knows what a press means.
+    onHeart: hearts && ((on: boolean) => change({ path, on })),
+  });
+  return { error, ofRow, ...usePackTable({ lines, missing: MISSING_IN_LIBRARY }) };
 }

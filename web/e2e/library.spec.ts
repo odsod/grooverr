@@ -21,7 +21,7 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(page.getByRole("status")).toHaveText("3 packs");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Early Series/, /^Late Series/, /No series/]);
 
-  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  await page.getByRole("button", { name: "10 Late Pack", exact: true }).click();
   const songs = page
     .getByRole("table", { name: "Songs of 10 Late Pack" })
     .getByRole("row")
@@ -44,7 +44,7 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(details.getByRole("button", { name: "Heart on this chart" })).toHaveAttribute("aria-pressed", "true");
 
   // Another pack closes the first one, and what was open in it.
-  await page.getByRole("button", { name: "02 Early Pack" }).click();
+  await page.getByRole("button", { name: "02 Early Pack", exact: true }).click();
   await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
   await expect(songs).toHaveCount(0);
   await expect(details).toBeHidden();
@@ -55,12 +55,12 @@ test("a series that is closed stays closed", async ({ page, grooverr }) => {
   await page.goto("/library");
   await logIn(page);
   await page.getByRole("button", { name: "Late Series" }).click();
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "02 Early Pack", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Open all series" }).click();
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeVisible();
 });
 
 test("the keyboard moves through the songs and keeps the difficulty", async ({ page, grooverr, isMobile }) => {
@@ -68,7 +68,7 @@ test("the keyboard moves through the songs and keeps the difficulty", async ({ p
   await grooverr.setUp();
   await page.goto("/library");
   await logIn(page);
-  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  await page.getByRole("button", { name: "10 Late Pack", exact: true }).click();
   await expect(page.getByRole("button", { name: "Neon Harbor" })).toBeVisible();
   await page.keyboard.press("ArrowDown");
   const first = page.getByRole("region", { name: "Neon Harbor" });
@@ -95,16 +95,16 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
   await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "02 Early Pack", exact: true })).toBeVisible();
   await expect(field).toHaveValue("");
 
   await field.fill("early");
   // The song also says its pack.
-  await page.getByRole("region", { name: "Packs" }).getByRole("button", { name: "02 Early Pack" }).click();
+  await page.getByRole("region", { name: "Packs" }).getByRole("button", { name: "02 Early Pack", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Packs 1" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
   await page.getByRole("link", { name: "Grooverr, start page" }).click();
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeVisible();
   await expect(field).toHaveValue("");
 });
 
@@ -379,7 +379,7 @@ test("a song that cannot be read is listed with the reason, also if its pack has
     ["Broken Pack", "Lost Song"],
     ["10 Late Pack", "Lost Friend"],
   ] as const) {
-    await page.getByRole("button", { name: pack }).click();
+    await page.getByRole("button", { name: pack, exact: true }).click();
     const row = page
       .getByRole("table", { name: `Songs of ${pack}` })
       .getByRole("row")
@@ -405,7 +405,7 @@ test("while Grooverr reads the library for the first time, the page says so, and
   await expect(page.getByText("Grooverr reads the library")).toBeVisible();
   await expect(page.getByText("12 songs still to read.")).toBeVisible();
   isReading = false;
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeVisible();
 });
 
 test("a chart that is in two packs opens with the song that was pressed", async ({ page, grooverr, isMobile }) => {
@@ -420,7 +420,7 @@ test("a chart that is in two packs opens with the song that was pressed", async 
     ["Ebb Pack", "Slow Tide"],
     ["Flood Pack", "Fast Tide"],
   ] as const) {
-    await page.getByRole("button", { name: pack }).click();
+    await page.getByRole("button", { name: pack, exact: true }).click();
     await page
       .getByRole("table", { name: `Songs of ${pack}` })
       .getByRole("button", { name: song })
@@ -437,8 +437,8 @@ test("the tab of the packs has all packs if nothing is asked for", async ({ page
   await grooverr.setUp();
   await page.goto("/library?show=packs");
   await logIn(page);
-  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "02 Early Pack", exact: true })).toBeVisible();
 });
 
 test("a search that is closed while somebody types stays closed", async ({ page, grooverr }) => {
@@ -458,7 +458,7 @@ test("no shortcut works on the page behind a dialog", async ({ page, grooverr, i
   await grooverr.setUp();
   await page.goto("/library");
   await logIn(page);
-  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  await page.getByRole("button", { name: "10 Late Pack", exact: true }).click();
   await page.getByRole("button", { name: "Neon Harbor" }).click();
   const before = page.url();
   await page.keyboard.press("?");
@@ -539,7 +539,7 @@ test.describe("without packs", () => {
     await page.context().clearCookies();
     await page.goto("/library");
     await logIn(page);
-    await expect(page.getByRole("button", { name: /Tide Pack/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Tide Pack/ })).toBeVisible();
     await expect(prompt).toBeHidden();
   });
 });

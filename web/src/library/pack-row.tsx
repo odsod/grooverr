@@ -3,6 +3,7 @@ import type { Row } from "@tanstack/react-table";
 import { CompassIcon } from "lucide-react";
 
 import { change } from "@/api/message";
+import { HeartButton } from "@/components/heart-button";
 import { ErrorNotice } from "@/components/notice";
 import { type PackLine, PackRow } from "@/components/pack-row";
 import type { Features } from "@/components/table/features";
@@ -13,10 +14,11 @@ import { Fact, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
+import { DeleteMenu } from "@/library/delete-menu";
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { useIsEditor } from "@/playlists/use-can-change";
-import type { Opened, OpenSearch } from "@/songs/open-search";
+import { CLOSED, type Opened, type OpenSearch } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -28,15 +30,18 @@ type LibraryPackProps = {
   layout: TableLayout;
   /** What the sites know about it. Not set if none has it, or until it is read. */
   publication: Publication | undefined;
+  heart: boolean;
+  /** Not set for a user without a player, or until the hearts are read. */
+  onHeart: ((on: boolean) => void) | undefined;
   isOpen: boolean;
   onToggle: () => void;
   opened: OpenSearch;
-  onOpen: (next: Opened) => void;
+  onOpen: (next: Opened & { pack?: undefined }) => void;
 };
 
 /** A pack of the library, and its songs if it is open. */
 export function LibraryPack(props: LibraryPackProps) {
-  const { pack, row, layout, publication, isOpen, onToggle, opened, onOpen } = props;
+  const { pack, row, layout, publication, heart, onHeart, isOpen, onToggle, opened, onOpen } = props;
   const get = useGet();
   const canGet = useIsEditor();
   return (
@@ -46,33 +51,41 @@ export function LibraryPack(props: LibraryPackProps) {
       isOpen={isOpen}
       onToggle={onToggle}
       action={
-        publication &&
-        (pack.incomplete && canGet ? (
-          <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
-        ) : (
-          <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
-            <Link
-              to="/discover"
-              search={{ q: publication.displayName, show: "packs", pack: publication.path }}
-              aria-label={`${pack.displayName} in Discover`}
-              title="In Discover"
-            >
-              <CompassIcon />
-            </Link>
-          </Button>
-        ))
+        <>
+          {onHeart && <HeartButton on={heart} name={pack.displayName} onClick={() => onHeart(!heart)} />}
+          {publication &&
+            (pack.incomplete && canGet ? (
+              <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
+            ) : (
+              <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
+                <Link
+                  to="/discover"
+                  search={{ q: publication.displayName, show: "packs", pack: publication.path }}
+                  aria-label={`${pack.displayName} in Discover`}
+                  title="In Discover"
+                >
+                  <CompassIcon />
+                </Link>
+              </Button>
+            ))}
+        </>
       }
     >
       {get.error && <ErrorNotice error={get.error} />}
-      <div className="grid gap-3 border-b p-3">
-        {publication && (
-          <PublicationFacts publication={change(PublicationSchema, publication, { levels: row.original.facts.levels })}>
-            <Fact name="Source">
-              <PackRelease publication={publication} />
-            </Fact>
-          </PublicationFacts>
-        )}
-        <PackSync path={pack.path} />
+      <div className="flex items-start gap-2 border-b p-3">
+        <div className="grid min-w-0 flex-1 gap-3">
+          {publication && (
+            <PublicationFacts
+              publication={change(PublicationSchema, publication, { levels: row.original.facts.levels })}
+            >
+              <Fact name="Source">
+                <PackRelease publication={publication} />
+              </Fact>
+            </PublicationFacts>
+          )}
+          <PackSync path={pack.path} />
+        </div>
+        <DeleteMenu of={{ pack }} onDeleted={() => onOpen({ pack: undefined, ...CLOSED })} />
       </div>
       <PackSongs pack={pack} opened={opened} onOpen={onOpen} />
     </PackRow>

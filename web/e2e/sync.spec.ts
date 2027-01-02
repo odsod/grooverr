@@ -80,7 +80,7 @@ async function openPack(page: Page, grooverr: Grooverr, songs: Record<string, Bu
     .toBe(count);
   await page.goto("/library");
   await logIn(page);
-  await page.getByRole("button", { name: PACK }).click();
+  await page.getByRole("button", { name: PACK, exact: true }).click();
   return page.getByRole("table", { name: "Packs" }).getByRole("region", { name: "Sync" });
 }
 
