@@ -123,7 +123,7 @@ const TABLE: Table = Table {
     ],
     functions: &[Function {
         name: "search",
-        arguments: [Some(Argument::Words), None, None],
+        arguments: [Some(Argument::SiteWords), None, None],
         sql: "? IS NOT NULL",
         number: false,
         order: None,

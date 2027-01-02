@@ -702,14 +702,22 @@ fn list(
 ) -> Result<ListPacksResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let count = format!("SELECT count(*) FROM pack WHERE {}", condition.sql);
-    let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
+    let usual = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
+    let (order, order_values) = condition.best_first(Some(order_by), usual);
     let limit = page.limit();
     let sql = format!(
         "SELECT {} FROM pack WHERE {} ORDER BY {order} {limit}",
         columns(view),
         condition.sql
     );
-    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+    let found = page.read_ordered(
+        conn,
+        &count,
+        &sql,
+        &condition.values,
+        &order_values,
+        from_row,
+    )?;
     Ok(ListPacksResponse {
         results: found.results,
         next_page_token: found.next_token,
@@ -804,7 +812,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         id::from_name_alone(&display_name),
         found.size_bytes,
     ])?;
-    let sql = "UPDATE song_text SET pack = ?1
+    let sql = "UPDATE song_text SET pack = spellings(?1)
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";
     conn.prepare_cached(sql)?
         .execute(params![display_name, pack.path])?;

@@ -344,9 +344,10 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     const ofOwn = isIncomplete ? { incomplete: true } : {};
     if (filter === "incomplete")
       return listOf(isIncomplete ? [{ path: ownPack, songCount: 3, levels: [level(8, 3)], ...ofOwn }] : [])(route);
-    const answered: { results: Named[] } = await (await route.fetch()).json();
+    // An empty list is not in the answer.
+    const answered: { results?: Named[] } = await (await route.fetch()).json();
     const facts = { event: "events/lantern-cup-2026", tags: ["stream"], levels: [level(8, lacksSongs ? 3 : 5)] };
-    const results = answered.results.map((each) => ({
+    const results = (answered.results ?? []).map((each) => ({
       ...each,
       ...(each.path === ownPack ? { ...facts, ...ofOwn } : { tags: ["mods"] }),
     }));

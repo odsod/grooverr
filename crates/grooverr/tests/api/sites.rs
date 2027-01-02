@@ -21,7 +21,7 @@ use crate::support::{
     folder,
     itgdb::{self, ItgdbData},
     simfile_archive::{self, ArchivePack},
-    site::{Asked, FakeSite, Reply},
+    site::{Asked, FakeSite, Gate, Reply},
     smo::{
         SiteData, SmoRow, handler, pack_list, pack_ranges, sample_archive, smo_alpha_site,
         smo_alpha_site_with, smo_pack_page, smo_pack_site,
@@ -1129,10 +1129,12 @@ async fn discovery_ac2_search_and_get_download_nothing() {
 
 #[tokio::test]
 async fn release_download_writes_origin_and_survives_restart() {
+    let gate = Gate::closed();
+    let held = gate.clone();
     let site = FakeSite::start(move |path| {
         let reply = handler(SiteData::default())(path);
         if path.starts_with("/download/pack/") {
-            reply.slow(10, Duration::from_millis(50))
+            reply.behind(&held)
         } else {
             reply
         }
@@ -1151,6 +1153,7 @@ async fn release_download_writes_origin_and_survives_restart() {
     let again = create_release(&server, RELEASE).await;
     assert_eq!(again["path"], made["path"]);
     assert_eq!(server.list("ListDownloads", json!({})).await.len(), 1);
+    gate.open();
     let path = made["path"].as_str().unwrap().to_owned();
     let done = wait_state(&server, &path, "SUCCEEDED").await;
     let packs = done["packs"].as_array().unwrap();
@@ -1982,8 +1985,9 @@ async fn release_preview_of_a_pack_asks_no_site() {
     assert_eq!(site.asked().len(), 0);
 }
 
-/// A site that sends the end of the archive slowly.
-fn slow_end(chunks: usize, wait: Duration) -> impl Fn(&Asked) -> Reply + Send + Sync + 'static {
+/// A site that sends the end of the archive when the gate is open.
+fn held_end(gate: &Gate) -> impl Fn(&Asked) -> Reply + Send + Sync + 'static {
+    let gate = gate.clone();
     let inner = smo_alpha_site_with(Some(sample_archive("Alpha")));
     move |asked| {
         let reply = inner(&asked.path);
@@ -1991,25 +1995,26 @@ fn slow_end(chunks: usize, wait: Duration) -> impl Fn(&Asked) -> Reply + Send + 
             .range
             .as_deref()
             .is_some_and(|range| range.starts_with("bytes=-"));
-        if is_end {
-            reply.slow(chunks, wait)
-        } else {
-            reply
-        }
+        if is_end { reply.behind(&gate) } else { reply }
     }
 }
 
 #[tokio::test]
 async fn two_preview_calls_at_once_ask_once() {
-    let site = FakeSite::start_asked(slow_end(4, Duration::from_millis(50))).await;
+    let gate = Gate::closed();
+    let site = FakeSite::start_asked(held_end(&gate)).await;
     let server = server_for(&site).await;
     list_alpha_songs(&server).await;
     let first = server.member().clone();
     let second = server.member().clone();
     let path = format!("{SONG}/preview");
-    let (one, two) = tokio::join!(
+    let (one, two, ()) = tokio::join!(
         first.call("GetReleasePreview", json!({"path": path})),
         second.call("GetReleasePreview", json!({"path": path})),
+        async {
+            server.until(async || !pack_ranges(&site).is_empty()).await;
+            gate.open();
+        },
     );
     assert_eq!(one.unwrap(), two.unwrap());
     // The end of the archive, and the folder of the song.
@@ -2078,13 +2083,14 @@ async fn release_preview_removes_a_leftover_temp_folder() {
 
 #[tokio::test]
 async fn preview_audio_does_not_wait_for_another_preview() {
-    let slow = Arc::new(AtomicBool::new(false));
-    let is_slow = Arc::clone(&slow);
+    let gate = Gate::closed();
+    gate.open();
+    let held = gate.clone();
     let inner = smo_alpha_site_with(Some(sample_archive("Alpha")));
     let site = FakeSite::start_asked(move |asked| {
         let reply = inner(&asked.path);
-        if asked.range.is_some() && is_slow.load(Ordering::Relaxed) {
-            reply.slow(20, Duration::from_millis(50))
+        if asked.range.is_some() {
+            reply.behind(&held)
         } else {
             reply
         }
@@ -2093,7 +2099,7 @@ async fn preview_audio_does_not_wait_for_another_preview() {
     let server = server_for(&site).await;
     list_alpha_songs(&server).await;
     let (audio, _) = preview_audio(&server, SONG).await;
-    slow.store(true, Ordering::Relaxed);
+    gate.close();
     let before = pack_ranges(&site).len();
     let client = server.member().clone();
     let slow_path = "sites/stepmania-online/releases/song-92/preview";
@@ -2105,11 +2111,12 @@ async fn preview_audio_does_not_wait_for_another_preview() {
     server
         .until(async || pack_ranges(&site).len() > before)
         .await;
-    let response = tokio::time::timeout(Duration::from_millis(200), server.member().get(&audio))
+    let response = tokio::time::timeout(Duration::from_secs(10), server.member().get(&audio))
         .await
         .expect("the audio waited for the other preview");
     assert_eq!(response.status(), 200);
     assert!(!preview.is_finished());
+    gate.open();
     preview.await.unwrap().unwrap();
 }
 
@@ -2138,7 +2145,8 @@ async fn preview_uses_the_library_simfile_not_the_first_name() {
 
 #[tokio::test]
 async fn a_download_waiting_for_a_preview_can_be_stopped() {
-    let site = FakeSite::start_asked(slow_end(20, Duration::from_millis(100))).await;
+    let gate = Gate::closed();
+    let site = FakeSite::start_asked(held_end(&gate)).await;
     let server = server_for(&site).await;
     list_alpha_songs(&server).await;
     let client = server.member().clone();
@@ -2162,6 +2170,7 @@ async fn a_download_waiting_for_a_preview_can_be_stopped() {
     wait_state(&server, &pack_path, "SUCCEEDED").await;
     let waits = preview.is_finished();
     assert!(!waits, "the worker stayed on the deleted download");
+    gate.open();
     preview.await.unwrap();
 }
 
@@ -2336,13 +2345,18 @@ async fn a_saved_answer_that_cannot_be_read_is_not_there() {
 #[tokio::test]
 async fn two_calls_at_once_ask_a_site_once() {
     let works = handler(SiteData::default());
-    let slow = move |path: &str| works(path).slow(4, Duration::from_millis(20));
-    let site = FakeSite::start(slow).await;
+    let gate = Gate::closed();
+    let held = gate.clone();
+    let site = FakeSite::start(move |path| works(path).behind(&held)).await;
     let server = server_for(&site).await;
     let list = json!({"parent": SITE});
-    let (first, second) = tokio::join!(
+    let (first, second, ()) = tokio::join!(
         server.call("ListReleases", list.clone()),
         server.call("ListReleases", list.clone()),
+        async {
+            server.until(async || !site.paths().is_empty()).await;
+            gate.open();
+        },
     );
     assert_eq!(first, second);
     let mut asked = site.paths();

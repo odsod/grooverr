@@ -93,10 +93,10 @@ const TABLE: Table = Table {
     ],
     functions: &[Function {
         name: "search",
-        arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(step_artist.search, ?)",
+        arguments: [Some(Argument::Words), None, None],
+        sql: "fits(step_artist.search, ?)",
         number: false,
-        order: None,
+        order: Some("fit_rank(step_artist.value ->> 'displayName', :first)"),
     }],
     lists: &[],
 };
@@ -397,20 +397,28 @@ impl StepArtistService for App {
         )?;
         let read = move |conn: &Connection| {
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
-            let order = filter::order(
+            let usual = filter::order(
                 Some(&order_by),
                 "display_name",
                 ORDERS,
                 "",
                 "step_artist.path",
             );
+            let (order, order_values) = condition.best_first(Some(&order_by), usual);
             let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
             let sql = format!(
                 "SELECT step_artist.value, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE {} ORDER BY {order} {}",
                 condition.sql,
                 page.limit()
             );
-            let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+            let found = page.read_ordered(
+                conn,
+                &count,
+                &sql,
+                &condition.values,
+                &order_values,
+                from_row,
+            )?;
             Ok(ListStepArtistsResponse {
                 results: found.results,
                 next_page_token: found.next_token,

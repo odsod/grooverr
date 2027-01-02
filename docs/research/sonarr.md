@@ -2,6 +2,7 @@
 date: 2026-12-28
 sources:
   - https://github.com/Sonarr/Sonarr
+  - https://wiki.servarr.com/sonarr/settings
 ---
 
 # Sonarr
@@ -47,3 +48,11 @@ Read 2026-12-28 at commit `f8e9c8e6`.
   made before Sonarr updates itself.
 - The systemd unit in the Debian package: its own user, `UMask=002`, and
   `Restart=on-failure`.
+
+## Below a path of another site
+
+Read on 2027-01-02: [the settings](https://wiki.servarr.com/sonarr/settings), and the source at commit `47a64489`.
+
+- The setting is "URL Base", such as `/sonarr`. It is empty by default.
+- The server answers below the path, and sends a request without it there (`UrlBaseMiddleware.cs`). The proxy does not cut the path off.
+- The page is built once for all paths: when the server sends the HTML, it writes the path into it (`HtmlMapperBase.cs`, `__URL_BASE__`).

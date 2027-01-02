@@ -34,7 +34,7 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - What people play now: `orderBy: "-arrowcloud_weekly_play_count"`, without a filter. For songs at a level, call `ListPublicationSongs` with the same order and
   `min_level <= 11 && max_level >= 9`: it gives the songs of the most played packs first.
 - By another number of one site: sort by `-arrowcloud_popularity`, `-arrowcloud_weekly_player_count` or `-etterna_online_play_count`. A field with the name of a site is what that site measures. Do not add up or compare the numbers of two sites. The plays on Etterna Online are of all time and on a keyboard.
-- For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
+- For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites. It counts charts, and a song can have several, so do not say that they are songs. If the person wants the number of songs, read the songs of the packs that you propose.
 - By kind: `"stream" in tags`. It leaves out the packs without tags.
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.
 - By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-arrowcloud_weekly_play_count`, `-itgcontent_score` or

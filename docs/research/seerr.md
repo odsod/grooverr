@@ -2,6 +2,7 @@
 date: 2026-12-28
 sources:
   - https://github.com/seerr-team/seerr
+  - https://docs.seerr.dev/extending-seerr/reverse-proxy
 ---
 
 # Seerr
@@ -54,3 +55,11 @@ sources:
 - **No built-in backup.** The guide says what to copy: use a snapshot of the disk, stop the
   app first, or use `.backup` of SQLite.
 - The guide also has a systemd unit, with settings in `/etc/seerr/seerr.conf`.
+
+## Below a path of another site
+
+Read on 2027-01-02: [the documentation](https://docs.seerr.dev/extending-seerr/reverse-proxy), and the issues.
+
+- Not supported: "only subdomain configurations are supported". For nginx there is a way that replaces text in each answer, "not officially supported".
+- [The issue in Overseerr](https://github.com/sct/overseerr/issues/274), from which Seerr comes, has 98 votes and was still open.
+- [A pull request](https://github.com/seerr-team/seerr/pull/3405) with more than 600 lines was closed in August 2026, without a merge, because of how it was made.

@@ -1,6 +1,6 @@
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
@@ -48,18 +48,20 @@ export function useLibrary() {
   });
 }
 
-/** The paths of all packs in another order, such as `-size_bytes`. Nothing is read without one. */
-export function usePackOrder(orderBy: string | undefined) {
+type PacksAsked = { filter?: string | undefined; orderBy?: string | undefined };
+
+/** The paths of the packs that fit a filter, or of all in another order, such as `-size_bytes`. Nothing is read without one of them. */
+export function usePackPaths({ filter = "", orderBy = "" }: PacksAsked) {
   const transport = useTransport();
   const packs = useMemo(() => createClient(PackService, transport), [transport]);
   return useQuery({
-    queryKey: ["library", "packs by", orderBy],
+    queryKey: ["library", "packs by", filter, orderBy],
     staleTime: STALE_MS,
-    enabled: orderBy !== undefined,
+    enabled: filter !== "" || orderBy !== "",
+    // What was found stays until the new answer is there.
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
-      allPages((pageToken) =>
-        packs.listPacks({ maxPageSize: LARGEST_PAGE, orderBy: orderBy ?? "", pageToken }, { signal }),
-      ),
+      allPages((pageToken) => packs.listPacks({ maxPageSize: LARGEST_PAGE, filter, orderBy, pageToken }, { signal })),
     select: (ordered) => ordered.map(({ path }) => path),
   });
 }

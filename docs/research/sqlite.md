@@ -11,6 +11,7 @@ sources:
 - Site: https://www.sqlite.org. Read 2026-12-28:
   [How to corrupt a database](https://www.sqlite.org/howtocorrupt.html) and
   [VACUUM](https://www.sqlite.org/lang_vacuum.html).
+- Full-text search is in [sqlite-search.md](sqlite-search.md).
 
 ## Backup
 

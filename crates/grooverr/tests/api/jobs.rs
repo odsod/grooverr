@@ -4,7 +4,7 @@ use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU16, Ordering},
+        atomic::{AtomicU16, Ordering},
     },
     time::Duration,
 };
@@ -15,7 +15,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, assert_fits_rules, config,
-    site::{FakeSite, Reply},
+    site::{FakeSite, Gate, Reply},
     smo::{self, SiteData},
     songs::TestSong,
 };
@@ -198,13 +198,8 @@ async fn one_reading_of_a_site_is_one_job_that_says_if_somebody_asked() {
 
 #[tokio::test]
 async fn a_job_shows_while_it_runs_and_a_stop_ends_it() {
-    let is_slow = Arc::new(AtomicBool::new(true));
-    let slow = Arc::clone(&is_slow);
-    let site = FakeSite::start(move |_| {
-        let wait = Duration::from_secs(if slow.load(Ordering::Relaxed) { 15 } else { 0 });
-        Reply::ok("x".repeat(200)).slow(2, wait)
-    })
-    .await;
+    let gate = Gate::closed();
+    let site = FakeSite::start(move |_| Reply::ok("x".repeat(200)).behind(&gate)).await;
     let server = site_server(&site, |_| ()).await;
     let filter = r#"type == "SITE_REFRESH" && state == "RUNNING""#;
     server

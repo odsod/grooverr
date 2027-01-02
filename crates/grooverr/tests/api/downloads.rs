@@ -20,7 +20,7 @@ use crate::support::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
         upload_sources, visible_in_folder, wait_state,
     },
-    site::{FakeSite, Reply, serve, serve_chunks},
+    site::{FakeSite, Gate, Reply, serve, serve_behind},
     smo::smo_alpha_site_with,
     songs::{TestSong, bare_zip, song_zip, zip_tree, zip_with},
 };
@@ -252,11 +252,13 @@ async fn discovery_ac3_stop_leaves_no_partial_song() {
     wait_state(&server, &path, "SUCCEEDED").await;
     assert!(server.packs().join("Pack/Four/song.wav").is_file());
 
-    let url = serve_chunks(song_zip("Pack", &["Five"]), 10, Duration::from_millis(60)).await;
+    let gate = Gate::closed();
+    let url = serve_behind(song_zip("Pack", &["Five"]), &gate).await;
     let made = create_link(&server, &url).await;
     let path = made["path"].as_str().unwrap().to_owned();
     wait_state(&server, &path, "DOWNLOADING").await;
     let server = server.started_again().await;
+    gate.open();
     wait_state(&server, &path, "SUCCEEDED").await;
     assert!(server.packs().join("Pack/Five/song.sm").is_file());
     let _ = server.stop().await;
@@ -560,11 +562,13 @@ async fn upload_cap_and_bad_name() {
 async fn create_same_link_returns_existing() {
     let server = TestServer::start().await;
     server.refresh().await;
-    let url = serve_chunks(song_zip("Pack", &["Song"]), 10, Duration::from_millis(60)).await;
+    let gate = Gate::closed();
+    let url = serve_behind(song_zip("Pack", &["Song"]), &gate).await;
     let first = create_link(&server, &url).await;
     let again = create_link(&server, &url).await;
     assert_eq!(first["path"], again["path"]);
     assert_eq!(server.list("ListDownloads", json!({})).await.len(), 1);
+    gate.open();
     let path = first["path"].as_str().unwrap().to_owned();
     wait_state(&server, &path, "SUCCEEDED").await;
     let later = create_link(&server, &url).await;
@@ -682,7 +686,7 @@ async fn delete_stops_worker_and_keeps_songs() {
     let server = TestServer::start().await;
     server.refresh().await;
     upload_good(&server, "keep.zip", song_zip("Keep", &["Song"])).await;
-    let url = serve_chunks(song_zip("Slow", &["Song"]), 20, Duration::from_millis(50)).await;
+    let url = serve_behind(song_zip("Slow", &["Song"]), &Gate::closed()).await;
     let made = create_link(&server, &url).await;
     let path = made["path"].as_str().unwrap().to_owned();
     let id = path.rsplit('/').next().unwrap().to_owned();

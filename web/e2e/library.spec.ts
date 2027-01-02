@@ -90,6 +90,12 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await expect(page.getByRole("tab", { name: "Packs 1" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Songs 2" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Charts 4" })).toBeVisible();
+  // The same words in another spelling, and a start that is no word.
+  await field.fill("latepack");
+  await expect(page.getByRole("tab", { name: "Packs 1" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Songs 2" })).toBeVisible();
+  await field.fill("ate");
+  await expect(page.getByText("Nothing found")).toBeVisible();
   await field.fill("comet");
   await expect(page.getByRole("tab", { name: "Packs" })).toBeHidden();
   await page.getByRole("table", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();

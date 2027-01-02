@@ -267,9 +267,9 @@ pub struct ListChartsRequestView<'a> {
     /// Which charts to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the title, subtitle, artist or pack of a song that has it, or
+    /// - `search("words")`: all words are in the title, subtitle, artist, pack or genre of a song that has it, or
     ///   in the `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do
-    ///   not count, and Latin letters find other scripts if the simfile has them.
+    ///   not count, and Latin letters find other scripts if the simfile has them. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its `steps` has this text.
     ///   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`.
@@ -318,8 +318,8 @@ pub struct ListChartsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
-    /// `display_name` and `level` if not set.
+    /// Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. If not
+    /// set, the best match of `search()`, and then by `display_name` and `level`.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -604,9 +604,9 @@ impl ListChartsRequestOwnedView {
     /// Which charts to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: all words are in the title, subtitle, artist or pack of a song that has it, or
+    /// - `search("words")`: all words are in the title, subtitle, artist, pack or genre of a song that has it, or
     ///   in the `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do
-    ///   not count, and Latin letters find other scripts if the simfile has them.
+    ///   not count, and Latin letters find other scripts if the simfile has them. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
     /// - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its `steps` has this text.
     ///   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`.
@@ -658,8 +658,8 @@ impl ListChartsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
-    /// `display_name` and `level` if not set.
+    /// Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. If not
+    /// set, the best match of `search()`, and then by `display_name` and `level`.
     ///
     /// Field 4: `order_by`
     #[must_use]

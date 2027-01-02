@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2027-01-01
+updated: 2027-01-02
 design:
   - ../adr/0009-sites.md
   - ../adr/0042-numbers-of-sites.md
@@ -12,6 +12,7 @@ design:
   - ../adr/0044-convert-dwi.md
   - ../adr/0046-players-of-sites.md
   - ../adr/0049-signs-in-the-top-bar.md
+  - ../adr/0055-search.md
 ---
 
 # PRD: Discovery

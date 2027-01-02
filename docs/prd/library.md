@@ -11,6 +11,7 @@ design:
   - ../adr/0044-convert-dwi.md
   - ../adr/0049-signs-in-the-top-bar.md
   - ../adr/0050-jobs.md
+  - ../adr/0055-search.md
 ---
 
 # PRD: Library
@@ -27,6 +28,8 @@ design:
 
 - The library is one folder of packs. The game reads the same folder.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
+- Search for a name in any of its spellings, such as `jpop`, `j-pop` or `j pop` → the same packs, songs and charts, and the same name comes first. The last word can be unfinished.
+- Search for a kind of music → also the songs whose simfile names it as the genre. An agent can ask for several names at once, of which one is enough.
 - A chart for one pad → beside its level, the page shows what it plays like: "12, plays like 11.4". It comes from the movement of the
   feet, on the scale of ITG, where 12.0 to 12.9 is a 12. The level of the step artist always stays.
 - A (?) beside "Plays like" → what it means, and credit to the author of the method, with a link to their article.
@@ -287,6 +290,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     this. _Check: unit test, page flow._
 71. **AC-71** A person selects songs of a search, all songs of a pack, or charts, and puts them on a playlist → it has their songs, each once. _Check: page flow._
 72. **AC-72** A search finds more songs than are loaded → the box in the heading selects all of them, and another search starts an empty selection. _Check: page flow._
+73. **AC-73** `hardcore`, `hard-core` and `hard core` find the same packs, songs and charts. A song with that name comes first, and one that has it only in the artist or the pack comes last. _Check: unit test, system test, page flow._
+74. **AC-74** One call finds what has one of several words. _Check: system test._
 
 ## Boundaries
 

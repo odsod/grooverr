@@ -62,7 +62,7 @@ export type ListStepArtistsRequest = Message<"grooverr.v1.ListStepArtistsRequest
    * Which step artists to list, as a CEL expression.
    *
    * Supported:
-   * - `search("words")`: those with all of these words in the name, or in one of the known aliases.
+   * - `search("words")`: those with all of these words in the name, or in one of the known aliases. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Numbers: `publication_count`, `library_publication_count`,
    *   `arrowcloud_weekly_play_count`, `itgcontent_score`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
@@ -82,7 +82,7 @@ export type ListStepArtistsRequest = Message<"grooverr.v1.ListStepArtistsRequest
   filter: string;
 
   /**
-   * Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the names.
+   * Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the best match of `search()`, and then the names.
    *
    * @generated from field: string order_by = 4;
    */

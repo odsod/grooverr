@@ -38,7 +38,7 @@ export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsP
     ChartService.method.listCharts,
     {
       filter: chartFilter(search, stepsType),
-      orderBy: search.sort ?? "display_name,level",
+      orderBy: search.sort ?? "",
       maxPageSize: PAGE_SIZE,
       pageToken: "",
     },

@@ -225,7 +225,7 @@ pub struct ListPublicationSongsRequest {
     /// Which songs to list, as a CEL expression.
     ///
     /// Supported:
-    /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way.
+    /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way, and only what has all words is in the answer.
     /// - `played_by("sites/arrowcloud/players/...")`: those with a chart that this player of a site has played. `sites/-/players/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.

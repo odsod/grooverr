@@ -52,13 +52,10 @@ const STEP_ARTISTS: &str = "COALESCE(json_extract(item.value, '$.stepArtists'), 
 const FUNCTIONS: &[Function] = &[
     Function {
         name: "search",
-        arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(json_extract(item.value, '$.search'), ?)",
+        arguments: [Some(Argument::SiteWords), None, None],
+        sql: "fits(json_extract(item.value, '$.search'), ?)",
         number: false,
-        order: Some((
-            "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
-            2,
-        )),
+        order: Some("fit_rank(json_extract(item.value, '$.title'), :first)"),
     },
     PLAYED_BY_SONG,
 ];

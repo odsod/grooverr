@@ -23,11 +23,12 @@ import {
   type SongSearch,
   isOnlyForSongs,
   packOrder,
+  wordsFilter,
 } from "@/library/search";
 import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
-import type { PackGroup } from "@/library/use-library";
+import { type PackGroup, usePackPaths } from "@/library/use-library";
 import { SelectSongs } from "@/selection/select-songs";
 import { CLOSED } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
@@ -48,14 +49,22 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
   const { hearts, isLoading } = useHearts();
   // Without words and without a filter for packs, all fit. That says something only in their own tab.
   const isAll = q === undefined && !isOfPacks && !asked.heart;
-  const found = (isAll && show !== "packs") || hasSongFilter(asked) ? [] : findPacks(groups, asked, hearts);
+  const ofWords = usePackPaths({ filter: wordsFilter(q) });
+  const isWaiting = q !== undefined && ofWords.isPending;
+  const hasNoPacks = (isAll && show !== "packs") || hasSongFilter(asked) || isWaiting;
+  const found = hasNoPacks
+    ? []
+    : findPacks(groups, asked, { hearts, found: q === undefined ? undefined : ofWords.data });
   const search: SongSearch = {
     ...asked,
     packs: isOfPacks
       ? findPacks(groups, { event, tag }).flatMap((group) => group.packs.map(({ path }) => path))
       : undefined,
   };
-  const packs = found.flatMap((group) => group.packs);
+  const packs = bestFirst(
+    found.flatMap((group) => group.packs),
+    ofWords.data,
+  );
   const songs = useFoundSongs(search, FEW);
   const charts = useQuery(
     ChartService.method.listCharts,
@@ -68,6 +77,8 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
     { type: "songs", name: "Songs", total: songs.data?.pages[0]?.totalSize },
     ...(isOnlyForSongs(asked) ? [] : [{ type: "charts", name: "Charts", total: charts.data?.totalSize } as const]),
   ] as const;
+  const isLoadingPacks = isWaiting || (asked.heart === true && isLoading);
+  if (ofWords.error) return <ErrorNotice error={ofWords.error} />;
   return (
     <>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
@@ -79,7 +90,8 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
         />
       </div>
       {/* A new search starts at the top of its list. */}
-      {show === "all" && (
+      {show === "all" && isWaiting && <Loading />}
+      {show === "all" && !isWaiting && (
         <AllResults
           key={songFilter(search, stepsType)}
           packs={packs}
@@ -100,8 +112,8 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
           onSort={(sort) => onChange({ sort })}
         />
       )}
-      {show === "packs" && asked.heart && isLoading && <Loading />}
-      {show === "packs" && packs.length === 0 && !(asked.heart && isLoading) && (
+      {show === "packs" && isLoadingPacks && <Loading />}
+      {show === "packs" && packs.length === 0 && !isLoadingPacks && (
         <NothingFits title="No packs" search={asked} onChange={onChange} />
       )}
       {show === "packs" && packs.length > 0 && (
@@ -123,6 +135,12 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
       )}
     </>
   );
+}
+
+/** The packs in the order in which the server found them. */
+function bestFirst(packs: PackGroup["packs"], found: string[] = []): PackGroup["packs"] {
+  const places = new Map(found.map((path, place) => [path, place]));
+  return packs.toSorted((a, b) => (places.get(a.path) ?? 0) - (places.get(b.path) ?? 0));
 }
 
 type AllResultsProps = Pick<SearchResultsProps, "onChange"> & {

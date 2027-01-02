@@ -3,6 +3,7 @@ date: 2026-12-28
 sources:
   - https://github.com/jellyfin/jellyfin
   - https://github.com/jellyfin/jellyfin-packaging
+  - https://jellyfin.org/docs/general/post-install/networking/
 ---
 
 # Jellyfin
@@ -47,3 +48,12 @@ Read on 2027-01-01 at `208076ef`: `DefaultPasswordResetProvider.cs`, `UserManage
 - The PIN becomes the password of the user.
 - We found no limit for guesses in these files, and nothing in this path that ends the logins. A new password in the page does end the others.
 - If that does not work, the documentation says how to unlock a user with SQL in the database.
+
+## Below a path of another site
+
+Read on 2027-01-02: [the documentation](https://jellyfin.org/docs/general/post-install/networking/), and the source at commit `208076ef`.
+
+- The setting is "Base URL", such as `/jellyfin`. It is empty by default.
+- The server itself answers below the path, and sends a request without it there (`BaseUrlRedirectionMiddleware.cs`). The proxy does not cut the path off.
+- The documentation says that it breaks HDHomeRun, DLNA, Sonarr, Radarr and MrMC, and that most clients need the path in their address.
+- There are issues about it for each of some versions, such as [#15597](https://github.com/jellyfin/jellyfin/issues/15597) and [#16291](https://github.com/jellyfin/jellyfin/issues/16291), which was open.

@@ -268,7 +268,8 @@ fn list(
     let count = format!("SELECT count(*) {FROM} WHERE {}", condition.sql);
     let shuffled = format!("shuffle(chart.id, {})", page.seed);
     let default = "display_name,level";
-    let order = filter::order(Some(order_by), default, ORDERS, &shuffled, "chart.path");
+    let usual = filter::order(Some(order_by), default, ORDERS, &shuffled, "chart.path");
+    let (order, order_values) = condition.best_first(Some(order_by), usual);
     let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
@@ -276,7 +277,14 @@ fn list(
             ORDER BY {order}",
         condition.sql
     );
-    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+    let found = page.read_ordered(
+        conn,
+        &count,
+        &sql,
+        &condition.values,
+        &order_values,
+        from_row,
+    )?;
     let results = found.results.into_iter();
     let results = results.map(|chart| with_steps(conn, chart));
     Ok(ListChartsResponse {

@@ -77,6 +77,7 @@ flowchart LR
 - **Events and step artists have columns with the numbers of their packs,** and orders by them. A narrow row has the most important ones below the name.
 - **A song that is in several packs shows once,** with the pack that people play most. Its details name the others. With a filter that leaves out packs, it shows for each.
 - **Charts have only their own tab.** In "All" they would be the same songs again. The tab is a table to compare and sort them.
+- **The same words find the same in each list,** and what fits best comes first ([ADR-0055](0055-search.md)).
 - Library and Discover search apart, because one searches the library and one the catalogue. A search in Library ends with a link to the same
   search in Discover.
 

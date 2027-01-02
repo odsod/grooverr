@@ -14,7 +14,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
-    site::{FakeSite, Reply},
+    site::{FakeSite, Gate, Reply},
     smo::{self, SiteData},
     songs::TestSong,
 };
@@ -33,8 +33,9 @@ struct CloudPack {
 
 struct Cloud {
     packs: Mutex<Vec<CloudPack>>,
-    /// From this simfiles request on, answers are slow.
-    slow_after: Mutex<Option<usize>>,
+    /// From this simfiles request on, answers are behind the gate.
+    held_after: Mutex<Option<usize>>,
+    gate: Gate,
     /// The number of simfiles pages that each pack has.
     pages: Mutex<HashMap<u64, usize>>,
     /// The number of simfiles requests.
@@ -47,7 +48,8 @@ impl Cloud {
     fn new(packs: Vec<CloudPack>) -> Arc<Self> {
         Arc::new(Self {
             packs: Mutex::new(packs),
-            slow_after: Mutex::new(None),
+            held_after: Mutex::new(None),
+            gate: Gate::closed(),
             pages: Mutex::new(HashMap::new()),
             simfiles_calls: AtomicUsize::new(0),
             fail_simfiles_at: Mutex::new(None),
@@ -99,8 +101,8 @@ fn cloud_site(cloud: Arc<Cloud>) -> impl Fn(&str) -> Reply + Send + Sync + 'stat
                 return Reply::status(503);
             }
             drop(fail);
-            let slow = cloud
-                .slow_after
+            let is_held = cloud
+                .held_after
                 .lock()
                 .unwrap()
                 .is_some_and(|from| call >= from);
@@ -150,8 +152,8 @@ fn cloud_site(cloud: Arc<Cloud>) -> impl Fn(&str) -> Reply + Send + Sync + 'stat
             let has_next = end < pack.hashes.len();
             let reply =
                 Reply::ok(json!({"data": data, "meta": {"hasNextPage": has_next}}).to_string());
-            if slow {
-                return reply.slow(20, Duration::from_millis(100));
+            if is_held {
+                return reply.behind(&cloud.gate);
             }
             return reply;
         }
@@ -398,7 +400,7 @@ async fn a_stopped_hash_reading_resumes_and_builds_the_table_at_the_end() {
             hashes: vec!["2222222222222222".to_owned()],
         },
     ]);
-    *cloud.slow_after.lock().unwrap() = Some(2);
+    *cloud.held_after.lock().unwrap() = Some(2);
     let cloud_site = FakeSite::start(cloud_site(Arc::clone(&cloud))).await;
     let smo = FakeSite::start(smo_site(&[
         ("Alpha Pack", 1, 12, 1),
@@ -431,7 +433,7 @@ async fn a_stopped_hash_reading_resumes_and_builds_the_table_at_the_end() {
         .iter()
         .filter(|path| path.contains(&format!("packId={first}&")))
         .count();
-    *cloud.slow_after.lock().unwrap() = None;
+    *cloud.held_after.lock().unwrap() = None;
     let server = server
         .started_again_with(|config| {
             config.catalogue = true;
@@ -571,7 +573,7 @@ async fn refresh_site_during_charts_gets_its_turn_after_the_present_request() {
             hashes: vec!["3333333333333333".to_owned()],
         },
     ]);
-    *cloud.slow_after.lock().unwrap() = Some(1);
+    *cloud.held_after.lock().unwrap() = Some(1);
     let cloud_site = FakeSite::start(cloud_site(Arc::clone(&cloud))).await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
@@ -597,6 +599,7 @@ async fn refresh_site_during_charts_gets_its_turn_after_the_present_request() {
         1,
         "no new request while the present one is in flight"
     );
+    cloud.gate.open();
     server
         .until(|| async { cloud_site.paths().len() > first_chart + 1 })
         .await;

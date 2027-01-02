@@ -63,7 +63,7 @@ export type ListSeriesRequest = Message<"grooverr.v1.ListSeriesRequest"> & {
    *
    * Supported:
    * - `search("words")`: all words are in the name, in any order. Capitals and accents do not
-   *   count.
+   *   count. Each word can be written in all its spellings: `jpop`, `j-pop` and `j pop` are the same. Only the last word can be unfinished.
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Numbers: `pack_count`, `song_count`, `position`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `position == null` finds those
    *   without a place.

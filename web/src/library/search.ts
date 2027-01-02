@@ -156,10 +156,15 @@ export function keyOf<Key extends string>(options: Record<Key, unknown>, value: 
   return keysOf(options).find((key) => key === String(value));
 }
 
+/** The filter for the words of a search, which packs, songs and charts all have. */
+export function wordsFilter(q: string | undefined): string | undefined {
+  return q === undefined ? undefined : `search(${quote(q)})`;
+}
+
 /** The filters that songs and charts have in common. */
 function sharedFilters({ q, bpm, length, played, heart }: LibrarySearch): string[] {
   return [
-    q !== undefined && `search(${quote(q)})`,
+    wordsFilter(q),
     bpm && BPMS[bpm].filter,
     length && LENGTHS[length].filter,
     played && PLAYED[played],
@@ -293,34 +298,23 @@ export function isSearch(search: LibrarySearch): boolean {
   return search.q !== undefined || search.show !== undefined || hasFilter(search);
 }
 
-/**
- * The packs of the chosen event and tag, and with a heart if it asks for that, that have all words in their name or the name of their series, as `search()` of the API reads
- * words.
- */
+/** The packs of the chosen event and tag, those with a heart if it asks for that, and those that the server `found` for its words. */
 export function findPacks(
   groups: PackGroup[],
-  { q = "", event, tag, heart }: LibrarySearch,
-  hearts?: ReadonlySet<string>,
+  { event, tag, heart }: LibrarySearch,
+  { hearts, found }: { hearts?: ReadonlySet<string> | undefined; found?: string[] | undefined } = {},
 ): PackGroup[] {
-  const words = plain(q).split(/\s+/);
+  const ofWords = found && new Set(found);
   return groups
     .map((group) => ({
       ...group,
-      packs: group.packs.filter((pack) => {
-        const name = plain(`${pack.displayName} ${group.path && group.name}`);
-        const fits = (event === undefined || pack.event === event) && (tag === undefined || pack.tags.includes(tag));
-        if (heart && !hearts?.has(pack.path)) return false;
-        return fits && words.every((word) => name.includes(word));
-      }),
+      packs: group.packs.filter(
+        (pack) =>
+          (event === undefined || pack.event === event) &&
+          (tag === undefined || pack.tags.includes(tag)) &&
+          (!heart || hearts?.has(pack.path)) &&
+          (!ofWords || ofWords.has(pack.path)),
+      ),
     }))
     .filter((group) => group.packs.length > 0);
-}
-
-/** Without capitals and accents. */
-function plain(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Mn}/gu, "")
-    .toLowerCase()
-    .trim();
 }
