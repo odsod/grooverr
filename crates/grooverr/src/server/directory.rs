@@ -1,4 +1,4 @@
-//! The directories of the server that a call may name, and how to look for games and songs in them (ADR-0056).
+//! The directories of the server that a call may name, and how to look for games and songs in them (ADR-0057).
 
 use std::{
     fs, io,

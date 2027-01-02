@@ -5,7 +5,7 @@ design:
   - ../adr/0024-inside-or-outside-the-game.md
   - ../adr/0004-original-files.md
   - ../adr/0018-deployment.md
-  - ../adr/0056-games-and-song-folders.md
+  - ../adr/0057-games-and-song-folders.md
 ---
 
 # PRD: Existing library

@@ -64,7 +64,7 @@ date: 2026-12-28
 | `user`            | A user                                                     | ID, name, password hash, role, `player`, times                                                                                 |
 | `api_key`         | A key                                                      | User, name, key hash, role, last use                                                                                           |
 | `session`         | A login in a browser                                       | User, token hash, browser, start, end                                                                                          |
-| `song_folder`     | A song folder ([ADR-0056](0056-games-and-song-folders.md)) | Name, directory, position, times                                                                                               |
+| `song_folder`     | A song folder ([ADR-0057](0057-games-and-song-folders.md)) | Name, directory, position, times                                                                                               |
 | `game`            | A game                                                     | Name, type, directory, position, where its machines have the courses, if its plays count, time zone                            |
 | `profile_player`  | A profile of a game, also one that is gone                 | Path of the profile, and of its player                                                                                         |
 | `site`            | A site                                                     | ID, on or off, time of the last edit, state, problems, when to try again                                                       |

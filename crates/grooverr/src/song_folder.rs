@@ -1,4 +1,4 @@
-//! `SongFolderService`: the directories with packs (ADR-0056). The long work is in `library::refresh`.
+//! `SongFolderService`: the directories with packs (ADR-0057). The long work is in `library::refresh`.
 
 mod detect;
 pub(crate) mod misplaced;

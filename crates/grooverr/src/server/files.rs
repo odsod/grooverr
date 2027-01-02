@@ -37,7 +37,7 @@ pub struct Files {
     changes_left: Arc<AtomicUsize>,
 }
 
-/// Why Grooverr cannot write in a directory (ADR-0056).
+/// Why Grooverr cannot write in a directory (ADR-0057).
 #[derive(Debug, Clone)]
 pub enum NotWritable {
     /// It is mounted as read-only. That is a choice of the person, and no fault.

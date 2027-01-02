@@ -2,7 +2,7 @@
 status: done
 done: 2027-01-02
 design:
-  - ../adr/0056-games-and-song-folders.md
+  - ../adr/0057-games-and-song-folders.md
   - ../prd/existing-library.md
   - ../prd/first-library.md
   - ../prd/players.md

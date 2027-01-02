@@ -1,4 +1,4 @@
-//! Looks for directories with packs in what Grooverr can see (ADR-0056). It only proposes.
+//! Looks for directories with packs in what Grooverr can see (ADR-0057). It only proposes.
 
 use std::path::{Path, PathBuf};
 

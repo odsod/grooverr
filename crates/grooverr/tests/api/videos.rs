@@ -2,6 +2,7 @@
 
 use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
+use grooverr::server::files::mount_read_only;
 use grooverr_proto::v1::Library;
 use serde_json::{Value as Json, json};
 
@@ -179,4 +180,22 @@ async fn a_video_that_cannot_be_deleted_stays_in_the_count() {
     assert!(why.contains("Unnamed"), "{why}");
     rights(0o755);
     assert_eq!(deletable(&purge(&server).await.unwrap()), (0, 0));
+}
+
+#[tokio::test]
+async fn videos_in_a_read_only_song_folder_neither_count_nor_go() {
+    let server = TestServer::start().await;
+    write_pack(&server.packs().join("Pack"));
+    let other = server.folder().join("other");
+    write_pack(&other.join("Other"));
+    mount_read_only(other.clone());
+    let song_folder = json!({"song_folder": {"directory": other}});
+    let added = server.admin().call("CreateSongFolder", song_folder).await;
+    added.unwrap();
+    server.refresh().await;
+    assert_eq!(server.library().await["packCount"], 2);
+    assert_eq!(deletable(&server.library().await), (3, 7));
+    let before = files_under(&other);
+    assert_eq!(deletable(&purge(&server).await.unwrap()), (0, 0));
+    assert_eq!(files_under(&other), before);
 }

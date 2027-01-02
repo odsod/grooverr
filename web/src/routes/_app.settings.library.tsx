@@ -35,10 +35,7 @@ function GamesAndSongs() {
         <SongFolders />
         <Games />
         {library.data && (
-          <LibraryCard
-            library={library.data}
-            onChoice={isAdmin ? (chosen) => choice.mutate(chosen) : undefined}
-          />
+          <LibraryCard library={library.data} onChoice={isAdmin ? (chosen) => choice.mutate(chosen) : undefined} />
         )}
       </div>
     </Page>

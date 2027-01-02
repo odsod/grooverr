@@ -1,4 +1,4 @@
-//! Folders that are mounted so that nobody can write in them (ADR-0056). That is a choice, and not a fault.
+//! Folders that are mounted so that nobody can write in them (ADR-0057). That is a choice, and not a fault.
 
 use std::{
     collections::BTreeMap,

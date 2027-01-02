@@ -41,7 +41,7 @@ export function useSongFolders() {
   return useSuspenseQuery(songFoldersQuery);
 }
 
-/** What to call the song folder of a pack. Not set if there is only one, because then nobody needs to think of it (ADR-0056). */
+/** What to call the song folder of a pack. Not set if there is only one, because then nobody needs to think of it (ADR-0057). */
 export function useSongFolderName(): (path: string) => string | undefined {
   const { data } = useSongFolders();
   return (path) => (data.length > 1 ? data.find((each) => each.path === path)?.displayName : undefined);

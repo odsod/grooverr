@@ -6,7 +6,7 @@ import { isReadOnly, useSongFolders } from "@/settings/use-song-folders";
 
 const KEY = "download to";
 
-/** Where new songs go: the last choice in this browser, or else the first that can be written. The API has no default (ADR-0056). */
+/** Where new songs go: the last choice in this browser, or else the first that can be written. The API has no default (ADR-0057). */
 export function downloadFolder(songFolders: SongFolder[]): string | undefined {
   const open = songFolders.filter((each) => !isReadOnly(each));
   return (open.find(({ path }) => path === localStorage.getItem(KEY)) ?? open[0])?.path;

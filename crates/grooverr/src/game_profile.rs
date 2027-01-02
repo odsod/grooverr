@@ -1,4 +1,4 @@
-//! `GameProfileService`: what each game knows about a person, and who that is (ADR-0056). `player` reads the files.
+//! `GameProfileService`: what each game knows about a person, and who that is (ADR-0057). `player` reads the files.
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{

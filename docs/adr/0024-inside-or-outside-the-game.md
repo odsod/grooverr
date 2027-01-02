@@ -95,7 +95,7 @@ These differences are in the game and the host, so the user does them, once:
 
 - No setup needs a change in the settings of a game that reads the packs already.
 - The game machine needs space for all packs, if they are synced to it.
-- Players need a profile of a game that Grooverr can read. What it can do for each game is in [ADR-0056](0056-games-and-song-folders.md#other-games-than-deadsync).
+- Players need a profile of a game that Grooverr can read. What it can do for each game is in [ADR-0057](0057-games-and-song-folders.md#other-games-than-deadsync).
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows
   machine must be shared or synced to it first.
 - The system tests run the same cases on both layouts.

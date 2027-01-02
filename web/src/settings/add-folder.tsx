@@ -128,7 +128,7 @@ function NewGame({ onDone }: { onDone: () => void }) {
 
 const TYPES = [Game_Type.DEADSYNC, Game_Type.ITGMANIA, Game_Type.STEPMANIA, Game_Type.PROJECT_OUTFOX];
 
-/** A game and its songs are added apart, so this offers the songs that are in its folder (ADR-0056). */
+/** A game and its songs are added apart, so this offers the songs that are in its folder (ADR-0057). */
 function SongsOf({ game, onDone }: { game: Game; onDone: () => void }) {
   const detected = useDetected();
   const { add } = useSongFolderChanges();

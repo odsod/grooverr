@@ -1,4 +1,4 @@
-//! What each game knows about a person, and who that is (ADR-0056).
+//! What each game knows about a person, and who that is (ADR-0057).
 
 use std::{fs, path::PathBuf};
 

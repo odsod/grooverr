@@ -44,7 +44,7 @@ One diagram for each subdomain. A name with a subdomain in brackets belongs to t
 ## Library
 
 What we have, in one or more song folders on the server. Games read the same files. A song folder belongs to no game
-([ADR-0056](adr/0056-games-and-song-folders.md)).
+([ADR-0057](adr/0057-games-and-song-folders.md)).
 
 ```mermaid
 erDiagram

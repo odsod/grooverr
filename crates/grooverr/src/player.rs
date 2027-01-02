@@ -1,4 +1,4 @@
-//! `PlayerService`: the people who dance. Each is made from their profiles in the games (ADR-0056), and the truth is in the
+//! `PlayerService`: the people who dance. Each is made from their profiles in the games (ADR-0057), and the truth is in the
 //! `profile.ini` of each (ADR-0005).
 
 mod files;
