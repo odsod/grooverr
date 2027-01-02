@@ -38,7 +38,8 @@ design:
 - Open a pack that is in Discover → it says which site its copy is from. If nobody knows, an Editor can choose it from the sites that offer the pack, with
   the number of songs and the size of each. No file changes. If that copy has more songs, the pack is incomplete, and "Get all" brings the rest.
 - A song that is in several packs → one line in Grooverr, with its packs. In the game, it is in each of them.
-- Open a song → its copies in other packs show, with what differs.
+- Open a song → its copies in other packs show, each with its levels. A level that the open song has too, with the same steps, is faint. Another sync or other music is named. A press
+  opens the copy. It compares the levels of the kind that is open, such as singles.
 - Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
 - Refresh the library → it starts at once, and the page shows the progress.
 - Grooverr reads the library or a site by itself → a sign in the top bar of each page says so. A press says what it reads, how far it is, and what it did before.
@@ -282,6 +283,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     by it. _Check: system test, page flow._
 68. **AC-68** A press on the size of the library shows the largest pack first, and the question before a delete says how much it frees. _Check: page flow._
 69. **AC-69** A disk of 8 GB gives a health issue below 0.8 GB free, and one of 22 TB below 10 GB. The issue leads to the largest packs. _Check: unit test, page flow._
+70. **AC-70** A song is in two packs, and one has a level more → each shows the other with its levels, and a press opens it at the same chart. A song without copies shows nothing for
+    this. _Check: unit test, page flow._
 
 ## Boundaries
 

@@ -15,5 +15,8 @@ export default (
     {SLOTS.map((difficulty, index) => (
       <LevelChip key={difficulty} difficulty={difficulty} level={index * 3} />
     ))}
+    {SLOTS.map((difficulty, index) => (
+      <LevelChip key={difficulty} difficulty={difficulty} level={index * 3} isFaint />
+    ))}
   </div>
 );

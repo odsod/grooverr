@@ -47,6 +47,7 @@ export function OpenChart({ path, song, onOpen }: OpenChartProps) {
         onHeart={hearts ? (_, on) => setHeart(on) : undefined}
         onAdd={(added, chart) => setAdding({ song: added, chart })}
         onOpen={openLevel}
+        onOpenCopy={onOpen}
         onClose={() => onOpen(CLOSED)}
       />
       {adding && <AddDialog {...adding} onClose={() => setAdding(undefined)} />}
