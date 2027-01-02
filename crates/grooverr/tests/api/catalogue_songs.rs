@@ -152,6 +152,9 @@ async fn stats_server(arrowcloud: &FakeSite, smo: &FakeSite) -> TestServer {
     config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
+    server
         .until(|| async {
             let answer = server
                 .member()
@@ -429,6 +432,9 @@ async fn songs_from_two_sites_join_and_download_by_the_first_release() {
     .into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
+        .until_read(&["sites/etterna-online", "sites/stepmania-online"])
+        .await;
+    server
         .until(|| async {
             let answer = server
                 .member()
@@ -639,6 +645,9 @@ async fn a_site_down_keeps_the_songs_of_the_other_and_is_named() {
     .into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
+        .until_read(&["sites/etterna-online", "sites/stepmania-online"])
+        .await;
+    server
         .until(|| async {
             let answer = server
                 .member()
@@ -741,6 +750,9 @@ async fn one_title_joins_across_sites_but_two_artists_on_one_site_stay_two() {
     ]
     .into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    server
+        .until_read(&["sites/etterna-online", "sites/stepmania-online"])
+        .await;
     server
         .until(|| async {
             let answer = server

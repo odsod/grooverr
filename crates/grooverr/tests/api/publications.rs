@@ -109,6 +109,9 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
         .insert("simfile-archive", archive.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
+    server
+        .until_read(&["sites/simfile-archive", "sites/stepmania-online"])
+        .await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
     let publications = server.list("ListPublications", json!({})).await;
     let publication = &publications[0];
@@ -295,6 +298,9 @@ async fn filter_server() -> (FakeSite, FakeSite, TestServer) {
     .await;
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
+    server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
     wait_for_count(&server, "ListPublications", json!({}), 3).await;
     server
         .until(|| async {
@@ -666,6 +672,7 @@ async fn discovery_ac13_after_the_first_reading_lists_ask_no_site_also_after_a_n
         .await
         .unwrap();
     let server = TestServer::with(running, folder).await;
+    server.until_read(&["sites/stepmania-online"]).await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
     let asked = smo.requests().len();
     for filter in ["", r#"search("pack")"#, "pack == null"] {
@@ -1278,6 +1285,9 @@ async fn step_artists_link_credits_and_has_songs_by_asks_once() {
     config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
+    server
+        .until_read(&["sites/itg-packs", "sites/stepmania-online"])
+        .await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
     server
         .until(|| async {
@@ -1496,6 +1506,7 @@ async fn discovery_ac17_library_pack_keeps_tags_and_event_with_sites_down_and_re
     config.site_urls.insert("itgdb", itgdb.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
+    server.until_read(&["sites/itg-packs", "sites/itgdb"]).await;
     server
         .until(|| async {
             let publications = server.list("ListPublications", json!({})).await;

@@ -284,6 +284,18 @@ impl TestServer {
         done.expect("it takes too long");
     }
 
+    /// Waits until the catalogue has the lists of these sites. Sites answer in any order, so a test that compares what two of them
+    /// say waits for both, and not only for the pack.
+    pub async fn until_read(&self, sites: &[&str]) {
+        let is_read = async || {
+            let answer = self.call("ListPublications", json!({})).await;
+            let missing = answer["unreachable"].as_array().cloned();
+            let missing = missing.unwrap_or_default();
+            !sites.iter().any(|site| missing.contains(&json!(site)))
+        };
+        self.until(is_read).await;
+    }
+
     /// Stops the server and gives the folder with its files.
     pub async fn stop(self) -> TempDir {
         self.running.stop().await.unwrap();
