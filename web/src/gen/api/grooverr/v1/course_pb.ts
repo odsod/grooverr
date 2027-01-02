@@ -241,6 +241,9 @@ export type Course_Entry = Message<"grooverr.v1.Course.Entry"> & {
      * All but the ranges and `SORT` can have several values with `,` between them, and one must fit. In a
      * text, write `\,` `\:` `\=` `\;` and `\#` for these characters.
      *
+     * The orders count all players of the game together, and not who plays the course. The plays are those of all
+     * charts of a song, also plays that were not passed. The grades are the best one of each chart.
+     *
      * The game ignores a part with a wrong name, so `LEVEL=9` would fit all songs. Grooverr checks a new rule,
      * and gives an error that names what is wrong.
      *

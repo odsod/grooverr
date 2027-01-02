@@ -86,6 +86,11 @@ A song must fit all parts. All parts can be left out. One chart must fit both `D
 3. It takes the place in the order, or a random one. If there is no such place, the entry is skipped.
 4. If the player chose a harder or easier course, it moves to the next slot of that song, if there is one.
 
+In DeadSync, the orders count all profiles together, and not the one who plays:
+
+- **Plays:** all local plays of all charts of a song, also those that were not passed.
+- **Grades:** the best score of each chart, of any profile, for the charts of the style that is played.
+
 ## Mistakes that give no error
 
 Tested with `rssp`, the parser of DeadSync. The ITGmania column is read from its code.
@@ -123,4 +128,5 @@ Tested with `rssp`, the parser of DeadSync. The ITGmania column is read from its
   `src/Course.cpp`, `src/SongUtil.cpp` and `src/Difficulty.cpp`.
 - DeadSync, commit `c0bff877aee7`: `crates/deadsync-simfile/src/course.rs` and `course_selection.rs`.
 - `rssp`, commit `602e08d45cf1`: `crates/rssp/src/course.rs`. 25 entries were given to `parse_crs`.
-- Not checked: whose plays and grades DeadSync counts for the orders, and any rule in a running game.
+- For the orders, in DeadSync at the same commit: `crates/deadsync-shell/src/profile_load.rs`, and `local_store.rs` in `crates/deadsync-score/src`.
+- Not checked: any rule in a running game.

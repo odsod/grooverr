@@ -8,15 +8,16 @@ export type Surprise = {
   max?: number | undefined;
 };
 
+/** The game counts all of its players together, and not only who plays the course. */
 const ORDERS = new Map([
-  ["MostPlays", "most played"],
-  ["FewestPlays", "least played"],
-  ["TopGrades", "best grade"],
-  ["LowestGrades", "worst grade"],
-  ["BEST", "most played"],
-  ["WORST", "least played"],
-  ["GRADEBEST", "best grade"],
-  ["GRADEWORST", "worst grade"],
+  ["MostPlays", "most played by all players"],
+  ["FewestPlays", "least played by all players"],
+  ["TopGrades", "best grade of all players"],
+  ["LowestGrades", "worst grade of all players"],
+  ["BEST", "most played by all players"],
+  ["WORST", "least played by all players"],
+  ["GRADEBEST", "best grade of all players"],
+  ["GRADEWORST", "worst grade of all players"],
 ]);
 
 /** The first place needs no number. */
