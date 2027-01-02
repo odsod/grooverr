@@ -2,7 +2,7 @@ import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
-import { formatBpm, formatLength, known } from "@/charts/format";
+import { formatBpm, formatLength, known, UNKNOWN } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
 import { LEVEL_CLASS, LevelPlaces, LEVELS_WIDTH } from "@/components/level-places";
 import { added } from "@/components/table/added";
@@ -12,6 +12,7 @@ import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { bitrateText, formatText } from "@/songs/audio";
 import { isOpened } from "@/songs/open-search";
 import { statColumns } from "@/songs/song-stats";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
@@ -83,6 +84,22 @@ const COLUMNS = helper.columns([
     header: "Genre",
     meta: { width: 8, isExtra: true, words: ({ song }) => song.genre },
     cell: ({ getValue }) => <span className="block truncate">{getValue()}</span>,
+  }),
+  helper.accessor(({ song }) => formatText(song), {
+    id: "audio_format",
+    header: "Format",
+    meta: { width: 6, isExtra: true, title: "The format of the music", words: ({ song }) => formatText(song) },
+  }),
+  helper.accessor(({ song }) => (song.audioBitrateKbps > 0 ? String(song.audioBitrateKbps) : UNKNOWN), {
+    id: "audio_bitrate_kbps",
+    header: "Bitrate",
+    meta: {
+      width: 4.5,
+      align: "right",
+      isExtra: true,
+      title: "The kilobits in each second of the music, on average",
+      words: ({ song }) => bitrateText(song),
+    },
   }),
   added(({ song }: SongLine) => song.createTime),
 ]);

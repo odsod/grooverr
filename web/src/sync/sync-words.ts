@@ -1,8 +1,4 @@
-import {
-  type Song,
-  Song_AudioFormat as AudioFormat,
-  Song_SyncMeasurement_State as State,
-} from "@/gen/api/grooverr/v1/song_pb";
+import { type Song, Song_SyncMeasurement_State as State } from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
 
 /** `unchecked` comes by itself. `cannot` has a problem, such as no music. */
@@ -14,17 +10,6 @@ export const LABELS = {
   [Sync.SYNC_UNKNOWN]: "not set",
   [Sync.NULL_SYNC]: "NULL",
   [Sync.ITG_SYNC]: "ITG",
-};
-
-/** The format of the music. A song without music has none. */
-export const FORMATS = {
-  [AudioFormat.AUDIO_FORMAT_UNSPECIFIED]: undefined,
-  [AudioFormat.AUDIO_FORMAT_UNKNOWN]: "unknown format",
-  [AudioFormat.OGG_VORBIS]: "Ogg Vorbis",
-  [AudioFormat.MP3]: "MP3",
-  [AudioFormat.WAV]: "WAV",
-  [AudioFormat.FLAC]: "FLAC",
-  [AudioFormat.OPUS]: "Opus",
 };
 
 export function syncOf({ syncMeasurement }: Song): SyncState {

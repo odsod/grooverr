@@ -8,11 +8,12 @@ import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Song, Song_AudioFormat as AudioFormat } from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
+import { bitrateText, formatText } from "@/songs/audio";
 import { FixDialog } from "@/sync/fix-dialog";
 import { FixResult } from "@/sync/fix-result";
 import { RestoreDialog } from "@/sync/restore-dialog";
 import { SongRuler } from "@/sync/song-ruler";
-import { FORMATS, isProbablyItg, LABELS, moveText, offsetText, readOffset, syncOf, syncText } from "@/sync/sync-words";
+import { isProbablyItg, LABELS, moveText, offsetText, readOffset, syncOf, syncText } from "@/sync/sync-words";
 import { usePack, useSongsOfPack, useSyncChanges } from "@/sync/use-sync";
 
 /** If the arrows of a song are in time with its music, and what a person can do about it. */
@@ -140,9 +141,10 @@ function Details({ song, pack, onSet }: Omit<SongSyncCardProps, "onRestore">) {
   const own = readOffset(typed);
   const id = useId();
   const isMeasured = syncMeasurement && syncMeasurement.problems.length === 0;
-  const music = [FORMATS[song.audioFormat], song.audioBitrateKbps > 0 && `${song.audioBitrateKbps} kbit/s`];
+  const [format, bitrate] = [formatText(song), bitrateText(song)];
   const facts = [
-    music[0] && ["Music", music.filter(Boolean).join(" · ")],
+    format && ["Format", format],
+    bitrate && ["Bitrate", bitrate],
     ["Offset in the file", `${offsetText(offsetSeconds)} s`],
     isMeasured && ["Measured offset", `${offsetText(syncMeasurement.offsetSeconds)} s`],
     isMeasured && ["How clear", `${Math.round(syncMeasurement.confidence * 100)}%`],
