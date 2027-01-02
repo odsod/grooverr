@@ -213,21 +213,11 @@ test("AC-57: the words of experts are only behind a press", async ({ page, groov
   await expect(dialog.getByLabel("New offset of Drift Protocol")).toHaveValue("−0.009");
 });
 
-test("AC-58, AC-59: the details say the format and bitrate of the music, and an MP3 says why it is not sure", async ({
-  page,
-  grooverr,
-  isMobile,
-}) => {
-  // The tests cannot make an MP3 with a beat, so the answer calls this WAV one.
-  await page.route("**/grooverr.v1.SongService/*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replaceAll('"WAV"', '"MP3"') });
-  });
+test("AC-58, AC-59: the details say the format and bitrate of the music", async ({ page, grooverr, isMobile }) => {
   await openPack(page, grooverr, NINTH);
   const sync = await openSong(page, "Ninth Floor", isMobile);
-  await expect(sync).toContainText("The music is an MP3, and those are often measured wrong.");
   await sync.getByText("Details").click();
-  await expect(sync.getByRole("definition").nth(0)).toHaveText("MP3");
+  await expect(sync.getByRole("definition").nth(0)).toHaveText("WAV");
   await expect(sync.getByRole("definition").nth(1)).toHaveText("353 kbit/s");
 });
 

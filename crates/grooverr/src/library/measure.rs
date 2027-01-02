@@ -6,11 +6,8 @@ use std::{
 };
 
 use grooverr_core::id::sha256;
-use grooverr_deadsync::{
-    music::read_audio,
-    sync::{METHOD, Measurable, MeasureError, Measured, measurable, measure},
-};
-use grooverr_proto::v1::song::{AudioFormat, SyncMeasurement, sync_measurement::State};
+use grooverr_deadsync::sync::{METHOD, Measurable, MeasureError, Measured, measurable, measure};
+use grooverr_proto::v1::song::{SyncMeasurement, sync_measurement::State};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
@@ -46,8 +43,6 @@ struct Source {
     hash: String,
     /// The chart and its music, or why there is nothing to measure.
     found: Result<(Measurable, PathBuf), MeasureError>,
-    /// The measured values of MP3 files spread too much to suggest a change (ADR-0051).
-    is_mp3: bool,
 }
 
 /// Measures one song after the other. It saves each, so that a stop loses at most one.
@@ -129,27 +124,19 @@ fn read(root: &Path, simfile: &Path) -> io::Result<Source> {
         Ok(None) => Err(why("has no steps")),
         Err(error) => Err(error),
     };
-    let (music, is_mp3) = match &found {
-        Ok((_, music)) => (
-            sha256(&fs::read(music)?),
-            read_audio(music)?.format == AudioFormat::MP3,
-        ),
-        Err(_) => (String::new(), false),
+    let music = match &found {
+        Ok((_, music)) => sha256(&fs::read(music)?),
+        Err(_) => String::new(),
     };
     Ok(Source {
         hash: sha256(format!("{} {music}", sha256(&content)).as_bytes()),
         found,
-        is_mp3,
     })
 }
 
 /// Measures a song, or takes what is known about the same files, such as after an upgrade or a new name of the pack.
 async fn measure_one(app: &App, todo: Todo, simfile: PathBuf, source: Source) -> Result<(), Error> {
-    let Source {
-        hash,
-        found,
-        is_mp3,
-    } = source;
+    let Source { hash, found } = source;
     let (wanted, file) = (hash.clone(), found.as_ref().map(|(_, music)| music.clone()));
     let file = file.unwrap_or(simfile);
     let known = app.db.read(move |conn| known(conn, &wanted)).await?;
@@ -164,7 +151,7 @@ async fn measure_one(app: &App, todo: Todo, simfile: PathBuf, source: Source) ->
         if !is_known {
             save(tx, &hash, &measured)?;
         }
-        let measurement = measurement(&todo, &file, is_mp3, &measured);
+        let measurement = measurement(&todo, &file, &measured);
         let measurement =
             serde_json::to_string(&measurement).map_err(|error| error::internal(&error))?;
         // If the file changed meanwhile, this is not about the new one.
@@ -216,7 +203,6 @@ fn save(
 fn measurement(
     todo: &Todo,
     file: &Path,
-    is_mp3: bool,
     measured: &Result<Measured, MeasureError>,
 ) -> SyncMeasurement {
     let Measured {
@@ -233,7 +219,7 @@ fn measurement(
         }
     };
     SyncMeasurement {
-        state: Some(state(bias_seconds, confidence, is_mp3).into()),
+        state: Some(state(bias_seconds, confidence).into()),
         offset_seconds: Some(to_milliseconds(todo.offset_seconds - bias_seconds)),
         bias_seconds: Some(bias_seconds),
         confidence: Some(confidence),
@@ -241,13 +227,11 @@ fn measurement(
     }
 }
 
-fn state(bias_seconds: f64, confidence: f64, is_mp3: bool) -> State {
+fn state(bias_seconds: f64, confidence: f64) -> State {
     if confidence < CLEAR {
         State::UNCERTAIN
     } else if bias_seconds.abs() <= IN_SYNC_SECONDS {
         State::IN_SYNC
-    } else if is_mp3 {
-        State::UNCERTAIN
     } else {
         State::OUT_OF_SYNC
     }
@@ -264,17 +248,11 @@ mod tests {
 
     #[test]
     fn four_milliseconds_are_in_sync() {
-        assert_eq!(state(0.004, 0.8, false), State::IN_SYNC);
-        assert_eq!(state(-0.004, 1.0, false), State::IN_SYNC);
-        assert_eq!(state(0.0042, 1.0, false), State::OUT_OF_SYNC);
-        assert_eq!(state(-0.0042, 1.0, false), State::OUT_OF_SYNC);
-        assert_eq!(state(0.0, 0.79, false), State::UNCERTAIN);
-    }
-
-    #[test]
-    fn an_mp3_is_never_surely_out_of_sync() {
-        assert_eq!(state(0.009, 1.0, true), State::UNCERTAIN);
-        assert_eq!(state(0.001, 1.0, true), State::IN_SYNC);
+        assert_eq!(state(0.004, 0.8), State::IN_SYNC);
+        assert_eq!(state(-0.004, 1.0), State::IN_SYNC);
+        assert_eq!(state(0.0042, 1.0), State::OUT_OF_SYNC);
+        assert_eq!(state(-0.0042, 1.0), State::OUT_OF_SYNC);
+        assert_eq!(state(0.0, 0.79), State::UNCERTAIN);
     }
 
     #[test]

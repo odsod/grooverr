@@ -9,6 +9,7 @@ sources:
   - https://github.com/pnn64/null-or-die
   - https://github.com/pnn64/deadsync
   - https://github.com/itgmania/itgmania
+  - https://github.com/itgmania/itgmania/blob/v1.3.0/src/RageSoundReader_MP3.cpp
 ---
 
 # The 9 ms sync bias
@@ -174,3 +175,58 @@ confidence of 0.8. The last three columns are of the clear ones.
   [Issue #199](https://github.com/odsod/grooverr/issues/199) follows it up.
 - **Time:** about 0.35 s of one core for each song, decoding included. So 10 000 songs take about an hour, if the disk is fast enough.
 - **Some files cannot be decoded:** 16 of 281 songs of the packs that say `NULL`, mostly with "linear playback end granule". If DeadSync plays them was not checked.
+
+## MP3 (2027-01-02)
+
+**The spread of songs with MP3 is in the songs, and not in the measurement.** This answers [issue #199](https://github.com/odsod/grooverr/issues/199).
+Measured with `null-or-die` 0.2.0 as Grooverr does it, and decoded as in DeadSync `c0bff877`. A result is clear from a confidence of 0.8.
+
+### The format does not change the result
+
+**Test:** 150 songs with Ogg, picked by chance. FFmpeg made MP3 files of each with LAME. `#OFFSET` was moved by the silence that this adds: 1105 samples, and 1152 more
+with an `Info` header. Then the song was measured again. 122 songs are clear as Ogg, and the table has those.
+
+| Copy                       | Median change | Middle 80%     | Largest | Still clear |
+| -------------------------- | ------------- | -------------- | ------- | ----------- |
+| WAV                        | 0.0 ms        | 0.0 ms         | 0.0 ms  | 100%        |
+| MP3, 96 kbit/s, `Info`     | 0.2 ms        | -0.2 to 0.5 ms | 1.1 ms  | 98%         |
+| MP3, 128 kbit/s, `Info`    | 0.0 ms        | -0.2 to 0.4 ms | 0.7 ms  | 99%         |
+| MP3, 192 kbit/s, `Info`    | 0.0 ms        | -0.2 to 0.2 ms | 1.1 ms  | 99%         |
+| MP3, 320 kbit/s, `Info`    | 0.0 ms        | -0.2 to 0.2 ms | 0.9 ms  | 100%        |
+| MP3, variable rate, `Xing` | 0.0 ms        | -0.2 to 0.2 ms | 0.7 ms  | 99%         |
+| MP3, 192 kbit/s, no header | 0.0 ms        | -0.2 to 0.2 ms | 1.1 ms  | 99%         |
+
+- **A large error is measured right too.** The `#OFFSET` of the same 122 songs, as Ogg, was moved by 12, 25 and 40 ms in both directions. Of the 677 clear results, 674 are within 1 ms
+  of the move. One is 105 ms wrong, with a move of 40 ms.
+
+### Both games start an MP3 at the same place
+
+- **From the code of ITGmania 1.3.0** (`RageSoundReader_MP3.cpp`): an `Info` frame is played as silence, and a `Xing` frame is left out. DeadSync does the same.
+- **The decoders agree:** the first 30 s of 90 real files (50 without a header, 25 with `Info`, 15 with `Xing`) from the decoder of DeadSync and from libmad, which ITGmania uses. Libmad ran
+  in SoX 14.4.2. All start at the same sample, but SoX also plays the `Xing` frame, which ITGmania leaves out.
+- So a corrected MP3 is right in both games.
+
+### Real songs with MP3
+
+**Test:** all songs of one library whose folder has an MP3 and no Ogg, and 1,500 picked by chance that have only Ogg. The numbers are of the clear ones.
+
+| Songs          | Measured | Clear | Median  | Middle 80%       | -4 to 4 ms | 5 to 13 ms | Over 13 ms off |
+| -------------- | -------- | ----- | ------- | ---------------- | ---------- | ---------- | -------------- |
+| Ogg            | 1,465    | 86%   | 0.4 ms  | -1.6 to 9.6 ms   | 67%        | 24%        | 5%             |
+| MP3, all       | 2,413    | 64%   | 2.5 ms  | -10.0 to 27.2 ms | 33%        | 19%        | 33%            |
+| MP3, `Info`    | 702      | 76%   | 0.0 ms  | -7.3 to 15.8 ms  | 45%        | 19%        | 17%            |
+| MP3, `Xing`    | 73       | 67%   | -1.3 ms | -29.6 to 7.9 ms  | 63%        | 6%         | 24%            |
+| MP3, no header | 1,637    | 59%   | 5.4 ms  | -12.2 to 32.1 ms | 26%        | 19%        | 42%            |
+
+- **The header is not the cause.** Files without one spread the most.
+- **It depends on the pack.** Of the 31 packs with at least 10 clear songs, 4 have 79 to 88% of them in sync, and 16 have less than 25%. Five packs have 55% of all clear songs.
+- **Some are about 25 or 50 ms off,** most of them in one pack. That is near the silence that LAME adds, so their steps were perhaps timed in a program that cuts it off. Not proven.
+- **The same chart with MP3 in one pack and Ogg in another:** 21 pairs are clear in both, and 6 agree to 4 ms. The others say nothing, because each copy has its own `#OFFSET`.
+
+### Not checked
+
+- What a person hears in the game for songs that measure as far off.
+- ITGmania itself. Its code was read, and its decoder ran in another program.
+- MP3 files from other encoders with a known sync. The made files are all from LAME.
+- 212 more MP3 files could not be measured, 211 of them with "Truncated". If DeadSync plays them is not known.
+- Why the report at `null-or-die` sees wrong results. Its own program can decode with other options than DeadSync.

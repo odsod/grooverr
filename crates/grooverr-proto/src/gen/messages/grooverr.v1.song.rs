@@ -1403,7 +1403,7 @@ pub mod song {
         AUDIO_FORMAT_UNKNOWN = 1i32,
         /// Ogg with Vorbis, the usual one. Each game plays it.
         OGG_VORBIS = 2i32,
-        /// MP3. Its measured sync is less sure than that of the others.
+        /// MP3.
         MP3 = 3i32,
         /// WAV, which is not compressed.
         WAV = 4i32,
@@ -1939,8 +1939,7 @@ pub mod song {
             IN_SYNC = 1i32,
             /// The steps are more than 4 ms before or after the sound. `offset_seconds` corrects it.
             OUT_OF_SYNC = 2i32,
-            /// The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
-            /// sync: those are often wrong.
+            /// The numbers are not sure enough, so a person must listen: the `confidence` is below 0.8.
             UNCERTAIN = 3i32,
         }
         impl State {

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
-import { type Song, Song_AudioFormat as AudioFormat } from "@/gen/api/grooverr/v1/song_pb";
+import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
 import { bitrateText, formatText } from "@/songs/audio";
@@ -105,11 +105,7 @@ export function SongSyncCard({ song, pack, onSet, onRestore }: SongSyncCardProps
       </div>
       <SongRuler song={song} withWords />
       {state === "unsure" && (
-        <p className="text-xs text-muted-foreground">
-          {song.audioFormat === AudioFormat.MP3
-            ? "The music is an MP3, and those are often measured wrong. Listen to it yourself."
-            : "This is only a guess. Listen to it yourself."}
-        </p>
+        <p className="text-xs text-muted-foreground">This is only a guess. Listen to it yourself.</p>
       )}
       {(state === "in" || state === "off") && (
         <p className="text-xs text-muted-foreground">Estimated from the music.</p>

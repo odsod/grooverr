@@ -91,7 +91,8 @@ CREATE TABLE song (
   max_bpm REAL,
   display_bpm TEXT,
   offset_seconds REAL,
-  -- A `SyncMeasurement` as JSON, made from the lasting table and the offset. Not set until the song is measured.
+  -- A `SyncMeasurement` as JSON, made from the lasting table, the offset and the limits of
+  -- each state. If those limits change, change this file too, so that old songs get the new state. Not set until the song is measured.
   sync_measurement TEXT,
   has_lua INTEGER,
   -- If Grooverr changed a simfile of this song, and has the original.
