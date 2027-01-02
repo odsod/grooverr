@@ -3,6 +3,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CompassIcon } from "lucide-react";
 
+import { useHearts } from "@/charts/use-hearts";
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
@@ -43,9 +44,10 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
   const { show = "all", q, event, tag } = asked;
   const { stepsType } = usePlayStyle();
   const isOfPacks = hasPackFilter(asked);
+  const { hearts, isLoading } = useHearts();
   // Without words and without a filter for packs, all fit. That says something only in their own tab.
-  const isAll = q === undefined && !isOfPacks;
-  const found = (isAll && show !== "packs") || hasSongFilter(asked) ? [] : findPacks(groups, asked);
+  const isAll = q === undefined && !isOfPacks && !asked.heart;
+  const found = (isAll && show !== "packs") || hasSongFilter(asked) ? [] : findPacks(groups, asked, hearts);
   const search: SongSearch = {
     ...asked,
     packs: isOfPacks
@@ -97,7 +99,10 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
           onSort={(sort) => onChange({ sort })}
         />
       )}
-      {show === "packs" && packs.length === 0 && <NothingFits title="No packs" search={asked} onChange={onChange} />}
+      {show === "packs" && asked.heart && isLoading && <Loading />}
+      {show === "packs" && packs.length === 0 && !(asked.heart && isLoading) && (
+        <NothingFits title="No packs" search={asked} onChange={onChange} />
+      )}
       {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
       {search.q !== undefined && (
         <Button asChild variant="ghost" className="shrink-0 self-start text-primary">

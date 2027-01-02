@@ -53,7 +53,7 @@ export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsP
   const canLoad = list.hasNextPage && !list.isFetching && !list.isError;
 
   const { hearts, error: heartError, change } = useHearts();
-  const setHeart = useCallback((chart: Chart, on: boolean) => change({ chart: chart.path, on }), [change]);
+  const setHeart = useCallback((chart: Chart, on: boolean) => change({ path: chart.path, on }), [change]);
   // Without the hearts of now, nobody knows what a press means.
   const onHeart = hearts ? setHeart : undefined;
 

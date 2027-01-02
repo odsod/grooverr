@@ -33,6 +33,7 @@ design:
 - Heart a song in Grooverr → it is a favorite in the game, at every difficulty.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
   it is gone from all.
+- Heart a pack in Library → it is a favorite in the game, and the filter "Hearts" finds it. Its songs get no heart from it. ITGmania has no hearts on packs.
 - Finish a song → the score shows on every copy.
 - Heart or unheart a song in the game → Grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
@@ -133,6 +134,7 @@ design:
 23. **AC-23** A play of a course has its name, also if the game has the courses in another folder or on Windows. After the course is
     deleted, the play is still there. _Check: system test._
 24. **AC-24** Two quick changes of a playlist or a course both stay, and the undo takes back only the last one. _Check: page flow._
+25. **AC-25** A player sets a heart on a pack on the page → the filter "Hearts" finds it, and a second press takes it back. _Check: page flow._
 
 ## Boundaries
 

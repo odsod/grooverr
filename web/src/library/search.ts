@@ -268,8 +268,8 @@ function rangeText(name: string, min: number | undefined, max: number | undefine
 
 /** If it has a filter that is about songs and charts, so that no pack fits. */
 export function hasSongFilter(search: LibrarySearch): boolean {
-  const { min, max, likeMin, likeMax, bpm, length, played, heart } = search;
-  const isShared = [min, max, likeMin, likeMax, bpm, length, played, heart].some((value) => value !== undefined);
+  const { min, max, likeMin, likeMax, bpm, length, played } = search;
+  const isShared = [min, max, likeMin, likeMax, bpm, length, played].some((value) => value !== undefined);
   return isShared || isOnlyForSongs(search);
 }
 
@@ -278,7 +278,7 @@ export function hasPackFilter({ event, tag }: LibrarySearch): boolean {
 }
 
 export function hasFilter(search: LibrarySearch): boolean {
-  return hasSongFilter(search) || hasPackFilter(search);
+  return hasSongFilter(search) || hasPackFilter(search) || search.heart !== undefined;
 }
 
 /** If the page shows what a search finds, and not the whole library. */
@@ -287,10 +287,14 @@ export function isSearch(search: LibrarySearch): boolean {
 }
 
 /**
- * The packs of the chosen event and tag that have all words in their name or the name of their series, as `search()` of the API reads
+ * The packs of the chosen event and tag, and with a heart if it asks for that, that have all words in their name or the name of their series, as `search()` of the API reads
  * words.
  */
-export function findPacks(groups: PackGroup[], { q = "", event, tag }: LibrarySearch): PackGroup[] {
+export function findPacks(
+  groups: PackGroup[],
+  { q = "", event, tag, heart }: LibrarySearch,
+  hearts?: ReadonlySet<string>,
+): PackGroup[] {
   const words = plain(q).split(/\s+/);
   return groups
     .map((group) => ({
@@ -298,6 +302,7 @@ export function findPacks(groups: PackGroup[], { q = "", event, tag }: LibrarySe
       packs: group.packs.filter((pack) => {
         const name = plain(`${pack.displayName} ${group.path && group.name}`);
         const fits = (event === undefined || pack.event === event) && (tag === undefined || pack.tags.includes(tag));
+        if (heart && !hearts?.has(pack.path)) return false;
         return fits && words.every((word) => name.includes(word));
       }),
     }))

@@ -27,7 +27,7 @@ type SearchFiltersProps = {
   onChange: (change: LibrarySearch) => void;
 };
 
-/** What the songs and the charts must have, or their pack. The tab of the packs has only the filters for packs. */
+/** What the songs and the charts must have, or their pack. The tab of the packs has only the filters that a pack can fit. */
 export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
@@ -89,23 +89,19 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
               />
             </>
           )}
-          {/* A user without a player has played nothing, and has no hearts. */}
+          {/* A user without a player has played nothing. */}
           {me.player !== "" && (
-            <>
-              <ChoiceFilter
-                name="Played"
-                options={PLAYED}
-                value={played}
-                onChange={(next) => onChange({ played: next })}
-              />
-              <ToggleFilter
-                name="Hearts"
-                isOn={heart === true}
-                onChange={(isOn) => onChange({ heart: isOn || undefined })}
-              />
-            </>
+            <ChoiceFilter
+              name="Played"
+              options={PLAYED}
+              value={played}
+              onChange={(next) => onChange({ played: next })}
+            />
           )}
         </>
+      )}
+      {me.player !== "" && (
+        <ToggleFilter name="Hearts" isOn={heart === true} onChange={(isOn) => onChange({ heart: isOn || undefined })} />
       )}
       <ChoiceFilter
         name="Event"

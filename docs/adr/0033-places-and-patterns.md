@@ -41,7 +41,7 @@ flowchart LR
 | **Discover** | Packs, songs, events and step artists of the [catalogue](0037-one-catalogue.md). A search finds what any site has |                         |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.
-- **Hearts are not a playlist.** They are charts and not songs, and nobody names, orders or deletes them.
+- **Hearts are not a playlist.** They are on charts and packs and not on songs, and nobody names, orders or deletes them. Picks shows those on charts. The filter "Hearts" in Library finds both.
 - **A playlist is songs to choose from. A course is songs played in a row,** and belongs to everybody.
 - **There is no place for players.** A player is a choice, because people look for lists and scores, and mostly for their own.
 - **A player of a site is something to discover,** so they have a tab in Discover ([ADR-0046](0046-players-of-sites.md)). Below them is what they played last, each play with its way into the library. A press on a player shows the songs that they played, the last played first. "Watch" keeps
@@ -93,6 +93,7 @@ flowchart LR
 ### One pack looks the same everywhere
 
 - **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays, players and year. A person chooses which columns show ([ADR-0047](0047-tables.md)). A narrow row says less, and the open pack says the rest.
+- **In Library, a pack has its heart in its row,** as a chart has. What concerns the whole pack or song, such as to delete it, is in a menu when it is open.
 - **Library shows what the catalogue knows,** but its own number of songs and levels win. Its plays are those of the players of this server. Of the sites it has only the players of this week, so that nobody takes one number of plays for the other.
 - **An event is a badge in color,** stronger while it is on. A press opens it.
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
