@@ -111,7 +111,7 @@ function Discover() {
           </search>
         </>
       }
-      details={song && <SongDetails key={song} path={song} onGet={onGet} onClose={() => change({ song: undefined })} />}
+      details={song && <SongDetails path={song} onGet={onGet} onClose={() => change({ song: undefined })} />}
     >
       {!canGet && <p className="text-muted-foreground">You can look around. Only an Editor can get something.</p>}
       {lookError && <ErrorNotice error={lookError} />}

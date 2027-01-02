@@ -135,7 +135,7 @@ function Picks() {
 }
 
 const ROW =
-  "wheel flex h-12 items-center gap-3 border-b px-4 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "flex h-12 items-center gap-3 border-b px-4 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 function RowText({ name, note }: { name: string; note: ReactNode }) {
   return (

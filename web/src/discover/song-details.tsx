@@ -1,9 +1,11 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import { cn } from "cn";
 import { ExternalLinkIcon, PauseIcon, PlayIcon, XIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 
 import { bpmText, lengthText } from "@/charts/format";
+import { MoreButton } from "@/components/more-button";
 import { ErrorNotice } from "@/components/notice";
 import { PacksLink, StepArtistLinks } from "@/components/pack-row";
 import { Loading } from "@/components/page";
@@ -22,6 +24,8 @@ type SongDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onClose
 
 /** A song that a site has: what is known about it, and how to get it. */
 export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
+  // It stays when a person goes through the songs.
+  const [isWhole, setIsWhole] = useState(false);
   const { data: song, error } = usePublicationSong(path);
   const { data: publication } = usePublication(packOf(path));
   const others = usePublicationsAt([song?.otherPublications ?? []]);
@@ -101,8 +105,13 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
               </Button>
             )}
           </div>
-          <SongLevels song={song} steps={release?.steps.length ? release.steps : song.steps} />
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <div className="flex items-start gap-1">
+            <div className="flex-1">
+              <SongLevels song={song} steps={release?.steps.length ? release.steps : song.steps} />
+            </div>
+            <MoreButton isWhole={isWhole} onWhole={setIsWhole} />
+          </div>
+          <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1", !isWhole && "max-md:hidden")}>
             {facts.map(
               ([name, value]) =>
                 value && (

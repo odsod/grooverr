@@ -67,6 +67,7 @@ test("AC-29: open the packs of a kind with one press", async ({ page, grooverr }
 test("AC-26: a song of several packs is in the list of all songs once, and names its other packs", async ({
   page,
   grooverr,
+  isMobile,
 }) => {
   await openDiscover(page, grooverr, "?show=songs");
   const kite = page.getByRole("button", { name: /^Silver Kite/ });
@@ -80,11 +81,32 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
   ).toContainText("312");
   await kite.click();
   const song = page.getByRole("region", { name: "Silver Kite" });
+  if (isMobile) await song.getByRole("button", { name: "More" }).click();
   await song.getByRole("link", { name: "Copper Garden" }).click();
   await expect(pack(page, "Copper Garden")).toHaveAttribute("aria-expanded", "true");
   // With a filter for packs, the more played one can be left out.
   await page.goto("/discover?show=songs&tag=waltz");
   await expect(kite).toHaveCount(1);
+});
+
+test("the details of a song start small on a phone, and stay whole for the next song", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
+  await openDiscover(page, grooverr, "?show=songs");
+  await page.getByRole("button", { name: /^Silver Kite/ }).click();
+  const song = page.getByRole("region", { name: "Silver Kite" });
+  await expect(song.getByRole("button", { name: /^Get/ }).first()).toBeVisible();
+  const length = song.getByText("1:35");
+  await expect(length).toBeVisible({ visible: !isMobile });
+  const more = song.getByRole("button", { name: "More" });
+  await expect(more).toBeVisible({ visible: isMobile });
+  if (!isMobile) return;
+  await more.click();
+  await expect(length).toBeVisible();
+  await page.getByRole("button", { name: /^Sunset Arcade/ }).click();
+  await expect(page.getByRole("region", { name: "Sunset Arcade" }).getByText("Sites")).toBeVisible();
 });
 
 test("compare step artists and events by their packs", async ({ page, grooverr }) => {
@@ -834,6 +856,27 @@ test("AC-36: a download shows in the top bar of each place, and its failure only
   await expect(list).toContainText("empty.zip");
   await expect(other.getByRole("button", { name: /^Downloads, / })).toBeHidden();
   await expect(list.getByRole("button", { name: "Clear empty.zip" })).toBeHidden();
+});
+
+test("AC-40: a download of somebody else shows on an open page, and its pack comes into the library", async ({
+  page,
+  browser,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page.getByRole("status")).toHaveText("1 pack");
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(`${grooverr.url}/library`);
+  await logIn(other);
+  await other.getByRole("button", { name: "Downloads", exact: true }).click();
+  const send = (name: string, files: Record<string, string>) =>
+    other.locator("input[type=file]").setInputFiles({ name, mimeType: "application/zip", buffer: zipOf(files) });
+  await send("empty.zip", { "readme.txt": "Nothing" });
+  await expect(page.getByRole("button", { name: "Downloads, 1 failed" })).toBeVisible({ timeout: 10_000 });
+  await send("tides.zip", { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
+  await expect(page.getByRole("status")).toHaveText("2 packs", { timeout: 10_000 });
 });
 
 test("files that are dropped show while they are sent, and each of them comes", async ({ page, grooverr }) => {
