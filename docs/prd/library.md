@@ -40,7 +40,7 @@ design:
 - A song that is in several packs → one line in Grooverr, with its packs. In the game, it is in each of them.
 - Open a song → its copies in other packs show, each with its levels. A level that the open song has too, with the same steps, is faint. Another sync or other music is named. A press
   opens the copy. It compares the levels of the kind that is open, such as singles.
-- Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
+- Select songs or charts in a search or in an open pack, one by one or all → they can be put on a playlist at once. So can all songs that a filter finds, such as "on no list".
 - Refresh the library → it starts at once, and the page shows the progress.
 - Grooverr reads the library or a site by itself → a sign in the top bar of each page says so. A press says what it reads, how far it is, and what it did before.
 - Open "Background work" → what Grooverr did by itself in the last 30 days: when, how long, how many songs are new, changed or gone, and what failed.
@@ -285,6 +285,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 69. **AC-69** A disk of 8 GB gives a health issue below 0.8 GB free, and one of 22 TB below 10 GB. The issue leads to the largest packs. _Check: unit test, page flow._
 70. **AC-70** A song is in two packs, and one has a level more → each shows the other with its levels, and a press opens it at the same chart. A song without copies shows nothing for
     this. _Check: unit test, page flow._
+71. **AC-71** A person selects songs of a search, all songs of a pack, or charts, and puts them on a playlist → it has their songs, each once. _Check: page flow._
+72. **AC-72** A search finds more songs than are loaded → the box in the heading selects all of them, and another search starts an empty selection. _Check: page flow._
 
 ## Boundaries
 

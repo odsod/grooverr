@@ -28,9 +28,9 @@ import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
+import { SelectSongs } from "@/selection/select-songs";
 import { CLOSED } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
-import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 type SearchResultsProps = {
@@ -145,7 +145,7 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
         <PackList packs={packs.slice(0, FEW)} onOpen={(pack) => onChange({ show: "packs", pack, ...CLOSED })} />
       </Few>
       <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
-        <SongTable name="Songs" songs={page.songs} open={search} onOpen={onChange} withPack levels={search} />
+        <SelectSongs name="Songs" songs={page.songs} open={search} onOpen={onChange} withPack levels={search} />
       </Few>
     </ListBox>
   );

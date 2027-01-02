@@ -18,9 +18,9 @@ import { LibraryMenu } from "@/library/library-menu";
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { useIsEditor } from "@/playlists/use-can-change";
+import { SelectSongs } from "@/selection/select-songs";
 import { CLOSED, type Opened, type OpenSearch } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
-import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 import { PackSync } from "@/sync/pack-sync";
 import { usePack } from "@/sync/use-sync";
@@ -101,7 +101,7 @@ function PackSongs({ pack, opened, onOpen }: Pick<LibraryPackProps, "pack" | "op
   // As high as the songs will be, so that nothing jumps when they come.
   if (!songs)
     return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
-  return <SongTable name={`Songs of ${pack.displayName}`} songs={songs} open={opened} onOpen={onOpen} />;
+  return <SelectSongs name={`Songs of ${pack.displayName}`} songs={songs} open={opened} onOpen={onOpen} />;
 }
 
 type PackHeadProps = Pick<LibraryPackProps, "pack" | "publication"> & { onDeleted: () => void };

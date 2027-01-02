@@ -1,14 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { FlexRender, type ReactTable, type Row, type RowData } from "@tanstack/react-table";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, ListChecksIcon } from "lucide-react";
 import { type ComponentProps, type CSSProperties, Fragment, type ReactNode, type Ref } from "react";
 
 import { OPEN } from "@/components/row";
 import { ColumnMenu, type ColumnMenuProps } from "@/components/table/column-menu";
 import type { Features } from "@/components/table/features";
+import { SelectBox } from "@/components/table/select-box";
 import type { TableLayout } from "@/components/table/use-columns";
+import { Button } from "@/components/ui/button";
 import type { DiscoverSearch } from "@/discover/search";
+import type { Selection } from "@/selection/use-selection";
 
 /**
  * Around the heading and the rows. The `ref` of the first one is `measure` of `useColumns`. Its parts are blocks, and the rows
@@ -35,11 +38,14 @@ type TableHeadingProps<T extends RowData> = {
   menu: ColumnMenuProps;
   /** The rows open below themselves, and have a sign for it. */
   expands?: boolean;
+  /** Which rows are selected. Not set if this table cannot select. */
+  selection?: Selection | undefined;
   className?: string;
 };
 
 /** The names of the columns. A press sorts by one, and one more turns the order around. */
-export function TableHeading<T extends RowData>({ table, layout, menu, expands, className }: TableHeadingProps<T>) {
+export function TableHeading<T extends RowData>(props: TableHeadingProps<T>) {
+  const { table, layout, menu, expands, selection, className } = props;
   const headers = table.getFlatHeaders();
   return (
     <thead className={cn("block", className)}>
@@ -51,6 +57,18 @@ export function TableHeading<T extends RowData>({ table, layout, menu, expands, 
         )}
         style={layout.actions > 0 ? { paddingRight: `${layout.actions + 1.5}rem` } : undefined}
       >
+        {selection?.chosen && (
+          <th className="shrink-0 p-0">
+            <SelectBox
+              aria-label="Select all"
+              title={selection.whyNotAll ?? "Select all"}
+              disabled={selection.whyNotAll !== undefined}
+              checked={selection.isAll}
+              isSome={selection.chosen.size > 0 && !selection.isAll}
+              onChange={selection.onAll}
+            />
+          </th>
+        )}
         {headers.map((header) => {
           const { column } = header;
           const { meta } = column.columnDef;
@@ -87,7 +105,20 @@ export function TableHeading<T extends RowData>({ table, layout, menu, expands, 
             </th>
           );
         })}
-        <th className="absolute right-2 p-0 font-normal">
+        <th className="absolute right-2 flex gap-1 p-0 font-normal">
+          {selection && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Select"
+              title="Select many"
+              aria-pressed={selection.chosen !== undefined}
+              className="size-7 text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary"
+              onClick={selection.onSwitch}
+            >
+              <ListChecksIcon />
+            </Button>
+          )}
           <ColumnMenu {...menu} />
         </th>
       </tr>
@@ -105,6 +136,8 @@ type TableRowProps<T extends RowData> = {
   link?: DiscoverSearch;
   /** It opens below itself, and not in a panel. */
   expands?: boolean;
+  /** While rows are selected: if this one is, and a press on it in the place of `onPress`. */
+  select?: { isOn: boolean; onPress: () => void } | undefined;
   /** Nothing wraps: the name and the line below it are cut, so that the rows are as high as each other. */
   isFixed?: boolean;
   /** The buttons at the end. */
@@ -123,6 +156,7 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
     onPress,
     link,
     expands = false,
+    select,
     isFixed = false,
     actions,
     className,
@@ -141,13 +175,20 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
         // On a phone, the buttons go below a name that needs the room.
         !isFixed && layout.isNarrow && "flex-wrap gap-2",
         isOpen && !expands && "bg-accent text-accent-foreground shadow-glow outline-2 -outline-offset-2 outline-ring",
-        !isOpen && "hover:bg-muted",
+        select?.isOn && "bg-accent text-accent-foreground",
+        !isOpen && !select?.isOn && "hover:bg-muted",
         className,
       )}
     >
       {expands && (
         <td className="shrink-0 p-0">
           <ChevronRightIcon className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
+        </td>
+      )}
+      {select && (
+        // Above the press on the row, which does the same.
+        <td className="relative z-1 shrink-0 p-0">
+          <SelectBox aria-label={`Select ${nameOf(row)}`} checked={select.isOn} onChange={select.onPress} />
         </td>
       )}
       {row.getVisibleCells().map((cell) => {
@@ -161,7 +202,7 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
           );
         return (
           <td key={cell.id} className={cn(place.className, !isFixed && "min-w-36")}>
-            <Press link={link} aria-expanded={expands ? isOpen : undefined} onClick={onPress}>
+            <Press link={link} aria-expanded={expands ? isOpen : undefined} onClick={select ? select.onPress : onPress}>
               {/* Many names in a series start the same, so a phone shows two lines. */}
               <span
                 className={cn(
@@ -228,6 +269,12 @@ function Press({ link, children, ...props }: PressProps) {
       {children}
     </button>
   );
+}
+
+function nameOf<T extends RowData>(row: Row<Features, T>): string {
+  const name = row.getAllCells().find(({ column }) => column.columnDef.meta?.isName);
+  const value = name?.getValue();
+  return typeof value === "string" ? value : "";
 }
 
 /** What is below the name: that of the name itself, and then that of each column without room. */

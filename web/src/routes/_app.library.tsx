@@ -7,7 +7,7 @@ import {
   SlidersHorizontalIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
@@ -22,6 +22,7 @@ import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/searc
 import { SearchResults } from "@/library/search-results";
 import { ofStyle, useLibrary } from "@/library/use-library";
 import { useIsEditor } from "@/playlists/use-can-change";
+import { BarPlace } from "@/selection/bar-place";
 import { shortcuts } from "@/shortcuts";
 import { CLOSED } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
@@ -39,6 +40,8 @@ function Library() {
   const groups = library && ofStyle(library, stepsType);
   const canOrder = useIsEditor() && library?.some(({ path }) => path !== "");
   const { closed, close, toggle } = useClosed("closed-series");
+
+  const [barPlace, setBarPlace] = useState<HTMLElement | null>(null);
 
   const isSearching = isSearch(search);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -122,10 +125,13 @@ function Library() {
       {library && library.length > 0 && count === 0 && (
         <Notice title={`No packs with ${name.toLowerCase()}`}>Choose the other style above.</Notice>
       )}
-      {groups && count > 0 && isSearching && <SearchResults groups={groups} search={search} onChange={change} />}
-      {groups && count > 0 && !isSearching && (
-        <PackTree groups={groups} closed={closed} onToggle={toggle} open={search} onChange={change} />
-      )}
+      <BarPlace value={barPlace}>
+        {groups && count > 0 && isSearching && <SearchResults groups={groups} search={search} onChange={change} />}
+        {groups && count > 0 && !isSearching && (
+          <PackTree groups={groups} closed={closed} onToggle={toggle} open={search} onChange={change} />
+        )}
+      </BarPlace>
+      <div ref={setBarPlace} className="empty:hidden" />
     </Page>
   );
 }

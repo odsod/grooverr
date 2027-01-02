@@ -5,8 +5,9 @@ import { moreOf } from "@/discover/listed";
 import { NothingFits } from "@/library/nothing-fits";
 import type { LibrarySearch, SongSearch } from "@/library/search";
 import { useFoundSongs } from "@/library/use-found-songs";
+import { allPagesOf } from "@/selection/all-pages-of";
+import { SelectSongs } from "@/selection/select-songs";
 import type { Opened } from "@/songs/open-search";
-import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
 
 const SONGS_AT_ONCE = 100;
@@ -29,7 +30,16 @@ export function SongResults({ search, onChange, onOpen }: SongResultsProps) {
       {list.data && songs.length === 0 && <NothingFits title="No songs" search={search} onChange={onChange} />}
       {songs.length > 0 && (
         <ListBox>
-          <SongTable name="Songs" songs={songs} open={search} onOpen={onOpen} withPack levels={search} />
+          <SelectSongs
+            name="Songs"
+            songs={songs}
+            total={list.data?.pages.at(-1)?.totalSize ?? 0}
+            loadAll={async () => (await allPagesOf(list))?.flatMap((page) => page.songs.map(({ song }) => song.path))}
+            open={search}
+            onOpen={onOpen}
+            withPack
+            levels={search}
+          />
           {list.hasNextPage && (
             <Button
               variant="ghost"

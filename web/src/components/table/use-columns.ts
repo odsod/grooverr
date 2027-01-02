@@ -6,9 +6,14 @@ import type { ColumnMenuProps } from "@/components/table/column-menu";
 import { type Features, features } from "@/components/table/features";
 import { fit } from "@/components/table/fit";
 import { toOrderBy, toSorting } from "@/components/table/order-by";
+import type { Selection } from "@/selection/use-selection";
 
 /** In rem, for the button of the menu, if the rows have no buttons at their end. */
 const MENU = 1.75;
+/** In rem, for the button beside it that lets a person select rows. */
+const SELECT = 2;
+/** In rem, for the box at the start of each row and the gap after it. */
+const BOX = 2;
 
 type ColumnsOptions<T extends RowData> = {
   /** Which rows these are, such as `packs`. Each kind has one choice of columns, in all places that show it. */
@@ -21,6 +26,8 @@ type ColumnsOptions<T extends RowData> = {
   getRowId: (row: T) => string;
   /** In rem, for the buttons at the end of each row. */
   actions: number;
+  /** Which rows are selected. Not set if this table cannot select. */
+  selection?: Selection | undefined;
   /** The `order_by` of the list. */
   orderBy?: string | undefined;
   /** Not set if the headings do not sort. */
@@ -40,8 +47,10 @@ export type TableLayout = {
 
 /** A table with the columns that a person wants and that have room. `measure` is the `ref` of its `Table`. */
 export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
-  const { kind, columns, missing = [], rows, getRowId, orderBy, onOrderBy } = options;
-  const { room, measure } = useRoom();
+  const { kind, columns, missing = [], rows, getRowId, selection, orderBy, onOrderBy } = options;
+  const { room: whole, measure } = useRoom();
+  const room = selection?.chosen ? whole - BOX : whole;
+  const buttons = selection ? MENU + SELECT : MENU;
   const { choice, setChoice } = useChoice(kind);
   const sorting = useMemo(() => toSorting(orderBy), [orderBy]);
   const sortedBy = sorting[0]?.id;
@@ -64,8 +73,8 @@ export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
       id === sortedBy || (choice.shown[id] ?? isOnAtFirst);
     const wanted = [...all.filter(({ stays }) => stays), ...optional.filter(isOn)];
     const narrow = fit(wanted, { room, actions: options.actions, sortedBy });
-    // On a phone, the button of the menu is above what is there, and takes no room.
-    const end = narrow.isNarrow ? options.actions : Math.max(options.actions, MENU);
+    // On a phone, the buttons of the heading are above what is there, and take no room.
+    const end = narrow.isNarrow ? options.actions : Math.max(options.actions, buttons);
     const found = narrow.isNarrow ? narrow : fit(wanted, { room, actions: end, sortedBy });
     const shown = new Set(wanted.map(({ id }) => id).filter((id) => !found.withoutRoom.includes(id)));
     return {
@@ -81,7 +90,7 @@ export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
       withoutRoom: found.withoutRoom,
       columnVisibility: Object.fromEntries(columns.map(({ id = "" }) => [id, shown.has(id)])),
     };
-  }, [columns, without, choice, room, options.actions, sortedBy]);
+  }, [columns, without, choice, room, buttons, options.actions, sortedBy]);
 
   const table = useTable({
     features,

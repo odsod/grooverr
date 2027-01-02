@@ -5,6 +5,7 @@ import { CHART_COLUMNS, ChartRow } from "@/charts/chart-row";
 import { Table, TableHeading } from "@/components/table/table";
 import { useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { Selection } from "@/selection/use-selection";
 
 /** In pixels. The list needs them before it draws a row. */
 const ROW_HEIGHT = 48;
@@ -26,12 +27,15 @@ type ChartListProps = {
   onSort?: (sort: string) => void;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onOpen: (chart: Chart) => void;
+  /** Which charts are selected. Not set if this list cannot select. */
+  selection?: Selection;
   /** Asks for the next charts. Not there while they come, or if there are no more. */
   onMore: (() => void) | undefined;
 };
 
 /** Many charts. Only those that show are in the page, so that the length of the list does not matter. */
-export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, onOpen, onMore }: ChartListProps) {
+export function ChartList(props: ChartListProps) {
+  const { charts, total, open, hearts, sort, onSort, onHeart, onOpen, selection, onMore } = props;
   const scroller = useRef<HTMLDivElement>(null);
   const { table, layout, menu, measure } = useColumns({
     kind: "charts",
@@ -39,6 +43,7 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
     rows: charts,
     getRowId: ({ path }) => path,
     actions: 2.25,
+    selection,
     orderBy: sort,
     onOrderBy: onSort,
   });
@@ -71,7 +76,13 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border bg-card text-card-foreground"
     >
       <Table ref={measure} aria-label="Charts" aria-rowcount={total + 1}>
-        <TableHeading table={table} layout={layout} menu={menu} className="sticky top-0 z-10 bg-card" />
+        <TableHeading
+          table={table}
+          layout={layout}
+          menu={menu}
+          selection={selection}
+          className="sticky top-0 z-10 bg-card"
+        />
         <tbody className="relative block" style={{ height: rows.getTotalSize() }}>
           {items.map(({ index, start }) => {
             const line = lines[index];
@@ -94,6 +105,8 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
                 row={line}
                 layout={layout}
                 isOpen={line.id === open}
+                isSelected={selection?.chosen?.has(line.id)}
+                onSelect={selection?.onSelect}
                 heart={hearts?.has(line.id) ?? false}
                 onHeart={onHeart}
                 onOpen={onOpen}

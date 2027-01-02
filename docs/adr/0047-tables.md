@@ -22,7 +22,7 @@ date: 2027-01-01
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | A column           | Says what it is called, its width, its side, its cell, and its few words for a narrow row       |
 | `useColumns`       | The table of TanStack, with the choice of the person and the room as its state                  |
-| `TableHeading`     | The names of the columns, the sorting, and the menu of the columns                              |
+| `TableHeading`     | The names of the columns, the sorting, the menu of the columns, and "Select"                    |
 | `TableRow`         | The cells in line with the heading, the press on the row, the open row, the line below the name |
 | The list around it | Groups, folding, what opens below a row, pages, and drawing only the rows that show             |
 
@@ -52,6 +52,7 @@ date: 2027-01-01
 - **A number that a thing has many of,** such as the peak of each chart of a song, is the range with a bar for each difficulty. One
   number, such as the highest, would hide the rest.
 - **Buttons such as "Get" and the heart are last, and always show.** They are no facts to compare.
+- **The box that selects a row is first,** and is there only while a person selects ([ADR-0033](0033-places-and-patterns.md#many-songs-at-once)). `useColumns` takes its room away from the columns.
 - A column that depends on a site that is off is not there, also not in the menu. The choice stays, and holds again when the site is on.
 - **The column that a list is sorted by always shows,** because else nobody sees why the order is so.
 

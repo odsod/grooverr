@@ -13,6 +13,10 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { NothingFits } from "@/library/nothing-fits";
 import { chartFilter, type LibrarySearch, type SongSearch } from "@/library/search";
 import { usePreviewList } from "@/preview/use-preview-list";
+import { allPagesOf } from "@/selection/all-pages-of";
+import { lineOfChart } from "@/selection/lines";
+import { SelectionBar } from "@/selection/selection-bar";
+import { useSelection } from "@/selection/use-selection";
 import { shortcuts } from "@/shortcuts";
 import type { Opened } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
@@ -82,6 +86,12 @@ export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsP
     onMore: canLoad ? more : undefined,
   });
 
+  const selection = useSelection({
+    ids: charts.map(({ path }) => path),
+    total,
+    loadAll: async () => (await allPagesOf(list))?.flatMap(({ results }) => results.map(({ path }) => path)),
+  });
+
   const error = heartError ?? list.error;
   return (
     <>
@@ -111,7 +121,15 @@ export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsP
           onSort={onSort}
           onHeart={onHeart}
           onOpen={(chart) => onOpen(openedOf(chart))}
+          selection={selection}
           onMore={canLoad ? more : undefined}
+        />
+      )}
+      {selection.chosen && (
+        <SelectionBar
+          lines={charts.filter(({ path }) => selection.chosen?.has(path)).map(lineOfChart)}
+          what="chart"
+          onEnd={selection.onSwitch}
         />
       )}
     </>
