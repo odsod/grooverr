@@ -12,6 +12,7 @@ design:
   - ../adr/0049-signs-in-the-top-bar.md
   - ../adr/0050-jobs.md
   - ../adr/0055-search.md
+  - ../adr/0056-videos.md
 ---
 
 # PRD: Library
@@ -83,6 +84,14 @@ design:
   counts in the range and has no bar.
 - The format and the bitrate of the music, and the format of the simfile, are three columns of the songs, and do not show at first.
 - There is no room for all columns → the last ones go to the line below the name, as a few words.
+
+### Videos
+
+- Some songs have a video behind the arrows. An Admin chooses if new downloads keep these videos. They do at first. To change it deletes nothing.
+- "Delete videos from the disk" → it says how many there are and how much space they take, and that only a new download brings them back. After a yes, they are gone for
+  everybody, and the game shows the still picture of each song.
+- A video stays if it is the banner or the only background, or if the song has a script.
+- The page says that this is about space on the disk, and that the game has its own option to hide videos.
 
 ### Corrections
 
@@ -292,6 +301,10 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 72. **AC-72** A search finds more songs than are loaded → the box in the heading selects all of them, and another search starts an empty selection. _Check: page flow._
 73. **AC-73** `hardcore`, `hard-core` and `hard core` find the same packs, songs and charts. A song with that name comes first, and one that has it only in the artist or the pack comes last. _Check: unit test, system test, page flow._
 74. **AC-74** One call finds what has one of several words. _Check: system test._
+75. **AC-75** New downloads keep no videos → a pack comes with all its other files, the same as published, and the videos of packs that are there stay. _Check: system test._
+76. **AC-76** An Admin deletes the videos on the page → it first says how many and how much, then these are gone, and the library says 0. An Editor sees no button. _Check: system test, page flow._
+77. **AC-77** A video that is the banner, one in a song without a still picture, and one in a song with a script → each stays. _Check: system test._
+78. **AC-78** The videos are deleted → DeadSync reads the same songs and charts, each with its still picture. _Check: system test._
 
 ## Boundaries
 
