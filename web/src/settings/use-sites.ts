@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { LARGEST_PAGE } from "@/api/all-pages";
 import { isReadAgain } from "@/api/from-sites";
 import { change } from "@/api/message";
+import { showAtOnce } from "@/api/show-at-once";
 import { type Site, SiteSchema } from "@/gen/api/grooverr/v1/site_pb";
 import { SiteService } from "@/gen/api/grooverr/v1/site_service_pb";
 
@@ -48,10 +49,8 @@ export function useSiteChanges() {
   const client = useClient();
   const queryClient = useQueryClient();
   /** Shows a change before the server has answered. */
-  const show = async (next: (sites: Site[]) => Site[]) => {
-    await queryClient.cancelQueries({ queryKey: SITES });
-    queryClient.setQueryData<Site[]>(SITES, (sites) => sites && next(sites));
-  };
+  const show = (next: (sites: Site[]) => Site[]) =>
+    showAtOnce<Site[]>(queryClient, SITES, (sites) => sites && next(sites));
   const onSettled = async () => {
     // What Discover shows comes from the sites that are on, in their order.
     invalidateFound(queryClient);

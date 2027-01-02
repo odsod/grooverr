@@ -102,6 +102,8 @@ flowchart LR
 
 - **Do it, and offer an undo.** A question comes only before what cannot be taken back.
 - **A change shows at once,** before the server has answered. If it fails, the old state comes back with the reason.
+- **Changes happen in the order in which a person makes them,** each on top of the one before. So a page shows a change before the next press, and
+  the calls go one after the other. If somebody else changed the same list meanwhile, the change is refused, and the page shows the list as it is now.
 - **The main thing of a page stays for a role that cannot do it,** such as "Get" in Discover. It cannot be pressed, and the page says who can. People come for it, so they
   must know whom to ask.
 - **Tools to edit are not there for a role that cannot use them,** such as "Edit" on a course, and "Order series". They would only be in the way, and a phone does not show why

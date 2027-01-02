@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { change } from "@/api/message";
+import { showAtOnce } from "@/api/show-at-once";
 import { useKeptError } from "@/api/use-kept-error";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { type Playlist, type Playlist_Section, PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
@@ -103,10 +104,9 @@ export function useWritePlaylist(path: string) {
       const etag = queryClient.getQueryData<Playlist>(key)?.etag ?? "";
       return client.updatePlaylist({ path, playlist: { etag, sections } });
     },
-    onMutate: async (sections) => {
-      await queryClient.cancelQueries({ queryKey: key });
+    onMutate: (sections) => {
       const songCount = sections.reduce((sum, { entries }) => sum + entries.length, 0);
-      queryClient.setQueryData<Playlist>(key, (old) => old && change(PlaylistSchema, old, { sections, songCount }));
+      showAtOnce<Playlist>(queryClient, key, (old) => old && change(PlaylistSchema, old, { sections, songCount }));
     },
     // Only the `etag`, because a newer change can show already.
     onSuccess: ({ etag }) =>
@@ -149,15 +149,13 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
             requests: [song, ...copySongs].map((each) => ({ path: playlist, song: each })),
           }),
     // The mark shows at once. If the call fails, the next answer of the server takes it back.
-    onMutate: async ({ playlist, on }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      queryClient.setQueryData<Set<string>>(key, (old) => {
+    onMutate: ({ playlist, on }) =>
+      showAtOnce<Set<string>>(queryClient, key, (old) => {
         const next = new Set(old);
         if (on) next.add(playlist);
         else next.delete(playlist);
         return next;
-      });
-    },
+      }),
     onError: (failure, { playlist }) => onFailed(playlist, failure),
     onSuccess: (_, { playlist }) => onWorked(playlist),
     // Nothing waits for these reads, or a slow one would hold back the next change.

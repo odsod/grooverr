@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
 import { quote } from "@/api/filter";
+import { showAtOnce } from "@/api/show-at-once";
 import { useKeptError } from "@/api/use-kept-error";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
 
@@ -44,15 +45,13 @@ export function useHearts() {
       else await client.deleteFavorite({ path: `players/me/favorites/chart-${chart.slice("charts/".length)}` });
     },
     // The heart shows at once. If the call fails, the next answer of the server takes it back.
-    onMutate: async ({ chart, on }) => {
-      await queryClient.cancelQueries({ queryKey: KEY });
-      queryClient.setQueryData<Set<string>>(KEY, (old) => {
+    onMutate: ({ chart, on }) =>
+      showAtOnce<Set<string>>(queryClient, KEY, (old) => {
         const next = new Set(old);
         if (on) next.add(chart);
         else next.delete(chart);
         return next;
-      });
-    },
+      }),
     onError: (failure, { chart }) => onFailed(chart, failure),
     onSuccess: (_, { chart }) => onWorked(chart),
     // Nothing waits for these reads, or a slow one would hold back the next change.
