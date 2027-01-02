@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { HeadingIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useUndo } from "@/api/use-undo";
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
 import { TableSection } from "@/components/list-section";
@@ -10,7 +11,7 @@ import { ListBox, Loading, Page } from "@/components/page";
 import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
 import { UndoBar } from "@/components/undo-bar";
-import type { Playlist_Section, Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
+import type { Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
 import { LineEditor, NEW_HEADING } from "@/playlists/line-editor";
 import { type Line, toLines, toSections } from "@/playlists/lines";
 import { PlaylistMenu } from "@/playlists/playlist-menu";
@@ -56,12 +57,9 @@ function PlaylistOf({ path }: { path: string }) {
 
   const write = useWritePlaylist(path);
   const canChange = useCanChange();
-  const [undo, setUndo] = useState<{ what: string; before: Playlist_Section[] }>();
+  const { change, undo } = useUndo({ list: sections, etag: playlist.data?.etag, write });
   const lines = toLines(sections);
-  const change = (next: Line[], what: string) => {
-    setUndo({ what, before: sections });
-    write.mutate(toSections(next));
-  };
+  const changeLines = (next: Line[], what: string) => change(toSections(next), what);
 
   const showEntry = ({ displayName, line }: Playlist_Section_Entry, index: number) => {
     const song = found.get(line.value ?? "");
@@ -72,8 +70,6 @@ function PlaylistOf({ path }: { path: string }) {
       </tr>
     );
   };
-  // Only while the playlist is as the last change left it. Else it would also take back what somebody else did.
-  const canUndo = write.isPending || (write.isSuccess && write.data.etag === playlist.data?.etag);
   const error = write.error ?? playlist.error ?? songs.error;
   const isReady = playlist.data && songs.data;
   return (
@@ -90,7 +86,7 @@ function PlaylistOf({ path }: { path: string }) {
                 <Button
                   variant="outline"
                   onClick={() =>
-                    change([{ id: "new", type: "heading", name: NEW_HEADING }, ...lines], "Added a heading")
+                    changeLines([{ id: "new", type: "heading", name: NEW_HEADING }, ...lines], "Added a heading")
                   }
                 >
                   <HeadingIcon />
@@ -115,7 +111,7 @@ function PlaylistOf({ path }: { path: string }) {
       )}
       {isReady && lines.length > 0 && isEditing && (
         <ListBox>
-          <LineEditor lines={lines} onChange={change} />
+          <LineEditor lines={lines} onChange={changeLines} />
         </ListBox>
       )}
       {isReady && lines.length > 0 && !isEditing && (
@@ -131,15 +127,7 @@ function PlaylistOf({ path }: { path: string }) {
           </Table>
         </ListBox>
       )}
-      {undo && canUndo && (
-        <UndoBar
-          what={undo.what}
-          onUndo={() => {
-            write.mutate(undo.before);
-            setUndo(undefined);
-          }}
-        />
-      )}
+      {undo && <UndoBar {...undo} />}
     </Page>
   );
 }

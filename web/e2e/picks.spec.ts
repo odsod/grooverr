@@ -351,6 +351,46 @@ test("AC-8: a Member changes a playlist for everybody, and sees no tools for cou
   await expect(page.getByText("No songs yet")).toBeVisible();
 });
 
+for (const kind of ["playlist", "course"]) {
+  test(`two quick changes of a ${kind} both stay, and the undo takes back the last one`, async ({ page, grooverr }) => {
+    await grooverr.setUp();
+    const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
+    const entries = ["Paper Comet", "Neon Harbor", "Glass Runner"].map((name) => ({ song: find(songs, name).path }));
+    const isCourse = kind === "course";
+    const made = isCourse
+      ? { course: { displayName: "Quick", entries: entries.map((each) => ({ ...each, difficulty: "HARD" })) } }
+      : { playlist: { displayName: "Quick", sections: [{ entries }] } };
+    const service = isCourse ? "CourseService" : "PlaylistService";
+    const { path } = await grooverr.call(`${service}/Create${isCourse ? "Course" : "Playlist"}`, made);
+    const saved = async () => {
+      const answer = JSON.stringify(await grooverr.call(`${service}/Get${isCourse ? "Course" : "Playlist"}`, { path }));
+      return ["Paper Comet", "Neon Harbor", "Glass Runner"].filter((name) => answer.includes(name));
+    };
+    await page.goto(`/picks/${String(path)}`);
+    await logIn(page);
+    await page.getByRole("button", { name: "Edit" }).click();
+    await expect(page.getByRole("button", { name: "Remove Paper Comet" })).toBeVisible();
+    // The second press is the next thing that the browser does, before any timer.
+    await page.evaluate(
+      async (names) => {
+        const next = new MessageChannel();
+        next.port1.start();
+        for (const name of names) {
+          document.querySelector<HTMLElement>(`[aria-label="Remove ${name}"]`)?.click();
+          const isNext = new Promise((resolve) => next.port1.addEventListener("message", resolve, { once: true }));
+          next.port2.postMessage("");
+          await isNext;
+        }
+      },
+      ["Paper Comet", "Neon Harbor"],
+    );
+    await expect.poll(saved).toEqual(["Glass Runner"]);
+    await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(saved).toEqual(["Neon Harbor", "Glass Runner"]);
+  });
+}
+
 test("the undo goes away when somebody else changed the playlist", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await addPicks(grooverr);

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PencilIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useUndo } from "@/api/use-undo";
 import { OpenChart } from "@/charts/open-chart";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
@@ -14,7 +15,6 @@ import { NewSurprise } from "@/courses/new-surprise";
 import { StageBars, StageTable } from "@/courses/stage-table";
 import { sumUp, toRows } from "@/courses/stages";
 import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
-import type { Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
 import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
@@ -44,13 +44,7 @@ function CourseOf({ path }: { path: string }) {
   const write = useWriteEntries(path);
   const [isEditing, setIsEditing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const [undo, setUndo] = useState<{ what: string; before: Course_Entry[] }>();
-  const changeEntries = (next: Course_Entry[], what: string) => {
-    setUndo({ what, before: entries });
-    write.mutate(next);
-  };
-  // Only while the course is as the last change left it. Else it would also take back what somebody else did.
-  const canUndo = write.isPending || (write.isSuccess && write.data.etag === course.data?.etag);
+  const { change, undo } = useUndo({ list: entries, etag: course.data?.etag, write });
   const error = write.error ?? course.error ?? charts.error;
   const isReady = course.data && !charts.isLoading && !charts.isLoadingError;
   return (
@@ -91,27 +85,19 @@ function CourseOf({ path }: { path: string }) {
           <StageBars rows={rows} />
           <ListBox>
             {isEditing ? (
-              <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={changeEntries} />
+              <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={change} />
             ) : (
               <StageTable stages={rows} open={opened.chart} onOpen={open} />
             )}
           </ListBox>
         </>
       )}
-      {undo && canUndo && (
-        <UndoBar
-          what={undo.what}
-          onUndo={() => {
-            write.mutate(undo.before);
-            setUndo(undefined);
-          }}
-        />
-      )}
+      {undo && <UndoBar {...undo} />}
       <Dialog open={isAdding} onOpenChange={setIsAdding}>
         <NewSurprise
           onAdd={(entry) => {
             setIsAdding(false);
-            changeEntries([...entries, entry], "Added a surprise at the end");
+            change([...entries, entry], "Added a surprise at the end");
           }}
         />
       </Dialog>

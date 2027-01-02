@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { change } from "@/api/message";
+import { showAtOnce } from "@/api/show-at-once";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { type Course, type Course_Entry, type Course_EntrySchema, CourseSchema } from "@/gen/api/grooverr/v1/course_pb";
 import { CourseService } from "@/gen/api/grooverr/v1/course_service_pb";
@@ -131,10 +132,7 @@ export function useWriteEntries(path: string) {
     ...IN_ORDER,
     mutationFn: (entries: Course_Entry[]) =>
       client.updateCourse({ path, course: { etag: etagOf(queryClient, path), entries } }),
-    onMutate: async (entries) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      queryClient.setQueryData<Course>(key, (old) => old && change(CourseSchema, old, { entries }));
-    },
+    onMutate: (entries) => showAtOnce<Course>(queryClient, key, (old) => old && change(CourseSchema, old, { entries })),
     onSuccess: (answer) => keepAnswer(queryClient, answer),
     onSettled: () => readAgain(queryClient),
   });

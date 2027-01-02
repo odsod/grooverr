@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2027-01-01
+updated: 2027-01-02
 design:
   - ../adr/0005-player-data.md
   - ../adr/0006-file-sync-is-external.md
@@ -132,6 +132,7 @@ design:
 22. **AC-22** A play that only a site has shows when the site received it, and is never shown as danced at that time. _Check: system test and page flow._
 23. **AC-23** A play of a course has its name, also if the game has the courses in another folder or on Windows. After the course is
     deleted, the play is still there. _Check: system test._
+24. **AC-24** Two quick changes of a playlist or a course both stay, and the undo takes back only the last one. _Check: page flow._
 
 ## Boundaries
 
