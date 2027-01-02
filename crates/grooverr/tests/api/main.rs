@@ -35,7 +35,7 @@ mod schema;
 mod search;
 mod series_order;
 mod server;
-mod site_players;
+mod site_profiles;
 mod sites;
 mod stats;
 mod structure;

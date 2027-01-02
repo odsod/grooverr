@@ -24,6 +24,18 @@ extend buf.validate.StringRules {
     message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
     expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
   }];
+  // A full path on the server.
+  bool absolute_path = 50006 [(buf.validate.predefined).cel = {
+    id: "string.absolute_path"
+    message: "must be a full path, such as `/data/songs`"
+    expression: "!rule || this.startsWith('/')"
+  }];
+  // A full path on any machine, with Linux, macOS or Windows.
+  bool any_absolute_path = 50007 [(buf.validate.predefined).cel = {
+    id: "string.any_absolute_path"
+    message: "must be a full path, such as `/home/alice/courses` or `C:\\Games\\courses`"
+    expression: "!rule || this.matches('^(/|[A-Za-z]:\\\\\\\\|\\\\\\\\\\\\\\\\)')"
+  }];
   // A day, with no time and no time zone. The later of two is also the later as text.
   bool date = 50005 [(buf.validate.predefined).cel = {
     id: "string.date"

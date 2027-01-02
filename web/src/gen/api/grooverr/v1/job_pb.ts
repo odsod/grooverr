@@ -27,7 +27,7 @@ export const file_grooverr_v1_job: GenFile = /*@__PURE__*/
  * left to do, it failed, or the server stopped.
  *
  * It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
- * RefreshSite or RefreshSitePlayer.
+ * RefreshSite or RefreshSiteProfile.
  * To know if the library or a site is right, look at its own `state`, because a job only says what was done.
  *
  * Not all work is here, so that the list stays short:
@@ -91,7 +91,7 @@ export type Job = Message<"grooverr.v1.Job"> & {
   resource: string;
 
   /**
-   * Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+   * Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
    * such as after a change of a file, or once a day.
    *
    * @generated from field: bool requested = 8;

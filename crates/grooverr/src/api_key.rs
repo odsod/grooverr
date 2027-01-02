@@ -133,6 +133,7 @@ impl ApiKeyService for App {
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ApiKey> {
     Ok(ApiKey {
         path: row.get("path")?,
+        user: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         create_time: row::time(row, "create_time")?.into(),
         display_name: row.get("display_name")?,
         role: row::value(row, "role")?,

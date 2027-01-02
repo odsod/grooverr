@@ -282,7 +282,7 @@ pub struct ListReleasesRequestView<'a> {
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - True or false: `has_preview`.
-    /// - Paths: `pack_release`, `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `site`, `pack_release`, `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -619,7 +619,7 @@ impl ListReleasesRequestOwnedView {
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - True or false: `has_preview`.
-    /// - Paths: `pack_release`, `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `site`, `pack_release`, `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.

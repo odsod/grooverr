@@ -41,6 +41,17 @@ pub fn from_name_and(name: &str, hashed: &str) -> String {
     }
 }
 
+/// The path of the parent of a resource: `users/alice` for `users/alice/api-keys/7` and for `users/alice/access`. Nothing for one that
+/// has none.
+#[must_use]
+pub fn parent(path: &str) -> Option<String> {
+    let parts = path.split('/').collect::<Vec<_>>();
+    // A singleton has only its name, and no ID.
+    let own = if parts.len() % 2 == 0 { 2 } else { 1 };
+    let parent = &parts[..parts.len() - own];
+    (!parent.is_empty()).then(|| parent.join("/"))
+}
+
 /// The SHA-256 of `bytes`, as text.
 #[must_use]
 pub fn sha256(bytes: &[u8]) -> String {
@@ -64,6 +75,19 @@ fn shorten(slug: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_parent_is_the_path_above() {
+        for (path, expected) in [
+            ("users/alice/api-keys/7", Some("users/alice")),
+            ("users/alice/access", Some("users/alice")),
+            ("sites/a/profiles/b/plays/c", Some("sites/a/profiles/b")),
+            ("users/alice", None),
+            ("library", None),
+        ] {
+            assert_eq!(parent(path).as_deref(), expected);
+        }
+    }
 
     #[test]
     fn names_keep_their_ids() {

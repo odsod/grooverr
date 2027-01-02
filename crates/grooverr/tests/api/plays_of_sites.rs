@@ -12,7 +12,7 @@ use crate::support::{
     config,
 };
 
-const ANN: &str = "sites/arrowcloud/players/a44";
+const ANN: &str = "sites/arrowcloud/profiles/a44";
 const HASH: &str = "1111111111111111";
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
@@ -70,8 +70,8 @@ impl Setup {
     async fn link(&self, paths: &[&str]) {
         let request = json!({
             "path": self.player,
-            "player": {"site_players": paths},
-            "update_mask": "sitePlayers",
+            "player": {"site_profiles": paths},
+            "update_mask": "siteProfiles",
         });
         self.server.call("UpdatePlayer", request).await;
         if !paths.is_empty() {
@@ -82,14 +82,14 @@ impl Setup {
     async fn wait_read(&self) {
         let state = async || {
             let player = json!({"path": ANN});
-            self.server.call("GetSitePlayer", player).await["state"].clone()
+            self.server.call("GetSiteProfile", player).await["state"].clone()
         };
         self.server.until(async || state().await == "ACTIVE").await;
     }
 
     async fn refresh(&self) {
         let player = json!({"path": ANN});
-        self.server.call("RefreshSitePlayer", player).await;
+        self.server.call("RefreshSiteProfile", player).await;
         self.wait_read().await;
     }
 

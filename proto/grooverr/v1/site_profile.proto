@@ -9,25 +9,25 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A person on a site, such as ArrowCloud, and what the site shows about them to everybody. It is not a Player, who has a profile of the game
-// here. One person on two sites is two of these.
+// What a site, such as ArrowCloud, shows to everybody about one person. It is not the person: one on two sites has two of these. If they dance here,
+// their Player has it in `site_profiles`. What a game knows about a person is a GameProfile.
 //
 // Grooverr reads the plays of one only if somebody chose them, in one of two ways:
-// - A Player has it in `site_players`: it is the same person, and each play with a result becomes a Play of theirs.
+// - A Player has it in `site_profiles`: it is the same person, and each play with a result becomes a Play of theirs.
 // - It is `monitored`: Discover shows what they play, and the catalogue can be filtered by it, with `played_by()`.
 //
 // Each play is a SitePlay, for both.
 //
 // If neither is so any more, their plays are deleted here. Nobody can make or delete one, because they are on the site.
-message SitePlayer {
+message SiteProfile {
   option (aep.api.resource) = {
-    type: "grooverr.dance/site-player"
-    singular: "site-player"
-    plural: "site-players"
-    pattern: "sites/{site_id}/players/{player_id}"
+    type: "grooverr.dance/site-profile"
+    singular: "site-profile"
+    plural: "site-profiles"
+    pattern: "sites/{site_id}/profiles/{profile_id}"
     parent: "grooverr.dance/site"
   };
-  // The ID is that of the site, and stays when the name changes. Find it with ListSitePlayers.
+  // The ID is that of the site, and stays when the name changes. Find it with ListSiteProfiles.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When a user last changed it. Not set if nobody has.
   google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -42,22 +42,27 @@ message SitePlayer {
     // Never used.
     STATE_UNSPECIFIED = 0;
     // The plays are read for the first time, the newest first, and the old ones are not all here yet.
-    CREATING = 1;
+    INITIALIZING = 1;
     // All plays are read, up to `read_time`.
     ACTIVE = 2;
     // Grooverr looks for new plays. Answers have what was read until now.
     UPDATING = 3;
-    // The site does not have this player any more: `problems` says so. What was read stays until nobody has chosen them.
+    // The site does not have this profile any more: `problems` says so. What was read stays until nobody has chosen them.
     FAILED = 4;
   }
 
   // For `FAILED`: why.
   repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
-    id: "site_player.problems"
+    id: "site_profile.problems"
     message: "`problems` has something if `state` is `FAILED`, and only then"
     expression: "(this.state == 4) == (this.problems.size() > 0)"
   };
+  // Its site.
+  string site = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site"
+  ];
   // The page of the player on the site, for a person to check that it is the right one.
   string page_url = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

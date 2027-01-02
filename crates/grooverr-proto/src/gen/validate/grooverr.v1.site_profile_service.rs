@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for GetSitePlayerRequest {
+impl ::protovalidate_buffa::Validate for GetSiteProfileRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -51,7 +51,7 @@ impl ::protovalidate_buffa::Validate for GetSitePlayerRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::GetSitePlayerRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::GetSiteProfileRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -94,7 +94,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::GetSitePlayerRequestView
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListSitePlayersRequest {
+impl ::protovalidate_buffa::Validate for ListSiteProfilesRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -235,7 +235,7 @@ impl ::protovalidate_buffa::Validate for ListSitePlayersRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListSitePlayersRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListSiteProfilesRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -376,7 +376,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListSitePlayersRequestVi
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListSitePlayersResponse {
+impl ::protovalidate_buffa::Validate for ListSiteProfilesResponse {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -558,7 +558,8 @@ impl ::protovalidate_buffa::Validate for ListSitePlayersResponse {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListSitePlayersResponseView<'_> {
+impl ::protovalidate_buffa::Validate
+for __buffa::view::ListSiteProfilesResponseView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -740,7 +741,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListSitePlayersResponseV
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for UpdateSitePlayerRequest {
+impl ::protovalidate_buffa::Validate for UpdateSiteProfileRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -771,16 +772,16 @@ impl ::protovalidate_buffa::Validate for UpdateSitePlayerRequest {
                     for_key: false,
                 });
         }
-        if !self.site_player.is_set() {
+        if !self.site_profile.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("site_player")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
-                            None, value_type : None, subscript : None, },
+                            Some(::std::borrow::Cow::Borrowed("site_profile")),
+                            field_type : Some(::protovalidate_buffa::FieldType::Message),
+                            key_type : None, value_type : None, subscript : None, },
                         ],
                     },
                     rule: ::protovalidate_buffa::FieldPath {
@@ -797,8 +798,8 @@ impl ::protovalidate_buffa::Validate for UpdateSitePlayerRequest {
                     for_key: false,
                 });
         }
-        if self.site_player.is_set() {
-            if let Some(inner) = self.site_player.as_option() {
+        if self.site_profile.is_set() {
+            if let Some(inner) = self.site_profile.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -823,7 +824,7 @@ impl ::protovalidate_buffa::Validate for UpdateSitePlayerRequest {
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(2i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("site_player")),
+                                                        Some(::std::borrow::Cow::Borrowed("site_profile")),
                                                         field_type :
                                                         Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                         None, value_type : None, subscript : None, },
@@ -907,7 +908,8 @@ impl ::protovalidate_buffa::Validate for UpdateSitePlayerRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::UpdateSitePlayerRequestView<'_> {
+impl ::protovalidate_buffa::Validate
+for __buffa::view::UpdateSiteProfileRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -938,16 +940,16 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdateSitePlayerRequestV
                     for_key: false,
                 });
         }
-        if !self.site_player.is_set() {
+        if !self.site_profile.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("site_player")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
-                            None, value_type : None, subscript : None, },
+                            Some(::std::borrow::Cow::Borrowed("site_profile")),
+                            field_type : Some(::protovalidate_buffa::FieldType::Message),
+                            key_type : None, value_type : None, subscript : None, },
                         ],
                     },
                     rule: ::protovalidate_buffa::FieldPath {
@@ -964,8 +966,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdateSitePlayerRequestV
                     for_key: false,
                 });
         }
-        if self.site_player.is_set() {
-            if let Some(inner) = self.site_player.as_option() {
+        if self.site_profile.is_set() {
+            if let Some(inner) = self.site_profile.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -990,7 +992,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdateSitePlayerRequestV
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(2i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("site_player")),
+                                                        Some(::std::borrow::Cow::Borrowed("site_profile")),
                                                         field_type :
                                                         Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                         None, value_type : None, subscript : None, },
@@ -1074,7 +1076,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdateSitePlayerRequestV
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for RefreshSitePlayerRequest {
+impl ::protovalidate_buffa::Validate for RefreshSiteProfileRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -1118,7 +1120,7 @@ impl ::protovalidate_buffa::Validate for RefreshSitePlayerRequest {
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
 impl ::protovalidate_buffa::Validate
-for __buffa::view::RefreshSitePlayerRequestView<'_> {
+for __buffa::view::RefreshSiteProfileRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

@@ -29,7 +29,7 @@ const ISSUES: &str = "WITH issue(resource, problem) AS (
     SELECT site.path, j.value FROM site, json_each(site.problems) j
     WHERE site.enabled = 1 AND site.state = 'FAILED'
     UNION ALL
-    SELECT site_player.path, j.value FROM site_player, json_each(site_player.problems) j
+    SELECT site_profile.path, j.value FROM site_profile, json_each(site_profile.problems) j
     UNION ALL
     SELECT download.path, j.value FROM download, json_each(download.problems) j
     WHERE download.state = 'FAILED'

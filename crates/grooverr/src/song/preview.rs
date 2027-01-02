@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use grooverr_core::id;
 use grooverr_deadsync::music::skipped_silence;
 use grooverr_deadsync::preview::read_preview;
 use grooverr_proto::v1::{Problem, SongPreview, Steps, problem::Reason};
@@ -50,6 +51,7 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     let steps = read_steps(simfile).await?;
     let music = found.music.map(|music| root.join(music));
     Ok(SongPreview {
+        song: id::parent(&path),
         path: Some(path),
         audio_url: music.is_some().then(|| media::url(&found.path, "audio")),
         sample_offset_seconds: found.sample_offset_seconds,

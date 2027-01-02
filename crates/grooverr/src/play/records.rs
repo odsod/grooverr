@@ -22,7 +22,7 @@ use crate::{
         error::{self, Error},
         row, time,
     },
-    site_player::changed,
+    site_profile::changed,
 };
 
 /// How many charts are done in one transaction, so that others can write in between.
@@ -116,7 +116,7 @@ fn records(conn: &Connection, id: i64, player: &str, hash: &str) -> Result<Vec<F
     }
     let sql = "SELECT site_play.*, 'CHART' AS type, NULL AS play_time, NULL AS fail_offset_seconds, player_link.site
         FROM player_link
-            JOIN site_play ON site_play.player = player_link.site_player
+            JOIN site_play ON site_play.player = player_link.site_profile
             JOIN site ON site.path = player_link.site
         WHERE player_link.player = ? AND site_play.hash = ? AND site_play.judgments IS NOT NULL
         ORDER BY site.priority, site.path";
@@ -239,7 +239,7 @@ pub fn remember_deleted(
     let json = play.judgments.as_option().map(serde_json::to_string);
     let json = json.transpose().map_err(|error| error::internal(&error))?;
     let time = |at: Option<&buffa_types::google::protobuf::Timestamp>| {
-        at.and_then(crate::site_player::text_of)
+        at.and_then(crate::site_profile::text_of)
     };
     let kind = play.r#type.and_then(|kind| kind.as_known());
     let sql = "INSERT INTO deleted_play

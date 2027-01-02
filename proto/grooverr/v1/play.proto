@@ -43,6 +43,11 @@ message Play {
     COURSE = 2;
   }
 
+  // Who played it.
+  string player = 23 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
   // What was played: the one field that belongs to `type`.
   oneof played {
     option (buf.validate.oneof).required = true;
@@ -226,7 +231,7 @@ message Play {
   google.protobuf.Timestamp play_time = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
   bool from_game = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+  // The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_profiles`.
   repeated string sites = 21 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/site",

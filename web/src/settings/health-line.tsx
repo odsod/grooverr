@@ -5,7 +5,7 @@ import { meQuery } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import type { HealthIssue } from "@/gen/api/grooverr/v1/health_issue_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
-import { useLinks } from "@/players/use-site-players";
+import { useLinks } from "@/players/use-site-profiles";
 
 type Words = { title: string; help: string };
 
@@ -61,7 +61,7 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "The disk is almost full",
     help: "Delete packs that nobody plays, or make room in another way. Else downloads fail soon.",
   },
-  [Problem_Reason.SITE_PLAYER_MISSING]: {
+  [Problem_Reason.SITE_PROFILE_MISSING]: {
     title: "A player is not on the site any more",
     help: "Link the new one, or take this one away.",
   },
@@ -94,10 +94,10 @@ export function HealthLine({ issue: { resource, problem } }: { issue: HealthIssu
 }
 
 /** Your own player on a site is on the account page, and that of another person is at their name. */
-function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
+function PlaceOfPlayer({ siteProfile }: { siteProfile: string }) {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: player } = useLinks(me.player);
-  const isMine = player?.sitePlayers.includes(sitePlayer) ?? false;
+  const isMine = player?.siteProfiles.includes(siteProfile) ?? false;
   return (
     <Button asChild variant="outline" className="shrink-0">
       {isMine ? <Link to="/settings/account">Account</Link> : <Link to="/settings/people">People</Link>}
@@ -107,7 +107,7 @@ function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
 
 function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reason }) {
   const [kind] = resource.split("/");
-  if (resource.includes("/players/")) return <PlaceOfPlayer sitePlayer={resource} />;
+  if (resource.includes("/profiles/")) return <PlaceOfPlayer siteProfile={resource} />;
   const link =
     reason === Problem_Reason.STORAGE_LOW ? (
       <Link to="/library" search={{ show: "packs", sort: "-size_bytes" }}>

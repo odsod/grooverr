@@ -45,7 +45,7 @@ export const GetSitePlayRequestSchema: GenMessage<GetSitePlayRequest> = /*@__PUR
  */
 export type ListSitePlaysRequest = Message<"grooverr.v1.ListSitePlaysRequest"> & {
   /**
-   * The player of a site, or `sites/-/players/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
+   * The profile on a site, or `sites/-/profiles/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
    *
    * @generated from field: string parent = 1;
    */
@@ -70,7 +70,7 @@ export type ListSitePlaysRequest = Message<"grooverr.v1.ListSitePlaysRequest"> &
    *
    * Supported:
    * - Text: `display_name`, `artist`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-   * - Paths: `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+   * - Paths: `site_profile`, `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
    * - Names of values: `steps_type`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
    * - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are
    *   not set.
@@ -140,7 +140,7 @@ export const ListSitePlaysResponseSchema: GenMessage<ListSitePlaysResponse> = /*
 
 /**
  * See what people on sites such as ArrowCloud have been playing. It has only those whose plays Grooverr reads: choose them with
- * SitePlayerService. It asks no site. To read new plays now, call RefreshSitePlayer.
+ * SiteProfileService. It asks no site. To read new plays now, call RefreshSiteProfile.
  *
  * @generated from service grooverr.v1.SitePlayService
  */

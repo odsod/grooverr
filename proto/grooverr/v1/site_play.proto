@@ -8,22 +8,27 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/steps_type.proto";
 
-// One play of a chart by a SitePlayer, as the site lists it. Use it to see what somebody has been playing, and to get those songs.
+// One play of a chart by a SiteProfile, as the site lists it. Use it to see what somebody has been playing, and to get those songs.
 //
-// A site recorded it. A Play is what a Player here danced, from the game and from sites. If a Player has the SitePlayer in `site_players`, each of these
+// A site recorded it. A Play is what a Player here danced, from the game and from sites. If a Player has the SiteProfile in `site_profiles`, each of these
 // with a result is also in a Play of theirs.
 message SitePlay {
   option (aep.api.resource) = {
     type: "grooverr.dance/site-play"
     singular: "site-play"
     plural: "site-plays"
-    pattern: "sites/{site_id}/players/{player_id}/plays/{play_id}"
-    parent: "grooverr.dance/site-player"
+    pattern: "sites/{site_id}/profiles/{profile_id}/plays/{play_id}"
+    parent: "grooverr.dance/site-profile"
   };
   // The ID is that of the site.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title of the song, as the site says. Not set if it does not say.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Who played it.
+  string site_profile = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site-profile"
+  ];
   // The artist of the song, as the site says. Not set if it does not say.
   string artist = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.

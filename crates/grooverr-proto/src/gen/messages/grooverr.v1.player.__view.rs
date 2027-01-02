@@ -43,10 +43,10 @@ pub struct PlayerView<'a> {
     /// Field 6: `initials`
     pub initials: ::core::option::Option<&'a str>,
     /// The same person on sites such as ArrowCloud, at most one of each site. Their plays there are among the plays of this player. Find them with
-    /// ListSitePlayers.
+    /// ListSiteProfiles.
     ///
-    /// Field 7: `site_players`
-    pub site_players: ::buffa::RepeatedView<'a, &'a str>,
+    /// Field 7: `site_profiles`
+    pub site_profiles: ::buffa::RepeatedView<'a, &'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for PlayerView<'a> {
@@ -169,7 +169,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayerView<'a> {
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
-                view.site_players.push(__elem);
+                view.site_profiles.push(__elem);
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -219,7 +219,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayerView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             initials: self.initials.map(|s| s.to_string()),
-            site_players: self.site_players.iter().map(|s| s.to_string()).collect(),
+            site_profiles: self.site_profiles.iter().map(|s| s.to_string()).collect(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -264,7 +264,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayerView<'a> {
         if let Some(ref v) = self.initials {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.site_players {
+        for v in &self.site_profiles {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -311,7 +311,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayerView<'a> {
         if let Some(ref v) = self.initials {
             ::buffa::types::put_string_field(6u32, v, buf);
         }
-        for v in &self.site_players {
+        for v in &self.site_profiles {
             ::buffa::types::put_string_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -357,8 +357,8 @@ impl<'__a> ::serde::Serialize for PlayerView<'__a> {
         if let ::core::option::Option::Some(__v) = self.initials {
             __map.serialize_entry("initials", __v)?;
         }
-        if !self.site_players.is_empty() {
-            __map.serialize_entry("sitePlayers", &*self.site_players)?;
+        if !self.site_profiles.is_empty() {
+            __map.serialize_entry("siteProfiles", &*self.site_profiles)?;
         }
         __map.end()
     }
@@ -502,12 +502,12 @@ impl PlayerOwnedView {
         self.0.reborrow().initials
     }
     /// The same person on sites such as ArrowCloud, at most one of each site. Their plays there are among the plays of this player. Find them with
-    /// ListSitePlayers.
+    /// ListSiteProfiles.
     ///
-    /// Field 7: `site_players`
+    /// Field 7: `site_profiles`
     #[must_use]
-    pub fn site_players(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().site_players
+    pub fn site_profiles(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().site_profiles
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<PlayerView<'static>>> for PlayerOwnedView {

@@ -58,7 +58,7 @@ const MODULES: &[&str] = &[
     "course",
     "library",
     "site",
-    "site_player",
+    "site_profile",
     "player",
     "favorite",
     "playlist",

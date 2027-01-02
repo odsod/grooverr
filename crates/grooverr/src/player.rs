@@ -28,8 +28,8 @@ use crate::{
 };
 
 const SELECT: &str = "SELECT player.*, created.create_time,
-    (SELECT json_group_array(site_player ORDER BY site) FROM player_link WHERE player_link.player = player.path)
-        AS site_players
+    (SELECT json_group_array(site_profile ORDER BY site) FROM player_link WHERE player_link.player = player.path)
+        AS site_profiles
     FROM player LEFT JOIN created ON created.path = player.path";
 
 #[expect(
@@ -73,7 +73,7 @@ impl PlayerService for App {
         let player = request.to_owned_message().player;
         let player = player.into_option().expect("required");
         let name = name_of(&player)?;
-        let links = links::fetch(self, &player.site_players).await?;
+        let links = links::fetch(self, &player.site_profiles).await?;
         let lock = self.files.lock().await;
         let wanted = name.clone();
         self.db
@@ -111,8 +111,8 @@ impl PlayerService for App {
         let has = |name| fields.iter().any(|field| field == name);
         let name = has("display_name").then(|| name_of(&new)).transpose()?;
         let initials = has("initials").then_some(new.initials);
-        let links = if has("site_players") {
-            Some(links::fetch(self, &new.site_players).await?)
+        let links = if has("site_profiles") {
+            Some(links::fetch(self, &new.site_profiles).await?)
         } else {
             None
         };
@@ -151,7 +151,7 @@ impl PlayerService for App {
                 };
                 field.to_owned()
             });
-            let fields = fields.chain(linked.then(|| "site_players".to_owned()));
+            let fields = fields.chain(linked.then(|| "site_profiles".to_owned()));
             let player = get(tx, path)?;
             let name = player.display_name.as_deref().unwrap_or_default();
             changes.update(path, name, fields.collect());
@@ -171,7 +171,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Player> {
         display_name: row.get("display_name")?,
         problems: row::problems(row)?,
         initials: row.get("initials")?,
-        site_players: row::json(row, "site_players")?.unwrap_or_default(),
+        site_profiles: row::json(row, "site_profiles")?.unwrap_or_default(),
         ..Player::default()
     })
 }

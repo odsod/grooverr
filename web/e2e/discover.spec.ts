@@ -980,7 +980,7 @@ test("the order keeps the focus, for who changes it with the keyboard", async ({
 test("a search for players that fails says so beside the other kinds", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "");
   await expect(pack(page, "Lantern Nights")).toBeVisible();
-  await page.route("**/grooverr.v1.SitePlayerService/ListSitePlayers", (route) =>
+  await page.route("**/grooverr.v1.SiteProfileService/ListSiteProfiles", (route) =>
     route.fulfill({ status: 400, json: { code: "internal", message: "The site of the players is lost." } }),
   );
   await page.goto("/discover?q=kite");

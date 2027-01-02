@@ -299,7 +299,7 @@ type SongSimfileFormat =
 type ProblemReason =
   | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "SITE_BLOCKED" | "SITE_CHANGED" | "ARCHIVE_REFUSED"
   | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY"
-  | "SITE_PLAYER_MISSING" | "WRONG_DIRECTORY" | "STORAGE_LOW";
+  | "SITE_PROFILE_MISSING" | "WRONG_DIRECTORY" | "STORAGE_LOW";
 
 /** If the steps are in time with the music. */
 type SongSyncMeasurementState =

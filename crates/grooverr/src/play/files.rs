@@ -25,7 +25,7 @@ use crate::{
         time,
         work::blocking,
     },
-    site_player::changed,
+    site_profile::changed,
 };
 
 /// What a play is known by: what was played, and when.

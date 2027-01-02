@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song_preview.proto.
  */
 export const file_grooverr_v1_song_preview: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIpUDCgtTb25nUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAxI3Chdza2lwcGVkX3NpbGVuY2Vfc2Vjb25kcxgGIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAzp7kk94Chtncm9vdmVyci5kYW5jZS9zb25nLXByZXZpZXcSJ3BhY2tzL3twYWNrX2lkfS9zb25ncy97c29uZ19pZH0vcHJldmlldxoMc29uZy1wcmV2aWV3Ig1zb25nLXByZXZpZXdzKhNncm9vdmVyci5kYW5jZS9zb25nYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
+  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIsADCgtTb25nUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSKQoEc29uZxgHIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEDEiEKCWF1ZGlvX3VybBgCIAEoCUIOukgFcgM6AS+KTwMaAQMSNQoVc2FtcGxlX29mZnNldF9zZWNvbmRzGAMgASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEjUKFXNhbXBsZV9sZW5ndGhfc2Vjb25kcxgEIAEoAUIWukgNEgtAASEAAAAAAAAAAIpPAxoBAxIpCgVzdGVwcxgFIAMoCzISLmdyb292ZXJyLnYxLlN0ZXBzQgaKTwMaAQMSNwoXc2tpcHBlZF9zaWxlbmNlX3NlY29uZHMYBiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQM6e5JPeAobZ3Jvb3ZlcnIuZGFuY2Uvc29uZy1wcmV2aWV3EidwYWNrcy97cGFja19pZH0vc29uZ3Mve3NvbmdfaWR9L3ByZXZpZXcaDHNvbmctcHJldmlldyINc29uZy1wcmV2aWV3cyoTZ3Jvb3ZlcnIuZGFuY2Uvc29uZ2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
 
 /**
  * All that is needed to show and play a song: the music and its steps. A song has
@@ -30,6 +30,13 @@ export type SongPreview = Message<"grooverr.v1.SongPreview"> & {
    * @generated from field: string path = 1;
    */
   path: string;
+
+  /**
+   * The song.
+   *
+   * @generated from field: string song = 7;
+   */
+  song: string;
 
   /**
    * The address of the music, as a path on this server.

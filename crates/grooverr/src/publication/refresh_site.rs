@@ -15,7 +15,7 @@ use crate::{
         work::{End, Outcome, Progress},
     },
     site::{self, FetchError, answer},
-    site_player::reading::{self, NextPage},
+    site_profile::reading::{self, NextPage},
 };
 
 /// One list that a site must read.

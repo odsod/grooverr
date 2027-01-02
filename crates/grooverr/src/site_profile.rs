@@ -1,15 +1,15 @@
-//! `SitePlayerService`: the players of sites such as `ArrowCloud`, and whose plays Grooverr reads (ADR-0046).
+//! `SiteProfileService`: the players of sites such as `ArrowCloud`, and whose plays Grooverr reads (ADR-0046).
 
 pub(crate) mod changed;
 pub(crate) mod reading;
 
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::text;
+use grooverr_core::{id, text};
 use grooverr_proto::v1::{
-    GetSitePlayerRequest, ListSitePlayersRequest, ListSitePlayersResponse,
-    RefreshSitePlayerRequest, SitePlayer, SitePlayerService, UpdateSitePlayerRequest,
-    site::Provides, site_player::State,
+    GetSiteProfileRequest, ListSiteProfilesRequest, ListSiteProfilesResponse,
+    RefreshSiteProfileRequest, SiteProfile, SiteProfileService, UpdateSiteProfileRequest,
+    site::Provides, site_profile::State,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -28,20 +28,25 @@ use crate::{
 };
 
 /// Only players that somebody chose have a row, so each of them is read.
-const SELECT: &str = "SELECT site_player.*,
+const SELECT: &str = "SELECT site_profile.*,
     CASE
         WHEN problems <> '[]' THEN 'FAILED'
-        WHEN read_time IS NULL THEN 'CREATING'
+        WHEN read_time IS NULL THEN 'INITIALIZING'
         WHEN next_page IS NOT NULL OR refresh_time > start_time THEN 'UPDATING'
         ELSE 'ACTIVE'
     END AS state
-    FROM site_player";
+    FROM site_profile";
 
 const LAST_RECEIVE_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.lastReceiveTime'))";
 
 const TABLE: Table = Table {
     fields: &[
+        Field {
+            name: "site",
+            sql: "json_extract(value, '$.site')",
+            kind: Kind::Path(None),
+        },
         Field {
             name: "display_name",
             sql: "json_extract(value, '$.displayName')",
@@ -97,21 +102,21 @@ const ORDERS: &[Order] = &[
     refining_impl_trait,
     reason = "a method answers with its message, and nobody needs another type"
 )]
-impl SitePlayerService for App {
-    async fn get_site_player(
+impl SiteProfileService for App {
+    async fn get_site_profile(
         &self,
         _: RequestContext,
-        request: ServiceRequest<'_, GetSitePlayerRequest>,
-    ) -> ServiceResult<SitePlayer> {
+        request: ServiceRequest<'_, GetSiteProfileRequest>,
+    ) -> ServiceResult<SiteProfile> {
         let path = request.to_owned_message().path.expect("required");
         Response::ok(fetch(self, &path).await?)
     }
 
-    async fn list_site_players(
+    async fn list_site_profiles(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, ListSitePlayersRequest>,
-    ) -> ServiceResult<ListSitePlayersResponse> {
+        request: ServiceRequest<'_, ListSiteProfilesRequest>,
+    ) -> ServiceResult<ListSiteProfilesResponse> {
         let request = request.to_owned_message();
         let caller = Caller::of(&ctx).clone();
         let parent = request.parent.expect("required");
@@ -147,23 +152,23 @@ impl SitePlayerService for App {
             list::read(conn, &players, &condition, &order_by, ORDERS, &page)
         };
         let found = self.db.read(read).await?;
-        Response::ok(ListSitePlayersResponse {
+        Response::ok(ListSiteProfilesResponse {
             results: found.results,
             next_page_token: found.next_token,
             total_size: found.total_size,
             unreachable,
-            ..ListSitePlayersResponse::default()
+            ..ListSiteProfilesResponse::default()
         })
     }
 
-    async fn update_site_player(
+    async fn update_site_profile(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, UpdateSitePlayerRequest>,
-    ) -> ServiceResult<SitePlayer> {
+        request: ServiceRequest<'_, UpdateSiteProfileRequest>,
+    ) -> ServiceResult<SiteProfile> {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
-        let new = request.site_player.into_option().expect("required");
+        let new = request.site_profile.into_option().expect("required");
         let fields = mask::fields(request.update_mask.as_option(), &new);
         let old = fetch(self, &path).await?;
         let monitored = new.monitored.unwrap_or(false);
@@ -173,7 +178,7 @@ impl SitePlayerService for App {
         let wanted = path.clone();
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             save(tx, &old)?;
-            let sql = "UPDATE site_player SET monitored = ?, update_time = ? WHERE path = ?";
+            let sql = "UPDATE site_profile SET monitored = ?, update_time = ? WHERE path = ?";
             tx.execute(sql, params![monitored, time::now(), wanted])?;
             let player = get(tx, &wanted)?;
             let name = player.display_name.as_deref().unwrap_or_default();
@@ -185,22 +190,22 @@ impl SitePlayerService for App {
             } else {
                 found(tx, &wanted)?.and_then(|player| player.state)
             };
-            Ok(SitePlayer { state, ..player })
+            Ok(SiteProfile { state, ..player })
         });
         let updated = updated.await?;
         wake(self, &path);
         Response::ok(updated)
     }
 
-    async fn refresh_site_player(
+    async fn refresh_site_profile(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, RefreshSitePlayerRequest>,
-    ) -> ServiceResult<SitePlayer> {
+        request: ServiceRequest<'_, RefreshSiteProfileRequest>,
+    ) -> ServiceResult<SiteProfile> {
         let path = request.to_owned_message().path.expect("required");
         let wanted = path.clone();
         let refresh = move |tx: &rusqlite::Transaction<'_>, _: &mut Changes| {
-            let sql = "UPDATE site_player SET refresh_time = ? WHERE path = ?";
+            let sql = "UPDATE site_profile SET refresh_time = ? WHERE path = ?";
             if tx.execute(sql, [&time::now(), &wanted])? == 0 {
                 let why = "Grooverr does not read this player. Set `monitored`, or link a player to them first.";
                 return Err(error::invalid_field("path", why));
@@ -215,10 +220,10 @@ impl SitePlayerService for App {
 
 /// If this site has players.
 fn has_players(site: &str) -> bool {
-    grooverr_sites::info(site).is_some_and(|info| info.gives(Provides::PLAYERS))
+    grooverr_sites::info(site).is_some_and(|info| info.gives(Provides::PROFILES))
 }
 
-fn is_of(player: &SitePlayer, site: &str) -> bool {
+fn is_of(player: &SiteProfile, site: &str) -> bool {
     player
         .path
         .as_deref()
@@ -228,7 +233,7 @@ fn is_of(player: &SitePlayer, site: &str) -> bool {
 
 /// The path of the site, and the ID of the player there.
 pub(crate) fn parts(path: &str) -> Option<(&str, &str)> {
-    path.split_once("/players/")
+    path.split_once("/profiles/")
 }
 
 /// Lets the worker of the site look for players to read.
@@ -243,7 +248,7 @@ pub(crate) fn wake(app: &App, path: &str) {
 /// # Errors
 ///
 /// `NOT_FOUND`, or `BLOCKED_BY_PROBLEM` if the site does not answer.
-pub(crate) async fn fetch(app: &App, path: &str) -> Result<SitePlayer, Error> {
+pub(crate) async fn fetch(app: &App, path: &str) -> Result<SiteProfile, Error> {
     let wanted = path.to_owned();
     if let Some(player) = app.db.read(move |conn| found(conn, &wanted)).await? {
         return Ok(player);
@@ -260,7 +265,7 @@ pub(crate) async fn fetch(app: &App, path: &str) -> Result<SitePlayer, Error> {
     if page.player.path.as_deref() != Some(path) {
         return Err(error::not_found(path));
     }
-    Ok(SitePlayer {
+    Ok(SiteProfile {
         monitored: Some(false),
         ..page.player
     })
@@ -271,8 +276,8 @@ async fn search(
     app: &App,
     sites: &[String],
     words: &str,
-    chosen: &[SitePlayer],
-) -> Result<(Vec<SitePlayer>, Vec<String>), Error> {
+    chosen: &[SiteProfile],
+) -> Result<(Vec<SiteProfile>, Vec<String>), Error> {
     let (mut players, mut unreachable) = (Vec::new(), Vec::new());
     for site in sites {
         let asked = site::ask(app, site, async |info| {
@@ -308,9 +313,10 @@ async fn search(
     Ok((players, unreachable))
 }
 
-fn from_row(row: &Row<'_>) -> rusqlite::Result<SitePlayer> {
-    Ok(SitePlayer {
+fn from_row(row: &Row<'_>) -> rusqlite::Result<SiteProfile> {
+    Ok(SiteProfile {
         path: row.get("path")?,
+        site: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         update_time: row::time(row, "update_time")?.into(),
         display_name: row.get("display_name")?,
         state: row::value::<State>(row, "state")?,
@@ -321,12 +327,12 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<SitePlayer> {
         last_receive_time: row::time(row, "last_receive_time")?.into(),
         monitored: row.get("monitored")?,
         read_time: row::time(row, "read_time")?.into(),
-        ..SitePlayer::default()
+        ..SiteProfile::default()
     })
 }
 
 /// A player that somebody chose, if it is one.
-fn found(conn: &Connection, path: &str) -> Result<Option<SitePlayer>, Error> {
+fn found(conn: &Connection, path: &str) -> Result<Option<SiteProfile>, Error> {
     let sql = format!("{SELECT} WHERE path = ?");
     Ok(conn.query_row(&sql, [path], from_row).optional()?)
 }
@@ -336,12 +342,12 @@ fn found(conn: &Connection, path: &str) -> Result<Option<SitePlayer>, Error> {
 /// # Errors
 ///
 /// `NOT_FOUND`.
-pub(crate) fn get(conn: &Connection, path: &str) -> Result<SitePlayer, Error> {
+pub(crate) fn get(conn: &Connection, path: &str) -> Result<SiteProfile, Error> {
     found(conn, path)?.ok_or_else(|| error::not_found(path))
 }
 
 /// All players that somebody chose, by name.
-fn list(conn: &Connection) -> Result<Vec<SitePlayer>, Error> {
+fn list(conn: &Connection) -> Result<Vec<SiteProfile>, Error> {
     let mut players = conn.prepare(&format!(
         "{SELECT} ORDER BY display_name COLLATE NOCASE, path"
     ))?;
@@ -350,9 +356,9 @@ fn list(conn: &Connection) -> Result<Vec<SitePlayer>, Error> {
 }
 
 /// Saves what a site says of a player. The rest of the row stays.
-pub(crate) fn save(conn: &Connection, player: &SitePlayer) -> Result<(), Error> {
+pub(crate) fn save(conn: &Connection, player: &SiteProfile) -> Result<(), Error> {
     let last = player.last_receive_time.as_option().and_then(text_of);
-    let sql = "INSERT INTO site_player (path, display_name, page_url, region_code, play_count, last_receive_time)
+    let sql = "INSERT INTO site_profile (path, display_name, page_url, region_code, play_count, last_receive_time)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
         ON CONFLICT (path) DO UPDATE SET display_name = ?2, page_url = ?3, region_code = ?4, play_count = ?5,
             last_receive_time = ifnull(?6, last_receive_time)";
@@ -378,8 +384,8 @@ pub(crate) fn text_of(at: &Timestamp) -> Option<String> {
 
 /// Deletes the players that nobody chooses any more, with their plays.
 pub(crate) fn forget_others(conn: &Connection) -> Result<(), Error> {
-    let sql = "DELETE FROM site_player
-        WHERE NOT monitored AND path NOT IN (SELECT site_player FROM player_link)";
+    let sql = "DELETE FROM site_profile
+        WHERE NOT monitored AND path NOT IN (SELECT site_profile FROM player_link)";
     conn.execute(sql, [])?;
     Ok(())
 }

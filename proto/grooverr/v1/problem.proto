@@ -52,9 +52,9 @@ message Problem {
     // it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
     // They set again what they want, and then delete the copy: `file` says which.
     CONFLICT_COPY = 12;
-    // A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSitePlayers, or to take this one
-    // away: from `site_players` of a Player, or with `monitored`.
-    SITE_PLAYER_MISSING = 13;
+    // A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
+    // away: from `site_profiles` of a Player, or with `monitored`.
+    SITE_PROFILE_MISSING = 13;
     // The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
     // because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
     // start Grooverr again.

@@ -38,6 +38,11 @@ pub struct Play {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub r#type: ::core::option::Option<::buffa::EnumValue<play::Type>>,
+    /// Who played it.
+    ///
+    /// Field 23: `player`
+    #[serde(rename = "player", skip_serializing_if = "::core::option::Option::is_none")]
+    pub player: ::core::option::Option<::buffa::alloc::string::String>,
     /// A song with that chart. Not set if `chart` is not.
     ///
     /// Field 8: `song`
@@ -158,7 +163,7 @@ pub struct Play {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub from_game: ::core::option::Option<bool>,
-    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_profiles`.
     ///
     /// Field 21: `sites`
     #[serde(
@@ -192,6 +197,7 @@ impl ::core::fmt::Debug for Play {
             .field("path", &self.path)
             .field("display_name", &self.display_name)
             .field("type", &self.r#type)
+            .field("player", &self.player)
             .field("song", &self.song)
             .field("steps_type", &self.steps_type)
             .field("level", &self.level)
@@ -247,6 +253,16 @@ impl Play {
         value: impl Into<::buffa::EnumValue<play::Type>>,
     ) -> Self {
         self.r#type = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::player`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_player(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.player = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -495,6 +511,9 @@ impl ::buffa::Message for Play {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.player {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -589,6 +608,9 @@ impl ::buffa::Message for Play {
                 buf,
             );
             self.receive_time.write_to(__cache, buf);
+        }
+        if let Some(ref v) = self.player {
+            ::buffa::types::put_string_field(23u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -822,6 +844,16 @@ impl ::buffa::Message for Play {
                     ctx,
                 )?;
             }
+            23u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.player.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -849,6 +881,7 @@ impl ::buffa::Message for Play {
         self.from_game = ::core::option::Option::None;
         self.sites.clear();
         self.receive_time = ::buffa::MessageField::none();
+        self.player = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -887,6 +920,9 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                 > = None;
                 let mut __f_type: ::core::option::Option<
                     ::core::option::Option<::buffa::EnumValue<play::Type>>,
+                > = None;
+                let mut __f_player: ::core::option::Option<
+                    ::core::option::Option<::buffa::alloc::string::String>,
                 > = None;
                 let mut __f_song: ::core::option::Option<
                     ::core::option::Option<::buffa::alloc::string::String>,
@@ -980,6 +1016,14 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                                 }
                                 map.next_value_seed(_S)?
                             });
+                        }
+                        "player" => {
+                            __f_player = Some(
+                                map
+                                    .next_value::<
+                                        ::core::option::Option<::buffa::alloc::string::String>,
+                                    >()?,
+                            );
                         }
                         "song" => {
                             __f_song = Some(
@@ -1310,6 +1354,9 @@ impl<'de> ::serde::Deserialize<'de> for Play {
                 }
                 if let ::core::option::Option::Some(v) = __f_type {
                     __r.r#type = v;
+                }
+                if let ::core::option::Option::Some(v) = __f_player {
+                    __r.player = v;
                 }
                 if let ::core::option::Option::Some(v) = __f_song {
                     __r.song = v;

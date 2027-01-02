@@ -21,23 +21,23 @@ macro_rules! publication_of_pack {
 }
 pub(crate) use publication_of_pack;
 
-/// The players of sites that a path means, as SQL with one `?`, or the name of a value. One with `-` means those that are `monitored`, on sites that are on.
-macro_rules! asked_site_players {
+/// The profiles of sites that a path means, as SQL with one `?`, or the name of a value. One with `-` means those that are `monitored`, on sites that are on.
+macro_rules! asked_site_profiles {
     () => {
-        $crate::server::functions::asked_site_players!("?")
+        $crate::server::functions::asked_site_profiles!("?")
     };
     ($value:literal) => {
         concat!(
-            "(SELECT site_player.path FROM (SELECT ",
+            "(SELECT site_profile.path FROM (SELECT ",
             $value,
             " AS path) asked
-            JOIN site_player ON site_player.path GLOB asked.path
-            WHERE site_player.path = asked.path OR (site_player.monitored AND EXISTS (
-                SELECT 1 FROM site WHERE site.enabled AND site_player.path GLOB site.path || '/players/*')))"
+            JOIN site_profile ON site_profile.path GLOB asked.path
+            WHERE site_profile.path = asked.path OR (site_profile.monitored AND EXISTS (
+                SELECT 1 FROM site WHERE site.enabled AND site_profile.path GLOB site.path || '/profiles/*')))"
         )
     };
 }
-pub(crate) use asked_site_players;
+pub(crate) use asked_site_profiles;
 
 const fn one(argument: Argument) -> [Option<Argument>; 3] {
     [Some(argument), None, None]
@@ -256,12 +256,12 @@ pub const PUBLICATION: &[Function] = &[
     },
     Function {
         name: "played_by",
-        arguments: one(Argument::Path("site_player", "path")),
+        arguments: one(Argument::Path("site_profile", "path")),
         sql: concat!(
             "publication.path IN (SELECT chart_publication.publication FROM site_play
                 JOIN chart_publication ON chart_publication.hash = site_play.hash
                 WHERE site_play.player IN ",
-            asked_site_players!(),
+            asked_site_profiles!(),
             ")"
         ),
         number: false,
@@ -270,7 +270,7 @@ pub const PUBLICATION: &[Function] = &[
                 "(SELECT -max(unixepoch(site_play.receive_time, 'subsec')) FROM chart_publication
                     JOIN site_play ON site_play.hash = chart_publication.hash
                     WHERE chart_publication.publication = publication.path AND site_play.player IN ",
-                asked_site_players!(":first"),
+                asked_site_profiles!(":first"),
                 ")"
             ),
         ),
@@ -292,12 +292,12 @@ pub const PUBLICATION: &[Function] = &[
 /// `played_by()` of `ListPublicationSongs`. Each `item` is the JSON of a song.
 pub const PLAYED_BY_SONG: Function = Function {
     name: "played_by",
-    arguments: one(Argument::Path("site_player", "path")),
+    arguments: one(Argument::Path("site_profile", "path")),
     sql: concat!(
         "item.value ->> 'path' IN (SELECT chart_publication_song.path FROM site_play
             JOIN chart_publication_song ON chart_publication_song.hash = site_play.hash
             WHERE site_play.player IN ",
-        asked_site_players!(),
+        asked_site_profiles!(),
         ")"
     ),
     number: false,
@@ -305,7 +305,7 @@ pub const PLAYED_BY_SONG: Function = Function {
         "(SELECT -max(unixepoch(site_play.receive_time, 'subsec')) FROM chart_publication_song
                 JOIN site_play ON site_play.hash = chart_publication_song.hash
                 WHERE chart_publication_song.path = item.value ->> 'path' AND site_play.player IN ",
-        asked_site_players!(":first"),
+        asked_site_profiles!(":first"),
         ")"
     )),
 };

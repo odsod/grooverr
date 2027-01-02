@@ -11,7 +11,7 @@ use grooverr_proto::v1::{
     EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, JobServiceExt, LibraryServiceExt,
     Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
     PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
-    SessionServiceExt, SitePlayServiceExt, SitePlayerServiceExt, SiteServiceExt, Song,
+    SessionServiceExt, SitePlayServiceExt, SiteProfileServiceExt, SiteServiceExt, Song,
     SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
 };
 use rusqlite::{Connection, Transaction};
@@ -163,7 +163,7 @@ impl App {
         router = LibraryServiceExt::register(Arc::clone(&app), router);
         router = SiteServiceExt::register(Arc::clone(&app), router);
         router = SitePlayServiceExt::register(Arc::clone(&app), router);
-        router = SitePlayerServiceExt::register(Arc::clone(&app), router);
+        router = SiteProfileServiceExt::register(Arc::clone(&app), router);
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);

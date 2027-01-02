@@ -12,7 +12,7 @@ const PROVIDES: Record<Site_Provides, string> = {
   [Site_Provides.TAGS]: "tags",
   [Site_Provides.EVENTS]: "events",
   [Site_Provides.STEP_ARTISTS]: "step artists",
-  [Site_Provides.PLAYERS]: "players",
+  [Site_Provides.PROFILES]: "players",
 };
 
 /** Such as `downloads, levels and tags`. */

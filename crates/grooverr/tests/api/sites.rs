@@ -145,7 +145,7 @@ async fn sites_are_fixed_and_sorted() {
             "sites/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
-            &["LEVELS", "PLAY_COUNTS", "CHARTS", "PLAYERS"][..],
+            &["LEVELS", "PLAY_COUNTS", "CHARTS", "PROFILES"][..],
         ),
         (
             ETTERNA,

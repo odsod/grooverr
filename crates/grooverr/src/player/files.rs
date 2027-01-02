@@ -18,7 +18,7 @@ use crate::{
         time,
         work::blocking,
     },
-    site_player::changed,
+    site_profile::changed,
 };
 
 /// The key of the problems of the server with the profiles.

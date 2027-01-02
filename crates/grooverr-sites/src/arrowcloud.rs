@@ -9,7 +9,7 @@ use std::{
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{
-    Difficulty as DifficultySlot, LevelCount, Publication, SitePlayer, StepsType,
+    Difficulty as DifficultySlot, LevelCount, Publication, SiteProfile, StepsType,
 };
 use serde::{Deserialize, Serialize};
 
@@ -33,7 +33,7 @@ pub(crate) static INFO: Info = Info {
         Provides::LEVELS,
         Provides::PLAY_COUNTS,
         Provides::CHARTS,
-        Provides::PLAYERS,
+        Provides::PROFILES,
     ],
 };
 
@@ -219,7 +219,7 @@ impl SiteReader for ArrowCloud {
         })
     }
 
-    async fn find_players(&self, name: &str) -> Result<Vec<SitePlayer>, Failure> {
+    async fn find_players(&self, name: &str) -> Result<Vec<SiteProfile>, Failure> {
         players::find(&self.0, name).await
     }
 

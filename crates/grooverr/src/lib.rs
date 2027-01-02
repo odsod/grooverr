@@ -26,7 +26,7 @@ pub mod server;
 pub mod session;
 pub mod site;
 pub mod site_play;
-pub mod site_player;
+pub mod site_profile;
 pub mod song;
 pub mod step_artist;
 pub mod user;

@@ -15,8 +15,8 @@ use crate::support::{
     songs::song_zip,
 };
 
-const BOB: &str = "sites/arrowcloud/players/b0b";
-const EVE: &str = "sites/arrowcloud/players/e5e";
+const BOB: &str = "sites/arrowcloud/profiles/b0b";
+const EVE: &str = "sites/arrowcloud/profiles/e5e";
 const HASH: &str = "1111111111111111";
 const OTHER: &str = "2222222222222222";
 /// 2026-12-30.
@@ -55,17 +55,17 @@ async fn server_with(cloud: &Cloud, catalogue: bool) -> TestServer {
 }
 
 async fn monitor(server: &TestServer, path: &str, monitored: bool) -> Json {
-    let request = json!({"path": path, "site_player": {"monitored": monitored}});
+    let request = json!({"path": path, "site_profile": {"monitored": monitored}});
     server
         .editor()
-        .call("UpdateSitePlayer", request)
+        .call("UpdateSiteProfile", request)
         .await
         .unwrap()
 }
 
 /// Waits until all plays of the player are read.
 async fn read(server: &TestServer, path: &str) -> Json {
-    let get = async || server.call("GetSitePlayer", json!({"path": path})).await;
+    let get = async || server.call("GetSiteProfile", json!({"path": path})).await;
     server
         .until(async || get().await["state"] == "ACTIVE")
         .await;
@@ -85,7 +85,7 @@ async fn plays(server: &TestServer, parent: &str) -> Vec<String> {
 /// How many rows the database has of players of sites, and of their plays.
 async fn rows(server: &TestServer) -> (i64, i64) {
     let count = server.running.app.db.read(|conn| {
-        let sql = "SELECT (SELECT count(*) FROM site_player), (SELECT count(*) FROM site_play)";
+        let sql = "SELECT (SELECT count(*) FROM site_profile), (SELECT count(*) FROM site_play)";
         Ok(conn.query_row(sql, [], |row| Ok((row.get(0)?, row.get(1)?)))?)
     });
     count.await.unwrap()
@@ -96,14 +96,15 @@ async fn discovery_ac31_a_search_saves_nobody() {
     let cloud = cloud().await;
     let server = server_with(&cloud, false).await;
     let search = json!({"parent": "sites/-", "filter": r#"search("bob")"#});
-    let found = server.call("ListSitePlayers", search.clone()).await;
+    let found = server.call("ListSiteProfiles", search.clone()).await;
     let players = found["results"].as_array().unwrap();
     assert_eq!(players.len(), 2, "{found}");
     assert_eq!(players[0]["path"], BOB, "the exact name is first");
     assert_eq!(players[0]["playCount"], 5);
     assert_eq!(players[0]["monitored"], false);
+    assert_eq!(players[0]["site"], SITE);
     assert!(players[0].get("state").is_none());
-    let one = server.call("GetSitePlayer", json!({"path": BOB})).await;
+    let one = server.call("GetSiteProfile", json!({"path": BOB})).await;
     assert_eq!(
         (&one["displayName"], &one["regionCode"]),
         (&json!("Bob"), &json!("SE"))
@@ -112,12 +113,12 @@ async fn discovery_ac31_a_search_saves_nobody() {
     assert_eq!(rows(&server).await, (0, 0));
     let all = json!({"parent": "sites/-"});
     assert_eq!(
-        server.list("ListSitePlayers", all).await,
+        server.list("ListSiteProfiles", all).await,
         Vec::<Json>::new()
     );
 
     cloud.set_down(true);
-    let failed = server.call("ListSitePlayers", search).await;
+    let failed = server.call("ListSiteProfiles", search).await;
     assert_eq!(failed["unreachable"], json!([SITE]));
 }
 
@@ -128,12 +129,12 @@ async fn discovery_ac34_each_play_once_and_the_last_first() {
     let chosen = monitor(&server, BOB, true).await;
     assert_eq!(
         (&chosen["state"], &chosen["monitored"]),
-        (&json!("CREATING"), &json!(true))
+        (&json!("INITIALIZING"), &json!(true))
     );
     let player = read(&server, BOB).await;
     assert!(player["readTime"].is_string());
     assert_eq!(plays(&server, BOB).await, ["5", "4", "3", "2", "1"]);
-    assert_eq!(plays(&server, "sites/-/players/-").await.len(), 5);
+    assert_eq!(plays(&server, "sites/-/profiles/-").await.len(), 5);
     let bare = server
         .call("GetSitePlay", json!({"path": format!("{BOB}/plays/4")}))
         .await;
@@ -160,16 +161,16 @@ async fn discovery_ac32_a_player_that_nobody_chooses_leaves_nothing() {
     let server = server_with(&cloud, false).await;
     let (ann, _) = server.player("Ann", "users/member").await;
     monitor(&server, BOB, true).await;
-    let link = json!({"path": ann, "player": {"site_players": [BOB]}});
+    let link = json!({"path": ann, "player": {"site_profiles": [BOB]}});
     let linked = server.call("UpdatePlayer", link).await;
-    assert_eq!(linked["sitePlayers"], json!([BOB]));
+    assert_eq!(linked["siteProfiles"], json!([BOB]));
     read(&server, BOB).await;
     let left = monitor(&server, BOB, false).await;
     assert_eq!(left["state"], "ACTIVE", "Ann still needs them");
     assert_eq!(rows(&server).await, (1, 5));
-    let unlink = json!({"path": ann, "player": {}, "update_mask": "sitePlayers"});
+    let unlink = json!({"path": ann, "player": {}, "update_mask": "siteProfiles"});
     let unlinked = server.call("UpdatePlayer", unlink).await;
-    assert!(unlinked.get("sitePlayers").is_none());
+    assert!(unlinked.get("siteProfiles").is_none());
     assert_eq!(rows(&server).await, (0, 0));
 }
 
@@ -188,7 +189,9 @@ async fn discovery_ac33_a_player_is_read_once_a_day() {
     assert_eq!(cloud.pages_of("b0b"), pages, "not by itself");
 
     cloud.add("b0b", CloudPlay::new(6, HASH, DAY_MS + 3_600_000));
-    let refreshed = server.call("RefreshSitePlayer", json!({"path": BOB})).await;
+    let refreshed = server
+        .call("RefreshSiteProfile", json!({"path": BOB}))
+        .await;
     assert_eq!(refreshed["state"], "UPDATING");
     read(&server, BOB).await;
     assert_eq!(plays(&server, BOB).await[0], "6");
@@ -198,7 +201,7 @@ async fn discovery_ac33_a_player_is_read_once_a_day() {
         "it stops at what it knows"
     );
     let unread = json!({"path": EVE});
-    let failure = server.call_err("RefreshSitePlayer", unread).await;
+    let failure = server.call_err("RefreshSiteProfile", unread).await;
     assert_eq!(failure.reason, "INVALID_FIELD");
 }
 
@@ -241,7 +244,9 @@ async fn players_ac20_a_stop_loses_no_play() {
                 cloud.add("b0b", CloudPlay::new(id, HASH, time));
             }
             cloud.set_pages_left(Some(second_stop));
-            server.call("RefreshSitePlayer", json!({"path": BOB})).await;
+            server
+                .call("RefreshSiteProfile", json!({"path": BOB}))
+                .await;
             let server = again(server).await;
             cloud.set_pages_left(None);
             read(&server, BOB).await;
@@ -257,7 +262,7 @@ async fn players_ac21_a_site_gets_no_key_and_no_play() {
     let cloud = cloud().await;
     let server = server_with(&cloud, false).await;
     let (ann, _) = server.player("Ann", "users/member").await;
-    let link = json!({"path": ann, "player": {"site_players": [BOB]}});
+    let link = json!({"path": ann, "player": {"site_profiles": [BOB]}});
     server.call("UpdatePlayer", link).await;
     read(&server, BOB).await;
     let asked = cloud.site.asked();
@@ -278,16 +283,20 @@ async fn a_play_that_is_deleted_on_the_site_goes_away() {
     read(&server, BOB).await;
     cloud.delete(2);
     // All plays are read again once a week at most.
-    server.call("RefreshSitePlayer", json!({"path": BOB})).await;
+    server
+        .call("RefreshSiteProfile", json!({"path": BOB}))
+        .await;
     read(&server, BOB).await;
     assert_eq!(plays(&server, BOB).await.len(), 5);
     let caller = grooverr::server::caller::Caller::server();
     let old = server.running.app.db.write(&caller, |tx, _| {
-        let sql = "UPDATE site_player SET full_read_time = '2026-01-01T00:00:00.000Z'";
+        let sql = "UPDATE site_profile SET full_read_time = '2026-01-01T00:00:00.000Z'";
         Ok(tx.execute(sql, [])?)
     });
     old.await.unwrap();
-    server.call("RefreshSitePlayer", json!({"path": BOB})).await;
+    server
+        .call("RefreshSiteProfile", json!({"path": BOB}))
+        .await;
     read(&server, BOB).await;
     assert_eq!(plays(&server, BOB).await, ["5", "4", "3", "1"]);
 }
@@ -299,12 +308,14 @@ async fn a_player_that_is_gone_from_the_site_keeps_the_plays() {
     monitor(&server, BOB, true).await;
     read(&server, BOB).await;
     cloud.remove_player("b0b");
-    server.call("RefreshSitePlayer", json!({"path": BOB})).await;
-    let get = async || server.call("GetSitePlayer", json!({"path": BOB})).await;
+    server
+        .call("RefreshSiteProfile", json!({"path": BOB}))
+        .await;
+    let get = async || server.call("GetSiteProfile", json!({"path": BOB})).await;
     server
         .until(async || get().await["state"] == "FAILED")
         .await;
-    assert_eq!(get().await["problems"][0]["reason"], "SITE_PLAYER_MISSING");
+    assert_eq!(get().await["problems"][0]["reason"], "SITE_PROFILE_MISSING");
     assert_eq!(plays(&server, BOB).await.len(), 5);
     let issues = server.list("ListHealthIssues", json!({})).await;
     assert!(
@@ -327,15 +338,17 @@ async fn an_site_that_is_off_reads_nobody() {
     read(&server, BOB).await;
     set(false).await;
     let pages = cloud.pages_of("b0b");
-    server.call("RefreshSitePlayer", json!({"path": BOB})).await;
+    server
+        .call("RefreshSiteProfile", json!({"path": BOB}))
+        .await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(cloud.pages_of("b0b"), pages);
     let all = json!({"parent": "sites/-"});
     assert_eq!(
-        server.list("ListSitePlayers", all).await,
+        server.list("ListSiteProfiles", all).await,
         Vec::<Json>::new()
     );
-    let of_all = plays(&server, "sites/-/players/-").await;
+    let of_all = plays(&server, "sites/-/profiles/-").await;
     assert_eq!(of_all, Vec::<String>::new());
     assert_eq!(plays(&server, BOB).await.len(), 5, "what was read stays");
     set(true).await;
@@ -349,23 +362,23 @@ async fn who_can_choose_a_player() {
     let server = server_with(&cloud, false).await;
     server.player("Ann", "users/member").await;
     let (zoe, _) = server.player("Zoe", "users/editor").await;
-    let request = json!({"path": BOB, "site_player": {"monitored": true}});
-    let failure = server.call_err("UpdateSitePlayer", request).await;
+    let request = json!({"path": BOB, "site_profile": {"monitored": true}});
+    let failure = server.call_err("UpdateSiteProfile", request).await;
     assert_eq!(failure.reason, "ROLE_TOO_LOW");
-    let other = json!({"path": zoe, "player": {"site_players": [BOB]}});
+    let other = json!({"path": zoe, "player": {"site_profiles": [BOB]}});
     let failure = server.call_err("UpdatePlayer", other).await;
     assert_eq!(failure.reason, "ROLE_TOO_LOW");
-    let own = |paths: Json| json!({"path": "players/me", "player": {"site_players": paths}});
+    let own = |paths: Json| json!({"path": "players/me", "player": {"site_profiles": paths}});
     let failure = server
         .call_err("UpdatePlayer", own(json!([BOB, EVE])))
         .await;
     assert_eq!(failure.reason, "INVALID_FIELD", "{failure}");
-    let nobody = format!("{SITE}/players/nobody");
+    let nobody = format!("{SITE}/profiles/nobody");
     let failure = server.call_err("UpdatePlayer", own(json!([nobody]))).await;
     assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
-    let other_site = "sites/stepmania-online/players/b0b";
+    let other_site = "sites/stepmania-online/profiles/b0b";
     let failure = server
-        .call_err("GetSitePlayer", json!({"path": other_site}))
+        .call_err("GetSiteProfile", json!({"path": other_site}))
         .await;
     assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
     assert_eq!(rows(&server).await, (0, 0));
@@ -420,7 +433,7 @@ async fn discovery_ac30_ac35_from_a_play_to_the_song_in_the_library() {
         "the last one first"
     );
     assert_eq!(songs(&by(EVE)).await, ["Cloud Song 0", "Cloud Song 1"]);
-    let all = by("sites/-/players/-");
+    let all = by("sites/-/profiles/-");
     assert_eq!(
         songs(&all).await,
         ["Cloud Song 0", "Cloud Song 1", "Cloud Song 2"]
@@ -429,7 +442,7 @@ async fn discovery_ac30_ac35_from_a_play_to_the_song_in_the_library() {
         .list("ListPublications", json!({"filter": all}))
         .await;
     assert_eq!(packs.len(), 1);
-    let nobody = json!({"filter": by(&format!("{SITE}/players/nobody"))});
+    let nobody = json!({"filter": by(&format!("{SITE}/profiles/nobody"))});
     let failure = server.call_err("ListPublications", nobody).await;
     assert_eq!(failure.reason, "NOT_FOUND");
 
@@ -471,7 +484,7 @@ async fn a_reading_of_a_player_is_a_job_that_says_if_somebody_asked() {
 
     server
         .editor()
-        .call("RefreshSitePlayer", json!({"path": BOB}))
+        .call("RefreshSiteProfile", json!({"path": BOB}))
         .await
         .unwrap();
     server.until(async || jobs().await.len() == 2).await;

@@ -599,7 +599,7 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
     let held = gate.clone();
     let smo = FakeSite::start(move |path| reply(path).behind(&held)).await;
     let server = smo_server(&smo).await;
-    assert_eq!(site_state(&server).await, "CREATING");
+    assert_eq!(site_state(&server).await, "INITIALIZING");
     assert!(names_site(&server).await);
     gate.open();
 
@@ -627,7 +627,7 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
     wait_for_count(&server, "ListPublications", json!({}), 0).await;
     assert!(!names_site(&server).await);
     gate.close();
-    assert_eq!(turn(true).await["state"], "CREATING");
+    assert_eq!(turn(true).await["state"], "INITIALIZING");
     gate.open();
     server.until(done).await;
 

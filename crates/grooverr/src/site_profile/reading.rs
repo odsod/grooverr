@@ -27,15 +27,15 @@ const FULL_EVERY: Duration = Duration::from_hours(7 * 24);
 pub(crate) struct NextPage {
     path: String,
     page: i32,
-    /// Somebody asked for it, with `RefreshSitePlayer`.
+    /// Somebody asked for it, with `RefreshSiteProfile`.
     pub(crate) requested: bool,
 }
 
 /// The next page of a player of this site. First come those whose reading starts, because their first page has what is new.
 pub(crate) fn due(conn: &Connection, site: &str, since: &str) -> Result<Option<NextPage>, Error> {
     let sql = "SELECT path, ifnull(next_page, 1) AS page,
-            ifnull(refresh_time > ifnull(start_time, ''), 0) AS requested FROM site_player
-        WHERE path GLOB ?1 || '/players/*'
+            ifnull(refresh_time > ifnull(start_time, ''), 0) AS requested FROM site_profile
+        WHERE path GLOB ?1 || '/profiles/*'
           AND (next_page IS NOT NULL OR start_time IS NULL OR start_time <= ?2 OR refresh_time > start_time)
         ORDER BY page > 1, start_time, path LIMIT 1";
     let due = conn.query_row(sql, [site, since], |row| {
@@ -50,7 +50,7 @@ pub(crate) fn due(conn: &Connection, site: &str, since: &str) -> Result<Option<N
 
 /// When the next reading of a player of this site started last, if there is one.
 pub(crate) fn oldest(conn: &Connection, site: &str) -> Result<Option<String>, Error> {
-    let sql = "SELECT min(start_time) FROM site_player WHERE path GLOB ? || '/players/*'";
+    let sql = "SELECT min(start_time) FROM site_profile WHERE path GLOB ? || '/profiles/*'";
     Ok(conn.query_row(sql, [site], |row| row.get(0))?)
 }
 
@@ -83,9 +83,9 @@ pub(crate) async fn read(app: &App, next: NextPage) -> Result<(), FetchError> {
 /// What was read stays. The site is asked again after a day, because it costs little.
 fn set_missing(conn: &Connection, path: &str, start_time: &str) -> Result<(), Error> {
     let what = "The site does not have this player any more. What was read before is still here.";
-    let problem = problems::new(Reason::SITE_PLAYER_MISSING, what);
+    let problem = problems::new(Reason::SITE_PROFILE_MISSING, what);
     let sql =
-        "UPDATE site_player SET problems = ?, next_page = NULL, start_time = ? WHERE path = ?";
+        "UPDATE site_profile SET problems = ?, next_page = NULL, start_time = ? WHERE path = ?";
     conn.execute(
         sql,
         params![problems::to_json(&[problem])?, start_time, path],
@@ -112,11 +112,11 @@ fn save_page(
     start_time: &str,
 ) -> Result<(), Error> {
     if page == 1 {
-        let sql = "UPDATE site_player SET start_time = ?, reading = reading + 1, full = full OR read_time IS NULL
+        let sql = "UPDATE site_profile SET start_time = ?, reading = reading + 1, full = full OR read_time IS NULL
             WHERE path = ?";
         conn.execute(sql, [start_time, path])?;
     }
-    let sql = "SELECT full, read_until, full_read_time, reading FROM site_player WHERE path = ?";
+    let sql = "SELECT full, read_until, full_read_time, reading FROM site_profile WHERE path = ?";
     let progress = conn.query_row(sql, [path], |row| {
         Ok(Progress {
             full: row.get(0)?,
@@ -130,7 +130,7 @@ fn save_page(
         return Ok(());
     };
     save(conn, &found.player)?;
-    let sql = "UPDATE site_player SET problems = '[]' WHERE path = ? AND problems <> '[]'";
+    let sql = "UPDATE site_profile SET problems = '[]' WHERE path = ? AND problems <> '[]'";
     conn.execute(sql, [path])?;
     let mut oldest = None;
     for play in &found.plays {
@@ -139,7 +139,7 @@ fn save_page(
     }
     let is_back = !progress.full && oldest.is_some_and(|oldest| Some(oldest) < progress.read_until);
     if found.has_next_page && !is_back {
-        let sql = "UPDATE site_player SET next_page = ? WHERE path = ?";
+        let sql = "UPDATE site_profile SET next_page = ? WHERE path = ?";
         conn.execute(sql, params![page + 1, path])?;
         return Ok(());
     }
@@ -173,7 +173,7 @@ fn finish(
     };
     let differs = play_count.is_some_and(|play_count| i64::from(play_count) != count);
     let again = differs && full_read_time.is_none_or(|time| *time < time::before_now(FULL_EVERY));
-    let sql = "UPDATE site_player
+    let sql = "UPDATE site_profile
         SET read_time = ?, read_until = ?, full_read_time = ?, full = ?, next_page = ? WHERE path = ?";
     conn.execute(
         sql,

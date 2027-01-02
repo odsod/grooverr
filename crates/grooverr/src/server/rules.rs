@@ -63,7 +63,7 @@ rules! {
     GetLibraryRequest
     GetHealthIssueRequest
     GetSitePlayRequest
-    GetSitePlayerRequest
+    GetSiteProfileRequest
     GetSiteRequest
     GetJobRequest
     GetPackRequest
@@ -92,7 +92,7 @@ rules! {
     ListEventsRequest
     ListFavoritesRequest
     ListHealthIssuesRequest
-    ListSitePlayersRequest
+    ListSiteProfilesRequest
     ListSitePlaysRequest
     ListSitesRequest
     ListJobsRequest
@@ -109,7 +109,7 @@ rules! {
     ListStepArtistsRequest
     ListUsersRequest
     OrderSeriesRequest
-    RefreshSitePlayerRequest
+    RefreshSiteProfileRequest
     RefreshSiteRequest
     PurgeLibraryVideosRequest
     RefreshLibraryRequest
@@ -120,7 +120,7 @@ rules! {
     RetryDownloadRequest
     TestSiteRequest
     UpdateCourseRequest
-    UpdateSitePlayerRequest
+    UpdateSiteProfileRequest
     UpdateSiteRequest
     UpdateLibraryRequest
     UpdatePackRequest

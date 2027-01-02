@@ -52,20 +52,20 @@ test("AC-40: all is well, until an Admin must correct something", async ({ page,
 
 test("a player who is gone from a site leads to the person who has the link", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  const gone = { reason: "SITE_PLAYER_MISSING", message: "Kite is not there any more." };
-  const results = [issue("a", "sites/arrowcloud/players/kite-1", gone)];
+  const gone = { reason: "SITE_PROFILE_MISSING", message: "Kite is not there any more." };
+  const results = [issue("a", "sites/arrowcloud/profiles/kite-1", gone)];
   await page.route("**/grooverr.v1.HealthIssueService/ListHealthIssues", (route) =>
     route.fulfill({ json: { results, totalSize: 1 } }),
   );
-  let sitePlayers: string[] = [];
+  let siteProfiles: string[] = [];
   await page.route("**/grooverr.v1.PlayerService/GetPlayer", (route) =>
-    route.fulfill({ json: { path: "players/alice", displayName: "Alice", sitePlayers } }),
+    route.fulfill({ json: { path: "players/alice", displayName: "Alice", siteProfiles } }),
   );
   await page.goto("/settings/health");
   await logIn(page);
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "People" })).toBeVisible();
-  sitePlayers = ["sites/arrowcloud/players/kite-1"];
+  siteProfiles = ["sites/arrowcloud/profiles/kite-1"];
   await page.reload();
   await expect(main.getByRole("link", { name: "Account" })).toBeVisible();
 });

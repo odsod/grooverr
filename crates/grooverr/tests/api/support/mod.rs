@@ -23,6 +23,7 @@ use grooverr::server::{
     start::{Running, start},
     work::Progress,
 };
+use grooverr_core::id;
 use protovalidate_buffa::Validate;
 use reqwest::header::{
     AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
@@ -68,6 +69,18 @@ pub fn hash_of(chart: &Json) -> &str {
         .unwrap()
         .strip_prefix("charts/")
         .unwrap()
+}
+
+/// Each resource with a parent has a field with the path of it (ADR-0022).
+fn names_its_parent(resource: &Json) {
+    let Some(parent) = resource["path"].as_str().and_then(id::parent) else {
+        return;
+    };
+    let mut fields = resource.as_object().unwrap().values();
+    assert!(
+        fields.any(|field| *field == parent),
+        "it does not say that its parent is {parent}: {resource}"
+    );
 }
 
 /// The settings of a server that has all its files in `folder`.
@@ -415,6 +428,8 @@ impl Client {
         let status = response.status().as_u16();
         let json = response.json::<Json>().await.unwrap();
         if status == 200 {
+            let results = json["results"].as_array().into_iter().flatten();
+            results.chain([&json]).for_each(names_its_parent);
             return Ok(json);
         }
         let reason = json["details"][0]["debug"]["reason"]

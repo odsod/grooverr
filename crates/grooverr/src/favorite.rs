@@ -371,6 +371,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Favorite> {
     };
     Ok(Favorite {
         path: row.get("path")?,
+        player: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         create_time: row::time(row, "create_time")?.into(),
         display_name: row.get("display_name")?,
         r#type: Some(kind.into()),

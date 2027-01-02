@@ -27,6 +27,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | A resource has a `path`, a type and a pattern                                            | AEP 4, 122                                             |
 | A resource has one pattern                                                               | `ONE_PATTERN`                                          |
 | A `parent` is always required                                                            | AEP 132, 133                                           |
+| A resource with a parent has a field with the path of it                                 | `PARENT_FIELD`                                         |
 | Standard fields come first, in one order                                                 | `STANDARD_FIELDS`                                      |
 | Standard fields where one fits, such as `display_name`                                   | Partly AEP 122, 142, 148. If one fits is a judgment    |
 | Links go one way, in the order of ADR-0022                                               | `RESOURCE_ORDER`                                       |

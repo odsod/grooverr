@@ -5,7 +5,7 @@ import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SitePlayService } from "@/gen/api/grooverr/v1/site_play_service_pb";
-import { SitePlayerService } from "@/gen/api/grooverr/v1/site_player_service_pb";
+import { SiteProfileService } from "@/gen/api/grooverr/v1/site_profile_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
 
 const SERVICES = [
@@ -14,7 +14,7 @@ const SERVICES = [
   ReleaseService,
   EventService,
   StepArtistService,
-  SitePlayerService,
+  SiteProfileService,
   SitePlayService,
 ].map(({ typeName }) => typeName);
 

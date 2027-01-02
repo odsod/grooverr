@@ -25,6 +25,10 @@ pub struct PlayView<'a> {
     ///
     /// Field 3: `type`
     pub r#type: ::core::option::Option<::buffa::EnumValue<super::super::play::Type>>,
+    /// Who played it.
+    ///
+    /// Field 23: `player`
+    pub player: ::core::option::Option<&'a str>,
     /// A song with that chart. Not set if `chart` is not.
     ///
     /// Field 8: `song`
@@ -81,7 +85,7 @@ pub struct PlayView<'a> {
     ///
     /// Field 20: `from_game`
     pub from_game: ::core::option::Option<bool>,
-    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_profiles`.
     ///
     /// Field 21: `sites`
     pub sites: ::buffa::RepeatedView<'a, &'a str>,
@@ -149,6 +153,13 @@ impl<'a> ::buffa::MessageView<'a> for PlayView<'a> {
                 view.r#type = Some(
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
                 );
+            }
+            23u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.player = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -378,6 +389,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayView<'a> {
             path: self.path.map(|s| s.to_string()),
             display_name: self.display_name.map(|s| s.to_string()),
             r#type: self.r#type,
+            player: self.player.map(|s| s.to_string()),
             song: self.song.map(|s| s.to_string()),
             steps_type: self.steps_type,
             level: self.level,
@@ -540,6 +552,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayView<'a> {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.player {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -638,6 +653,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayView<'a> {
             );
             self.receive_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.player {
+            ::buffa::types::put_string_field(23u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -667,6 +685,9 @@ impl<'__a> ::serde::Serialize for PlayView<'__a> {
         }
         if let ::core::option::Option::Some(ref __v) = self.r#type {
             __map.serialize_entry("type", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.player {
+            __map.serialize_entry("player", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.song {
             __map.serialize_entry("song", __v)?;
@@ -865,6 +886,13 @@ impl PlayOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::play::Type>> {
         self.0.reborrow().r#type
     }
+    /// Who played it.
+    ///
+    /// Field 23: `player`
+    #[must_use]
+    pub fn player(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().player
+    }
     /// A song with that chart. Not set if `chart` is not.
     ///
     /// Field 8: `song`
@@ -968,7 +996,7 @@ impl PlayOwnedView {
     pub fn from_game(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().from_game
     }
-    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_profiles`.
     ///
     /// Field 21: `sites`
     #[must_use]

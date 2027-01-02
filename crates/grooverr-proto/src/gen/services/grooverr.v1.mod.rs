@@ -19,7 +19,7 @@ include!("grooverr.v1.release_service.__connect.rs");
 include!("grooverr.v1.series_service.__connect.rs");
 include!("grooverr.v1.session_service.__connect.rs");
 include!("grooverr.v1.site_play_service.__connect.rs");
-include!("grooverr.v1.site_player_service.__connect.rs");
+include!("grooverr.v1.site_profile_service.__connect.rs");
 include!("grooverr.v1.site_service.__connect.rs");
 include!("grooverr.v1.song_service.__connect.rs");
 include!("grooverr.v1.step_artist_service.__connect.rs");

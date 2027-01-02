@@ -17,6 +17,10 @@ pub struct UserAccessView<'a> {
     pub update_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
+    /// The user.
+    ///
+    /// Field 5: `user`
+    pub user: ::core::option::Option<&'a str>,
     /// What they can do. `MEMBER` for a new user, but `ADMIN` for the first one.
     ///
     /// Field 3: `role`
@@ -87,6 +91,13 @@ impl<'a> ::buffa::MessageView<'a> for UserAccessView<'a> {
                     }
                 }
             }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.user = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -135,6 +146,7 @@ impl<'a> ::buffa::MessageView<'a> for UserAccessView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            user: self.user.map(|s| s.to_string()),
             role: self.role,
             player: self.player.map(|s| s.to_string()),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
@@ -165,6 +177,9 @@ impl<'a> ::buffa::ViewEncode<'a> for UserAccessView<'a> {
         if let Some(ref v) = self.player {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -192,6 +207,9 @@ impl<'a> ::buffa::ViewEncode<'a> for UserAccessView<'a> {
         }
         if let Some(ref v) = self.player {
             ::buffa::types::put_string_field(4u32, v, buf);
+        }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(5u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -221,6 +239,9 @@ impl<'__a> ::serde::Serialize for UserAccessView<'__a> {
             if let ::core::option::Option::Some(__v) = self.update_time.as_option() {
                 __map.serialize_entry("updateTime", __v)?;
             }
+        }
+        if let ::core::option::Option::Some(__v) = self.user {
+            __map.serialize_entry("user", __v)?;
         }
         if let ::core::option::Option::Some(ref __v) = self.role {
             __map.serialize_entry("role", __v)?;
@@ -336,6 +357,13 @@ impl UserAccessOwnedView {
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
     > {
         &self.0.reborrow().update_time
+    }
+    /// The user.
+    ///
+    /// Field 5: `user`
+    #[must_use]
+    pub fn user(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().user
     }
     /// What they can do. `MEMBER` for a new user, but `ADMIN` for the first one.
     ///

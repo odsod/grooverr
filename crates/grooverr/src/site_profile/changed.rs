@@ -17,17 +17,17 @@ pub(crate) fn chart(conn: &Connection, player: &str, hash: &str) -> Result<(), E
 pub(crate) fn links_of(conn: &Connection, player: &str) -> Result<(), Error> {
     let sql = "INSERT OR IGNORE INTO changed_chart (player, hash)
         SELECT player_link.player, site_play.hash FROM player_link
-            JOIN site_play ON site_play.player = player_link.site_player
+            JOIN site_play ON site_play.player = player_link.site_profile
         WHERE player_link.player = ?";
     conn.execute(sql, [player])?;
     Ok(())
 }
 
 /// Marks a chart for all who are linked to this player of a site.
-pub(crate) fn site_play(conn: &Connection, site_player: &str, hash: &str) -> Result<(), Error> {
+pub(crate) fn site_play(conn: &Connection, site_profile: &str, hash: &str) -> Result<(), Error> {
     let sql = "INSERT OR IGNORE INTO changed_chart (player, hash)
-        SELECT player, ?2 FROM player_link WHERE site_player = ?1";
-    conn.prepare_cached(sql)?.execute([site_player, hash])?;
+        SELECT player, ?2 FROM player_link WHERE site_profile = ?1";
+    conn.prepare_cached(sql)?.execute([site_profile, hash])?;
     Ok(())
 }
 

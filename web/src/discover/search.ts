@@ -115,7 +115,7 @@ const byTag = ({ tag = "" }: DiscoverSearch) => `${quote(tag)} in tags`;
 const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in sites`;
 
 /** All players whose plays Discover shows. */
-export const ANYBODY = "sites/-/players/-";
+export const ANYBODY = "sites/-/profiles/-";
 const byPlayer = ({ player = "" }: DiscoverSearch) => `played_by(${quote(player)})`;
 
 /** All filters, in the order of their labels. */

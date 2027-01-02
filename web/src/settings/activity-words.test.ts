@@ -25,7 +25,7 @@ test("each kind has its own words", () => {
   expect(did(Type.UPDATE, "players/a/playlists/b").what).toBe("changed the playlist");
   expect(did(Type.UPDATE, "users/a/access").what).toBe("changed the role or the player of");
   expect(did(Type.CREATE, "downloads/1").what).toBe("started the download of");
-  expect(did(Type.UPDATE, "sites/a/players/b").what).toBe("changed the player on a site");
+  expect(did(Type.UPDATE, "sites/a/profiles/b").what).toBe("changed the player on a site");
   expect(did(Type.UPDATE, "sites/a").what).toBe("changed the site");
   expect(did(Type.CREATE, "users/a").what).toBe("added the person");
 });

@@ -69,8 +69,8 @@ CREATE TABLE site_answer (
 ) STRICT, WITHOUT ROWID;
 
 -- A player of a site that somebody chose: with `monitored`, or as a link of a player here (ADR-0046). Nobody else has a row.
-CREATE TABLE site_player (
-  -- Such as `sites/arrowcloud/players/{id}`, with the ID of the site.
+CREATE TABLE site_profile (
+  -- Such as `sites/arrowcloud/profiles/{id}`, with the ID of the site.
   path TEXT NOT NULL PRIMARY KEY,
   -- What the site says.
   display_name TEXT,
@@ -101,15 +101,15 @@ CREATE TABLE player_link (
   -- The player can be gone for some time, so this is not a reference.
   player TEXT NOT NULL,
   site TEXT NOT NULL,
-  site_player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
+  site_profile TEXT NOT NULL REFERENCES site_profile (path) ON DELETE CASCADE,
   PRIMARY KEY (player, site)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX player_link_site_player ON player_link (site_player);
+CREATE INDEX player_link_site_profile ON player_link (site_profile);
 
 -- What a site recorded of its players. A play without a result has no score and no judgments.
 CREATE TABLE site_play (
-  player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
+  player TEXT NOT NULL REFERENCES site_profile (path) ON DELETE CASCADE,
   -- The ID of the site.
   id TEXT NOT NULL,
   -- The last reading that saw it.

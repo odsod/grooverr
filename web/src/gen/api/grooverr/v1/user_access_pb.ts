@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/user_access.proto.
  */
 export const file_grooverr_v1_user_access: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS91c2VyX2FjY2Vzcy5wcm90bxILZ3Jvb3ZlcnIudjEitgIKClVzZXJBY2Nlc3MSFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjEKBHJvbGUYAyABKA4yES5ncm9vdmVyci52MS5Sb2xlQhC6SAeCAQQQASAAik8DGgEBEj4KBnBsYXllchgEIAEoCUIuukgOcgxaCnBsYXllcnMvbWWKTxoSFWdyb292ZXJyLmRhbmNlL3BsYXllchoBATpmkk9jChpncm9vdmVyci5kYW5jZS91c2VyLWFjY2VzcxIWdXNlcnMve3VzZXJfaWR9L2FjY2VzcxoLdXNlci1hY2Nlc3MiC3VzZXItYWNjZXNzKhNncm9vdmVyci5kYW5jZS91c2VyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_role]);
+  fileDesc("Ch1ncm9vdmVyci92MS91c2VyX2FjY2Vzcy5wcm90bxILZ3Jvb3ZlcnIudjEi4QIKClVzZXJBY2Nlc3MSFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEikKBHVzZXIYBSABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvdXNlchoBAxIxCgRyb2xlGAMgASgOMhEuZ3Jvb3ZlcnIudjEuUm9sZUIQukgHggEEEAEgAIpPAxoBARI+CgZwbGF5ZXIYBCABKAlCLrpIDnIMWgpwbGF5ZXJzL21lik8aEhVncm9vdmVyci5kYW5jZS9wbGF5ZXIaAQE6ZpJPYwoaZ3Jvb3ZlcnIuZGFuY2UvdXNlci1hY2Nlc3MSFnVzZXJzL3t1c2VyX2lkfS9hY2Nlc3MaC3VzZXItYWNjZXNzIgt1c2VyLWFjY2VzcyoTZ3Jvb3ZlcnIuZGFuY2UvdXNlcmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_role]);
 
 /**
  * What a user can do, and whose favorites and playlists are their own. A user has exactly one.
@@ -41,6 +41,13 @@ export type UserAccess = Message<"grooverr.v1.UserAccess"> & {
    * @generated from field: google.protobuf.Timestamp update_time = 2;
    */
   updateTime?: Timestamp | undefined;
+
+  /**
+   * The user.
+   *
+   * @generated from field: string user = 5;
+   */
+  user: string;
 
   /**
    * What they can do. `MEMBER` for a new user, but `ADMIN` for the first one.

@@ -32,6 +32,10 @@ pub struct FavoriteView<'a> {
     ///
     /// Field 4: `type`
     pub r#type: ::core::option::Option<::buffa::EnumValue<super::super::favorite::Type>>,
+    /// Whose it is.
+    ///
+    /// Field 11: `player`
+    pub player: ::core::option::Option<&'a str>,
     pub target: ::core::option::Option<
         super::super::__buffa::view::oneof::favorite::Target<'a>,
     >,
@@ -110,6 +114,13 @@ impl<'a> ::buffa::MessageView<'a> for FavoriteView<'a> {
                 view.r#type = Some(
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
                 );
+            }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.player = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -211,6 +222,7 @@ impl<'a> ::buffa::MessageView<'a> for FavoriteView<'a> {
             },
             display_name: self.display_name.map(|s| s.to_string()),
             r#type: self.r#type,
+            player: self.player.map(|s| s.to_string()),
             target: self
                 .target
                 .as_ref()
@@ -308,6 +320,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FavoriteView<'a> {
                 }
             }
         }
+        if let Some(ref v) = self.player {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -364,6 +379,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FavoriteView<'a> {
                 }
             }
         }
+        if let Some(ref v) = self.player {
+            ::buffa::types::put_string_field(11u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -398,6 +416,9 @@ impl<'__a> ::serde::Serialize for FavoriteView<'__a> {
         }
         if let ::core::option::Option::Some(ref __v) = self.r#type {
             __map.serialize_entry("type", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.player {
+            __map.serialize_entry("player", __v)?;
         }
         if let ::core::option::Option::Some(ref __ov) = self.target {
             match __ov {
@@ -552,6 +573,13 @@ impl FavoriteOwnedView {
         &self,
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::favorite::Type>> {
         self.0.reborrow().r#type
+    }
+    /// Whose it is.
+    ///
+    /// Field 11: `player`
+    #[must_use]
+    pub fn player(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().player
     }
     /// Oneof `target`.
     #[must_use]

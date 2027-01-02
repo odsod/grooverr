@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL5BQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIsECCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhcKE1NJVEVfUExBWUVSX01JU1NJTkcQDRITCg9XUk9OR19ESVJFQ1RPUlkQDhIPCgtTVE9SQUdFX0xPVxAPOrgCuki0AhqxAgoOcHJvYmxlbS5yZWFzb24SoQFgSU5WQUxJRF9GSUxFYCBhbmQgYENPTkZMSUNUX0NPUFlgIGhhdmUgYSBgZmlsZWAsIGBTVE9SQUdFX0ZBSUxFRGAsIGBTT05HU19JR05PUkVEYCwgYFdST05HX0RJUkVDVE9SWWAgYW5kIGBTVE9SQUdFX0xPV2AgaGF2ZSBhIGBkaXJlY3RvcnlgLCBhbmQgb3RoZXJzIGhhdmUgbm9uZRp7dGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uIGluIFsxLCAxMl0pICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMCwgMTQsIDE1XSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL6BQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIsICCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhgKFFNJVEVfUFJPRklMRV9NSVNTSU5HEA0SEwoPV1JPTkdfRElSRUNUT1JZEA4SDwoLU1RPUkFHRV9MT1cQDzq4ArpItAIasQIKDnByb2JsZW0ucmVhc29uEqEBYElOVkFMSURfRklMRWAgYW5kIGBDT05GTElDVF9DT1BZYCBoYXZlIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgLCBgU09OR1NfSUdOT1JFRGAsIGBXUk9OR19ESVJFQ1RPUllgIGFuZCBgU1RPUkFHRV9MT1dgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUae3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTAsIDE0LCAxNV0pKWIIZWRpdGlvbnNw6Qc", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -168,12 +168,12 @@ export enum Problem_Reason {
   CONFLICT_COPY = 12,
 
   /**
-   * A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSitePlayers, or to take this one
-   * away: from `site_players` of a Player, or with `monitored`.
+   * A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
+   * away: from `site_profiles` of a Player, or with `monitored`.
    *
-   * @generated from enum value: SITE_PLAYER_MISSING = 13;
+   * @generated from enum value: SITE_PROFILE_MISSING = 13;
    */
-  SITE_PLAYER_MISSING = 13,
+  SITE_PROFILE_MISSING = 13,
 
   /**
    * The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,

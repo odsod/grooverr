@@ -1,29 +1,29 @@
-///Shorthand for `OwnedView<GetSitePlayerRequestView<'static>>`.
-pub type OwnedGetSitePlayerRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::GetSitePlayerRequestView<'static>,
+///Shorthand for `OwnedView<GetSiteProfileRequestView<'static>>`.
+pub type OwnedGetSiteProfileRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::GetSiteProfileRequestView<'static>,
 >;
-///Shorthand for `OwnedView<SitePlayerView<'static>>`.
-pub type OwnedSitePlayerView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+///Shorthand for `OwnedView<SiteProfileView<'static>>`.
+pub type OwnedSiteProfileView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
 >;
-///Shorthand for `OwnedView<ListSitePlayersRequestView<'static>>`.
-pub type OwnedListSitePlayersRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListSitePlayersRequestView<'static>,
+///Shorthand for `OwnedView<ListSiteProfilesRequestView<'static>>`.
+pub type OwnedListSiteProfilesRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesRequestView<'static>,
 >;
-///Shorthand for `OwnedView<ListSitePlayersResponseView<'static>>`.
-pub type OwnedListSitePlayersResponseView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<'static>,
+///Shorthand for `OwnedView<ListSiteProfilesResponseView<'static>>`.
+pub type OwnedListSiteProfilesResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesResponseView<'static>,
 >;
-///Shorthand for `OwnedView<UpdateSitePlayerRequestView<'static>>`.
-pub type OwnedUpdateSitePlayerRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::UpdateSitePlayerRequestView<'static>,
+///Shorthand for `OwnedView<UpdateSiteProfileRequestView<'static>>`.
+pub type OwnedUpdateSiteProfileRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::UpdateSiteProfileRequestView<'static>,
 >;
-///Shorthand for `OwnedView<RefreshSitePlayerRequestView<'static>>`.
-pub type OwnedRefreshSitePlayerRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::RefreshSitePlayerRequestView<'static>,
+///Shorthand for `OwnedView<RefreshSiteProfileRequestView<'static>>`.
+pub type OwnedRefreshSiteProfileRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::RefreshSiteProfileRequestView<'static>,
 >;
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::SitePlayer>
-for crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::SiteProfile>
+for crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -31,9 +31,9 @@ for crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'_> {
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::SitePlayer>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::SiteProfile>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
 > {
     fn encode(
         &self,
@@ -56,8 +56,8 @@ for ::buffa::view::OwnedView<
         )
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListSitePlayersResponse>
-for crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListSiteProfilesResponse>
+for crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesResponseView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -65,9 +65,9 @@ for crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<'_
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListSitePlayersResponse>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListSiteProfilesResponse>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesResponseView<'static>,
 > {
     fn encode(
         &self,
@@ -91,34 +91,34 @@ for ::buffa::view::OwnedView<
     }
 }
 /// Full service name for this service.
-pub const SITE_PLAYER_SERVICE_SERVICE_NAME: &str = "grooverr.v1.SitePlayerService";
-/// Static [`Spec`](::connectrpc::Spec) for the `GetSitePlayer` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SITE_PLAYER_SERVICE_GET_SITE_PLAYER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SitePlayerService/GetSitePlayer",
+pub const SITE_PROFILE_SERVICE_SERVICE_NAME: &str = "grooverr.v1.SiteProfileService";
+/// Static [`Spec`](::connectrpc::Spec) for the `GetSiteProfile` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SITE_PROFILE_SERVICE_GET_SITE_PROFILE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SiteProfileService/GetSiteProfile",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `ListSitePlayers` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SITE_PLAYER_SERVICE_LIST_SITE_PLAYERS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SitePlayerService/ListSitePlayers",
+/// Static [`Spec`](::connectrpc::Spec) for the `ListSiteProfiles` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SITE_PROFILE_SERVICE_LIST_SITE_PROFILES_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SiteProfileService/ListSiteProfiles",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `UpdateSitePlayer` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SITE_PLAYER_SERVICE_UPDATE_SITE_PLAYER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SitePlayerService/UpdateSitePlayer",
+/// Static [`Spec`](::connectrpc::Spec) for the `UpdateSiteProfile` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SITE_PROFILE_SERVICE_UPDATE_SITE_PROFILE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SiteProfileService/UpdateSiteProfile",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `RefreshSitePlayer` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SITE_PLAYER_SERVICE_REFRESH_SITE_PLAYER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.SitePlayerService/RefreshSitePlayer",
+/// Static [`Spec`](::connectrpc::Spec) for the `RefreshSiteProfile` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SITE_PROFILE_SERVICE_REFRESH_SITE_PROFILE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SiteProfileService/RefreshSiteProfile",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads. Only sites with `PLAYERS` in `provides` have them.
+/// Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads. Only sites with `PROFILES` in `provides` have them.
 ///
-/// To have the plays of a person among their own here, find them with ListSitePlayers, and set `site_players` with UpdatePlayer. To find songs by
+/// To have the plays of a person among their own here, find them with ListSiteProfiles, and set `site_profiles` with UpdatePlayer. To find songs by
 /// what somebody plays, set `monitored`, and call ListSitePlays, or use `played_by()` in the filter of ListPublications or ListPublicationSongs.
 ///
 /// # Implementing handlers
@@ -169,8 +169,8 @@ pub const SITE_PLAYER_SERVICE_REFRESH_SITE_PLAYER_SPEC: ::connectrpc::Spec = ::c
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a player of a site. If Grooverr does not read them, it asks the site.
+pub trait SiteProfileService: ::std::marker::Send + ::std::marker::Sync + 'static {
+    /// Gets a profile of a site. If Grooverr does not read them, it asks the site.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -179,21 +179,21 @@ pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn get_site_player<'a>(
+    fn get_site_profile<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::GetSitePlayerRequest,
+            crate::messages::grooverr::v1::GetSiteProfileRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::SitePlayer,
+                crate::messages::grooverr::v1::SiteProfile,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists the players whose plays Grooverr reads. With `search()` it asks the sites for all who have that name, and saves none of them.
+    /// Lists the profiles whose plays Grooverr reads. With `search()` it asks the sites for all who have that name, and saves none of them.
     ///
     /// Use `sites/-` as the parent for all sites that are on. If one of them fails, the results of the others are here, and `unreachable` names it.
     ///
@@ -204,22 +204,22 @@ pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn list_site_players<'a>(
+    fn list_site_profiles<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::ListSitePlayersRequest,
+            crate::messages::grooverr::v1::ListSiteProfilesRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::ListSitePlayersResponse,
+                crate::messages::grooverr::v1::ListSiteProfilesResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
     /// Sets `monitored`. It answers at once, and the plays are read in the background: see `state`. If it is turned off, and no Player has them
-    /// in `site_players`, their plays are deleted here.
+    /// in `site_profiles`, their plays are deleted here.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -228,17 +228,17 @@ pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn update_site_player<'a>(
+    fn update_site_profile<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+            crate::messages::grooverr::v1::UpdateSiteProfileRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::SitePlayer,
+                crate::messages::grooverr::v1::SiteProfile,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -252,17 +252,17 @@ pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn refresh_site_player<'a>(
+    fn refresh_site_profile<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+            crate::messages::grooverr::v1::RefreshSiteProfileRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::SitePlayer,
+                crate::messages::grooverr::v1::SiteProfile,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -282,7 +282,7 @@ pub trait SitePlayerService: ::std::marker::Send + ::std::marker::Sync + 'static
 /// let service = Arc::new(MyServiceImpl);
 /// let router = service.register(Router::new());
 /// ```
-pub trait SitePlayerServiceExt: SitePlayerService {
+pub trait SiteProfileServiceExt: SiteProfileService {
     /// Register this service implementation with a Router.
     ///
     /// Takes ownership of the `Arc<Self>` and returns a new Router with
@@ -292,21 +292,21 @@ pub trait SitePlayerServiceExt: SitePlayerService {
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router;
 }
-impl<S: SitePlayerService> SitePlayerServiceExt for S {
+impl<S: SiteProfileService> SiteProfileServiceExt for S {
     fn register(
         self: ::std::sync::Arc<Self>,
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router {
         router
             .route_view_idempotent(
-                SITE_PLAYER_SERVICE_SERVICE_NAME,
-                "GetSitePlayer",
+                SITE_PROFILE_SERVICE_SERVICE_NAME,
+                "GetSiteProfile",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::GetSitePlayerRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::GetSiteProfileRequestView<
                                 'static,
                             >,
                         >,
@@ -315,54 +315,27 @@ impl<S: SitePlayerService> SitePlayerServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::GetSitePlayerRequest,
+                                crate::messages::grooverr::v1::GetSiteProfileRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.get_site_player(ctx, sreq)
-                                .await?
-                                .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
-                        }
-                    })
-                },
-            )
-            .with_spec(SITE_PLAYER_SERVICE_GET_SITE_PLAYER_SPEC)
-            .route_view_idempotent(
-                SITE_PLAYER_SERVICE_SERVICE_NAME,
-                "ListSitePlayers",
-                {
-                    let svc = ::std::sync::Arc::clone(&self);
-                    ::connectrpc::view_handler_fn(move |
-                        ctx,
-                        req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::ListSitePlayersRequestView<
-                                'static,
-                            >,
-                        >,
-                        format|
-                    {
-                        let svc = ::std::sync::Arc::clone(&svc);
-                        async move {
-                            let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::ListSitePlayersRequest,
-                            >::from_parts(req.reborrow(), req.bytes());
-                            svc.list_site_players(ctx, sreq)
+                            svc.get_site_profile(ctx, sreq)
                                 .await?
                                 .encode::<
-                                    crate::messages::grooverr::v1::ListSitePlayersResponse,
+                                    crate::messages::grooverr::v1::SiteProfile,
                                 >(format)
                         }
                     })
                 },
             )
-            .with_spec(SITE_PLAYER_SERVICE_LIST_SITE_PLAYERS_SPEC)
-            .route_view(
-                SITE_PLAYER_SERVICE_SERVICE_NAME,
-                "UpdateSitePlayer",
+            .with_spec(SITE_PROFILE_SERVICE_GET_SITE_PROFILE_SPEC)
+            .route_view_idempotent(
+                SITE_PROFILE_SERVICE_SERVICE_NAME,
+                "ListSiteProfiles",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::UpdateSitePlayerRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesRequestView<
                                 'static,
                             >,
                         >,
@@ -371,25 +344,27 @@ impl<S: SitePlayerService> SitePlayerServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+                                crate::messages::grooverr::v1::ListSiteProfilesRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.update_site_player(ctx, sreq)
+                            svc.list_site_profiles(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
+                                .encode::<
+                                    crate::messages::grooverr::v1::ListSiteProfilesResponse,
+                                >(format)
                         }
                     })
                 },
             )
-            .with_spec(SITE_PLAYER_SERVICE_UPDATE_SITE_PLAYER_SPEC)
+            .with_spec(SITE_PROFILE_SERVICE_LIST_SITE_PROFILES_SPEC)
             .route_view(
-                SITE_PLAYER_SERVICE_SERVICE_NAME,
-                "RefreshSitePlayer",
+                SITE_PROFILE_SERVICE_SERVICE_NAME,
+                "UpdateSiteProfile",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::RefreshSitePlayerRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::UpdateSiteProfileRequestView<
                                 'static,
                             >,
                         >,
@@ -398,28 +373,61 @@ impl<S: SitePlayerService> SitePlayerServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+                                crate::messages::grooverr::v1::UpdateSiteProfileRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.refresh_site_player(ctx, sreq)
+                            svc.update_site_profile(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
+                                .encode::<
+                                    crate::messages::grooverr::v1::SiteProfile,
+                                >(format)
                         }
                     })
                 },
             )
-            .with_spec(SITE_PLAYER_SERVICE_REFRESH_SITE_PLAYER_SPEC)
+            .with_spec(SITE_PROFILE_SERVICE_UPDATE_SITE_PROFILE_SPEC)
+            .route_view(
+                SITE_PROFILE_SERVICE_SERVICE_NAME,
+                "RefreshSiteProfile",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::RefreshSiteProfileRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::RefreshSiteProfileRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.refresh_site_profile(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::SiteProfile,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SITE_PROFILE_SERVICE_REFRESH_SITE_PROFILE_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
 #[doc(hidden)]
-pub struct SitePlayerServiceRegisterMarker;
-impl<S: SitePlayerService> ::connectrpc::ServiceRegister<SitePlayerServiceRegisterMarker>
+pub struct SiteProfileServiceRegisterMarker;
+impl<
+    S: SiteProfileService,
+> ::connectrpc::ServiceRegister<SiteProfileServiceRegisterMarker>
 for ::std::sync::Arc<S> {
     fn register_service(self, router: ::connectrpc::Router) -> ::connectrpc::Router {
-        <S as SitePlayerServiceExt>::register(self, router)
+        <S as SiteProfileServiceExt>::register(self, router)
     }
 }
-/// Monomorphic dispatcher for `SitePlayerService`.
+/// Monomorphic dispatcher for `SiteProfileService`.
 ///
 /// Unlike `.register(Router)` which type-erases each method into an `Arc<dyn ErasedHandler>` stored in a `HashMap`, this struct dispatches via a compile-time `match` on method name: no vtable, no hash lookup.
 ///
@@ -428,14 +436,14 @@ for ::std::sync::Arc<S> {
 /// ```rust,ignore
 /// use connectrpc::ConnectRpcService;
 ///
-/// let server = SitePlayerServiceServer::new(MyImpl);
+/// let server = SiteProfileServiceServer::new(MyImpl);
 /// let service = ConnectRpcService::new(server);
 /// // hand `service` to axum/hyper as a fallback_service
 /// ```
-pub struct SitePlayerServiceServer<T> {
+pub struct SiteProfileServiceServer<T> {
     inner: ::std::sync::Arc<T>,
 }
-impl<T: SitePlayerService> SitePlayerServiceServer<T> {
+impl<T: SiteProfileService> SiteProfileServiceServer<T> {
     /// Wrap a service implementation in a monomorphic dispatcher.
     pub fn new(service: T) -> Self {
         Self {
@@ -447,43 +455,43 @@ impl<T: SitePlayerService> SitePlayerServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> ::std::clone::Clone for SitePlayerServiceServer<T> {
+impl<T> ::std::clone::Clone for SiteProfileServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
         }
     }
 }
-impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<T> {
+impl<T: SiteProfileService> ::connectrpc::Dispatcher for SiteProfileServiceServer<T> {
     #[inline]
     fn lookup(
         &self,
         path: &str,
     ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
-        let method = path.strip_prefix("grooverr.v1.SitePlayerService/")?;
+        let method = path.strip_prefix("grooverr.v1.SiteProfileService/")?;
         match method {
-            "GetSitePlayer" => {
+            "GetSiteProfile" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(SITE_PLAYER_SERVICE_GET_SITE_PLAYER_SPEC),
+                        .with_spec(SITE_PROFILE_SERVICE_GET_SITE_PROFILE_SPEC),
                 )
             }
-            "ListSitePlayers" => {
+            "ListSiteProfiles" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(SITE_PLAYER_SERVICE_LIST_SITE_PLAYERS_SPEC),
+                        .with_spec(SITE_PROFILE_SERVICE_LIST_SITE_PROFILES_SPEC),
                 )
             }
-            "UpdateSitePlayer" => {
+            "UpdateSiteProfile" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(SITE_PLAYER_SERVICE_UPDATE_SITE_PLAYER_SPEC),
+                        .with_spec(SITE_PROFILE_SERVICE_UPDATE_SITE_PROFILE_SPEC),
                 )
             }
-            "RefreshSitePlayer" => {
+            "RefreshSiteProfile" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(SITE_PLAYER_SERVICE_REFRESH_SITE_PLAYER_SPEC),
+                        .with_spec(SITE_PROFILE_SERVICE_REFRESH_SITE_PROFILE_SPEC),
                 )
             }
             _ => ::std::option::Option::None,
@@ -497,91 +505,91 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.SitePlayerService/") else {
+            .strip_prefix("grooverr.v1.SiteProfileService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
-            "GetSitePlayer" => {
+            "GetSiteProfile" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::GetSitePlayerRequest,
+                        crate::messages::grooverr::v1::GetSiteProfileRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::GetSitePlayerRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::GetSiteProfileRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::GetSitePlayerRequest,
+                        crate::messages::grooverr::v1::GetSiteProfileRequest,
                     >::from_parts(&req, &body);
-                    svc.get_site_player(ctx, req)
+                    svc.get_site_profile(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
+                        .encode::<crate::messages::grooverr::v1::SiteProfile>(format)
                 })
             }
-            "ListSitePlayers" => {
+            "ListSiteProfiles" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::ListSitePlayersRequest,
+                        crate::messages::grooverr::v1::ListSiteProfilesRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::ListSitePlayersRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::ListSitePlayersRequest,
+                        crate::messages::grooverr::v1::ListSiteProfilesRequest,
                     >::from_parts(&req, &body);
-                    svc.list_site_players(ctx, req)
+                    svc.list_site_profiles(ctx, req)
                         .await?
                         .encode::<
-                            crate::messages::grooverr::v1::ListSitePlayersResponse,
+                            crate::messages::grooverr::v1::ListSiteProfilesResponse,
                         >(format)
                 })
             }
-            "UpdateSitePlayer" => {
+            "UpdateSiteProfile" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+                        crate::messages::grooverr::v1::UpdateSiteProfileRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::UpdateSitePlayerRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::UpdateSiteProfileRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+                        crate::messages::grooverr::v1::UpdateSiteProfileRequest,
                     >::from_parts(&req, &body);
-                    svc.update_site_player(ctx, req)
+                    svc.update_site_profile(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
+                        .encode::<crate::messages::grooverr::v1::SiteProfile>(format)
                 })
             }
-            "RefreshSitePlayer" => {
+            "RefreshSiteProfile" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+                        crate::messages::grooverr::v1::RefreshSiteProfileRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::RefreshSitePlayerRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::RefreshSiteProfileRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+                        crate::messages::grooverr::v1::RefreshSiteProfileRequest,
                     >::from_parts(&req, &body);
-                    svc.refresh_site_player(ctx, req)
+                    svc.refresh_site_profile(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::SitePlayer>(format)
+                        .encode::<crate::messages::grooverr::v1::SiteProfile>(format)
                 })
             }
             _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
@@ -595,7 +603,7 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.SitePlayerService/") else {
+            .strip_prefix("grooverr.v1.SiteProfileService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
@@ -611,7 +619,7 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.SitePlayerService/") else {
+            .strip_prefix("grooverr.v1.SiteProfileService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -627,7 +635,7 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.SitePlayerService/") else {
+            .strip_prefix("grooverr.v1.SiteProfileService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -657,8 +665,8 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
 /// let conn = Http2Connection::connect_plaintext(uri.clone()).await?.shared(1024);
 /// let config = ClientConfig::new(uri).with_protocol(Protocol::Grpc);
 ///
-/// let client = SitePlayerServiceClient::new(conn, config);
-/// let response = client.get_site_player(request).await?;
+/// let client = SiteProfileServiceClient::new(conn, config);
+/// let response = client.get_site_profile(request).await?;
 /// ```
 ///
 /// # Example (Connect / HTTP/1.1 or ALPN)
@@ -669,8 +677,8 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
 /// let http = HttpClient::plaintext();  // cleartext http:// only
 /// let config = ClientConfig::new("http://localhost:8080".parse()?);
 ///
-/// let client = SitePlayerServiceClient::new(http, config);
-/// let response = client.get_site_player(request).await?;
+/// let client = SiteProfileServiceClient::new(http, config);
+/// let response = client.get_site_profile(request).await?;
 /// ```
 ///
 /// # Working with the response
@@ -680,7 +688,7 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
 /// message, so field access is zero-copy:
 ///
 /// ```rust,ignore
-/// let resp = client.get_site_player(request).await?;
+/// let resp = client.get_site_profile(request).await?;
 /// let name: &str = resp.view().name;  // borrow into the response buffer
 /// ```
 ///
@@ -688,7 +696,7 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
 /// [`into_owned()`](::connectrpc::client::UnaryResponse::into_owned):
 ///
 /// ```rust,ignore
-/// let owned = client.get_site_player(request).await?.into_owned();
+/// let owned = client.get_site_profile(request).await?.into_owned();
 /// ```
 ///
 /// [`into_view()`](::connectrpc::client::UnaryResponse::into_view) keeps the
@@ -698,11 +706,11 @@ impl<T: SitePlayerService> ::connectrpc::Dispatcher for SitePlayerServiceServer<
 /// `.message().await` — read fields zero-copy through the generated accessor
 /// methods (`msg.name()`) or `.view()`, or convert with `.to_owned_message()`.
 #[derive(Clone)]
-pub struct SitePlayerServiceClient<T> {
+pub struct SiteProfileServiceClient<T> {
     transport: T,
     config: ::connectrpc::client::ClientConfig,
 }
-impl<T> SitePlayerServiceClient<T>
+impl<T> SiteProfileServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
     <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
@@ -723,33 +731,33 @@ where
     pub fn config_mut(&mut self) -> &mut ::connectrpc::client::ClientConfig {
         &mut self.config
     }
-    /// Call the GetSitePlayer RPC. Sends a request to /grooverr.v1.SitePlayerService/GetSitePlayer.
-    pub async fn get_site_player(
+    /// Call the GetSiteProfile RPC. Sends a request to /grooverr.v1.SiteProfileService/GetSiteProfile.
+    pub async fn get_site_profile(
         &self,
-        request: crate::messages::grooverr::v1::GetSitePlayerRequest,
+        request: crate::messages::grooverr::v1::GetSiteProfileRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.get_site_player_with_options(
+        self.get_site_profile_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the GetSitePlayer RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn get_site_player_with_options(
+    /// Call the GetSiteProfile RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn get_site_profile_with_options(
         &self,
-        request: crate::messages::grooverr::v1::GetSitePlayerRequest,
+        request: crate::messages::grooverr::v1::GetSiteProfileRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -757,42 +765,42 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SITE_PLAYER_SERVICE_GET_SITE_PLAYER_SPEC
+                SITE_PROFILE_SERVICE_GET_SITE_PROFILE_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the ListSitePlayers RPC. Sends a request to /grooverr.v1.SitePlayerService/ListSitePlayers.
-    pub async fn list_site_players(
+    /// Call the ListSiteProfiles RPC. Sends a request to /grooverr.v1.SiteProfileService/ListSiteProfiles.
+    pub async fn list_site_profiles(
         &self,
-        request: crate::messages::grooverr::v1::ListSitePlayersRequest,
+        request: crate::messages::grooverr::v1::ListSiteProfilesRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesResponseView<
                     'static,
                 >,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.list_site_players_with_options(
+        self.list_site_profiles_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the ListSitePlayers RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn list_site_players_with_options(
+    /// Call the ListSiteProfiles RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn list_site_profiles_with_options(
         &self,
-        request: crate::messages::grooverr::v1::ListSitePlayersRequest,
+        request: crate::messages::grooverr::v1::ListSiteProfilesRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListSitePlayersResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListSiteProfilesResponseView<
                     'static,
                 >,
             >,
@@ -802,40 +810,40 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SITE_PLAYER_SERVICE_LIST_SITE_PLAYERS_SPEC
+                SITE_PROFILE_SERVICE_LIST_SITE_PROFILES_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the UpdateSitePlayer RPC. Sends a request to /grooverr.v1.SitePlayerService/UpdateSitePlayer.
-    pub async fn update_site_player(
+    /// Call the UpdateSiteProfile RPC. Sends a request to /grooverr.v1.SiteProfileService/UpdateSiteProfile.
+    pub async fn update_site_profile(
         &self,
-        request: crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+        request: crate::messages::grooverr::v1::UpdateSiteProfileRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.update_site_player_with_options(
+        self.update_site_profile_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the UpdateSitePlayer RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn update_site_player_with_options(
+    /// Call the UpdateSiteProfile RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn update_site_profile_with_options(
         &self,
-        request: crate::messages::grooverr::v1::UpdateSitePlayerRequest,
+        request: crate::messages::grooverr::v1::UpdateSiteProfileRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -843,40 +851,40 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SITE_PLAYER_SERVICE_UPDATE_SITE_PLAYER_SPEC
+                SITE_PROFILE_SERVICE_UPDATE_SITE_PROFILE_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the RefreshSitePlayer RPC. Sends a request to /grooverr.v1.SitePlayerService/RefreshSitePlayer.
-    pub async fn refresh_site_player(
+    /// Call the RefreshSiteProfile RPC. Sends a request to /grooverr.v1.SiteProfileService/RefreshSiteProfile.
+    pub async fn refresh_site_profile(
         &self,
-        request: crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+        request: crate::messages::grooverr::v1::RefreshSiteProfileRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.refresh_site_player_with_options(
+        self.refresh_site_profile_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the RefreshSitePlayer RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn refresh_site_player_with_options(
+    /// Call the RefreshSiteProfile RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn refresh_site_profile_with_options(
         &self,
-        request: crate::messages::grooverr::v1::RefreshSitePlayerRequest,
+        request: crate::messages::grooverr::v1::RefreshSiteProfileRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::SitePlayerView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::SiteProfileView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -884,7 +892,7 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SITE_PLAYER_SERVICE_REFRESH_SITE_PLAYER_SPEC
+                SITE_PROFILE_SERVICE_REFRESH_SITE_PROFILE_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

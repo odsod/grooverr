@@ -189,7 +189,7 @@ const STEP_ARTISTS = [
 
 const KITE = `${CLOUD}/players/kite-1`;
 /** Two with one name, so that a person must look who is who. */
-const SITE_PLAYERS: Named[] = [
+const SITE_PROFILES: Named[] = [
   { path: KITE, displayName: "Kite", pageUrl: "https://example.com/kite-1", playCount: 1234 },
   { path: `${CLOUD}/players/kite-2`, displayName: "Kite", pageUrl: "https://example.com/kite-2", playCount: 3 },
 ].map((each) => ({ ...each, lastReceiveTime: "2026-02-28T12:00:00Z" }));
@@ -265,7 +265,7 @@ function trouble(isBlocked: boolean) {
 }
 
 /** What only this file knows, so the real server says 404 to it. */
-const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS, ...SITE_PLAYERS].map(({ path }) => path));
+const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS, ...SITE_PROFILES].map(({ path }) => path));
 
 /**
  * Stops the test if the real server does not take the request. It stops at the first path that it does not know, so what is made up
@@ -312,7 +312,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   /** Without a pack, it is the first reading. */
   const stateOf = (site: string) => {
     if (!reading.includes(site)) return "ACTIVE";
-    return packs.length === 0 ? "CREATING" : "UPDATING";
+    return packs.length === 0 ? "INITIALIZING" : "UPDATING";
   };
   const asked: Record<string, string[]> = {};
   const on = (method: string, handler: (route: Route, request: Json) => unknown) =>
@@ -429,16 +429,16 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     const read = { state: "ACTIVE", readTime: "2026-03-01T12:00:00Z" };
     return { ...each, monitored: watched.includes(each.path), ...(isRead && read) };
   };
-  const findPlayer = (path: unknown) => SITE_PLAYERS.filter((each) => each.path === path).map(asPlayer)[0] ?? {};
-  await on("SitePlayerService/ListSitePlayers", (route, { filter = "" }) => {
+  const findPlayer = (path: unknown) => SITE_PROFILES.filter((each) => each.path === path).map(asPlayer)[0] ?? {};
+  await on("SiteProfileService/ListSiteProfiles", (route, { filter = "" }) => {
     const words = inFilter(String(filter), /search\(/);
-    const found = SITE_PLAYERS.map(asPlayer);
+    const found = SITE_PROFILES.map(asPlayer);
     return listOf(found.filter((each) => (words === undefined ? each.monitored : hasWords(each, words))))(route);
   });
-  await on("SitePlayerService/GetSitePlayer", (route, { path }) => answer(findPlayer(path))(route));
-  await on("SitePlayerService/RefreshSitePlayer", (route, { path }) => answer(findPlayer(path))(route));
-  await on("SitePlayerService/UpdateSitePlayer", (route, { path, sitePlayer }) => {
-    const isOn = JSON.stringify(sitePlayer).includes("true");
+  await on("SiteProfileService/GetSiteProfile", (route, { path }) => answer(findPlayer(path))(route));
+  await on("SiteProfileService/RefreshSiteProfile", (route, { path }) => answer(findPlayer(path))(route));
+  await on("SiteProfileService/UpdateSiteProfile", (route, { path, siteProfile }) => {
+    const isOn = JSON.stringify(siteProfile).includes("true");
     watched.splice(0, watched.length, ...watched.filter((each) => each !== path), ...(isOn ? [String(path)] : []));
     return answer(findPlayer(path))(route);
   });
@@ -459,11 +459,11 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   await on("PlayerService/GetPlayer", async (route) => {
     const player: Json = await (await route.fetch()).json();
-    return answer({ ...player, sitePlayers: links })(route);
+    return answer({ ...player, siteProfiles: links })(route);
   });
   await on("PlayerService/UpdatePlayer", (route, { path, player }) => {
-    links = SITE_PLAYERS.map((each) => each.path).filter((each) => JSON.stringify(player).includes(`"${each}"`));
-    return answer({ path, sitePlayers: links })(route);
+    links = SITE_PROFILES.map((each) => each.path).filter((each) => JSON.stringify(player).includes(`"${each}"`));
+    return answer({ path, siteProfiles: links })(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));

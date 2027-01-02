@@ -351,9 +351,9 @@ pub mod problem {
         /// it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
         /// They set again what they want, and then delete the copy: `file` says which.
         CONFLICT_COPY = 12i32,
-        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSitePlayers, or to take this one
-        /// away: from `site_players` of a Player, or with `monitored`.
-        SITE_PLAYER_MISSING = 13i32,
+        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
+        /// away: from `site_profiles` of a Player, or with `monitored`.
+        SITE_PROFILE_MISSING = 13i32,
         /// The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
         /// because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
         /// start Grooverr again.
@@ -402,9 +402,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::CONFLICT_COPY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const ConflictCopy: Self = Self::CONFLICT_COPY;
-        ///Idiomatic alias for [`Self::SITE_PLAYER_MISSING`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::SITE_PROFILE_MISSING`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const SitePlayerMissing: Self = Self::SITE_PLAYER_MISSING;
+        pub const SiteProfileMissing: Self = Self::SITE_PROFILE_MISSING;
         ///Idiomatic alias for [`Self::WRONG_DIRECTORY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const WrongDirectory: Self = Self::WRONG_DIRECTORY;
@@ -519,7 +519,7 @@ pub mod problem {
                 10i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
-                13i32 => ::core::option::Option::Some(Self::SITE_PLAYER_MISSING),
+                13i32 => ::core::option::Option::Some(Self::SITE_PROFILE_MISSING),
                 14i32 => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 15i32 => ::core::option::Option::Some(Self::STORAGE_LOW),
                 _ => ::core::option::Option::None,
@@ -543,7 +543,7 @@ pub mod problem {
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
                 Self::CONFLICT_COPY => "CONFLICT_COPY",
-                Self::SITE_PLAYER_MISSING => "SITE_PLAYER_MISSING",
+                Self::SITE_PROFILE_MISSING => "SITE_PROFILE_MISSING",
                 Self::WRONG_DIRECTORY => "WRONG_DIRECTORY",
                 Self::STORAGE_LOW => "STORAGE_LOW",
             }
@@ -567,8 +567,8 @@ pub mod problem {
                     ::core::option::Option::Some(Self::LINK_UNSUPPORTED)
                 }
                 "CONFLICT_COPY" => ::core::option::Option::Some(Self::CONFLICT_COPY),
-                "SITE_PLAYER_MISSING" => {
-                    ::core::option::Option::Some(Self::SITE_PLAYER_MISSING)
+                "SITE_PROFILE_MISSING" => {
+                    ::core::option::Option::Some(Self::SITE_PROFILE_MISSING)
                 }
                 "WRONG_DIRECTORY" => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 "STORAGE_LOW" => ::core::option::Option::Some(Self::STORAGE_LOW),
@@ -590,7 +590,7 @@ pub mod problem {
                 Self::SONGS_IGNORED,
                 Self::LINK_UNSUPPORTED,
                 Self::CONFLICT_COPY,
-                Self::SITE_PLAYER_MISSING,
+                Self::SITE_PROFILE_MISSING,
                 Self::WRONG_DIRECTORY,
                 Self::STORAGE_LOW,
             ]

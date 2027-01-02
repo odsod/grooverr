@@ -7,6 +7,7 @@ mod records;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::id;
 use grooverr_proto::v1::{
     DeletePlayRequest, GetPlayRequest, ListPlaysRequest, ListPlaysResponse, Play, PlayService,
     StepsType,
@@ -359,6 +360,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
     let play_time = row::time(row, "play_time")?;
     Ok(Play {
         path: row.get("path")?,
+        player: row.get::<_, String>("path").map(|path| id::parent(&path))?,
         display_name: row.get("display_name")?,
         r#type: Some(kind.into()),
         song: parts.song,

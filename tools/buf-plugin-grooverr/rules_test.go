@@ -1264,6 +1264,34 @@ enum Sync {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_PARENT_FIELD",
+		good: `
+message Hit {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/hit"
+    singular: "hit"
+    plural: "hits"
+    pattern: "widgets/{widget_id}/hits/{hit_id}"
+    parent: "grooverr.dance/widget"
+  };
+  string widget = 1 [(aep.api.field_info) = {field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY], resource_reference: ["grooverr.dance/widget"]}];
+}
+`,
+		bad: `
+message Hit {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/hit"
+    singular: "hit"
+    plural: "hits"
+    pattern: "widgets/{widget_id}/hits/{hit_id}"
+    parent: "grooverr.dance/widget"
+  };
+}
+`,
+		want: "add an output only field `widget` with `resource_reference = \"grooverr.dance/widget\"`",
+		line: 1,
+	},
+	{
 		id: "GROOVERR_IDEMPOTENCY",
 		good: `
 service PlaylistService {

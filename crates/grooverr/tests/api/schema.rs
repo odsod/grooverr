@@ -301,13 +301,13 @@ fn writes(
         ),
         ("RefreshSite", json!({"path": "sites/stepmania-online"}), ""),
         (
-            "UpdateSitePlayer",
-            json!({"path": "sites/arrowcloud/players/bob", "site_player": {"monitored": true}}),
-            "UPDATE sites/arrowcloud/players/bob",
+            "UpdateSiteProfile",
+            json!({"path": "sites/arrowcloud/profiles/bob", "site_profile": {"monitored": true}}),
+            "UPDATE sites/arrowcloud/profiles/bob",
         ),
         (
-            "RefreshSitePlayer",
-            json!({"path": "sites/arrowcloud/players/bob"}),
+            "RefreshSiteProfile",
+            json!({"path": "sites/arrowcloud/profiles/bob"}),
             "",
         ),
         (
@@ -530,7 +530,7 @@ async fn every_write_makes_an_activity() {
     let play = play[0]["path"].as_str().unwrap();
     // The site of the test does not answer, so the player is there already.
     let known = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let sql = "INSERT INTO site_player (path, display_name) VALUES ('sites/arrowcloud/players/bob', 'Bob')";
+        let sql = "INSERT INTO site_profile (path, display_name) VALUES ('sites/arrowcloud/profiles/bob', 'Bob')";
         Ok(tx.execute(sql, [])?)
     };
     let caller = grooverr::server::caller::Caller::server();

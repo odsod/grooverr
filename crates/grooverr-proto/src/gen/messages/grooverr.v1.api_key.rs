@@ -33,6 +33,11 @@ pub struct ApiKey {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Whose it is.
+    ///
+    /// Field 7: `user`
+    #[serde(rename = "user", skip_serializing_if = "::core::option::Option::is_none")]
+    pub user: ::core::option::Option<::buffa::alloc::string::String>,
     /// What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower
     /// role later.
     ///
@@ -74,6 +79,7 @@ impl ::core::fmt::Debug for ApiKey {
             .field("path", &self.path)
             .field("create_time", &self.create_time)
             .field("display_name", &self.display_name)
+            .field("user", &self.user)
             .field("role", &self.role)
             .field("secret_value", &::core::format_args!("[REDACTED]"))
             .field("last_use_time", &self.last_use_time)
@@ -106,6 +112,16 @@ impl ApiKey {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.display_name = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::user`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_user(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.user = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -228,6 +244,9 @@ impl ::buffa::Message for ApiKey {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.user {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -265,6 +284,9 @@ impl ::buffa::Message for ApiKey {
                 buf,
             );
             self.last_use_time.write_to(__cache, buf);
+        }
+        if let Some(ref v) = self.user {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -344,6 +366,16 @@ impl ::buffa::Message for ApiKey {
                     ctx,
                 )?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.user.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -358,6 +390,7 @@ impl ::buffa::Message for ApiKey {
         self.role = ::core::option::Option::None;
         self.secret_value = ::core::option::Option::None;
         self.last_use_time = ::buffa::MessageField::none();
+        self.user = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

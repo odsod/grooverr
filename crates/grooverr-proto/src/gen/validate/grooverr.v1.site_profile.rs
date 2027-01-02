@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for SitePlayer {
+impl ::protovalidate_buffa::Validate for SiteProfile {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -229,7 +229,7 @@ impl ::protovalidate_buffa::Validate for SitePlayer {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("site_player.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("site_profile.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),
@@ -249,7 +249,7 @@ impl ::protovalidate_buffa::Validate for SitePlayer {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::SitePlayerView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::SiteProfileView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -470,7 +470,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SitePlayerView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("site_player.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("site_profile.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),

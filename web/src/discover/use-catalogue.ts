@@ -14,7 +14,7 @@ import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { Site_Provides } from "@/gen/api/grooverr/v1/site_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
-import { isReading as isPlayerRead, useSitePlayers } from "@/players/use-site-players";
+import { isReading as isPlayerRead, useSiteProfiles } from "@/players/use-site-profiles";
 import { isInTrouble } from "@/settings/site-words";
 import { SITES, useSites } from "@/settings/use-sites";
 
@@ -179,7 +179,7 @@ export function useNames(): Names {
   const siteName = useSiteNames();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
-  const players = useSitePlayers(undefined).data?.results ?? [];
+  const players = useSiteProfiles(undefined).data?.results ?? [];
   return {
     event: nameIn(events),
     artist: nameIn(artists),
@@ -225,7 +225,7 @@ export function useCatalogueWatch() {
     }, READING_MS);
     return () => clearInterval(timer);
   }, [isReading, queryClient]);
-  const arePlayersRead = useSitePlayers(undefined).data?.results.some(isPlayerRead) ?? false;
+  const arePlayersRead = useSiteProfiles(undefined).data?.results.some(isPlayerRead) ?? false;
   useEffect(() => {
     if (!arePlayersRead) return undefined;
     // All their plays are there now.

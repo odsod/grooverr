@@ -38,7 +38,7 @@ message HealthIssue {
       "grooverr.dance/player",
       "grooverr.dance/user",
       "grooverr.dance/site",
-      "grooverr.dance/site-player",
+      "grooverr.dance/site-profile",
       "grooverr.dance/download"
     ]
   }];

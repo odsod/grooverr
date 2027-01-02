@@ -30,7 +30,7 @@ If a guide fits the task, start there: it names the methods.
 A new server needs some minutes until it knows its songs and the sites. Until then, a list can look complete and is not. Look at these once, before you search:
 
 - **The library:** GetLibrary with `library`. In the state `CREATING`, not all songs are in the answers yet.
-- **The sites:** ListSites. While one is `CREATING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
+- **The sites:** ListSites. While one is `INITIALIZING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
 - **What happens now:** ListJobs shows the work in the background, with its progress. It does not say if an answer is complete: the states above do.
 - **What is wrong:** ListHealthIssues says what a person must correct. A site that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
 
@@ -76,7 +76,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
 - [SitePlayService](/docs/SitePlayService): See what people on sites such as ArrowCloud have been playing.
-- [SitePlayerService](/docs/SitePlayerService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
+- [SiteProfileService](/docs/SiteProfileService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
 - [SiteService](/docs/SiteService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 - [StepArtistService](/docs/StepArtistService): Find those who make steps.

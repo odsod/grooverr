@@ -48,10 +48,10 @@ message Player {
     }
   ];
   // The same person on sites such as ArrowCloud, at most one of each site. Their plays there are among the plays of this player. Find them with
-  // ListSitePlayers.
-  repeated string site_players = 7 [
+  // ListSiteProfiles.
+  repeated string site_profiles = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference = "grooverr.dance/site-player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site-profile",
     (buf.validate.field).repeated.unique = true
   ];
 }

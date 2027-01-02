@@ -81,4 +81,9 @@ message Favorite {
     message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or `unresolved_chart`, `unresolved_pack` and `unresolved_series` in their place"
     expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.pack) || has(this.unresolved_pack)) == (this.type == 2) && (has(this.series) || has(this.unresolved_series)) == (this.type == 3))"
   };
+  // Whose it is.
+  string player = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
 }

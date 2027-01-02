@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/player.proto.
  */
 export const file_grooverr_v1_player: GenFile = /*@__PURE__*/
-  fileDesc("Chhncm9vdmVyci92MS9wbGF5ZXIucHJvdG8SC2dyb292ZXJyLnYxIqcECgZQbGF5ZXISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQISLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMStwEKCGluaXRpYWxzGAYgASgJQqQBukiaAboBlgEKD3BsYXllci5pbml0aWFscxJgbXVzdCBiZSAxIHRvIDQgY2hhcmFjdGVycywgZWFjaCBhIGNhcGl0YWwgbGV0dGVyIGBBYCB0byBgWmAsIGEgZGlnaXQsIGA/YCBvciBgIWAsIHN1Y2ggYXMgYEFMQ0VgGiF0aGlzLm1hdGNoZXMoJ15bQS1aMC05PyFdezEsNH0kJymKTwMaAQESQAoMc2l0ZV9wbGF5ZXJzGAcgAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc2l0ZS1wbGF5ZXIaAQE6QJJPPQoVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyEhNwbGF5ZXJzL3twbGF5ZXJfaWR9GgZwbGF5ZXIiB3BsYXllcnNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chhncm9vdmVyci92MS9wbGF5ZXIucHJvdG8SC2dyb292ZXJyLnYxIqkECgZQbGF5ZXISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQISLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMStwEKCGluaXRpYWxzGAYgASgJQqQBukiaAboBlgEKD3BsYXllci5pbml0aWFscxJgbXVzdCBiZSAxIHRvIDQgY2hhcmFjdGVycywgZWFjaCBhIGNhcGl0YWwgbGV0dGVyIGBBYCB0byBgWmAsIGEgZGlnaXQsIGA/YCBvciBgIWAsIHN1Y2ggYXMgYEFMQ0VgGiF0aGlzLm1hdGNoZXMoJ15bQS1aMC05PyFdezEsNH0kJymKTwMaAQESQgoNc2l0ZV9wcm9maWxlcxgHIAMoCUIrukgFkgECGAGKTyASG2dyb292ZXJyLmRhbmNlL3NpdGUtcHJvZmlsZRoBATpAkk89ChVncm9vdmVyci5kYW5jZS9wbGF5ZXISE3BsYXllcnMve3BsYXllcl9pZH0aBnBsYXllciIHcGxheWVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A person who dances: a profile of the game, with their plays, hearts and playlists. The game or CreatePlayer
@@ -77,11 +77,11 @@ export type Player = Message<"grooverr.v1.Player"> & {
 
   /**
    * The same person on sites such as ArrowCloud, at most one of each site. Their plays there are among the plays of this player. Find them with
-   * ListSitePlayers.
+   * ListSiteProfiles.
    *
-   * @generated from field: repeated string site_players = 7;
+   * @generated from field: repeated string site_profiles = 7;
    */
-  sitePlayers: string[];
+  siteProfiles: string[];
 };
 
 /**

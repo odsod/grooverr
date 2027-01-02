@@ -9,7 +9,7 @@
 /// comes with a new version of Grooverr. An Admin turns a site on or off, and says which comes first. To get songs from another
 /// website, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+/// `state` says if the site works. After the first start, and after it was turned on, it is `INITIALIZING` for some minutes, and the catalogue lacks
 /// what the site knows: wait until no site is. After RefreshSite it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 /// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 /// read before stays in the catalogue in both states, and `read_time` says how old it is.
@@ -633,7 +633,7 @@ pub mod site {
         FAILED = 3i32,
         /// Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
         /// artists are missing there. It ends by itself.
-        CREATING = 4i32,
+        INITIALIZING = 4i32,
         /// Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
         UPDATING = 5i32,
     }
@@ -650,9 +650,9 @@ pub mod site {
         ///Idiomatic alias for [`Self::FAILED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Failed: Self = Self::FAILED;
-        ///Idiomatic alias for [`Self::CREATING`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::INITIALIZING`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const Creating: Self = Self::CREATING;
+        pub const Initializing: Self = Self::INITIALIZING;
         ///Idiomatic alias for [`Self::UPDATING`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Updating: Self = Self::UPDATING;
@@ -755,7 +755,7 @@ pub mod site {
                 1i32 => ::core::option::Option::Some(Self::ACTIVE),
                 2i32 => ::core::option::Option::Some(Self::SUSPENDED),
                 3i32 => ::core::option::Option::Some(Self::FAILED),
-                4i32 => ::core::option::Option::Some(Self::CREATING),
+                4i32 => ::core::option::Option::Some(Self::INITIALIZING),
                 5i32 => ::core::option::Option::Some(Self::UPDATING),
                 _ => ::core::option::Option::None,
             }
@@ -769,7 +769,7 @@ pub mod site {
                 Self::ACTIVE => "ACTIVE",
                 Self::SUSPENDED => "SUSPENDED",
                 Self::FAILED => "FAILED",
-                Self::CREATING => "CREATING",
+                Self::INITIALIZING => "INITIALIZING",
                 Self::UPDATING => "UPDATING",
             }
         }
@@ -781,7 +781,7 @@ pub mod site {
                 "ACTIVE" => ::core::option::Option::Some(Self::ACTIVE),
                 "SUSPENDED" => ::core::option::Option::Some(Self::SUSPENDED),
                 "FAILED" => ::core::option::Option::Some(Self::FAILED),
-                "CREATING" => ::core::option::Option::Some(Self::CREATING),
+                "INITIALIZING" => ::core::option::Option::Some(Self::INITIALIZING),
                 "UPDATING" => ::core::option::Option::Some(Self::UPDATING),
                 _ => ::core::option::Option::None,
             }
@@ -792,7 +792,7 @@ pub mod site {
                 Self::ACTIVE,
                 Self::SUSPENDED,
                 Self::FAILED,
-                Self::CREATING,
+                Self::INITIALIZING,
                 Self::UPDATING,
             ]
         }
@@ -818,8 +818,8 @@ pub mod site {
         EVENTS = 7i32,
         /// Who made a pack.
         STEP_ARTISTS = 8i32,
-        /// People and what they played: see SitePlayerService and SitePlayService.
-        PLAYERS = 9i32,
+        /// People and what they played: see SiteProfileService and SitePlayService.
+        PROFILES = 9i32,
     }
     impl Provides {
         ///Idiomatic alias for [`Self::PROVIDES_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -846,9 +846,9 @@ pub mod site {
         ///Idiomatic alias for [`Self::STEP_ARTISTS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StepArtists: Self = Self::STEP_ARTISTS;
-        ///Idiomatic alias for [`Self::PLAYERS`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::PROFILES`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const Players: Self = Self::PLAYERS;
+        pub const Profiles: Self = Self::PROFILES;
     }
     impl ::core::default::Default for Provides {
         fn default() -> Self {
@@ -952,7 +952,7 @@ pub mod site {
                 6i32 => ::core::option::Option::Some(Self::TAGS),
                 7i32 => ::core::option::Option::Some(Self::EVENTS),
                 8i32 => ::core::option::Option::Some(Self::STEP_ARTISTS),
-                9i32 => ::core::option::Option::Some(Self::PLAYERS),
+                9i32 => ::core::option::Option::Some(Self::PROFILES),
                 _ => ::core::option::Option::None,
             }
         }
@@ -969,7 +969,7 @@ pub mod site {
                 Self::TAGS => "TAGS",
                 Self::EVENTS => "EVENTS",
                 Self::STEP_ARTISTS => "STEP_ARTISTS",
-                Self::PLAYERS => "PLAYERS",
+                Self::PROFILES => "PROFILES",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -984,7 +984,7 @@ pub mod site {
                 "TAGS" => ::core::option::Option::Some(Self::TAGS),
                 "EVENTS" => ::core::option::Option::Some(Self::EVENTS),
                 "STEP_ARTISTS" => ::core::option::Option::Some(Self::STEP_ARTISTS),
-                "PLAYERS" => ::core::option::Option::Some(Self::PLAYERS),
+                "PROFILES" => ::core::option::Option::Some(Self::PROFILES),
                 _ => ::core::option::Option::None,
             }
         }
@@ -998,7 +998,7 @@ pub mod site {
                 Self::TAGS,
                 Self::EVENTS,
                 Self::STEP_ARTISTS,
-                Self::PLAYERS,
+                Self::PROFILES,
             ]
         }
     }

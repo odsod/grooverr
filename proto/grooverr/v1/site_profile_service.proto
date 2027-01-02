@@ -6,55 +6,55 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
-import "grooverr/v1/site_player.proto";
+import "grooverr/v1/site_profile.proto";
 
-// Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads. Only sites with `PLAYERS` in `provides` have them.
+// Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads. Only sites with `PROFILES` in `provides` have them.
 //
-// To have the plays of a person among their own here, find them with ListSitePlayers, and set `site_players` with UpdatePlayer. To find songs by
+// To have the plays of a person among their own here, find them with ListSiteProfiles, and set `site_profiles` with UpdatePlayer. To find songs by
 // what somebody plays, set `monitored`, and call ListSitePlays, or use `played_by()` in the filter of ListPublications or ListPublicationSongs.
-service SitePlayerService {
-  // Gets a player of a site. If Grooverr does not read them, it asks the site.
-  rpc GetSitePlayer(GetSitePlayerRequest) returns (SitePlayer) {
+service SiteProfileService {
+  // Gets a profile of a site. If Grooverr does not read them, it asks the site.
+  rpc GetSiteProfile(GetSiteProfileRequest) returns (SiteProfile) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists the players whose plays Grooverr reads. With `search()` it asks the sites for all who have that name, and saves none of them.
+  // Lists the profiles whose plays Grooverr reads. With `search()` it asks the sites for all who have that name, and saves none of them.
   //
   // Use `sites/-` as the parent for all sites that are on. If one of them fails, the results of the others are here, and `unreachable` names it.
-  rpc ListSitePlayers(ListSitePlayersRequest) returns (ListSitePlayersResponse) {
+  rpc ListSiteProfiles(ListSiteProfilesRequest) returns (ListSiteProfilesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Sets `monitored`. It answers at once, and the plays are read in the background: see `state`. If it is turned off, and no Player has them
-  // in `site_players`, their plays are deleted here.
-  rpc UpdateSitePlayer(UpdateSitePlayerRequest) returns (SitePlayer) {
+  // in `site_profiles`, their plays are deleted here.
+  rpc UpdateSiteProfile(UpdateSiteProfileRequest) returns (SiteProfile) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Reads the new plays now, such as after an evening of dancing. It answers at once, and the reading goes on in the background: `read_time` says when it is done.
   // Without it, Grooverr reads them once a day. Fails with `INVALID_FIELD` if nobody has chosen them.
-  rpc RefreshSitePlayer(RefreshSitePlayerRequest) returns (SitePlayer) {
+  rpc RefreshSiteProfile(RefreshSiteProfileRequest) returns (SiteProfile) {
     option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;
   }
 }
 
-// The request of GetSitePlayer.
-message GetSitePlayerRequest {
-  // The player of a site.
+// The request of GetSiteProfile.
+message GetSiteProfileRequest {
+  // The profile on the site.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/site-player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site-profile",
     (buf.validate.field).required = true
   ];
 }
 
-// The request of ListSitePlayers.
-message ListSitePlayersRequest {
+// The request of ListSiteProfiles.
+message ListSiteProfilesRequest {
   // The site, or `sites/-` for all that are on.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/site-player",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/site-profile",
     (buf.validate.field).required = true
   ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
@@ -64,11 +64,12 @@ message ListSitePlayersRequest {
   ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Which players to list, as a CEL expression.
+  // Which profiles to list, as a CEL expression.
   //
   // Supported:
   // - `search("name")`: what to ask the sites, at most once, and not inside `||` or `!`. They look for the text in the name.
   // - Text: `display_name`, `region_code`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+  // - Path: `site`. With `==`, `!=`, `in` and `startsWith()`.
   // - Numbers: `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
   // - Time: `last_receive_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `state`. With `==`, `!=` and `in`, such as `state == "FAILED"`.
@@ -92,10 +93,10 @@ message ListSitePlayersRequest {
   ];
 }
 
-// The answer of ListSitePlayers.
-message ListSitePlayersResponse {
+// The answer of ListSiteProfiles.
+message ListSiteProfilesResponse {
   // One page of results.
-  repeated SitePlayer results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  repeated SiteProfile results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -107,20 +108,20 @@ message ListSitePlayersResponse {
   ];
 }
 
-// The request of UpdateSitePlayer.
-message UpdateSitePlayerRequest {
-  // The player of a site.
+// The request of UpdateSiteProfile.
+message UpdateSiteProfileRequest {
+  // The profile on the site.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/site-player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site-profile",
     (buf.validate.field).required = true
   ];
   // The new values.
-  SitePlayer site_player = 2 [
+  SiteProfile site_profile = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write. If not set, those that `site_player` has.
+  // The fields to write. If not set, those that `site_profile` has.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
@@ -129,12 +130,12 @@ message UpdateSitePlayerRequest {
   ];
 }
 
-// The request of RefreshSitePlayer.
-message RefreshSitePlayerRequest {
-  // The player of a site.
+// The request of RefreshSiteProfile.
+message RefreshSiteProfileRequest {
+  // The profile on the site.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/site-player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site-profile",
     (buf.validate.field).required = true
   ];
 }

@@ -8,7 +8,7 @@
 /// left to do, it failed, or the server stopped.
 ///
 /// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
-/// RefreshSite or RefreshSitePlayer.
+/// RefreshSite or RefreshSiteProfile.
 /// To know if the library or a site is right, look at its own `state`, because a job only says what was done.
 ///
 /// Not all work is here, so that the list stays short:
@@ -86,7 +86,7 @@ pub struct Job {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub resource: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSitePlayer. ListActivities says who. If not, Grooverr began by itself,
+    /// Somebody asked for it, with RefreshLibrary, RefreshSite or RefreshSiteProfile. ListActivities says who. If not, Grooverr began by itself,
     /// such as after a change of a file, or once a day.
     ///
     /// Field 8: `requested`

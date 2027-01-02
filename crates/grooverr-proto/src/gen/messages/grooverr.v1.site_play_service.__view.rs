@@ -258,7 +258,7 @@ impl ::serde::Serialize for GetSitePlayRequestOwnedView {
 /// The request of ListSitePlays.
 #[derive(Clone, Debug, Default)]
 pub struct ListSitePlaysRequestView<'a> {
-    /// The player of a site, or `sites/-/players/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
+    /// The profile on a site, or `sites/-/profiles/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
     ///
     /// Field 1: `parent`
     pub parent: ::core::option::Option<&'a str>,
@@ -274,7 +274,7 @@ pub struct ListSitePlaysRequestView<'a> {
     ///
     /// Supported:
     /// - Text: `display_name`, `artist`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Paths: `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `site_profile`, `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     /// - Names of values: `steps_type`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
     /// - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are
     ///   not set.
@@ -581,7 +581,7 @@ impl ListSitePlaysRequestOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The player of a site, or `sites/-/players/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
+    /// The profile on a site, or `sites/-/profiles/-` for all who are `monitored`. Fails for one whose plays Grooverr does not read.
     ///
     /// Field 1: `parent`
     #[must_use]
@@ -606,7 +606,7 @@ impl ListSitePlaysRequestOwnedView {
     ///
     /// Supported:
     /// - Text: `display_name`, `artist`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Paths: `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `site_profile`, `chart`, `song`, `publication_song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     /// - Names of values: `steps_type`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
     /// - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are
     ///   not set.

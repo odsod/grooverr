@@ -9,7 +9,7 @@
 /// comes with a new version of Grooverr. An Admin turns a site on or off, and says which comes first. To get songs from another
 /// website, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+/// `state` says if the site works. After the first start, and after it was turned on, it is `INITIALIZING` for some minutes, and the catalogue lacks
 /// what the site knows: wait until no site is. After RefreshSite it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 /// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 /// read before stays in the catalogue in both states, and `read_time` says how old it is.

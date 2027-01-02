@@ -270,6 +270,7 @@ async fn load(
     let file = music.as_ref().map(|music| folder.join(music));
     let preview = ReleasePreview {
         path: Some(format!("{release_path}/preview")),
+        release: Some(release_path.to_owned()),
         audio_url: music.as_ref().map(|_| media::url(release_path, "audio")),
         sample_offset_seconds: sample_start_seconds,
         sample_length_seconds,
