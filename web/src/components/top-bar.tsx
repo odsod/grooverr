@@ -26,6 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/user-badge";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import type { User } from "@/gen/api/grooverr/v1/user_pb";
 import { type Mode, MODES, savedMode, setMode } from "@/mode";
@@ -65,7 +66,7 @@ export function TopBar({ user, signs, onHelp, onLogout }: TopBarProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="text-muted-foreground">
-              <UserIcon />
+              <UserAvatar user={user.path} displayName={user.displayName} />
               <span className="sr-only sm:not-sr-only">{user.displayName}</span>
             </Button>
           </DropdownMenuTrigger>

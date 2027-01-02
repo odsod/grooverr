@@ -877,6 +877,8 @@ test("AC-40: a download of somebody else shows on an open page, and its pack com
   await expect(page.getByRole("button", { name: "Downloads, 1 failed" })).toBeVisible({ timeout: 10_000 });
   await send("tides.zip", { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
   await expect(page.getByRole("status")).toHaveText("2 packs", { timeout: 10_000 });
+  await page.getByRole("button", { name: /^Downloads/ }).click();
+  await expect(page.getByRole("list", { name: "Downloads" }).getByRole("listitem").first()).toContainText("alice");
 });
 
 test("files that are dropped show while they are sent, and each of them comes", async ({ page, grooverr }) => {

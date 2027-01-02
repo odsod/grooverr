@@ -6,10 +6,11 @@ import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { QuietChoice } from "@/components/quiet-choice";
 import { Button } from "@/components/ui/button";
+import { UserBadge } from "@/components/user-badge";
 import type { Activity } from "@/gen/api/grooverr/v1/activity_pb";
 import { keyName, wordsOf } from "@/settings/activity-words";
 import { useActivities } from "@/settings/use-activities";
-import { usePeople } from "@/settings/use-people";
+import { usePeople, useUserNames } from "@/settings/use-people";
 
 type ActivitySearch = { by?: string | undefined };
 
@@ -25,9 +26,7 @@ function Activities() {
   const { data: people } = usePeople();
   const { data, error, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = useActivities(by);
   const users = people?.users ?? [];
-  // Somebody who is deleted since has only the name to log in with.
-  const nameOf = (user: string) =>
-    users.find(({ path }) => path === user)?.displayName ?? (user.replace("users/", "") || "Somebody");
+  const nameOf = useUserNames();
   const all = data?.pages.flatMap(({ results }) => results) ?? [];
   return (
     <Page
@@ -79,7 +78,7 @@ function ActivityLine({ activity, who }: { activity: Activity; who: string }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-4 border-b px-3 py-2">
       <p className="min-w-60 flex-1 wrap-anywhere">
-        <span className="font-medium">{who}</span>
+        <UserBadge user={activity.user} displayName={who} className="font-medium" />
         {key !== "" && <span className="text-muted-foreground"> with the key {key}</span>} {what}{" "}
         <span className="font-medium">{name}</span>
         {others > 0 && <span className="text-muted-foreground"> and {others.toLocaleString("en")} more</span>}

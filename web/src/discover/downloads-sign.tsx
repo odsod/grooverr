@@ -3,11 +3,13 @@ import { DownloadIcon, XIcon } from "lucide-react";
 import { ErrorNotice } from "@/components/notice";
 import { Sign } from "@/components/sign";
 import { Button } from "@/components/ui/button";
+import { UserBadge } from "@/components/user-badge";
 import { DownloadProgress } from "@/discover/download-progress";
 import { InLibrary } from "@/discover/get-button";
 import { isAtWork, useClear, useDownloads, useGet, useSending } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
+import { useUserNames } from "@/settings/use-people";
 
 /** How many are on their way, and how many failed. Its panel has the list, and takes a file. */
 export function DownloadsSign() {
@@ -61,12 +63,14 @@ export function DownloadsSign() {
 }
 
 function DownloadLine({ download, onClear }: { download: Download; onClear: (() => void) | undefined }) {
-  const { displayName, problems, state, packs, song } = download;
+  const { displayName, problems, state, packs, song, user } = download;
+  const nameOf = useUserNames();
   const [pack] = packs;
   return (
     <li className="flex items-center gap-2 border-b py-2">
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{displayName}</span>
+        <UserBadge user={user} displayName={nameOf(user)} className="text-sm text-muted-foreground" />
         {problems.map(({ message }) => (
           <span key={message} className="block text-sm wrap-anywhere text-destructive">
             {message}

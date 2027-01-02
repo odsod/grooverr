@@ -101,6 +101,12 @@ flowchart LR
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
 - **"Get" on a song gets its pack,** because most people want whole packs. "Only this song" is in the menu.
 
+### One user looks the same everywhere
+
+- **Who did or owns something shows with an avatar and a name,** such as in the downloads, the activity and the list of people. The name is the one to show, or else the one to log in with.
+- **The avatar is the first letter on a color.** The color comes from the name to log in with, which never changes. So it needs no upload, and nothing in the API.
+- A player is not a user. They keep their own menu, because lists and scores belong to them.
+
 ### Changes
 
 - **There is no undo.** Who can take back one change expects to take back all, and the game and other people change the files too ([ADR-0019](0019-domain-model.md#changes-that-can-be-taken-back)).
@@ -143,6 +149,11 @@ flowchart LR
 ### One search for the library and all sites
 
 - Each search would wait for the slowest site, and mix what is there with what is not.
+
+### A picture that each user uploads, or a profile of a user in the API
+
+- A picture is nicer than a letter. But it needs a place for the file, and a way to change it. It can come later as a field of `User`, and only the avatar changes.
+- A `users/{id}/profile` would have only the name, which `User` has already, with the same rights. And a profile is the folder of a player in the game.
 
 ### A start page with news and numbers
 
