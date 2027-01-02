@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 
 import { LevelChoice } from "@/components/level-choice";
@@ -21,16 +22,20 @@ type LanesProps = {
   levels: ComponentProps<typeof LevelChoice>["levels"];
   chosen: string | undefined;
   onLevel: (chart: string) => void;
+  /** If the open song shows its levels beside the arrows. On a phone the arrows cover it. */
+  isInPanel?: boolean;
   playback: Pick<Playback, "now">;
 };
 
 /** The arrows, which go up to their targets with the music. */
-export function Lanes({ steps, levels, chosen, onLevel, playback }: LanesProps) {
+export function Lanes({ steps, levels, chosen, onLevel, isInPanel = false, playback }: LanesProps) {
   const [speed, setSpeed] = useState(() => readOne(SPEEDS, KEY, USUAL_SPEED));
   const [delay, setDelay] = useState(() => readOne(DELAYS, DELAY_KEY, 0));
   return (
     <section aria-label="Arrows" className="flex h-full flex-col gap-2 border-l bg-card p-3 text-card-foreground">
-      <LevelChoice levels={levels} chosen={chosen} onChoose={onLevel} />
+      <div className={cn(isInPanel && "md:hidden")}>
+        <LevelChoice levels={levels} chosen={chosen} onChoose={onLevel} />
+      </div>
       {steps ? (
         <Arrows steps={steps} speed={speed} delay={delay} playback={playback} />
       ) : (

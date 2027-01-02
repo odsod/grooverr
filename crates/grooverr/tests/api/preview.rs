@@ -54,6 +54,12 @@ async fn preview_ac1_notes_match_hand_times() {
 
     // Beats: 0 at 0 s; stop of 1 s at beat 2; beat 4 at 3 s; 240 BPM after;
     // beat 5 at 3.25 s and the warp to beat 7 takes no time; beat 8 at 3.5 s.
+    let beats = steps[1]["beatOffsetsSeconds"].as_array().unwrap();
+    let expected = [0.0, 0.5, 1.0, 2.5, 3.0, 3.25, 3.25, 3.25, 3.5, 3.75];
+    assert_eq!(beats.len(), expected.len(), "{beats:?}");
+    for (beat, expected) in beats.iter().zip(expected) {
+        near(beat.as_f64().unwrap(), expected);
+    }
     let hard = steps[1]["notes"].as_array().unwrap();
     let found = hard
         .iter()

@@ -148,6 +148,67 @@ impl ::protovalidate_buffa::Validate for Steps {
                 }
             }
         }
+        for (idx, elem) in self.beat_offsets_seconds.iter().enumerate() {
+            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
+                break;
+            }
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((*elem)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(7i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("beat_offsets_seconds")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript :
+                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
+                                    },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(18i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("items")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         {
             if !(((((&self.notes)).iter())
                 .all(|__cel_iter_n| {
@@ -323,6 +384,67 @@ impl ::protovalidate_buffa::Validate for __buffa::view::StepsView<'_> {
                                     v
                                 }),
                         );
+                }
+            }
+        }
+        for (idx, elem) in self.beat_offsets_seconds.iter().enumerate() {
+            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
+                break;
+            }
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((*elem)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(7i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("beat_offsets_seconds")),
+                                    field_type : Some(::protovalidate_buffa::FieldType::Double),
+                                    key_type : None, value_type : None, subscript :
+                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
+                                    },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(18i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("items")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
                 }
             }
         }

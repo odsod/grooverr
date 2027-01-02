@@ -113,9 +113,13 @@ function watch() {
   spy(CanvasRenderingContext2D.prototype, "clearRect", () => {
     seen.lowest = { y: 0, size: 0 };
   });
-  spy(CanvasRenderingContext2D.prototype, "drawImage", (_, [image, , y]) => {
-    if (image instanceof OffscreenCanvas && typeof y === "number" && y > seen.lowest.y)
-      seen.lowest = { y, size: image.width };
+  // Each arrow is drawn around its middle.
+  spy(CanvasRenderingContext2D.prototype, "setTransform", (drawn, given) => {
+    const y = given[5];
+    if (!(drawn instanceof CanvasRenderingContext2D) || typeof y !== "number" || y <= seen.lowest.y) return;
+    const { canvas } = drawn;
+    // A level of singles has four lanes, and none is wider than 72.
+    seen.lowest = { y, size: Math.min(canvas.clientWidth / 4, 72) * window.devicePixelRatio };
   });
   window.addEventListener("click", () => (seen.pressed = performance.now()), { capture: true });
   // The page moves the slider in each picture.
@@ -164,7 +168,7 @@ test("AC-2, AC-9: arrows and claps stay with the music after a pause, a jump, an
 }) => {
   const bar = await open(page, grooverr, { "song.sm": simfile("song.wav", 300), "song.wav": clicks(620) });
   const place = bar.getByRole("slider", { name: "Place in the song" });
-  const levels = page.getByRole("region", { name: "Arrows" });
+  const levels = page.getByRole("region", { name: "Clicks" });
 
   const measure = async (when: string) => {
     await page.evaluate(() => Object.assign(window.seen, { music: [], claps: [], pictures: [] }));

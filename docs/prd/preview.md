@@ -1,11 +1,12 @@
 ---
 status: accepted
-updated: 2027-01-01
+updated: 2027-01-02
 design:
   - ../adr/0014-chart-preview.md
   - ../adr/0009-sites.md
   - ../adr/0033-places-and-patterns.md
   - ../adr/0052-exact-preview-sync.md
+  - ../adr/0053-cel.md
 ---
 
 # PRD: Preview
@@ -20,10 +21,13 @@ design:
 ## Behavior
 
 - Press play on a song, anywhere in Grooverr → the music plays and the arrows scroll up
-  to their targets in time with it.
+  to their targets in time with it. They look and move as in Cel, a noteskin that players know from the game: the colors
+  flow through the arrows, the mines turn and the targets pulse with the beat.
+- The device asks for less motion → the arrows go up, and nothing else moves but a short flash on each step.
 - It starts at the part that the song's maker chose as sample → a player can jump to any
   other part.
 - Choose another difficulty → the arrows change, and the music goes on.
+  - The levels to choose from are in the panel of the open song. They are above the arrows only if another song or page is open, or on a phone, where the arrows cover the panel.
 - A graph shows how dense the steps are over the whole song. Press in it → jump there.
 - Change the scroll speed → it stays for the next song.
 - Turn on the clap → a sound on each step, to hear if the steps fit the music. It stays on for the next song.
@@ -75,4 +79,4 @@ design:
 
 - Play the game in the browser, with scores.
 - Edit steps.
-- Show the game's effects, videos or noteskins.
+- Show the game's effects or videos, or a choice of noteskins.

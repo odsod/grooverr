@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { type Grooverr, logIn, test } from "../e2e/server.ts";
 import { takeWindow } from "./frame.ts";
-import { demoLibrary, OPEN, SONG_COUNT } from "./library.ts";
+import { demoLibrary, OPEN, SONG_COUNT, useDemoSync } from "./library.ts";
 import { useDemoSites } from "./sites.ts";
 
 const FOLDER = "../docs/screenshots";
@@ -11,6 +11,12 @@ test.use({ songs: { list: [] }, colorScheme: "dark", deviceScaleFactor: 2, viewp
 
 test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await grooverr.setUp();
+  // The music of the library is silent, so a measurement of its sync says nothing.
+  await grooverr.call("LibraryService/UpdateLibrary", {
+    path: "library",
+    library: { syncMeasurementEnabled: false },
+    updateMask: "syncMeasurementEnabled",
+  });
   await grooverr.addFiles(await demoLibrary());
   const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
   await expect.poll(count, { timeout: 30_000 }).toBe(SONG_COUNT);
@@ -20,6 +26,7 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   // The day of the answers of the sites, because an event says how soon it is.
   await page.clock.setFixedTime("2026-12-31T12:00:00Z");
   await useDemoSites(page, library.results);
+  await useDemoSync(page);
   await page.goto("/library");
   await logIn(page);
   await openSong(page);

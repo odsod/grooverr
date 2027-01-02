@@ -16,7 +16,7 @@ const CLAPS_KEY = "preview-claps";
 
 /** The page, with the arrows beside it and the bar below it while something plays. */
 export function PreviewFrame({ children }: { children: ReactNode }) {
-  const { previewed, show, playback, listId, goNext, goPrevious, isPlaying, noSound, seconds } = usePreview();
+  const { previewed, show, panel, playback, listId, goNext, goPrevious, isPlaying, noSound, seconds } = usePreview();
   const [arrows, setArrows] = useState(true);
   const [claps, setClaps] = useState(() => localStorage.getItem(CLAPS_KEY) === "on");
   const { title, artist, preview, error, isFetching, askAgain } = useSource(previewed?.song);
@@ -59,8 +59,12 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
               steps={steps}
               levels={levels}
               chosen={chosen?.key}
+              isInPanel={panel !== undefined}
               onLevel={(chart) =>
-                show({ ...previewed, chart, difficulty: levels.find((level) => level.chart === chart)?.difficulty })
+                // The preview follows what opens there.
+                panel
+                  ? panel.onLevel(chart)
+                  : show({ ...previewed, chart, difficulty: levels.find((level) => level.chart === chart)?.difficulty })
               }
               playback={playback}
             />
