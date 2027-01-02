@@ -432,7 +432,7 @@ test("a number can be typed anew, as on a phone", async ({ page, grooverr }) => 
 
 test("hearts without a player say how to get one, and a heart that fails says why", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await page.route("**/grooverr.v1.FavoriteService/CreateFavorite", (route) =>
+  await page.route("**/grooverr.v1.FavoriteService/BatchCreateFavorites", (route) =>
     route.fulfill({ status: 503, json: { code: "unavailable", message: "The profiles cannot be written." } }),
   );
   await page.goto("/library?show=songs&q=comet");

@@ -20,7 +20,7 @@ type OpenChartProps = { path: string; song: string | undefined; onOpen: (next: O
 export function OpenChart({ path, song, onOpen }: OpenChartProps) {
   const { hearts, error, change } = useHearts();
   const heart = hearts?.has(path) ?? false;
-  const setHeart = (on: boolean) => change({ path, on });
+  const setHeart = (on: boolean) => change({ paths: [path], on });
   const [adding, setAdding] = useState<{ song: Song; chart: Chart }>();
   const { data } = useQuery(ChartService.method.getChart, { path });
   const steps = data?.steps.find((each) => each.song === song) ?? data?.steps[0];

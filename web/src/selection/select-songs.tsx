@@ -13,7 +13,7 @@ type SelectSongsProps = Omit<ComponentProps<typeof SongTable>, "selection"> & {
 
 /** A table of songs of the library, of which a person can select many. */
 export function SelectSongs({ total, loadAll, ...table }: SelectSongsProps) {
-  const { songs } = table;
+  const { songs, open, levels } = table;
   const selection = useSelection({
     ids: songs.map(({ song }) => song.path),
     total: total ?? songs.length,
@@ -27,6 +27,8 @@ export function SelectSongs({ total, loadAll, ...table }: SelectSongsProps) {
         <SelectionBar
           lines={songs.filter(({ song }) => chosen.has(song.path)).map(lineOfSong)}
           what="song"
+          open={open}
+          {...(levels && { levels })}
           onEnd={onSwitch}
         />
       )}

@@ -9,7 +9,7 @@ type SegmentsProps<Value extends string> = {
 /** One of a few, which are all in sight. */
 export function Segments<Value extends string>({ label, options, value: chosen, onChange }: SegmentsProps<Value>) {
   return (
-    <fieldset aria-label={label} className="flex w-fit rounded-md border border-input bg-card p-0.5">
+    <fieldset aria-label={label} className="flex w-fit flex-wrap rounded-md border border-input bg-card p-0.5">
       {options.map(({ value, name }) => (
         <button
           key={value}

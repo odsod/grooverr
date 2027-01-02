@@ -343,7 +343,7 @@ test("choose doubles for all songs, and find them the same at the next visit", a
   await songs.getByRole("button", { name: /^Hard/ }).first().click();
   // In the panel, the heart is on the chart in doubles.
   // A new page would stop a call that is still on its way.
-  const saved = page.waitForResponse("**/*.FavoriteService/CreateFavorite");
+  const saved = page.waitForResponse("**/*.FavoriteService/BatchCreateFavorites");
   await page.getByRole("button", { name: "Heart on this chart" }).click();
   await saved;
   await page.getByRole("searchbox").fill("Paper");

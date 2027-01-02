@@ -14,6 +14,8 @@ const HEARTS = ["hearts"];
 const KEY = [...HEARTS, "of me"];
 /** The hearts also change in the game, and the server reads its files every 30 s. */
 const ASK_AGAIN_MS = 30_000;
+/** What one call takes. */
+const AT_ONCE = 1000;
 
 /** The name of a favorite is made from what it is on, so nobody must search for it. */
 function favoriteOf(path: string) {
@@ -23,7 +25,7 @@ function favoriteOf(path: string) {
     : { id: `chart-${id}`, target: { case: "chart" as const, value: path } };
 }
 
-/** The paths of the charts and packs with a heart of the player of this user, and how to change one. A user without a player has none. */
+/** The paths of the charts and packs with a heart of the player of this user, and how to change one or many. A user without a player has none. */
 export function useHearts() {
   const transport = useTransport();
   const client = useMemo(() => createClient(FavoriteService, transport), [transport]);
@@ -48,21 +50,31 @@ export function useHearts() {
   const change = useMutation({
     // One after the other, so that two quick presses end as the last one says.
     scope: { id: "hearts" },
-    mutationFn: async ({ path, on }: { path: string; on: boolean }) => {
-      const { id, target } = favoriteOf(path);
-      if (on) await client.createFavorite({ parent: "players/me", favorite: { target } });
-      else await client.deleteFavorite({ path: `players/me/favorites/${id}` });
+    mutationFn: async ({ paths, on }: { paths: string[]; on: boolean }) => {
+      const parent = "players/me";
+      for (let from = 0; from < paths.length; from += AT_ONCE) {
+        const some = paths.slice(from, from + AT_ONCE).map(favoriteOf);
+        // One after the other, as all changes of hearts.
+        await (on
+          ? client.batchCreateFavorites({
+              parent,
+              requests: some.map(({ target }) => ({ parent, favorite: { target } })),
+            })
+          : client.batchDeleteFavorites({ parent, paths: some.map(({ id }) => `${parent}/favorites/${id}`) }));
+      }
     },
-    // The heart shows at once. If the call fails, the next answer of the server takes it back.
-    onMutate: ({ path, on }) =>
+    // The hearts show at once. If the call fails, the next answer of the server takes it back.
+    onMutate: ({ paths, on }) =>
       showAtOnce<Set<string>>(queryClient, KEY, (old) => {
         const next = new Set(old);
-        if (on) next.add(path);
-        else next.delete(path);
+        for (const path of paths) {
+          if (on) next.add(path);
+          else next.delete(path);
+        }
         return next;
       }),
-    onError: (failure, { path }) => onFailed(path, failure),
-    onSuccess: (_, { path }) => onWorked(path),
+    onError: (failure, { paths }) => onFailed(paths.join(" "), failure),
+    onSuccess: (_, { paths }) => onWorked(paths.join(" ")),
     // Nothing waits for these reads, or a slow one would hold back the next change.
     onSettled: () => {
       if (queryClient.isMutating() === 1) void queryClient.invalidateQueries({ queryKey: HEARTS });

@@ -77,6 +77,54 @@ test("library AC-71: charts put their songs on a playlist, each once", async ({ 
   await expect(party).toHaveText(/1 song$/);
 });
 
+/** The levels with a heart, such as `Glass Runner 12`. */
+async function hearted({ call }: Grooverr): Promise<string[]> {
+  const { results } = await call("ChartService/ListCharts", { filter: 'favorited_by("players/me")' });
+  if (!Array.isArray(results)) return [];
+  return results.map(({ displayName, steps: [{ level }] }) => `${displayName} ${level}`).toSorted();
+}
+
+test("players AC-26: songs get hearts at the levels that a person chooses", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=songs");
+  await logIn(page);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await box(page, "Glass Runner").check();
+  await box(page, "Paper Comet").check();
+  const heart = bar(page).getByRole("button", { name: "Heart" });
+  await heart.click();
+  const dialog = page.getByRole("dialog", { name: "Hearts for 2 songs" });
+  await expect(dialog.getByRole("button", { name: "Hard" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByLabel("Level of Paper Comet").selectOption("5 Easy");
+  await expect(dialog.getByRole("button", { name: "Hard" })).toHaveAttribute("aria-pressed", "false");
+  await dialog.getByRole("button", { name: "Give 2 hearts" }).click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => hearted(grooverr)).toEqual(["Glass Runner 12", "Paper Comet 5"]);
+
+  // All have one, so a press takes them back.
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => hearted(grooverr)).toEqual([]);
+
+  await heart.click();
+  await dialog.getByRole("button", { name: "All levels" }).click();
+  await dialog.getByRole("button", { name: "Give 4 hearts" }).click();
+  await expect
+    .poll(() => hearted(grooverr))
+    .toEqual(["Glass Runner 12", "Glass Runner 4", "Paper Comet 10", "Paper Comet 5"]);
+});
+
+test("players AC-26: charts get hearts without a question", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=charts&min=10");
+  await logIn(page);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Select all" }).check();
+  await bar(page).getByRole("button", { name: "Heart" }).click();
+  await expect.poll(() => hearted(grooverr)).toEqual(["Glass Runner 12", "Paper Comet 10"]);
+  await expect(page.getByRole("button", { name: "Heart on Glass Runner" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test.describe("with many songs", () => {
   test.use({ songs: { list: MANY } });
 
