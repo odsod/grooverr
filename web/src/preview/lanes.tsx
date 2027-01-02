@@ -32,7 +32,52 @@ export function Lanes({ steps, levels, chosen, onLevel, isInPanel = false, playb
   const [speed, setSpeed] = useState(() => readOne(SPEEDS, KEY, USUAL_SPEED));
   const [delay, setDelay] = useState(() => readOne(DELAYS, DELAY_KEY, 0));
   return (
-    <section aria-label="Arrows" className="flex h-full flex-col gap-2 border-l bg-card p-3 text-card-foreground">
+    <section
+      aria-label="Arrows"
+      className="flex h-full flex-col gap-3 border-l bg-card p-3 text-card-foreground md:p-4"
+    >
+      {/* As high as the tools of the page, so that the arrows start beside the list and the open song. */}
+      <div className="flex gap-3">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+          <span>Speed</span>
+          <Select
+            aria-label="Speed of the arrows"
+            className="text-foreground"
+            value={speed}
+            onChange={({ target: { value } }) => {
+              localStorage.setItem(KEY, value);
+              setSpeed(Number(value));
+            }}
+          >
+            {SPEEDS.map((each) => (
+              <option key={each} value={each}>
+                C{each}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label
+          className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground"
+          title="For sound that comes late, such as in Bluetooth headphones. Choose more until the arrows fit the claps."
+        >
+          <span>Delay</span>
+          <Select
+            aria-label="Delay of the sound"
+            className="text-foreground"
+            value={delay}
+            onChange={({ target: { value } }) => {
+              localStorage.setItem(DELAY_KEY, value);
+              setDelay(Number(value));
+            }}
+          >
+            {DELAYS.map((each) => (
+              <option key={each} value={each}>
+                {each} ms
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
       <div className={cn(isInPanel && "md:hidden")}>
         <LevelChoice levels={levels} chosen={chosen} onChoose={onLevel} />
       </div>
@@ -43,43 +88,6 @@ export function Lanes({ steps, levels, chosen, onLevel, isInPanel = false, playb
           The arrows of this level cannot be read.
         </p>
       )}
-      <label className="flex items-center gap-2 text-muted-foreground">
-        <span className="flex-1">Speed of the arrows</span>
-        <Select
-          className="w-24 text-foreground"
-          value={speed}
-          onChange={({ target: { value } }) => {
-            localStorage.setItem(KEY, value);
-            setSpeed(Number(value));
-          }}
-        >
-          {SPEEDS.map((each) => (
-            <option key={each} value={each}>
-              C{each}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label
-        className="flex items-center gap-2 text-muted-foreground"
-        title="For sound that comes late, such as in Bluetooth headphones. Choose more until the arrows fit the claps."
-      >
-        <span className="flex-1">Delay of the sound</span>
-        <Select
-          className="w-24 text-foreground"
-          value={delay}
-          onChange={({ target: { value } }) => {
-            localStorage.setItem(DELAY_KEY, value);
-            setDelay(Number(value));
-          }}
-        >
-          {DELAYS.map((each) => (
-            <option key={each} value={each}>
-              {each} ms
-            </option>
-          ))}
-        </Select>
-      </label>
     </section>
   );
 }
