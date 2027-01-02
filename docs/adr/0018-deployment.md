@@ -137,6 +137,11 @@ date: 2026-12-28
 ### A path below another site, such as `/grooverr`
 
 - The arr apps have it. A host name of its own works with any proxy, and needs no code.
+- [Sonarr](../research/sonarr.md#below-a-path-of-another-site) and [Jellyfin](../research/jellyfin.md#below-a-path-of-another-site) have a setting for it, which is empty by default.
+  [Seerr](../research/seerr.md#below-a-path-of-another-site) has none, and people use it with a host name of its own.
+- The code is not the largest part. Each link in the guides, each client and the skill in `/.well-known/` would have to know the path, and each test of the page would run twice. In Jellyfin, it breaks some
+  clients.
+- If it is needed after all, Sonarr has the best way: the server answers below the path, and writes it into the page when it sends it.
 
 ## Consequences
 
