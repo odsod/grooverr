@@ -11,6 +11,9 @@ type ShownList = {
   onFollow: ((next: Previewed) => void) | undefined;
 };
 
+/** The open song on the page, with all its levels. */
+type LevelPanel = { song: string; onLevel: (chart: string) => void };
+
 /** The list that the preview came from. It stays when a person opens another page. */
 type OwnList = { id: string; songs: ListedSong[]; place: number };
 
@@ -26,6 +29,9 @@ type Preview = {
   goPrevious: (() => void) | undefined;
   /** Says what a list on the page has now, or that it is gone. */
   setShown: (id: string, list: ShownList | undefined) => void;
+  /** Only if it is open for the song that plays. */
+  panel: LevelPanel | undefined;
+  setPanel: (panel: LevelPanel | undefined) => void;
 };
 
 export const PreviewContext = createContext<Preview | undefined>(undefined);
@@ -34,6 +40,7 @@ export const PreviewContext = createContext<Preview | undefined>(undefined);
 export function PreviewProvider({ children }: { children: ReactNode }) {
   const [previewed, setPreviewed] = useState<Previewed>();
   const [list, setList] = useState<OwnList>();
+  const [openPanel, setPanel] = useState<LevelPanel>();
   const [playback] = useState(() => new Playback());
   const shown = useRef(new Map<string, ShownList>());
   const [setShown] = useState(() => (id: string, next: ShownList | undefined) => {
@@ -79,8 +86,10 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
         shown.current.get(list.id)?.onFollow?.(next);
       };
     };
-    return { previewed, show, playback, listId: list?.id, goNext: goTo(1), goPrevious: goTo(-1), setShown };
-  }, [previewed, list, playback, setShown]);
+    const panel = openPanel?.song === previewed?.song ? openPanel : undefined;
+    const moves = { goNext: goTo(1), goPrevious: goTo(-1) };
+    return { previewed, show, playback, listId: list?.id, ...moves, setShown, panel, setPanel };
+  }, [previewed, list, playback, setShown, openPanel]);
   return <PreviewContext value={value}>{children}</PreviewContext>;
 }
 

@@ -23,7 +23,7 @@ const openSong = async (page: Page, pack: string, song: string) => {
   await page.getByRole("button", { name: new RegExp(`^${song}`) }).click();
 };
 
-test("hear a song and see its arrows, also on another page", async ({ page, grooverr }) => {
+test("hear a song and see its arrows, also on another page", async ({ page, grooverr, isMobile }) => {
   await grooverr.setUp();
   const folder = "packs/Tide Pack/Slow Tide";
   await grooverr.addFiles({ [`${folder}/song.sm`]: Buffer.from(SONG), [`${folder}/song.wav`]: tone() });
@@ -41,8 +41,11 @@ test("hear a song and see its arrows, also on another page", async ({ page, groo
 
   // Another level changes the arrows, and the music goes on.
   const arrows = page.getByRole("region", { name: "Arrows" });
-  await arrows.getByRole("button", { name: "Hard 6" }).click();
-  await expect(arrows.getByRole("button", { name: "Hard 6" })).toHaveAttribute("aria-current", "true");
+  const panel = page.getByRole("region", { name: "Slow Tide" });
+  // The open song has its levels, so the arrows show them only where they cover it.
+  if (!isMobile) await expect(arrows.getByRole("button", { name: "Hard 6" })).toBeHidden();
+  await (isMobile ? arrows : panel).getByRole("button", { name: "Hard 6" }).click();
+  await expect(panel.getByRole("button", { name: "Hard 6" })).toHaveAttribute("aria-current", "true");
   expect(await now()).toBeGreaterThan(0.3);
   await place.fill("12");
   await expect.poll(now).toBeGreaterThan(12);
@@ -51,8 +54,7 @@ test("hear a song and see its arrows, also on another page", async ({ page, groo
   await expect(arrows).toBeHidden();
 
   // The arrows cover the panel on a phone. They follow to a level that is opened there.
-  const panel = page.getByRole("region", { name: "Slow Tide" });
-  await panel.getByRole("button", { name: "Hard 6" }).click();
+  await expect(panel.getByRole("button", { name: "Hard 6" })).toHaveAttribute("aria-current", "true");
   await expect(panel.getByRole("button", { name: "Pause this chart" })).toBeVisible();
   await panel.getByRole("button", { name: "Easy 2" }).click();
 

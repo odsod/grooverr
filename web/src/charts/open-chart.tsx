@@ -9,6 +9,7 @@ import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { AddDialog } from "@/playlists/add-dialog";
+import { useLevelPanel } from "@/preview/use-level-panel";
 import { usePlay } from "@/preview/use-play";
 import { shortcuts } from "@/shortcuts";
 import { CLOSED, type Opened } from "@/songs/open-search";
@@ -24,6 +25,9 @@ export function OpenChart({ path, song, onOpen }: OpenChartProps) {
   const { data } = useQuery(ChartService.method.getChart, { path });
   const steps = data?.steps.find((each) => each.song === song) ?? data?.steps[0];
   const { play, isPlaying } = usePlay(steps && { song: steps.song, chart: path, difficulty: steps.difficulty });
+  const openLevel = (chart: string) => onOpen({ chart, song: steps?.song });
+  // The steps are not there for a moment after each choice, but the song is.
+  useLevelPanel(steps?.song ?? song, openLevel);
   const options = { enabled: !adding };
   useHotkeys([
     { hotkey: shortcuts.preview, callback: play, options },
@@ -42,7 +46,7 @@ export function OpenChart({ path, song, onOpen }: OpenChartProps) {
         heart={heart}
         onHeart={hearts ? (_, on) => setHeart(on) : undefined}
         onAdd={(added, chart) => setAdding({ song: added, chart })}
-        onOpen={(chart) => onOpen({ chart, song: steps?.song })}
+        onOpen={openLevel}
         onClose={() => onOpen(CLOSED)}
       />
       {adding && <AddDialog {...adding} onClose={() => setAdding(undefined)} />}

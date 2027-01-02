@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2027-01-01
+updated: 2027-01-02
 design:
   - ../adr/0014-chart-preview.md
   - ../adr/0009-sites.md
@@ -27,6 +27,7 @@ design:
 - It starts at the part that the song's maker chose as sample → a player can jump to any
   other part.
 - Choose another difficulty → the arrows change, and the music goes on.
+  - The levels to choose from are in the panel of the open song. They are above the arrows only if another song or page is open, or on a phone, where the arrows cover the panel.
 - A graph shows how dense the steps are over the whole song. Press in it → jump there.
 - Change the scroll speed → it stays for the next song.
 - Turn on the clap → a sound on each step, to hear if the steps fit the music. It stays on for the next song.
