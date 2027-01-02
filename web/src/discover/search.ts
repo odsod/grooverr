@@ -284,6 +284,7 @@ const ORDERS: Record<Kind, Order[]> = {
     { value: "newest", name: "Newest", orderBy: "-publish_time" },
     BY_NAME,
     { value: "songs", name: "Number of songs", orderBy: "-song_count" },
+    { value: "smallest", name: "Smallest download", orderBy: "size_bytes" },
   ],
   songs: [MOST_PLAYED, BY_NAME, { value: "artist", name: "Artist", orderBy: "artist" }],
   artists: [

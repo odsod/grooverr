@@ -134,6 +134,52 @@ impl ::protovalidate_buffa::Validate for Publication {
                 }
             }
         }
+        if let Some(v) = self.size_bytes {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i64) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(22i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("size_bytes")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int64")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int64.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int64.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
                 self.step_artists.len(),
@@ -730,6 +776,52 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationView<'_> {
                             rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
                             message: ::std::borrow::Cow::Borrowed(
                                 "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.size_bytes {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= 0i64) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(22i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("size_bytes")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("int64")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Int64), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("int64.gte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy int64.gte",
                             ),
                             for_key: false,
                         });

@@ -668,6 +668,9 @@ async fn discovery_ac18_a_song_names_the_packs_with_the_same_chart_and_unknown_s
         .insert("arrowcloud", cloud_site.url.clone());
     config.site_urls.insert("stepmania-online", smo.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
     server.refresh().await;
     wait_for_hashes(&server, 2).await;
     let custom = library_song(&server, "Custom Song").await;

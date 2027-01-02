@@ -84,8 +84,8 @@ test("the most played are first, and words order songs by how well they fit", ()
 });
 
 test("nobody can sort by the number of a site that is off", () => {
-  expect(values([])).toEqual(["played", "players", "popularity", "etterna", "newest", "name", "songs"]);
-  expect(values([ARROWCLOUD])).toEqual(["etterna", "newest", "name", "songs"]);
+  expect(values([])).toEqual(["played", "players", "popularity", "etterna", "newest", "name", "songs", "smallest"]);
+  expect(values([ARROWCLOUD])).toEqual(["etterna", "newest", "name", "songs", "smallest"]);
   expect(orderOf("packs", { order: "players" }, [ARROWCLOUD]).value).toBe("etterna");
   expect(orderOf("artists", {}, [ARROWCLOUD, "sites/itgcontent"]).value).toBe("packs");
 });

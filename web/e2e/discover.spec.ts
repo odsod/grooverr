@@ -152,6 +152,19 @@ test("find a pack by what is popular, look into it, and get it from another site
   await expect(page.getByRole("dialog").getByText("The site does not answer.")).toBeVisible();
 });
 
+test("AC-39: the packs say how large their downloads are, and the smallest can come first", async ({
+  page,
+  grooverr,
+}) => {
+  const sites = await openDiscover(page, grooverr);
+  await page.getByLabel("Order").selectOption("Smallest download");
+  // No site says the size of the last one.
+  await expect(rows(page)).toHaveText(["Lantern Nights", "Lantern Cup Extras", "Copper Garden", "Quiet Attic"]);
+  const sizes = ["45 MB", "96 MB", "1.3 GB"];
+  for (const size of sizes) await expect(packs(page).getByText(size).filter({ visible: true })).toBeVisible();
+  expect(sites.asked("ReleaseService/GetRelease")).toEqual([]);
+});
+
 test("AC-21: another order never changes how many packs there are", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr);
   const order = page.getByLabel("Order");
@@ -162,6 +175,7 @@ test("AC-21: another order never changes how many packs there are", async ({ pag
     "Newest",
     "Name",
     "Number of songs",
+    "Smallest download",
     "Most played",
   ]) {
     await order.selectOption(name);
@@ -241,6 +255,7 @@ test("each number of a site is an order, and the list shows the number", async (
     "Newest",
     "Name",
     "Number of songs",
+    "Smallest download",
   ]);
   await expect(order.locator("option:checked")).toHaveText("Most played on Etterna Online");
   await expect(page.getByText("Players this week")).toHaveCount(0);

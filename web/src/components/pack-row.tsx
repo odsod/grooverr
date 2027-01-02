@@ -64,7 +64,7 @@ export type PackFacts = {
   playCount?: number;
   /** Only of a pack of the library: when it came. */
   createTime?: Timestamp | undefined;
-  /** Only of a pack of the library: how much space its files take, if that is known. */
+  /** In Library how much space its files take, and in Discover the size of its download. */
   sizeBytes?: bigint | undefined;
 };
 
@@ -117,7 +117,7 @@ const SIZE = helper.accessor(({ facts }) => sizeOf(facts), {
   meta: {
     width: 4.5,
     align: "right",
-    title: "How much space all files in its folder take",
+    title: "Of its download, or of all its files if it is in the library",
     words: ({ facts }) => sizeOf(facts),
   },
 });

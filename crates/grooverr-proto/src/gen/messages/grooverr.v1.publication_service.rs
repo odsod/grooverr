@@ -457,7 +457,7 @@ pub struct ListPublicationsRequest {
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
     ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `song_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
+    /// - Numbers: `song_count`, `size_bytes`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
     ///   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `pack_release`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
@@ -474,6 +474,7 @@ pub struct ListPublicationsRequest {
     ///   `arrowcloud_weekly_play_count > 0 && pack == null`
     /// - Only from one site: `"sites/etterna-online" in sites`
     /// - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
+    /// - With a download below 1 GB: `size_bytes < 1000000000`
     /// - All packs of an event: `event == "events/itl-online-2026"`
     /// - Technical packs: `"technical" in tags`
     /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`

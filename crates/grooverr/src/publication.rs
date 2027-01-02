@@ -355,6 +355,7 @@ fn insert_chart_hashes(
 
 const DISPLAY_NAME: &str = "json_extract(publication.value, '$.displayName')";
 const SONG_COUNT: &str = "CAST(json_extract(publication.value, '$.songCount') AS INTEGER)";
+const SIZE_BYTES: &str = "CAST(json_extract(publication.value, '$.sizeBytes') AS INTEGER)";
 const STEPS_TYPES: &str = "COALESCE(json_extract(publication.value, '$.stepsTypes'), '[]')";
 const EVENT: &str = "json_extract(publication.value, '$.event')";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(publication.value, '$.stepArtists'), '[]')";
@@ -516,6 +517,7 @@ const TABLE: Table = Table {
         ),
         field("display_name", DISPLAY_NAME, Kind::Text),
         field("song_count", SONG_COUNT, Kind::Number),
+        field("size_bytes", SIZE_BYTES, Kind::Number),
         field("publish_time", PUBLISH_TIME, Kind::Time),
         field("pack", PACK, Kind::Path(Some(("pack", "path")))),
         field("pack_release", PACK_RELEASE, Kind::Path(None)),
@@ -552,6 +554,7 @@ const ORDERS: &[Order] = &[
         "json_extract(publication.value, '$.displayName') COLLATE NOCASE",
     ),
     ("song_count", SONG_COUNT),
+    ("size_bytes", SIZE_BYTES),
     ("publish_time", PUBLISH_TIME),
     ("arrowcloud_popularity", ARROWCLOUD_POPULARITY),
     ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),

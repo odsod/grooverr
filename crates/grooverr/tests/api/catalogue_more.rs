@@ -132,6 +132,9 @@ async fn arrowcloud_songs_are_kept_and_fill_the_publication() {
     let smo = FakeSite::start(smo_pack()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
     server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
+    server
         .until(|| async {
             chart_answers(&server)
                 .get("charts:401")
@@ -555,6 +558,9 @@ async fn numbers_of_a_site_are_fields_with_their_orders() {
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
     server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
+    server
         .until(|| async {
             // The time decides the order of packs with equal numbers, and comes later, with the details.
             let packs = server.list("ListPublications", json!({})).await;
@@ -889,13 +895,14 @@ async fn exact_levels_win_over_a_pack_page_range() {
     .await;
     let server = arrowcloud_server(&arrowcloud, &site).await;
     let publication = "publications/alpha-pack";
+    // The lists first, and then the songs of each pack.
+    server
+        .until_read(&["sites/arrowcloud", "sites/stepmania-online"])
+        .await;
     server
         .until(|| async {
-            server
-                .list("ListPublications", json!({}))
-                .await
-                .iter()
-                .any(|pack| pack["displayName"] == "Alpha Pack")
+            let pack = json!({"path": publication});
+            server.call("GetPublication", pack).await["songsKnown"] == true
         })
         .await;
     let songs = server
@@ -1224,6 +1231,9 @@ async fn a_preview_comes_from_the_first_site_that_works() {
         folder,
     )
     .await;
+    server
+        .until_read(&["sites/etterna-online", "sites/stepmania-online"])
+        .await;
     let stepmania = "sites/stepmania-online";
     let first = json!({"path": stepmania, "site": {"priority": 1}, "update_mask": "priority"});
     server.admin().call("UpdateSite", first).await.unwrap();

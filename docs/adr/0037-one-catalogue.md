@@ -65,6 +65,8 @@ are from. It is on the publication and not on the pack, because a pack comes bef
 | Measured by one site    | Score, plays, players, downloads                                   | A field with the name of the site: [ADR-0042](0042-numbers-of-sites.md)    |
 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
+- **The publication has the size of its first release** as `size_bytes`, because that is the one to download. So a list of packs can be filtered by what fits, without a call
+  for each pack.
 - **The date is the earliest that any site says.** Some sites give the day of their last change, and then an old pack looks new.
 
 ### What is known of the songs

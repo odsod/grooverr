@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication.proto.
  */
 export const file_grooverr_v1_publication: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEi8gcKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSNAoMcGFja19yZWxlYXNlGBUgASgJQh6KTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgKIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxIcCgR0YWdzGAwgAygJQg66SAWSAQIYAYpPAxoBAxIbCgtzb25nc19rbm93bhgOIAEoCEIGik8DGgEDEiwKFWFycm93Y2xvdWRfcG9wdWxhcml0eRgPIAEoAUINukgEEgJAAYpPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBAgASgFQg26SAQaAigAik8DGgEDEjUKHmFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudBgRIAEoBUINukgEGgIoAIpPAxoBAxI5Ch1hcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50cxgSIAMoBUISukgJkgEGIgQaAigAik8DGgEDEjsKH2Fycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHMYEyADKAVCErpICZIBBiIEGgIoAIpPAxoBAxIwChlldHRlcm5hX29ubGluZV9wbGF5X2NvdW50GBQgASgFQg26SAQaAigAik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uEh1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfRoLcHVibGljYXRpb24iDHB1YmxpY2F0aW9uc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_steps_type]);
+  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEilQgKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSNAoMcGFja19yZWxlYXNlGBUgASgJQh6KTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxIhCgpzaXplX2J5dGVzGBYgASgDQg26SAQiAigAik8DGgEDEjgKDHB1Ymxpc2hfdGltZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIrCgVldmVudBgHIAEoCUIcik8ZEhRncm9vdmVyci5kYW5jZS9ldmVudBoBAxJACgxzdGVwX2FydGlzdHMYCCADKAlCKrpIBZIBAhgBik8fEhpncm9vdmVyci5kYW5jZS9zdGVwLWFydGlzdBoBAxI7CgtzdGVwc190eXBlcxgJIAMoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZUIOukgFkgECGAGKTwMaAQMSLwoGbGV2ZWxzGAogAygLMhcuZ3Jvb3ZlcnIudjEuTGV2ZWxDb3VudEIGik8DGgEDEhwKBHRhZ3MYDCADKAlCDrpIBZIBAhgBik8DGgEDEhsKC3NvbmdzX2tub3duGA4gASgIQgaKTwMaAQMSLAoVYXJyb3djbG91ZF9wb3B1bGFyaXR5GA8gASgBQg26SAQSAkABik8DGgEDEjMKHGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnQYECABKAVCDbpIBBoCKACKTwMaAQMSNQoeYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50GBEgASgFQg26SAQaAigAik8DGgEDEjkKHWFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRzGBIgAygFQhK6SAmSAQYiBBoCKACKTwMaAQMSOwofYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50cxgTIAMoBUISukgJkgEGIgQaAigAik8DGgEDEjAKGWV0dGVybmFfb25saW5lX3BsYXlfY291bnQYFCABKAVCDbpIBBoCKACKTwMaAQM6WZJPVgoaZ3Jvb3ZlcnIuZGFuY2UvcHVibGljYXRpb24SHXB1YmxpY2F0aW9ucy97cHVibGljYXRpb25faWR9GgtwdWJsaWNhdGlvbiIMcHVibGljYXRpb25zYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_steps_type]);
 
 /**
  * A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
@@ -49,8 +49,8 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
   displayName: string;
 
   /**
-   * The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
-   * size and the page of each.
+   * The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. `size_bytes` is the
+   * size of the first. GetRelease has the size and the page of each.
    *
    * @generated from field: repeated string releases = 3;
    */
@@ -77,6 +77,14 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
    * @generated from field: int32 song_count = 5;
    */
   songCount: number;
+
+  /**
+   * The size of its download: the archive of the first of `releases`. Not set if no site says. The pack takes more space when it is
+   * unpacked, and how much its files then take is the `size_bytes` of its `pack`.
+   *
+   * @generated from field: int64 size_bytes = 22;
+   */
+  sizeBytes: bigint;
 
   /**
    * When it was published: the earliest date that a site says. Not set if no site says.

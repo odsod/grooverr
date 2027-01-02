@@ -20,7 +20,7 @@ export const MISSING_IN_LIBRARY = [
 ];
 
 /** What only a pack of the library has. */
-export const ONLY_IN_LIBRARY = ["banner_url", "play_count", "create_time", "size_bytes"];
+export const ONLY_IN_LIBRARY = ["banner_url", "play_count", "create_time"];
 
 function numbersOf(publication: Publication): PackFacts["numbers"] {
   const { field } = PublicationSchema;
@@ -51,7 +51,7 @@ export function usePackFacts() {
 
   /** What the sites know. Of `own`, a pack of the library that lacks some songs, only how many it has. */
   const ofPublication = (publication: Publication, own?: Pack): PackFacts => {
-    const { songCount } = PublicationSchema.field;
+    const { songCount, sizeBytes } = PublicationSchema.field;
     const published = isFieldSet(publication, songCount) ? publication.songCount : undefined;
     return {
       name: publication.displayName,
@@ -63,6 +63,7 @@ export function usePackFacts() {
       publishedSongCount: published,
       levels: publication.levels,
       numbers: numbersOf(publication),
+      sizeBytes: isFieldSet(publication, sizeBytes) ? publication.sizeBytes : undefined,
       year: publication.publishTime && timestampDate(publication.publishTime).getFullYear(),
     };
   };

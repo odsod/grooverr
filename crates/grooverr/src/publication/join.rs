@@ -372,6 +372,8 @@ fn build(builder: Builder<'_>, context: &Context<'_>) -> Publication {
         if publication.song_count.is_none() {
             publication.song_count = release.song_count;
         }
+        // Those with a size come first in `releases`, so this is the size of the first.
+        publication.size_bytes = publication.size_bytes.or(release.size_bytes);
         if let Some(time) =
             earliest(publication.publish_time.as_option(), offer.publish_time).cloned()
         {
@@ -726,16 +728,30 @@ mod tests {
     }
 
     #[test]
-    fn releases_with_a_file_come_first() {
+    fn releases_with_a_file_come_first_and_the_first_gives_the_size() {
         let mut with_file = pack("one", 1, "Pack", Some(1));
         with_file.path = Some("sites/one/releases/pack-1".to_owned());
         let mut without = pack("two", 2, "Pack", Some(1));
         without.size_bytes = None;
-        let publications = join(&[site("two", vec![without]), site("one", vec![with_file])]);
+        let mut larger = pack("three", 3, "Pack", Some(1));
+        larger.size_bytes = Some(2000);
+        let sites = [
+            site("two", vec![without]),
+            site("one", vec![with_file]),
+            site("three", vec![larger]),
+        ];
+        let publications = join(&sites);
         assert_eq!(
             publications[0].releases,
-            ["sites/one/releases/pack-1", "sites/two/releases/pack-2",]
+            [
+                "sites/one/releases/pack-1",
+                "sites/three/releases/pack-3",
+                "sites/two/releases/pack-2",
+            ]
         );
+        assert_eq!(publications[0].size_bytes, Some(1000));
+        // Nobody says it, and that is not zero.
+        assert_eq!(join(&sites[..1])[0].size_bytes, None);
     }
 
     #[test]
