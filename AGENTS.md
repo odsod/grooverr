@@ -34,6 +34,8 @@ Read first:
   unless it is part of a contract, as DeadSync is.
 - Format Markdown with `oxfmt`, and all else with `mise run format`. The commands are in
   [ADR-0017](docs/adr/0017-feedback-loop.md#four-commands). `mise run build` must pass before each push.
+- **A pull request that changes the web page shows it.** Put screenshots in its text, on a computer and on a phone, with made-up data:
+  `gh pr create --attach ./pack.png`, and `![What it shows](./pack.png)` in the body file.
 - A new convention for the API goes into an ADR, and into a rule of
   [`buf-plugin-grooverr`](tools/buf-plugin-grooverr/README.md) if a machine can check it. Do not turn a rule
   off to get past it: correct the schema, or change the convention.
