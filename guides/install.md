@@ -10,6 +10,7 @@ Grooverr uses the data folder of the game, such as `~/.local/share/deadsync` for
 
 - **Give it the whole data folder,** and not only the songs. In it are also the players with their hearts, lists and scores.
 - **Songs in another place, or a second game,** get a line of their own in step 2, such as `/mnt/songs:/data/songs`.
+- **If a part of the game is in another place,** mount it where the game would have it, such as `/mnt/save:/data/deadsync/save`. Also do so for a link that leads out of the folder, because a container cannot follow it.
 - The user that runs Grooverr must be able to read and write the folders. **With `:ro` after a folder,** it can only read it: you can look at everything and change nothing there.
 - `/config` is for Grooverr alone. It holds the database, so it must be on a local disk, and not on a network disk.
 - If the game is on another computer, sync its data folder with a tool such as Syncthing.
@@ -29,6 +30,8 @@ services:
     volumes:
       - config:/config
       - /path/to/deadsync:/data/deadsync
+      # Only if songs are in another place.
+      #- /path/to/songs:/data/songs
     # Only for a host with SELinux, such as Fedora.
     #security_opt: ["label=disable"]
     # It finishes the file that it writes.

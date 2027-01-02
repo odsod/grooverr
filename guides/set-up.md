@@ -39,7 +39,7 @@ docker run --detach --name grooverr --publish 9481:9481 \
   ghcr.io/odsod/grooverr
 ```
 
-- **Mount each folder below `/data`,** such as `/data/deadsync`, `/data/itgmania` and `/data/songs`. Mount the whole data folder of a game, and not only its songs. Leave the line out if there is none.
+- **Mount each folder below `/data`,** such as `/data/deadsync`, `/data/itgmania` and `/data/songs`. Mount the whole data folder of a game, and not only its songs. Leave the line out if there is none. If a part of a game is in another place, or is a link to one, mount it where the game would have it, such as `/mnt/save:/data/deadsync/save`.
 - For read-only, add `:ro` after `/data/deadsync`. Never add it to `/config`.
 - `--user` is the owner of the folder. It must not be root. On Windows, leave it out.
 - With Podman without root, add `--userns keep-id`.

@@ -25,6 +25,8 @@ docker run --detach --name grooverr --publish 9481:9481 \
 
 Open <http://localhost:9481> and choose a name and a password. Grooverr shows the games and the songs that it found. Say which to use, and who you are.
 
+Songs in another place, or a second game, are one more line: `--volume /path/to/songs:/data/songs:ro`. Grooverr looks in all that is below `/data`.
+
 `:ro` means that Grooverr can only read the folder, so it cannot change your files. Without it, hearts, playlists and downloads work too. On Fedora and other systems with SELinux, add
 `--security-opt label=disable`.
 
