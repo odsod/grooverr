@@ -7,7 +7,7 @@ use std::{
 
 use grooverr_core::id::sha256;
 use grooverr_deadsync::{
-    music::audio_format,
+    music::read_audio,
     sync::{METHOD, Measurable, MeasureError, Measured, measurable, measure},
 };
 use grooverr_proto::v1::song::{AudioFormat, SyncMeasurement, sync_measurement::State};
@@ -132,7 +132,7 @@ fn read(root: &Path, simfile: &Path) -> io::Result<Source> {
     let (music, is_mp3) = match &found {
         Ok((_, music)) => (
             sha256(&fs::read(music)?),
-            audio_format(music)? == AudioFormat::MP3,
+            read_audio(music)?.format == AudioFormat::MP3,
         ),
         Err(_) => (String::new(), false),
     };

@@ -34,7 +34,7 @@ interface ListSongsRequest {
    *   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
    *   set.
    * - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-   * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`, `playCount`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+   * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`, `playCount`, `audioBitrateKbps`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `createTime`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Name of a value: `syncMeasurement.state`. With `==`, `!=` and `in`, such as `syncMeasurement.state == "OUT_OF_SYNC"`.
    * - Name of the format of the music: `audioFormat`. With `==`, `!=` and `in`. `null` finds those without music.
@@ -70,11 +70,12 @@ interface ListSongsRequest {
    * - Songs that probably have ITG sync:
    *   `syncMeasurement.state == "OUT_OF_SYNC" && syncMeasurement.biasSeconds >= 0.005 && syncMeasurement.biasSeconds <= 0.013`
    * - Songs whose music is an MP3: `audioFormat == "MP3"`
+   * - Those that can sound poor: `audioFormat == "MP3" && audioBitrateKbps < 128`
    * - Songs that Grooverr corrected: `corrected`
    * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
   filter?: string;
-  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, `playCount`, or only `random`. */
+  /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, `playCount`, `audioBitrateKbps`, or only `random`. */
   orderBy?: string;
   /** List each copy of a song by itself. */
   includeCopies?: boolean;
@@ -207,6 +208,13 @@ interface Song {
    * `.ogg`. Not set if the song has no music, or cannot be read.
    */
   readonly audioFormat?: SongAudioFormat;
+  /**
+   * How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+   * within one `audioFormat`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+   * saved again with more. Not set if DeadSync cannot read the length.
+   * 0 or more.
+   */
+  readonly audioBitrateKbps?: number;
 }
 
 /**

@@ -11,6 +11,7 @@ Page: `/docs/ListPacks,ListSongs,ListSeries`
 - Packs without a series: `ListPacks` with `filter: 'series == null'`.
 - Songs whose arrows are not in time with the music: `ListSongs` with `parent: "packs/-"` and `filter: 'sync_measurement.state == "OUT_OF_SYNC"'`.
 - Songs where the measurement is not sure: `filter: 'sync_measurement.state == "UNCERTAIN"'`. A person must listen to them. MP3 files that measure as out of sync are here too, also with a high `confidence`. `audio_format` says which those are.
+- Songs whose music can sound poor: `filter: 'audio_format == "MP3" && audio_bitrate_kbps < 128'`. Grooverr cannot make them better, but a site can have a better copy.
 - Songs that the game cannot read: `filter: 'problems.size() > 0'`. The message of each says if ConvertSong can help.
 - What Grooverr has corrected already: `filter: 'corrected'`.
 

@@ -224,4 +224,11 @@ message Song {
     // Ogg with Opus.
     OPUS = 6;
   }
+  // How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+  // within one `audio_format`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+  // saved again with more. Not set if DeadSync cannot read the length.
+  int32 audio_bitrate_kbps = 33 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
 }

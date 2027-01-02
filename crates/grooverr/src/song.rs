@@ -347,6 +347,11 @@ pub const TABLE: Table = Table {
             kind: Kind::Name(filter::names::<AudioFormat>),
         },
         Field {
+            name: "audio_bitrate_kbps",
+            sql: "song.audio_bitrate_kbps",
+            kind: Kind::Number,
+        },
+        Field {
             name: "sync_measurement.state",
             sql: "song.sync_measurement ->> '$.state'",
             kind: Kind::Name(filter::names::<sync_measurement::State>),
@@ -405,6 +410,7 @@ const ORDERS: &[Order] = &[
     ("max_bpm", "song.max_bpm"),
     ("create_time", "song.create_time"),
     ("play_count", PLAY_COUNT),
+    ("audio_bitrate_kbps", "song.audio_bitrate_kbps"),
 ];
 
 /// A song as a refresh found it.
@@ -649,6 +655,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         path: Some(path),
         play_count: row.get("play_count")?,
         audio_format: row::value(row, "audio_format")?,
+        audio_bitrate_kbps: row.get("audio_bitrate_kbps")?,
         ..Song::default()
     })
 }
@@ -808,9 +815,9 @@ pub fn insert(
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
             background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, corrected, original, copies, create_time,
-            update_time, audio_format)
+            update_time, audio_format, audio_bitrate_kbps)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, 0, ?8, max(?8, ?7), ?34
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, 0, ?8, max(?8, ?7), ?34, ?35
         FROM pack WHERE pack.folder_name = ?2";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
@@ -846,8 +853,9 @@ pub fn insert(
         media.sample_length_seconds,
         found.corrected,
         found.version.original,
-        // That of a file outside of the library is not ours to say.
+        // What a file outside of the library is, is not ours to say.
         music.as_ref().and(format).map(row::name),
+        music.as_ref().and(song.audio_bitrate_kbps),
     ])?;
     let id = conn.last_insert_rowid();
     // Until the copies are known, it is alone.

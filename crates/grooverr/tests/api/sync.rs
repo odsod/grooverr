@@ -502,3 +502,39 @@ async fn library_ac58_a_song_says_the_format_of_its_music() {
     assert_eq!(list(r#"audio_format == "MP3""#).await, all[..2]);
     assert_eq!(list("audio_format == null").await, all[2..3]);
 }
+
+#[tokio::test]
+async fn library_ac59_a_song_says_the_bitrate_of_its_music() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    // An ID3 tag of 1 MB, whose size has 7 bits in each byte.
+    let mut tagged = b"ID3\x03\0\0\0\x40\0\0".to_vec();
+    tagged.resize(10 + (0x40 << 14), 0);
+    tagged.extend(silent_mp3());
+    for (title, name, music) in [
+        ("Mp3", "song.mp3", tagged),
+        ("No length", "song.ogg", silent_mp3()),
+        ("Wav", "song.wav", clicks()),
+    ] {
+        TestSong::new(title).write(&pack);
+        let simfile = pack.join(title).join("song.sm");
+        let text = fs::read_to_string(&simfile).unwrap();
+        fs::write(&simfile, text.replace("song.wav", name)).unwrap();
+        fs::write(pack.join(title).join(name), music).unwrap();
+    }
+    server.refresh().await;
+    let list = async |filter: &str| {
+        let request = json!({"parent": "packs/-", "include_copies": true, "filter": filter, "order_by": "-audio_bitrate_kbps"});
+        let songs = server.list("ListSongs", request).await;
+        let songs = songs.iter().inspect(|song| assert_fits_rules::<Song>(song));
+        let songs = songs.map(|song| json!([song["displayName"], song["audioBitrateKbps"]]));
+        songs.collect::<Vec<_>>()
+    };
+    let all = [
+        json!(["Wav", 706]),
+        json!(["Mp3", 128]),
+        json!(["No length", null]),
+    ];
+    assert_eq!(list("").await, all);
+    assert_eq!(list("audio_bitrate_kbps <= 128").await, all[1..2]);
+}

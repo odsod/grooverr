@@ -25,6 +25,7 @@ export function songWith(displayName: string, early: number, confidence = 0.9, o
     artist: "Kite Parade",
     offsetSeconds,
     audioFormat: confidence < 0.8 ? AudioFormat.MP3 : AudioFormat.OGG_VORBIS,
+    audioBitrateKbps: 192,
     syncMeasurement: {
       state: confidence < 0.8 ? State.UNCERTAIN : clear,
       biasSeconds: early / 1000,

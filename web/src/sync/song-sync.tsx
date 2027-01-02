@@ -140,9 +140,9 @@ function Details({ song, pack, onSet }: Omit<SongSyncCardProps, "onRestore">) {
   const own = readOffset(typed);
   const id = useId();
   const isMeasured = syncMeasurement && syncMeasurement.problems.length === 0;
-  const format = FORMATS[song.audioFormat];
+  const music = [FORMATS[song.audioFormat], song.audioBitrateKbps > 0 && `${song.audioBitrateKbps} kbit/s`];
   const facts = [
-    format && ["Music", format],
+    music[0] && ["Music", music.filter(Boolean).join(" · ")],
     ["Offset in the file", `${offsetText(offsetSeconds)} s`],
     isMeasured && ["Measured offset", `${offsetText(syncMeasurement.offsetSeconds)} s`],
     isMeasured && ["How clear", `${Math.round(syncMeasurement.confidence * 100)}%`],

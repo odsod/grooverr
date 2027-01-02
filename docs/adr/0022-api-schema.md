@@ -74,6 +74,7 @@ understood, built and tested without what comes later.
   nothing of who played. A play of a course counts only for the course. A chart has one number, also if several packs have it, and a song or a pack adds up its
   different charts.
 - **A song says the format of its music** in `audio_format`, with a value of its own for a format that Grooverr does not know. That is not the same as no music, which is not set.
+  `audio_bitrate_kbps` is the average: the size of the file by its length. To read it from each packet would need all of the file, and says nothing more that helps.
 - **A number is on the resource if lists sort, filter or compare by it, and no site must be asked for it.** All else is in a singleton, such as
   `publications/{id}/stats`, which asks a site.
 - **A song can name other songs**, such as its copies. The server finds them, so no client must write

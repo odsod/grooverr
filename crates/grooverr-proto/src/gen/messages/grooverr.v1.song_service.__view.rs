@@ -280,7 +280,7 @@ pub struct ListSongsRequestView<'a> {
     ///   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
     ///   set.
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`, `audio_bitrate_kbps`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync_measurement.state`. With `==`, `!=` and `in`, such as `sync_measurement.state == "OUT_OF_SYNC"`.
     /// - Name of the format of the music: `audio_format`. With `==`, `!=` and `in`. `null` finds those without music.
@@ -318,6 +318,7 @@ pub struct ListSongsRequestView<'a> {
     /// - Songs that probably have ITG sync:
     ///   `sync_measurement.state == "OUT_OF_SYNC" && sync_measurement.bias_seconds >= 0.005 && sync_measurement.bias_seconds <= 0.013`
     /// - Songs whose music is an MP3: `audio_format == "MP3"`
+    /// - Those that can sound poor: `audio_format == "MP3" && audio_bitrate_kbps < 128`
     /// - Songs that Grooverr corrected: `corrected`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///
@@ -660,7 +661,7 @@ impl ListSongsRequestOwnedView {
     ///   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
     ///   set.
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`, `audio_bitrate_kbps`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync_measurement.state`. With `==`, `!=` and `in`, such as `sync_measurement.state == "OUT_OF_SYNC"`.
     /// - Name of the format of the music: `audio_format`. With `==`, `!=` and `in`. `null` finds those without music.
@@ -698,6 +699,7 @@ impl ListSongsRequestOwnedView {
     /// - Songs that probably have ITG sync:
     ///   `sync_measurement.state == "OUT_OF_SYNC" && sync_measurement.bias_seconds >= 0.005 && sync_measurement.bias_seconds <= 0.013`
     /// - Songs whose music is an MP3: `audio_format == "MP3"`
+    /// - Those that can sound poor: `audio_format == "MP3" && audio_bitrate_kbps < 128`
     /// - Songs that Grooverr corrected: `corrected`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///

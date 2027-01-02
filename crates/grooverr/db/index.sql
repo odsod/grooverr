@@ -102,6 +102,7 @@ CREATE TABLE song (
   problems TEXT NOT NULL DEFAULT '[]',
   music TEXT,
   audio_format TEXT,
+  audio_bitrate_kbps INTEGER,
   banner TEXT,
   background TEXT,
   cdtitle TEXT,

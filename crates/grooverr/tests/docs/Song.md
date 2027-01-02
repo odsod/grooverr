@@ -125,6 +125,13 @@ interface Song {
    * `.ogg`. Not set if the song has no music, or cannot be read.
    */
   readonly audioFormat?: SongAudioFormat;
+  /**
+   * How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+   * within one `audioFormat`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+   * saved again with more. Not set if DeadSync cannot read the length.
+   * 0 or more.
+   */
+  readonly audioBitrateKbps?: number;
 }
 
 /**

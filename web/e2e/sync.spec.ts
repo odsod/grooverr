@@ -213,7 +213,7 @@ test("AC-57: the words of experts are only behind a press", async ({ page, groov
   await expect(dialog.getByLabel("New offset of Drift Protocol")).toHaveValue("−0.009");
 });
 
-test("AC-58: the details say the format of the music, and an MP3 says why it is not sure", async ({
+test("AC-58, AC-59: the details say the format and bitrate of the music, and an MP3 says why it is not sure", async ({
   page,
   grooverr,
   isMobile,
@@ -227,7 +227,7 @@ test("AC-58: the details say the format of the music, and an MP3 says why it is 
   const sync = await openSong(page, "Ninth Floor", isMobile);
   await expect(sync).toContainText("The music is an MP3, and those are often measured wrong.");
   await sync.getByText("Details").click();
-  await expect(sync.getByRole("definition").first()).toHaveText("MP3");
+  await expect(sync.getByRole("definition").first()).toHaveText("MP3 · 353 kbit/s");
 });
 
 test("AC-58: an MP3 with the name of an Ogg says what it is", async ({ page, grooverr, isMobile }) => {

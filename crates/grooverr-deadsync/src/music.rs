@@ -15,18 +15,28 @@ const DECODER_DELAY: u32 = 529;
 /// Some MP3 files have other bytes before the music. With more of them, it is a chance that something looks like an MP3.
 const MOST_JUNK: u64 = 4096;
 
-/// The format of the music, from its content.
+/// What a file of music is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Audio {
+    /// From the content, and not from the name.
+    pub format: AudioFormat,
+    /// The size of the file, without the tags before an MP3, which can have a large image.
+    pub bytes: u64,
+}
+
+/// Looks at the start of a file.
 ///
 /// # Errors
 ///
 /// If the file cannot be read.
-pub fn audio_format(music: &Path) -> io::Result<AudioFormat> {
+pub fn read_audio(music: &Path) -> io::Result<Audio> {
     let mut file = File::open(music)?;
+    let mut bytes = file.metadata()?.len();
     let mut start = Vec::new();
     file.by_ref().take(512).read_to_end(&mut start)?;
     let has = |name: &[u8]| start.windows(name.len()).any(|bytes| bytes == name);
     // The streams of an Ogg file start with a small page each, which names the codec.
-    Ok(match start.get(..4) {
+    let format = match start.get(..4) {
         Some(b"OggS") if has(b"\x01vorbis") => AudioFormat::OGG_VORBIS,
         Some(b"OggS") if has(b"OpusHead") => AudioFormat::OPUS,
         Some(b"OggS") if has(b"\x7fFLAC") => AudioFormat::FLAC,
@@ -37,11 +47,15 @@ pub fn audio_format(music: &Path) -> io::Result<AudioFormat> {
             file.rewind()?;
             let mut packets = PacketReader::new(BufReader::new(file));
             match packets.next_packet() {
-                Ok(Some(first)) if first.skipped_bytes <= MOST_JUNK => AudioFormat::MP3,
+                Ok(Some(first)) if first.skipped_bytes <= MOST_JUNK => {
+                    bytes = bytes.saturating_sub(first.byte_offset);
+                    AudioFormat::MP3
+                }
                 _ => AudioFormat::AUDIO_FORMAT_UNKNOWN,
             }
         }
-    })
+    };
+    Ok(Audio { format, bytes })
 }
 
 /// How much silence at the start of the music a browser does not play, but DeadSync does, in seconds.
@@ -50,7 +64,7 @@ pub fn audio_format(music: &Path) -> io::Result<AudioFormat> {
 /// frame for an `Info` header, because charts are timed so. Nothing if the file cannot be read.
 #[must_use]
 pub fn skipped_silence(music: &Path) -> Option<f64> {
-    match audio_format(music).ok()? {
+    match read_audio(music).ok()?.format {
         AudioFormat::MP3 => {}
         AudioFormat::AUDIO_FORMAT_UNKNOWN => return None,
         _ => return Some(0.0),
@@ -167,9 +181,13 @@ mod tests {
             // The name says nothing.
             let file = folder.path().join("song.ogg");
             fs::write(&file, content).unwrap();
-            assert_eq!(audio_format(&file).unwrap(), format);
+            assert_eq!(read_audio(&file).unwrap().format, format);
         }
-        audio_format(&folder.path().join("gone.mp3")).unwrap_err();
+        let file = folder.path().join("song.mp3");
+        fs::write(&file, &tagged).unwrap();
+        let music = u64::try_from(mp3(None).len()).unwrap();
+        assert_eq!(read_audio(&file).unwrap().bytes, music);
+        read_audio(&folder.path().join("gone.mp3")).unwrap_err();
     }
 
     #[test]

@@ -108,8 +108,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - Filter songs by "Out of sync", "In sync" or "Not sure" → only those are in the list.
 - An MP3 measures as out of sync → it says "Not sure", because such values are often wrong. "Fix sync" on a pack names it, and changes it only if the person ticks it.
   The song says that it is an MP3, and that a person must listen.
-- Open "Details" of a song → the format of its music, such as Ogg Vorbis or MP3, also if the file has the wrong name. So a person sees why the game does not play an MP3 that is named
-  `.ogg`. A song without music has no format, and a format that Grooverr does not know says so.
+- Open "Details" of a song → the format of its music and its average bitrate, such as "MP3 · 192 kbit/s", also if the file has the wrong name. So a person sees why the game does not play an MP3 that is named
+  `.ogg`. A song without music has neither, one whose length the game cannot read has no bitrate, and a format that Grooverr does not know says so.
 - Songs are being measured → the sign in the top bar and the page "Background work" say how many are done.
 - "Fix sync" on a pack → the songs that are out of sync, each with a tick. Agree → these songs get the measured offset, or none, and the pack says NULL. The other songs are
   behind one press.
@@ -255,6 +255,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 57. **AC-57** A song and a pack are out of sync → the page says it without the words NULL, ITG, offset or `Pack.ini`, until "Details" or "Advanced" is open. _Check: page flow._
 58. **AC-58** Songs with music in each format, one with the wrong name, one with a format that nobody knows and one without music → each says the right one, and a filter finds the
     songs with MP3. The page shows it in "Details", and says of an MP3 that is not sure that it is one. _Check: system test, page flow._
+59. **AC-59** An MP3 with 128 kbit/s and an image of 1 MB in its tags → the song says 128 kbit/s. A list can be filtered and sorted by it. The page shows it in "Details". _Check: system
+    test, page flow._
 
 ## Boundaries
 

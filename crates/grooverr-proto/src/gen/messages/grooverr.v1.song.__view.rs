@@ -167,6 +167,12 @@ pub struct SongView<'a> {
     pub audio_format: ::core::option::Option<
         ::buffa::EnumValue<super::super::song::AudioFormat>,
     >,
+    /// How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+    /// within one `audio_format`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+    /// saved again with more. Not set if DeadSync cannot read the length.
+    ///
+    /// Field 33: `audio_bitrate_kbps`
+    pub audio_bitrate_kbps: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
@@ -453,6 +459,13 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
                 );
             }
+            33u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.audio_bitrate_kbps = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -564,6 +577,7 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             jacket_url: self.jacket_url.map(|s| s.to_string()),
             play_count: self.play_count,
             audio_format: self.audio_format,
+            audio_bitrate_kbps: self.audio_bitrate_kbps,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -691,6 +705,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(ref v) = self.audio_format {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
+        if let Some(v) = self.audio_bitrate_kbps {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -817,6 +834,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         }
         if let Some(ref v) = self.audio_format {
             ::buffa::types::put_int32_field(32u32, v.to_i32(), buf);
+        }
+        if let Some(v) = self.audio_bitrate_kbps {
+            ::buffa::types::put_int32_field(33u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -949,6 +969,13 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
         }
         if let ::core::option::Option::Some(ref __v) = self.audio_format {
             __map.serialize_entry("audioFormat", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.audio_bitrate_kbps {
+            __map
+                .serialize_entry(
+                    "audioBitrateKbps",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -1290,6 +1317,15 @@ impl SongOwnedView {
         &self,
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::song::AudioFormat>> {
         self.0.reborrow().audio_format
+    }
+    /// How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+    /// within one `audio_format`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+    /// saved again with more. Not set if DeadSync cannot read the length.
+    ///
+    /// Field 33: `audio_bitrate_kbps`
+    #[must_use]
+    pub fn audio_bitrate_kbps(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().audio_bitrate_kbps
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<SongView<'static>>> for SongOwnedView {

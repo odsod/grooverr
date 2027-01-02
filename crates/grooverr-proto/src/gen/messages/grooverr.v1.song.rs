@@ -308,6 +308,18 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub audio_format: ::core::option::Option<::buffa::EnumValue<song::AudioFormat>>,
+    /// How many kilobits each second of the music takes on average: the size of the file, without the tags before an MP3, and its length. Compare it only
+    /// within one `audio_format`: Ogg Vorbis sounds better than MP3 with the same number. A high one does not prove good sound, because a poor file can be
+    /// saved again with more. Not set if DeadSync cannot read the length.
+    ///
+    /// Field 33: `audio_bitrate_kbps`
+    #[serde(
+        rename = "audioBitrateKbps",
+        alias = "audio_bitrate_kbps",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub audio_bitrate_kbps: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -347,6 +359,7 @@ impl ::core::fmt::Debug for Song {
             .field("jacket_url", &self.jacket_url)
             .field("play_count", &self.play_count)
             .field("audio_format", &self.audio_format)
+            .field("audio_bitrate_kbps", &self.audio_bitrate_kbps)
             .finish()
     }
 }
@@ -607,6 +620,13 @@ impl Song {
         self.audio_format = Some(value.into());
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::audio_bitrate_kbps`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_audio_bitrate_kbps(mut self, value: i32) -> Self {
+        self.audio_bitrate_kbps = Some(value);
+        self
+    }
 }
 ::buffa::impl_default_instance!(Song);
 impl ::buffa_descriptor::reflect::Reflectable for Song {
@@ -798,6 +818,9 @@ impl ::buffa::Message for Song {
         if let Some(ref v) = self.audio_format {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
+        if let Some(v) = self.audio_bitrate_kbps {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -923,6 +946,9 @@ impl ::buffa::Message for Song {
         }
         if let Some(ref v) = self.audio_format {
             ::buffa::types::put_int32_field(32u32, v.to_i32(), buf);
+        }
+        if let Some(v) = self.audio_bitrate_kbps {
+            ::buffa::types::put_int32_field(33u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1281,6 +1307,15 @@ impl ::buffa::Message for Song {
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
                 );
             }
+            33u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.audio_bitrate_kbps = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1321,6 +1356,7 @@ impl ::buffa::Message for Song {
         self.jacket_url = ::core::option::Option::None;
         self.play_count = ::core::option::Option::None;
         self.audio_format = ::core::option::Option::None;
+        self.audio_bitrate_kbps = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

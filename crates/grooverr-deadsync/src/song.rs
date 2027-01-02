@@ -28,7 +28,7 @@ use rssp::{
 use crate::{
     dwi::{convert, is_dwi},
     movement::{FeetReader, trusted_rating},
-    music::audio_format,
+    music::read_audio,
 };
 
 /// Reads simfiles. Each thread has its own, because it keeps its memory from one song to the next.
@@ -222,7 +222,8 @@ fn music_length(music: Option<&Path>) -> f32 {
 fn song(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>) -> Song {
     let bpm = bpm_range(parsed.min_bpm, parsed.max_bpm);
     let music = parsed.music_path.as_deref().map(Path::new);
-    let format = |music| audio_format(music).unwrap_or(AudioFormat::AUDIO_FORMAT_UNKNOWN);
+    let audio = music.and_then(|music| read_audio(music).ok());
+    let format = audio.map_or(AudioFormat::AUDIO_FORMAT_UNKNOWN, |audio| audio.format);
     Song {
         display_name: text(&parsed.title),
         subtitle: text(&parsed.subtitle),
@@ -239,7 +240,8 @@ fn song(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>) -> Song {
         display_bpm: tag(tags.display_bpm),
         offset_seconds: decimal(parsed.offset),
         has_lua: Some(parsed.has_lua),
-        audio_format: music.map(|music| format(music).into()),
+        audio_format: music.map(|_| format.into()),
+        audio_bitrate_kbps: audio.and_then(|audio| kbps(audio.bytes, parsed.music_length_seconds)),
         ..Song::default()
     }
 }
@@ -530,6 +532,16 @@ fn decimal(value: f32) -> Option<f64> {
 }
 
 /// 0 is what DeadSync has if it does not know the length.
+/// The average, or nothing if the length is not known.
+fn kbps(bytes: u64, seconds: f32) -> Option<i32> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "no file of music is so large"
+    )]
+    (seconds > 0.0).then(|| (bytes as f64 * 8.0 / 1000.0 / f64::from(seconds)).round() as i32)
+}
+
 fn whole_seconds(seconds: f32) -> Option<i32> {
     #[expect(
         clippy::cast_possible_truncation,
