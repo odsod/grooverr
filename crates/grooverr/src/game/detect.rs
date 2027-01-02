@@ -38,7 +38,7 @@ pub(super) fn detect(config: &Config, added: &[Game]) -> DetectGamesResponse {
         problems: config
             .data_dirs
             .iter()
-            .filter_map(|data| problem_of(data))
+            .filter_map(|data| problem_of(&config.mounts, data))
             .collect(),
         games: found
             .iter()

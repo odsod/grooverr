@@ -15,6 +15,7 @@ mod conflict_copies;
 mod convert;
 mod corrections;
 mod courses;
+mod detect;
 mod docs;
 mod downloads;
 mod existing_library;

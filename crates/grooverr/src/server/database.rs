@@ -5,7 +5,7 @@ use std::{
     fs::{self, File, OpenOptions, Permissions, TryLockError},
     io,
     ops::Deref,
-    os::unix::fs::{OpenOptionsExt, PermissionsExt},
+    os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
@@ -255,9 +255,11 @@ fn add_activity(
 fn lock(config_dir: &Path) -> Result<File> {
     let lock = File::create(config_dir.join("grooverr.lock")).with_context(|| {
         let user = rustix::process::getuid().as_raw();
+        let owner = fs::metadata(config_dir).map(|about| about.uid().to_string());
         format!(
-            "cannot write in {} as the user {user}",
-            config_dir.display()
+            "cannot write in {} as the user {user}. It belongs to the user {}",
+            config_dir.display(),
+            owner.as_deref().unwrap_or("that nobody knows")
         )
     })?;
     match lock.try_lock() {

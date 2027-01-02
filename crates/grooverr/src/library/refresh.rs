@@ -130,7 +130,8 @@ async fn refresh(app: &App, song_folder: &str, progress: &Progress) -> Result<(E
     progress.start(requested);
     let found = {
         let root = root.clone();
-        blocking(move || Ok(look(&root, had_songs))).await?
+        let not_kept = app.config.mounts.problem(&root.directory);
+        blocking(move || Ok(look(&root, had_songs, not_kept))).await?
     };
     let failure = found.failure.clone();
     let compared = {
@@ -198,7 +199,7 @@ fn begin(conn: &Connection, path: &str) -> Result<Option<(Root, bool, bool)>, Er
 }
 
 /// Looks at the directory. If it cannot be read, or has no songs but had some, that is a problem and not a change.
-fn look(root: &Root, had_songs: bool) -> Found {
+fn look(root: &Root, had_songs: bool, not_kept: Option<Problem>) -> Found {
     let directory = root.directory.as_path();
     let writable = check_writable(directory);
     let failed = |problem: Problem| Found {
@@ -221,6 +222,7 @@ fn look(root: &Root, had_songs: bool) -> Found {
     Found {
         writable: writable.is_ok(),
         warnings: [
+            not_kept,
             writable.err().and_then(NotWritable::fault),
             misplaced::find(directory, &scanned),
             space::problem(directory),
@@ -854,7 +856,7 @@ mod tests {
             let writable = || song_folder::get(tx, PATH).unwrap().writable;
             let (root, ..) = begin(tx, PATH).unwrap().unwrap();
             assert_eq!(writable(), None);
-            let found = look(&root, false);
+            let found = look(&root, false, None);
             save_state(tx, PATH, found.failure.as_ref(), &[], found.writable, 0).unwrap();
             assert_eq!(writable(), Some(true));
         };

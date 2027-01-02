@@ -23,6 +23,7 @@ use grooverr::{
     library::refresh,
     server::{
         config::Config,
+        mounts::Mounts,
         start::{Running, start},
         work::Progress,
     },
@@ -161,6 +162,8 @@ pub fn config(folder: &Path) -> Config {
     Config {
         address: ([127, 0, 0, 1], 0).into(),
         config_dir: folder.join("config"),
+        cache_dir: folder.join("config/cache"),
+        mounts: Mounts::default(),
         data_dirs: vec![folder.to_owned()],
         own_dir: folder.to_owned(),
         umask: 0o002,

@@ -67,6 +67,8 @@ date: 2026-12-28
 
 - **What is where in `/data` is not a setting of the server.** A person or an agent says it after the start ([ADR-0055](0055-games-and-song-folders.md)).
 - **In a container, `/data` and `/config` must be mounted.** If one is not, all in it is lost with the container, and a health issue says so.
+  - Grooverr reads that from `/proc/self/mountinfo`: a folder that is on the disk of the container itself is lost. It is a container if the root is an `overlay`, or Docker or Podman left its mark.
+  - For `/data` it is enough if a folder in it is mounted, such as `/data/deadsync`. Then a song folder or game beside it has the problem itself.
 - **Without a container, Grooverr follows the XDG specification.** If a variable is not set, its default there counts: `~/.local/state` and `~/.local/share`. One that is not a full path is
   ignored.
   - `/data` is the whole `$XDG_DATA_HOME`, because games have their data folders there, such as `$XDG_DATA_HOME/deadsync`. So Grooverr finds a game with nothing to set.

@@ -30,6 +30,7 @@ use crate::{
         error::{self, Error},
         files::Files,
         media::MediaFile,
+        problems,
         schema::Schema,
         time,
         work::{Signal, Signals, blocking, start_worker},
@@ -203,6 +204,7 @@ impl App {
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
         self.add_sites().await?;
+        self.look_at_mounts().await?;
         self.delete_half_files().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
@@ -210,6 +212,21 @@ impl App {
             .write(&Caller::server(), |tx, _| job::run::stop_old(tx))
             .await?;
         Ok(())
+    }
+
+    /// Says if the database, or all that is for games and songs, is lost with the container.
+    async fn look_at_mounts(&self) -> Result<(), Error> {
+        let Config {
+            mounts,
+            config_dir,
+            data_dirs,
+            ..
+        } = &*self.config;
+        let data = data_dirs.iter().map(|data| mounts.problem_above(data));
+        let lost = data.chain([mounts.problem(config_dir)]);
+        let lost = lost.flatten().collect::<Vec<_>>();
+        let save = move |tx: &Transaction<'_>, _: &mut _| problems::set(tx, "mounts", &lost);
+        self.db.write(&Caller::server(), save).await
     }
 
     /// Starts all work in the background (ADR-0028).

@@ -44,7 +44,7 @@ volumes:
   config:
 ```
 
-The volume `config` belongs to user 1000. For another user, use a folder of that user in its place, such as `/srv/grooverr:/config`.
+Each user can write in the volume `config`, so only the folder of the game decides which one to choose. If you use a folder of the computer in its place, such as `/srv/grooverr:/config`, it must belong to that user.
 
 ## Or start it with systemd
 
@@ -61,6 +61,8 @@ User=grooverr
 Group=grooverr
 # Makes `/var/lib/grooverr` for the database. All else is in `data` in it, such as `packs`.
 StateDirectory=grooverr
+# Makes `/var/cache/grooverr` for what can be made again.
+CacheDirectory=grooverr
 # To have the packs and all else in another place, change these two lines.
 #Environment=GROOVERR_DATA_DIR=/srv/grooverr
 #ReadWritePaths=/srv/grooverr

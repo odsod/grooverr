@@ -1,5 +1,7 @@
 //! Reads what each game and Grooverr share, in the order in which one thing needs another (ADR-0055).
 
+use std::path::Path;
+
 use rusqlite::{Connection, Transaction};
 
 use super::App;
@@ -88,6 +90,9 @@ impl App {
         found.add(play::read_files(self, files, profiles).await?);
         let (writable, problems) = blocking(move || Ok(folders.writable())).await?;
         found.game_problems.extend(problems);
+        let directory = game.directory.as_deref().unwrap_or_default();
+        let not_kept = self.config.mounts.problem(Path::new(directory));
+        found.game_problems.extend(not_kept);
         Ok((found, writable))
     }
 

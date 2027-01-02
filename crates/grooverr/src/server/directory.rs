@@ -11,6 +11,7 @@ use crate::server::{
     config::GAMES_IN_HOME,
     error::{self, Error},
     files::{NotWritable, check_writable},
+    mounts::Mounts,
     problems,
 };
 
@@ -76,7 +77,10 @@ pub fn make(directory: &Path) -> Result<(), Error> {
 
 /// What is wrong with one of the directories that Grooverr was given.
 #[must_use]
-pub fn problem_of(data: &Path) -> Option<Problem> {
+pub fn problem_of(mounts: &Mounts, data: &Path) -> Option<Problem> {
+    if let Some(problem) = mounts.problem_above(data) {
+        return Some(problem);
+    }
     if let Err(error) = fs::read_dir(data) {
         let what = format!("cannot be read: {error}");
         return Some(problems::storage_failed(&data.display().to_string(), &what));

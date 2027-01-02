@@ -11,6 +11,8 @@ use std::{
 use anyhow::{Context, Result};
 use grooverr_sites::BaseUrls;
 
+use crate::server::mounts::Mounts;
+
 /// The number comes from the name, see ADR-0018.
 const DEFAULT_PORT: u16 = 9481;
 /// A shared group can write, as the arr apps advise.
@@ -27,10 +29,14 @@ pub struct Config {
     pub address: SocketAddr,
     /// The database and its copies.
     pub config_dir: PathBuf,
+    /// What can be made again, such as the previews.
+    pub cache_dir: PathBuf,
     /// All that Grooverr can see: each song folder and game is in one of these.
     pub data_dirs: Vec<PathBuf>,
     /// Where Grooverr makes folders of its own, such as the first one for songs.
     pub own_dir: PathBuf,
+    /// What is lost with the container.
+    pub mounts: Mounts,
     /// What others may not do with new files.
     pub umask: u32,
     /// How long a folder must be quiet after a change, before it is read.
@@ -77,6 +83,8 @@ impl Config {
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
             config_dir: folders.config,
+            cache_dir: folders.cache,
+            mounts: Mounts::read(),
             data_dirs: folders.data,
             own_dir: folders.own,
             umask,
@@ -107,6 +115,7 @@ fn catalogue(value: Option<&str>) -> Result<bool> {
 #[derive(Debug, PartialEq)]
 struct Folders {
     config: PathBuf,
+    cache: PathBuf,
     data: Vec<PathBuf>,
     own: PathBuf,
 }
@@ -129,10 +138,16 @@ impl Folders {
             .or_else(|| of_service.clone())
             .or_else(|| Some(of_user("XDG_STATE_HOME", ".local/state")?.join("grooverr")))
             .context("set GROOVERR_CONFIG_DIR to a folder for the database")?;
+        let cache = folder("GROOVERR_CONFIG_DIR").map(|config| config.join("cache"));
+        let cache = cache
+            .or_else(|| folder("CACHE_DIRECTORY"))
+            .or_else(|| Some(of_user("XDG_CACHE_HOME", ".cache")?.join("grooverr")))
+            .unwrap_or_else(|| config.join("cache"));
         let only_ours = folder("GROOVERR_DATA_DIR").or_else(|| Some(of_service?.join("data")));
         if let Some(data) = only_ours {
             return Ok(Self {
                 config,
+                cache,
                 own: data.clone(),
                 data: vec![data],
             });
@@ -147,6 +162,7 @@ impl Folders {
         let data = [data].into_iter().chain(games.filter(|game| is_dir(game)));
         Ok(Self {
             config,
+            cache,
             data: data.collect(),
             own,
         })
@@ -168,6 +184,33 @@ mod tests {
         let text = |folder: &PathBuf| folder.to_str().unwrap().to_owned();
         let data = folders.data.iter().map(text).collect::<Vec<_>>();
         Some([text(&folders.config), data.join(" "), text(&folders.own)])
+    }
+
+    #[test]
+    fn the_cache_follows_the_database_or_the_standard() {
+        let cache = |variables: &[(&str, &str)]| {
+            let variable = |name: &str| {
+                let found = variables.iter().find(|(variable, _)| *variable == name);
+                found.map(|(_, value)| value.into())
+            };
+            let folders = Folders::find(variable, |_| false).unwrap();
+            folders.cache.to_str().unwrap().to_owned()
+        };
+        let home = ("HOME", "/home/ann");
+        assert_eq!(cache(&[home]), "/home/ann/.cache/grooverr");
+        assert_eq!(
+            cache(&[home, ("XDG_CACHE_HOME", "/cache")]),
+            "/cache/grooverr"
+        );
+        let service = ("STATE_DIRECTORY", "/var/lib/grooverr");
+        let of_service = ("CACHE_DIRECTORY", "/var/cache/grooverr");
+        assert_eq!(cache(&[home, service, of_service]), "/var/cache/grooverr");
+        assert_eq!(cache(&[service]), "/var/lib/grooverr/cache");
+        let image = [
+            ("GROOVERR_CONFIG_DIR", "/config"),
+            ("GROOVERR_DATA_DIR", "/data"),
+        ];
+        assert_eq!(cache(&image), "/config/cache");
     }
 
     #[test]

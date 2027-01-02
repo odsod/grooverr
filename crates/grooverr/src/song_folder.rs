@@ -329,7 +329,12 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<SongFolder> {
             let reason = problem.reason.and_then(|reason| reason.as_known());
             matches!(
                 reason,
-                Some(Reason::WRONG_DIRECTORY | Reason::STORAGE_LOW | Reason::NOT_WRITABLE)
+                Some(
+                    Reason::WRONG_DIRECTORY
+                        | Reason::STORAGE_LOW
+                        | Reason::STORAGE_NOT_KEPT
+                        | Reason::NOT_WRITABLE
+                )
             )
         });
     }

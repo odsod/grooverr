@@ -185,7 +185,7 @@ fn refused(message: impl Into<String>) -> Error {
 
 fn preview_folder(app: &App, release_path: &str) -> Result<PathBuf, Error> {
     let (info, _, id) = parts(release_path).ok_or_else(|| error::not_found(release_path))?;
-    let previews = app.config.config_dir.join("previews");
+    let previews = app.config.cache_dir.join("previews");
     Ok(previews.join(format!("{}--{id}", info.id)))
 }
 

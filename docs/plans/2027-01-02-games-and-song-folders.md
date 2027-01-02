@@ -134,3 +134,4 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: Plan accepted.
 - 2027-01-02: Steps 1 and 2 are done: the names, and song folders with their state, downloads and watcher.
 - 2027-01-02: Steps 3 and 4 are done, as one commit because they share their tables: games, their profiles, and one player with several of them.
+- 2027-01-02: Step 5 is done: what is in the way at the first start, and the folder of the cache.

@@ -43,7 +43,7 @@ pub(super) fn detect(config: &Config, added: &[SongFolder]) -> DetectSongFolders
         problems: config
             .data_dirs
             .iter()
-            .filter_map(|data| problem_of(data))
+            .filter_map(|data| problem_of(&config.mounts, data))
             .collect(),
         song_folders,
         other_directories: others(&config.data_dirs, &known, MOST),
