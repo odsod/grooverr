@@ -1,5 +1,7 @@
 //! IDs that people can read, made from a name (ADR-0022).
 
+use std::fmt::Write as _;
+
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
@@ -42,7 +44,11 @@ pub fn from_name_and(name: &str, hashed: &str) -> String {
 /// The SHA-256 of `bytes`, as text.
 #[must_use]
 pub fn sha256(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    let mut text = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        write!(text, "{byte:02x}").expect("a text takes all that is written");
+    }
+    text
 }
 
 /// Cuts at the last whole word that fits, or in the first word if that alone is too long.

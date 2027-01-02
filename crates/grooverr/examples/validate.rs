@@ -13,8 +13,7 @@ mod support;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::{self, File},
-    io,
+    fs, io,
     path::{Path, PathBuf},
     sync::{
         Mutex,
@@ -226,9 +225,8 @@ fn tree_hashes(folder: &Path) -> anyhow::Result<BTreeMap<PathBuf, Option<[u8; 32
                 found.insert(relative, None);
                 folders.push(path);
             } else if about.is_file() {
-                let mut hash = Sha256::new();
-                io::copy(&mut File::open(&path)?, &mut hash)?;
-                found.insert(relative, Some(hash.finalize().into()));
+                let hash = Sha256::digest(fs::read(&path)?);
+                found.insert(relative, Some(hash.into()));
             }
         }
     }
@@ -526,7 +524,7 @@ fn files_of(folder: &Path) -> anyhow::Result<Files> {
             while let Some((path, about)) = found.get(next.fetch_add(1, Ordering::Relaxed)) {
                 let mut hash = Sha256::new();
                 if about.is_file() {
-                    io::copy(&mut File::open(path)?, &mut hash)?;
+                    hash.update(fs::read(path)?);
                 }
                 let file = (about.len(), about.modified()?, hash.finalize().into());
                 files.lock().unwrap().insert(path.clone(), file);

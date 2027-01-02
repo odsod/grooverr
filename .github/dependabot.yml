@@ -1,0 +1,63 @@
+# One pull request a month for all that Grooverr is built from, and one for each language when something has a known fault (ADR-0054).
+version: 2
+
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+
+updates:
+  # Rust: one workspace.
+  - package-ecosystem: cargo
+    directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    allow:
+      - dependency-type: all
+    groups:
+      faults:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # All from one commit of DeadSync (ADR-0007).
+      - dependency-name: deadlib-*
+      - dependency-name: deadsync-*
+      - dependency-name: null-or-die-core
+      - dependency-name: rssp*
+      # They must have the versions of the plugins in `mise.toml`.
+      - dependency-name: buffa*
+      - dependency-name: connectrpc*
+      - dependency-name: protovalidate-buffa*
+
+  # TypeScript: the web page.
+  - package-ecosystem: npm
+    directory: /web
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    groups:
+      faults:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # It writes its version into the code that it makes, so `mise run generate` must run after it.
+      - dependency-name: "@bufbuild/protobuf"
+      - dependency-name: "@bufbuild/protoc-gen-es"
+
+  # Go: one module for all tools.
+  - package-ecosystem: gomod
+    directory: /tools
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
+    allow:
+      - dependency-type: all
+    groups:
+      faults:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]

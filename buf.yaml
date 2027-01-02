@@ -51,4 +51,4 @@ breaking:
     - WIRE_JSON
 plugins:
   - plugin: buf-plugin-aep
-  - plugin: ["go", "-C", "tools/buf-plugin-grooverr", "run", "."]
+  - plugin: ["go", "-C", "tools", "run", "./buf-plugin-grooverr"]

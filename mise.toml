@@ -10,11 +10,11 @@ experimental = true
 buf = { version = "1.76.0", lazy = true }
 go = { version = "1.27.5", lazy = true }
 "go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep" = { version = "0.1.0", lazy = true, lazy_bins = ["buf-plugin-aep"] }
-"aqua:nextest-rs/nextest/cargo-nextest" = { version = "0.9.154", lazy = true, lazy_bins = ["cargo-nextest"] }
+"aqua:nextest-rs/nextest/cargo-nextest" = { version = "0.9.155", lazy = true, lazy_bins = ["cargo-nextest"] }
 "aqua:EmbarkStudios/cargo-deny" = { version = "0.22.3", lazy = true, lazy_bins = ["cargo-deny"] }
 "github:bnjbvr/cargo-machete" = { version = "0.10.1", lazy = true, lazy_bins = ["cargo-machete"] }
 # The links between the documents.
-"aqua:lycheeverse/lychee" = { version = "0.24.2", lazy = true, lazy_bins = ["lychee"] }
+"aqua:lycheeverse/lychee" = { version = "0.25.0", lazy = true, lazy_bins = ["lychee"] }
 # For the web page (ADR-0015). `web/package.json` has the rest.
 node = { version = "26.15.1", lazy = true }
 pnpm = { version = "12.31.0", lazy = true }
@@ -114,17 +114,17 @@ run = [
 
 [tasks."check:schema"]
 description = "Check the schema"
-sources = ["@group:ci", "proto/**", "buf.*", "tools/buf-plugin-grooverr/**"]
+sources = ["@group:ci", "proto/**", "buf.*", "tools/**"]
 outputs = []
 run = ["buf format --diff --exit-code", "buf lint"]
 
 [tasks."check:plugin"]
 description = "Check and test the lint rules for our conventions"
-sources = ["@group:ci", "**", "../../buf.*", "../../proto/**", "../../docs/adr/**"]
+sources = ["@group:ci", "**", "../buf.*", "../proto/**", "../docs/adr/**"]
 outputs = []
-dir = "tools/buf-plugin-grooverr"
+dir = "tools"
 # `-count=1`: the tests read the docs and the schema, and Go does not see when those change.
-run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test -count=1 ."]
+run = ["test -z \"$(gofmt -l .)\"", "go vet ./...", "go test -count=1 ./..."]
 
 [tasks."check:words"]
 description = "Check that a site has only one name (ADR-0051)"
