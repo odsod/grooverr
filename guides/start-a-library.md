@@ -17,15 +17,15 @@ export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
 - The first `grooverr` is the name of the container. `docker ps` shows it.
 - With systemd, the command is `sudo -u grooverr GROOVERR_CONFIG_DIR=/var/lib/grooverr grooverr create-api-key alice "Laptop agent"`.
 - If you have a file with a key from before, use that one.
-- If there is no user yet, ask the person to open the page and make the first one.
+- If there is no user yet, begin with the guide "Set up Grooverr" (`/docs/guides/set-up`).
 - If you are on another computer, ask the person to make a key with the role Editor in Settings, under "Account", and to save it in that file.
 
 ## 2. Look at the library
 
-Page: `/docs/ListSongFolders,DetectSongFolders,CreateSongFolder,ListSites`
+Page: `/docs/ListSongFolders,ListSites`
 
-Call `ListSongFolders`. If there is none, call `DetectSongFolders`, show the person what it found, and add those that they want with `CreateSongFolder`. Both need the role Admin: with another role, ask the
-person to do it in Settings, under "Library".
+Call `ListSongFolders`. If there is none, do step 4 of the guide "Set up Grooverr" (`/docs/guides/set-up`) first. It needs the role Admin: with another role, ask the
+person to do it in Settings, under "Games and songs".
 
 For each song folder:
 

@@ -8,13 +8,21 @@ const TITLE_BAR = 32;
  * Takes a picture of the page as a window on a desktop: a title bar, round corners and a shadow. What is around it is transparent, so
  * it fits a light and a dark README. A phone has no title bar.
  */
-export async function takeWindow(browser: Browser, page: Page, path: string, { titleBar = true } = {}) {
+export async function takeWindow(
+  browser: Browser,
+  page: Page,
+  path: string,
+  { titleBar = true } = {},
+) {
   const size = page.viewportSize();
   if (!size) throw new Error("the page has no size");
   const picture = (await page.screenshot()).toString("base64");
   const bar = titleBar ? TITLE_BAR : 0;
   const frame = await browser.newPage({
-    viewport: { width: size.width + 2 * MARGIN.side, height: size.height + bar + MARGIN.top + MARGIN.bottom },
+    viewport: {
+      width: size.width + 2 * MARGIN.side,
+      height: size.height + bar + MARGIN.top + MARGIN.bottom,
+    },
     deviceScaleFactor: 2,
   });
   await frame.setContent(`<style>

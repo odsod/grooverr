@@ -46,6 +46,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 
 ## Guides
 
+- [Set up Grooverr](/docs/guides/set-up): From a computer with a dance game, or only a folder with songs, to a server that shows the songs and the scores of its player.
 - [Start a library](/docs/guides/start-a-library): From an empty library to the first songs that a person likes, in one conversation.
 - [Correct packs and songs](/docs/guides/correct-packs): From a pack with a wrong name, no series or the wrong sync to one that is right in the game.
 - [Put packs into series](/docs/guides/organize-packs): From a long list of packs to a few series, each with its packs in the right order.

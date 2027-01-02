@@ -352,14 +352,8 @@ async fn first_library_ac2_an_agent_gets_a_key_on_the_server_while_it_runs() {
     let agent = server
         .nobody()
         .with(AUTHORIZATION, &format!("Bearer {key}"));
-    agent.call("ListDownloads", json!({})).await.unwrap();
-    // It can download, and cannot manage users.
-    let missing = json!({"path": "downloads/1"});
-    let failure = agent.call("DeleteDownload", missing).await.unwrap_err();
-    assert_eq!(failure.reason, "NOT_FOUND");
-    let user = json!({"id": "eve", "user": {}});
-    let failure = agent.call("CreateUser", user).await.unwrap_err();
-    assert_eq!(failure.reason, "ROLE_TOO_LOW");
+    // It can set up the server, as its user can.
+    agent.call("DetectGames", json!({})).await.unwrap();
 
     create("member", "Laptop agent").unwrap();
     let keys = server

@@ -7,7 +7,12 @@ import { useDemoSites } from "./sites.ts";
 
 const FOLDER = "../docs/screenshots";
 
-test.use({ songs: { list: [] }, colorScheme: "dark", deviceScaleFactor: 2, viewport: { width: 1360, height: 850 } });
+test.use({
+  songs: { list: [] },
+  colorScheme: "dark",
+  deviceScaleFactor: 2,
+  viewport: { width: 1360, height: 850 },
+});
 
 test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await grooverr.setUp();
@@ -18,7 +23,8 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
     updateMask: "syncMeasurementEnabled",
   });
   await grooverr.addFiles(await demoLibrary());
-  const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
+  const count = async () =>
+    (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
   await expect.poll(count, { timeout: 30_000 }).toBe(SONG_COUNT);
   await grooverr.addFiles(await plays(grooverr));
 
@@ -31,7 +37,10 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await logIn(page);
   await openSong(page);
   await page.getByRole("button", { name: "Play this chart" }).click();
-  await page.getByRole("region", { name: "Preview" }).getByRole("slider", { name: "Place in the song" }).fill("24");
+  await page
+    .getByRole("region", { name: "Preview" })
+    .getByRole("slider", { name: "Place in the song" })
+    .fill("24");
   await page.waitForTimeout(800);
   await takeWindow(browser, page, `${FOLDER}/library.png`);
   await page.getByRole("button", { name: "Close the preview" }).click();
@@ -40,9 +49,13 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   const packs = page.getByRole("region", { name: "Packs" });
   await packs.getByRole("button", { name: /^In The Golf - FA Fields/ }).click();
   await packs.getByRole("button", { name: /^eye2eye/ }).click();
-  await expect(page.getByRole("region", { name: "eye2eye" }).getByRole("list", { name: "Levels" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "eye2eye" }).getByRole("list", { name: "Levels" }),
+  ).toBeVisible();
   // The picture shows the list from its top.
-  await page.getByText("Active events").evaluate((heading) => heading.closest(".overflow-y-auto")?.scrollTo(0, 0));
+  await page
+    .getByText("Active events")
+    .evaluate((heading) => heading.closest(".overflow-y-auto")?.scrollTo(0, 0));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
   await takeWindow(browser, page, `${FOLDER}/discover.png`);
@@ -71,7 +84,9 @@ async function openSong(page: Page) {
 }
 
 /** From which share of the points each grade of a passed play is, from four stars to C-. The number of a grade is its place. */
-const GRADES = [1, 0.99, 0.98, 0.96, 0.94, 0.92, 0.89, 0.86, 0.83, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.55];
+const GRADES = [
+  1, 0.99, 0.98, 0.96, 0.94, 0.92, 0.89, 0.86, 0.83, 0.8, 0.76, 0.72, 0.68, 0.64, 0.6, 0.55,
+];
 
 /** The evenings of a player who knows singles and learns doubles: from which evening each level is played. */
 const HABITS = [
@@ -95,21 +110,25 @@ async function plays({ call }: Grooverr): Promise<Record<string, Buffer>> {
       filter: `steps_type == "${type}" && steps.exists(s, s.level == ${level})`,
       orderBy: "display_name",
     });
-    if (!Array.isArray(results) || results.length === 0) throw new Error(`no ${type} of level ${level}`);
+    if (!Array.isArray(results) || results.length === 0)
+      throw new Error(`no ${type} of level ${level}`);
     // Few enough to play each one again and get better.
     const hashes = results.slice(0, 4).map(({ path }) => String(path).slice("charts/".length));
     for (let evening = from; evening < 12; evening += 1) {
       // Not each level each evening, but all on the last one.
       if ((evening + place) % 4 === 3 && evening !== from && evening !== 11) continue;
       const age = evening - from;
-      const share = first + 0.11 * (1 - Math.exp(-age / 4)) + 0.018 * Math.sin(evening * 2.3 + place * 1.9);
+      const share =
+        first + 0.11 * (1 - Math.exp(-age / 4)) + 0.018 * Math.sin(evening * 2.3 + place * 1.9);
       const hash = hashes[age % hashes.length] ?? "";
       const at = start + evening * 2 * day + place * 4 * 60 * 1000;
       const add = (time: number, file: Buffer) => {
-        files[`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`] = file;
+        files[`game/save/profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`] =
+          file;
       };
       // A new level often fails first.
-      if (age < 2 && from > 0) add(at - 30 * 60 * 1000, failedFile(20 + ((evening * 17 + place * 7) % 60)));
+      if (age < 2 && from > 0)
+        add(at - 30 * 60 * 1000, failedFile(20 + ((evening * 17 + place * 7) % 60)));
       add(at, passedFile(share));
     }
   }
@@ -121,7 +140,8 @@ async function plays({ call }: Grooverr): Promise<Record<string, Buffer>> {
  * scores and the count of each judgment, of which the sixth are the misses.
  */
 const PASSED = "Af0ApGJmRAMAAAAAgD+PwvUoXI/uPwUAAAAAAAAAEFZAAAAAAABgU0AIAQAAAAAAAAAAAAAAAAAA";
-const FAILED = "Af0AOR1xRAMAAAAAgD/NzMzMzMzcPxIAAAAAAAAAEFZAAAAAAABgU0AIAQAAAAAAAAAAAAAAAQAAYEAAAA==";
+const FAILED =
+  "Af0AOR1xRAMAAAAAgD/NzMzMzMzcPxIAAAAAAAAAEFZAAAAAAABgU0AIAQAAAAAAAAAAAAAAAQAAYEAAAA==";
 const SHARE = 14;
 const MISSES = SHARE + 32;
 

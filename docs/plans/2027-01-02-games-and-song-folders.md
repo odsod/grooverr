@@ -138,3 +138,5 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: Step 6 is done: one test makes each call that writes with all folders read-only, and compares all files.
 - 2027-01-02: Step 7 is done: ITGmania, StepMania and Project OutFox are read, with files as the games wrote them in our own plays. The type comes from the name of the folder, not the logs.
 - 2027-01-02: Step 8 is done: the first start, the two lists in Settings, who is who in the games, the source of scores, and the page for read-only folders.
+- 2027-01-02: Step 9 is done: the README, the guide "Set up Grooverr", and a test of the image that adds a game with a read-only mount. A key from `create-api-key` has the role of its user, as ADR-0012 says.
+- 2027-01-02: The image was tried by hand with no mount, an empty folder, a folder of another user, and two games with one shared song folder, each with rights to write and without. Each gives its hint, and no file of a game changed.

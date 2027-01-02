@@ -6,18 +6,13 @@ To only try it, use the one command in the [README](https://github.com/odsod/gro
 
 ## 1. Choose the folders
 
-Grooverr uses the folders that the game uses. In the folder of DeadSync, they are:
+Grooverr uses the data folder of the game, such as `~/.local/share/deadsync` for DeadSync, as it is. You say in the browser what to use of it.
 
-| Folder of DeadSync | In Grooverr       | Holds                                 |
-| ------------------ | ----------------- | ------------------------------------- |
-| `songs`            | `/data/packs`     | The packs, each with its songs        |
-| `courses`          | `/data/courses`   | The courses                           |
-| `playlists`        | `/data/playlists` | The playlists for everybody           |
-| `save/profiles`    | `/data/profiles`  | The players: hearts, lists and scores |
-
-- They must exist before the start, and the user that runs Grooverr must be able to read and write them. If it can only read them, you can look at everything and change nothing.
+- **Give it the whole data folder,** and not only the songs. In it are also the players with their hearts, lists and scores.
+- **Songs in another place, or a second game,** get a line of their own in step 2, such as `/mnt/songs:/data/songs`.
+- The user that runs Grooverr must be able to read and write the folders. **With `:ro` after a folder,** it can only read it: you can look at everything and change nothing there.
 - `/config` is for Grooverr alone. It holds the database, so it must be on a local disk, and not on a network disk.
-- If the game is on another computer, sync the four folders with a tool such as Syncthing.
+- If the game is on another computer, sync its data folder with a tool such as Syncthing.
 
 ## 2. Start it with Docker
 
@@ -59,11 +54,11 @@ After=network-online.target
 [Service]
 User=grooverr
 Group=grooverr
-# Makes `/var/lib/grooverr` for the database. All else is in `data` in it, such as `packs`.
+# Makes `/var/lib/grooverr` for the database. The games and songs are in `data` in it.
 StateDirectory=grooverr
 # Makes `/var/cache/grooverr` for what can be made again.
 CacheDirectory=grooverr
-# To have the packs and all else in another place, change these two lines.
+# To have the games and songs in another place, change these two lines.
 #Environment=GROOVERR_DATA_DIR=/srv/grooverr
 #ReadWritePaths=/srv/grooverr
 ExecStart=/usr/local/bin/grooverr
@@ -83,7 +78,9 @@ WantedBy=multi-user.target
 
 Open port 9481 of the server in a browser, and choose a name and a password. The first user is the Admin, so do this before others can open the page.
 
-Then look at Settings. It says if a folder cannot be read or written.
+Then Grooverr shows the games and song folders that it found, and what is in the way. Say which to use, and who you are. To change it later, open Settings, "Games and songs".
+
+An agent can do this for you: see the guide "Set up Grooverr" (`/docs/guides/set-up`).
 
 ## 4. Get the first songs
 
@@ -142,11 +139,12 @@ Grooverr has no HTTPS. Put a proxy with HTTPS in front of it, with a host name o
 
 ## Back it up
 
-Back up the four folders and `/config`. A plain copy of a database in use can be broken, so stop Grooverr first, or take a snapshot of the disk.
+Back up the data folder of the game, your songs and `/config`. A plain copy of a database in use can be broken, so stop Grooverr first, or take a snapshot of the disk.
 
 ## Upgrade it
 
 - **Docker:** `docker compose pull && docker compose up --detach`. **systemd:** replace the program, and start the service again.
 - Grooverr upgrades its database at the start, and keeps a copy of the old one in `/config`.
+- **After the upgrade to the version with several games,** say once more which folders to use, link your player on ArrowCloud again, and mount the whole data folder of the game in place of `/data/packs` and the three others.
 - **While Grooverr is new, an upgrade can lose users, keys and settings.** Read the notes of the release first. Songs, playlists, hearts and scores are files of the game, and stay.
 - To go back, start the old version. It does not take the new database, and its log shows the command that puts the right copy back.
