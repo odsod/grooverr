@@ -21,6 +21,7 @@ date: 2026-12-28
   seconds, its column and its type. Tempo changes and stops are already in the times.
 - The browser plays the music and draws arrows on a canvas with our own small viewer.
   The clock of the audio decides the position, not a timer.
+  How they stay together is in [ADR-0052](0052-exact-preview-sync.md).
 - The preview plays the offset of the file ([ADR-0051](0051-measured-sync.md#the-model)).
 - The scroll speed is constant. Effects and backgrounds of the game are not drawn.
 

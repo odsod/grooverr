@@ -5,6 +5,7 @@ design:
   - ../adr/0014-chart-preview.md
   - ../adr/0009-sites.md
   - ../adr/0033-places-and-patterns.md
+  - ../adr/0052-exact-preview-sync.md
 ---
 
 # PRD: Preview
@@ -25,7 +26,8 @@ design:
 - Choose another difficulty → the arrows change, and the music goes on.
 - A graph shows how dense the steps are over the whole song. Press in it → jump there.
 - Change the scroll speed → it stays for the next song.
-- Turn on the clap → a sound on each step, to hear if the steps fit the music. This comes after the basic features, because it must be exact.
+- Turn on the clap → a sound on each step, to hear if the steps fit the music. It stays on for the next song.
+- The sound comes late, such as in Bluetooth headphones → set an offset in the preview. This device keeps it.
 - Go to the next or the previous song from the bar → its preview starts, with the same difficulty if the song has it. The list is the one that
   the preview came from: a pack, a playlist, the hearts, or the results of a search, in the order that shows.
   - Songs that have no preview, or no steps in the chosen style, are left out.
@@ -47,8 +49,9 @@ design:
 
 1. **AC-1** The notes of a preview are the same as DeadSync's own code gives for the song in the game, in time,
    column and type. _Check: system test._
-2. **AC-2** Arrows reach their target within 20 ms of the beat in the sound, on a
-   computer and on a phone (target; bench confirms). _Check: bench._
+2. **AC-2** Each picture shows the arrows within 5 ms of where the sound is, as the browser reports its output. This
+   is also so after a pause, a jump and another difficulty, and at the end of a song of 10 minutes (target; bench confirms). When the screen
+   shows the picture is not in this number. _Check: bench._
 3. **AC-3** A preview from the library starts within 1 s on a home network (target; bench
    confirms). _Check: bench._
 4. **AC-4** A page with a list of songs from a site fetches no preview until a user
@@ -59,6 +62,8 @@ design:
 7. **AC-7** Next and previous go through a pack, a playlist and the results of a search in the order that shows, and stop at the first and the
    last song. _Check: page flow._
 8. **AC-8** In Discover, next and previous fetch only the song that they go to. _Check: page flow._
+9. **AC-9** Each clap is within 1 ms of its step in the music (target; bench confirms). _Check: bench._
+10. **AC-10** The offset of a device moves the arrows against the sound, and not the claps against the music. _Check: page flow._
 
 ## Boundaries
 

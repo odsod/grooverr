@@ -1,4 +1,4 @@
-import { ArrowUpDownIcon, PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon, XIcon } from "lucide-react";
+import { ArrowUpDownIcon, DrumIcon, PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ type PreviewBarProps = {
   moves?: { onNext: (() => void) | undefined; onPrevious: (() => void) | undefined } | undefined;
   arrows: boolean;
   onArrows: () => void;
+  /** If each step has a sound. */
+  claps: boolean;
+  onClaps: () => void;
   onClose: () => void;
   /** Why something is missing. */
   note?: string | undefined;
@@ -24,6 +27,7 @@ type PreviewBarProps = {
 /** What plays now, below all pages. */
 export function PreviewBar(props: PreviewBarProps) {
   const { title, artist, isPlaying, onToggle, moves, arrows, onArrows, onClose, note, wait, children } = props;
+  const { claps, onClaps } = props;
   return (
     <section
       aria-label="Preview"
@@ -53,6 +57,16 @@ export function PreviewBar(props: PreviewBarProps) {
         {wait !== undefined && <output className="animate-pulse text-muted-foreground">{wait}</output>}
         {note !== undefined && <output className="text-xs text-destructive">{note}</output>}
       </div>
+      <Button
+        variant="ghost"
+        aria-pressed={claps}
+        title="A sound on each step, to hear if the steps fit the music"
+        onClick={onClaps}
+        className="aria-pressed:text-primary"
+      >
+        <DrumIcon />
+        <span className="max-md:sr-only">Claps</span>
+      </Button>
       <Button variant="ghost" aria-pressed={arrows} onClick={onArrows} className="aria-pressed:text-primary">
         <ArrowUpDownIcon />
         <span className="max-md:sr-only">Arrows</span>
