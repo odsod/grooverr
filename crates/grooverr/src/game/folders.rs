@@ -5,6 +5,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use grooverr_deadsync::{
+    itgmania,
+    profile::{self, Profile},
+};
 use grooverr_proto::v1::{Problem, game::Type};
 
 use crate::server::{
@@ -23,8 +27,10 @@ pub struct Folders {
     pub profiles: PathBuf,
     /// With the files of the courses.
     pub courses: PathBuf,
-    /// With the playlists for everybody.
+    /// With the playlists for everybody. Only `DeadSync` has them.
     pub playlists: PathBuf,
+    /// With a file for each play of all players. Only the others have it, and only if it is on there.
+    pub uploads: PathBuf,
 }
 
 impl Folders {
@@ -34,9 +40,15 @@ impl Folders {
     ///
     /// If the data folder cannot be read.
     pub fn find(kind: Type, directory: &Path) -> io::Result<Self> {
+        let save = place(directory, "save")?;
+        let profiles = match kind {
+            Type::DEADSYNC => "profiles",
+            _ => "LocalProfiles",
+        };
         Ok(Self {
             kind,
-            profiles: place(&place(directory, "save")?, "profiles")?,
+            profiles: place(&save, profiles)?,
+            uploads: place(&save, "Upload")?,
             courses: place(directory, "courses")?,
             playlists: place(directory, "playlists")?,
             directory: directory.to_owned(),
@@ -95,6 +107,27 @@ pub fn check_writable(kind: Type, folder: &Path) -> Result<(), NotWritable> {
         return Err(NotWritable::ReadOnly(folder.to_owned()));
     }
     files::check_writable(folder)
+}
+
+/// The profile in a folder of a game. Nothing if the folder is not one of a player.
+///
+/// # Errors
+///
+/// If a file is there and cannot be read.
+pub fn read_profile(kind: Type, folder: &Path) -> io::Result<Option<Profile>> {
+    match kind {
+        Type::DEADSYNC => profile::read(folder),
+        _ => itgmania::read_profile(folder),
+    }
+}
+
+/// The name of the file there with the name of the player.
+#[must_use]
+pub fn profile_file(kind: Type) -> &'static str {
+    match kind {
+        Type::DEADSYNC => profile::FILE,
+        _ => itgmania::PROFILE_FILE,
+    }
 }
 
 fn place(folder: &Path, name: &str) -> io::Result<PathBuf> {

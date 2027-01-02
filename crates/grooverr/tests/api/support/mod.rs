@@ -5,6 +5,7 @@ pub mod etterna;
 pub mod files;
 pub mod folder;
 pub mod itgdb;
+pub mod itgmania;
 pub mod simfile_archive;
 pub mod site;
 pub mod smo;

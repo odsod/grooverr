@@ -14,7 +14,7 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-pub(crate) use self::files::check_series;
+pub(crate) use self::files::{charts_of, check_series, save_kind};
 pub use self::files::{read_conflict_copies, read_files};
 use crate::{
     app::App,
@@ -395,6 +395,8 @@ fn path_of(player: &str, kind: Type, target: &str) -> String {
 /// The last part of that path.
 fn name_of(kind: Type, target: &str) -> String {
     match kind {
+        // Another game has a heart on a song, by its folder.
+        Type::CHART if target.contains('/') => format!("chart-{}", id::from_name(target)),
         Type::CHART => format!("chart-{target}"),
         Type::PACK => format!("pack-{}", id::from_name(target)),
         Type::SERIES => format!("series-{}", id::from_name(target)),

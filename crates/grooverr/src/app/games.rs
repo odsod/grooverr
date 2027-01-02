@@ -2,9 +2,10 @@
 
 use std::path::Path;
 
+use grooverr_proto::v1::game::Type;
 use rusqlite::{Connection, Transaction};
 
-use super::App;
+use super::{App, itgmania};
 use crate::{
     course, favorite, game, play, player, playlist,
     server::{
@@ -85,9 +86,13 @@ impl App {
         found.add(playlist::read_files(self, files, path, &folders, profiles).await?);
         found.add(course::read_files(self, files, path, &folders).await?);
         let profiles = profiles.unwrap_or_default();
-        found.add(favorite::read_files(self, files, profiles).await?);
-        found.add(favorite::read_conflict_copies(self, profiles).await?);
-        found.add(play::read_files(self, files, profiles).await?);
+        if folders.kind == Type::DEADSYNC {
+            found.add(favorite::read_files(self, files, profiles).await?);
+            found.add(favorite::read_conflict_copies(self, profiles).await?);
+            found.add(play::read_files(self, files, profiles).await?);
+        } else {
+            found.add(itgmania::read_files(self, files, game, &folders, profiles).await?);
+        }
         let (writable, problems) = blocking(move || Ok(folders.writable())).await?;
         found.game_problems.extend(problems);
         let directory = game.directory.as_deref().unwrap_or_default();

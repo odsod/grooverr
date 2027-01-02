@@ -59,22 +59,25 @@ date: 2027-01-02
 **Grooverr reads the players of ITGmania, StepMania and Project OutFox, and writes nothing there.** A design for several games that only one game has used is not tested. Two kinds
 of files show what is general. How they differ is in the [research](../research/itgmania-profiles.md).
 
-| Thing             | DeadSync                     | ITGmania, StepMania and OutFox                                                                    | So                                                                                                   |
-| ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Plays             | A file for each, all kept    | The best three of each chart, and a number of all. StepMania and OutFox also have a file for each | Both are read. What the game did not save is not here                                                |
-| What was played   | The hash of the chart        | The folder of the song, and the difficulty                                                        | Without the song, the play and the heart are listed, and `unresolved_chart` has the text of the file |
-| Time of a play    | In UTC                       | Local, with no time zone                                                                          | `Game.time_zone`                                                                                     |
-| Score of a course | A hash of the full path      | The path in the data folder                                                                       | No `game_courses_directories`                                                                        |
-| Hearts            | On charts, packs and series  | On songs. In a file of the theme Simply Love, and for OutFox in the file of the scores            | A heart on each chart of the song                                                                    |
-| Playlists         | Of a player and of everybody | Of a player, in the theme Simply Love. Those of everybody are in the theme                        | Only those of a player                                                                               |
-| Who somebody is   | `Guid`, a UUID               | `Guid`, 16 characters, from the first play on                                                     | The UUID that the import of DeadSync makes of it, so both are joined                                 |
-| Where the data is | The XDG folder               | A hidden folder in the home                                                                       | `Library.data_directories` can be several                                                            |
+| Thing             | DeadSync                     | ITGmania, StepMania and OutFox                                                                    | So                                                                                                               |
+| ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Plays             | A file for each, all kept    | The best three of each chart, and a number of all. StepMania and OutFox also have a file for each | Both are read. What the game did not save is not here                                                            |
+| What was played   | The hash of the chart        | The folder of the song, and the difficulty                                                        | Without the song, the play and the heart are listed, and `unresolved_chart` has the text of the file             |
+| Time of a play    | In UTC                       | Local, with no time zone                                                                          | `Game.time_zone`                                                                                                 |
+| Holds and rolls   | Two numbers                  | One number for both                                                                               | The number of the holds if no roll was held, and else unknown: a guess would part a play from its copy on a site |
+| Score of a course | A hash of the full path      | The path in the data folder                                                                       | No `game_courses_directories`                                                                                    |
+| Hearts            | On charts, packs and series  | On songs. In a file of the theme Simply Love, and for OutFox in the file of the scores            | A heart on each chart of the song                                                                                |
+| Playlists         | Of a player and of everybody | Of a player, in the theme Simply Love. Those of everybody are in the theme                        | Only those of a player                                                                                           |
+| Who somebody is   | `Guid`, a UUID               | `Guid`, 16 characters, from the first play on                                                     | The UUID that the import of DeadSync makes of it, so both are joined                                             |
+| Where the data is | The XDG folder               | A hidden folder in the home                                                                       | `Library.data_directories` can be several                                                                        |
 
 - **They are never `writable`,** and that is all that the rest of Grooverr knows. So each rule for [read-only](#read-only) holds: nothing is offered that cannot work, and new lists and players go to
   the first game that can be written.
 - **They share one reader,** because they write the same file, with small differences. They are three types, because people know their game by its name, and the games can part.
-- **The code is that of the import of DeadSync,** the crate `deadsync-import`: for the scores, the charts of them, and the `Guid`. Its function for a whole profile is not used, because it opens the
+- **The code is that of the import of DeadSync,** the crate `deadsync-import`: for the file of the scores, a score, and the `Guid`. Its function for a whole profile is not used, because it opens the
   [login keys](0005-player-data.md).
+- **Each look finds the charts of the scores and hearts again.** Songs come and go, and the files name only their folders. So nothing of it is saved but the result. A file that did not change is
+  not read again: it stays in memory.
 - **OutFox can change without notice,** because its source is closed. What does not fit is a problem of the profile, and not an empty list.
 - **The page tells a player of ITGmania that plays can be missing, and how to keep all:** `DisableUploadDir=0` in its `Preferences.ini`. Grooverr does not write it. This is the one text that depends on the type.
 - **There is no number of the missing plays.** Nobody can get them back, so the hint is enough.
@@ -108,8 +111,8 @@ of files show what is general. How they differ is in the [research](../research/
 
 - **DetectGames and DetectSongFolders look in each of the `data_directories` and two levels down,** and only propose. What they give can go into Create as it is.
   They change nothing, so like Get and List they are `NO_SIDE_EFFECTS`.
-- A game is known by files that only it has, such as `save/profiles` for DeadSync, and `Save/LocalProfiles` for the others. Which of the others it is comes from the name of the folder or the
-  logs of the game. The person sees it before it is added. A song folder is known by packs in it. Capitals in the names of folders do not count.
+- A game is known by files that only it has, such as `save/profiles` for DeadSync, and `Save/LocalProfiles` for the others. Which of the others it is comes from the name of the folder, and is
+  ITGmania if that does not say. The person sees it before it is added, and all three are read in the same way. A song folder is known by packs in it. Capitals in the names of folders do not count.
 - **They do not open what is not a game or songs,** because without a container `/data` is the data of all programs of the user ([ADR-0018](0018-deployment.md#folders)). They look only at the names
   of files until one fits, skip hidden folders that are not of a game, and the one of Grooverr's own state, and `other_directories` then has only the first level.
 - **Nothing is added without a person.** A backup of a game looks like a game.

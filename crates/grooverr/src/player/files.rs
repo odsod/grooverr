@@ -108,13 +108,13 @@ fn change_in(
 fn read_profile(game: &str, kind: Type, folder: &Path) -> io::Result<OnDisk> {
     let no_player = || io::Error::other("it has no player any more");
     let folder_name = folder.to_str().ok_or_else(no_player)?;
-    let profile = profile::read(folder)?.ok_or_else(no_player)?;
+    let profile = game::read_profile(kind, folder)?.ok_or_else(no_player)?;
     Ok(OnDisk {
         path: format!("{game}/profiles/{}", profile.guid),
         game: game.to_owned(),
         profile,
         folder: folder_name.to_owned(),
-        file_time: time::of_file(&fs::metadata(folder.join(profile::FILE))?),
+        file_time: time::of_file(&fs::metadata(folder.join(game::profile_file(kind)))?),
         writable: game::check_writable(kind, folder).is_ok(),
     })
 }
@@ -318,11 +318,18 @@ fn read_all(files: &FilesLock, game: &str, folders: &Folders, known: &Known) -> 
     all.retain(|folder| !folder.is_file());
     let mut profiles = Vec::<OnDisk>::new();
     for folder in all {
-        let wrong = match profile::read(&folder) {
+        let wrong = match game::read_profile(folders.kind, &folder) {
             // A folder without a profile is not wrong: the game makes others too.
             Ok(None) => {
                 let what = "cannot be read: it is not there or has no `Guid`";
-                keep_old(&folder, known, what, &mut profiles, &mut found);
+                keep_old(
+                    folders.kind,
+                    &folder,
+                    known,
+                    what,
+                    &mut profiles,
+                    &mut found,
+                );
                 continue;
             }
             Ok(Some(_)) => {
@@ -337,8 +344,18 @@ fn read_all(files: &FilesLock, game: &str, folders: &Folders, known: &Known) -> 
             Err(error) => error,
         };
         let what = format!("cannot be read: {wrong}");
-        if !keep_old(&folder, known, &what, &mut profiles, &mut found) {
-            let file = folder.join(profile::FILE).display().to_string();
+        if !keep_old(
+            folders.kind,
+            &folder,
+            known,
+            &what,
+            &mut profiles,
+            &mut found,
+        ) {
+            let file = folder
+                .join(game::profile_file(folders.kind))
+                .display()
+                .to_string();
             found
                 .game_problems
                 .push(problems::invalid_file(&file, &what));
@@ -426,6 +443,7 @@ fn only_in_copy(profile: &profile::Profile, copy: Option<profile::Profile>) -> S
 
 /// Keeps a profile in the index when its file cannot be read, with the problem on it.
 fn keep_old(
+    kind: Type,
     folder: &Path,
     known: &Known,
     what: &str,
@@ -436,7 +454,7 @@ fn keep_old(
     let Some(old) = old.cloned() else {
         return false;
     };
-    let file = folder.join(profile::FILE).display().to_string();
+    let file = folder.join(game::profile_file(kind)).display().to_string();
     let problem = problems::invalid_file(&file, what);
     found.profile_problems.push((old.path.clone(), problem));
     if !profiles.iter().any(|other| other.path == old.path) {

@@ -118,7 +118,10 @@ pub fn read_score_header(path: &Path, hash: &str, played_at_ms: i64) -> Result<P
         file: path.to_owned(),
         reason: "the header cannot be decoded".to_owned(),
     })?;
-    play(path, hash, kind, played_at_ms, &header)
+    play(hash, kind, played_at_ms, &header).map_err(|reason| ReadError::Content {
+        file: path.to_owned(),
+        reason,
+    })
 }
 
 fn kind_of(hash: &str) -> Option<Type> {
@@ -137,30 +140,26 @@ fn kind_of(hash: &str) -> Option<Type> {
     }
 }
 
-fn play(
-    path: &Path,
+/// A play with what a header says, or what is wrong with it.
+pub(crate) fn play(
     hash: &str,
     kind: Type,
     played_at_ms: i64,
     header: &LocalScoreHeader,
-) -> Result<Play, ReadError> {
-    let invalid = |reason: String| ReadError::Content {
-        file: path.to_owned(),
-        reason,
-    };
+) -> Result<Play, String> {
     let percent = header.score_percent * 100.0;
-    check_percent("score", percent).map_err(invalid)?;
-    check_percent("EX score", header.ex_score_percent).map_err(invalid)?;
-    check_percent("hard EX score", header.hard_ex_score_percent).map_err(invalid)?;
+    check_percent("score", percent)?;
+    check_percent("EX score", header.ex_score_percent)?;
+    check_percent("hard EX score", header.hard_ex_score_percent)?;
     let rate = f64::from(header.music_rate);
     if !rate.is_finite() || rate <= 0.0 {
-        return Err(invalid(format!("the music rate is {rate}")));
+        return Err(format!("the music rate is {rate}"));
     }
     let fail = header.fail_time.map(f64::from);
     if let Some(fail) = fail
         && (!fail.is_finite() || fail < 0.0)
     {
-        return Err(invalid(format!("the time of the fail is {fail}")));
+        return Err(format!("the time of the fail is {fail}"));
     }
     let cached = cached_score_from_local_header(header);
     let grade = grade(cached.grade);

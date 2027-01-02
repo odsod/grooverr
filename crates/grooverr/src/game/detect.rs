@@ -5,10 +5,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use grooverr_deadsync::profile;
 use grooverr_proto::v1::{DetectGamesResponse, Game, game::Type};
 
-use super::{Folders, TYPES, name_of};
+use super::{Folders, name_of, read_profile};
 use crate::server::{
     config::Config,
     directory::{folders_in, others, problem_of, real},
@@ -51,8 +50,19 @@ pub(super) fn detect(config: &Config, added: &[Game]) -> DetectGamesResponse {
 
 /// The game in a directory, if there is one.
 pub(super) fn game_in(directory: &Path) -> Option<Folders> {
-    let find = |kind: &Type| Folders::find(*kind, directory).ok();
-    TYPES.iter().filter_map(find).find(Folders::are_there)
+    let name = directory.file_name().unwrap_or_default();
+    let name = name.to_string_lossy().to_lowercase();
+    // Three of them look the same, so the name of the folder says which one it is.
+    let other = if name.contains("outfox") {
+        Type::PROJECT_OUTFOX
+    } else if name.contains("stepmania") {
+        Type::STEPMANIA
+    } else {
+        Type::ITGMANIA
+    };
+    let kinds = [Type::DEADSYNC, other].into_iter();
+    let mut found = kinds.filter_map(|kind| Folders::find(kind, directory).ok());
+    found.find(Folders::are_there)
 }
 
 fn look(directory: &Path, level: usize, skipped: &[PathBuf], found: &mut Vec<Folders>) {
@@ -75,7 +85,8 @@ fn propose(config: &Config, folders: &Folders, names: &mut HashSet<String>) -> G
     let mut free = std::iter::once(name.clone()).chain(numbered);
     let name = free.find(|name| names.insert(name.clone()));
     let profiles = folders_in(&folders.profiles).into_iter();
-    let profiles = profiles.filter(|folder| matches!(profile::read(folder), Ok(Some(_))));
+    let profiles =
+        profiles.filter(|folder| matches!(read_profile(folders.kind, folder), Ok(Some(_))));
     let (writable, problems) = folders.writable();
     Game {
         display_name: name,

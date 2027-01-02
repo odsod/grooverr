@@ -11,7 +11,7 @@ use grooverr_core::{
     id::from_name_and,
 };
 use grooverr_deadsync::course::{banner, score_hash};
-use grooverr_proto::v1::{Course, Problem, course::entry::Pick};
+use grooverr_proto::v1::{Course, Problem, course::entry::Pick, game::Type};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
@@ -180,11 +180,18 @@ fn save_hashes(conn: &Connection) -> Result<(), Error> {
         let courses = courses.query_map([&game.path], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
         })?;
+        let is_deadsync = game.r#type == Some(Type::DEADSYNC.into());
         for course in courses {
             let (file, course) = course?;
-            for folder in &folders {
-                // If two games say the same folder, the first one has it.
-                let hash = score_hash(folder, &file);
+            let hashes = if is_deadsync {
+                let hashes = folders.iter().map(|folder| score_hash(folder, &file));
+                hashes.collect::<Vec<_>>()
+            } else {
+                // The path in the data folder.
+                vec![format!("Courses/{file}")]
+            };
+            for hash in hashes {
+                // If two games say the same, the first one has it.
                 wanted.entry(hash).or_insert(course);
             }
         }

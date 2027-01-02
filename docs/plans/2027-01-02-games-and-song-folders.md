@@ -136,3 +136,4 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: Steps 3 and 4 are done, as one commit because they share their tables: games, their profiles, and one player with several of them.
 - 2027-01-02: Step 5 is done: what is in the way at the first start, and the folder of the cache.
 - 2027-01-02: Step 6 is done: one test makes each call that writes with all folders read-only, and compares all files.
+- 2027-01-02: Step 7 is done: ITGmania, StepMania and Project OutFox are read, with files as the games wrote them in our own plays. The type comes from the name of the folder, not the logs.

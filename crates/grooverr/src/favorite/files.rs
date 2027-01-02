@@ -270,12 +270,24 @@ pub(crate) fn check_series(conn: &Connection, series: &BTreeSet<String>) -> Resu
     Ok(())
 }
 
+/// The hearts on charts that the index has of a profile.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub(crate) fn charts_of(conn: &Connection, profile: &Profile) -> Result<BTreeSet<String>, Error> {
+    let sql = "SELECT target FROM profile_favorite WHERE profile = ? AND type = 'CHART'";
+    let mut charts = conn.prepare_cached(sql)?;
+    let charts = charts.query_map([profile.id], |row| row.get(0))?;
+    Ok(charts.collect::<Result<_, _>>()?)
+}
+
 /// Saves the hearts of one kind in a profile, and removes the rows that are gone.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub(super) fn save_kind(
+pub(crate) fn save_kind(
     conn: &Connection,
     profile: &Profile,
     kind: Type,

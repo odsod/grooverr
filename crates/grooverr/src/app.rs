@@ -1,6 +1,7 @@
 //! What each call needs.
 
 mod games;
+mod itgmania;
 mod order_series;
 
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
@@ -63,6 +64,8 @@ pub struct App {
     pub locks: site::answer::Locks,
     /// The cache of previews of releases.
     pub previews: release::preview::PreviewCache,
+    /// What was read from the games that are not `DeadSync`.
+    itgmania: itgmania::Cache,
     /// How many failures in a row each site had, in memory.
     pub retries: site::Retries,
 }
@@ -148,6 +151,7 @@ impl App {
             readers,
             locks: site::answer::Locks::default(),
             previews: release::preview::PreviewCache::default(),
+            itgmania: itgmania::Cache::default(),
             retries: site::Retries::default(),
         })
     }

@@ -18,7 +18,7 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-pub use self::folders::{Folders, check_writable};
+pub use self::folders::{Folders, check_writable, profile_file, read_profile};
 use crate::{
     app::{self, App},
     server::{
@@ -37,9 +37,6 @@ use crate::{
 const DIRECTORY: &str = "game.directory";
 
 const TABLE: &str = "game";
-
-/// Those that Grooverr can read.
-const TYPES: &[Type] = &[Type::DEADSYNC];
 
 const SELECT: &str = "SELECT game.*, ifnull(state.problems, '[]') AS problems, state.writable,
         (SELECT count(*) FROM game_profile WHERE game_profile.game = game.path) AS profile_count

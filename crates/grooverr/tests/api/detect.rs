@@ -6,7 +6,7 @@ use grooverr::server::{config::Config, mounts::Mounts, start::start};
 use serde_json::{Value as Json, json};
 use tempfile::TempDir;
 
-use crate::support::{Client, PASSWORD, config, songs::TestSong, write_profile};
+use crate::support::{Client, PASSWORD, config, itgmania, songs::TestSong, write_profile};
 
 /// A server at its first start, with only an Admin.
 struct First {
@@ -200,4 +200,29 @@ async fn existing_library_ac17_ac20_a_folder_of_another_user_names_both_users() 
     let message = issues[0]["problem"]["message"].as_str().unwrap();
     let own = rustix::process::getuid().as_raw();
     assert!(message.contains(&format!("the user {own}")), "{message}");
+}
+
+#[tokio::test]
+async fn the_folder_of_a_game_says_which_one_it_is() {
+    let first = First::new(|_| ()).await;
+    for (kind, name) in [
+        ("ITGMANIA", ".itgmania"),
+        ("STEPMANIA", "StepMania 5.1"),
+        ("PROJECT_OUTFOX", "project-outfox"),
+    ] {
+        let data = first.data().join(name);
+        itgmania::write_profile(&data, "0123456789abcdef", &[], &[]);
+        // Without a play, a player is not there yet.
+        let new = data.join("Save/LocalProfiles/00000001");
+        fs::create_dir(&new).unwrap();
+        fs::write(new.join("Editable.ini"), "[Editable]\nDisplayName=Bob\n").unwrap();
+        let found = first.call("DetectGames", json!({})).await;
+        let games = found["games"].as_array().unwrap();
+        let game = games.iter().find(|game| game["directory"] == json!(data));
+        assert_eq!(game.unwrap()["type"], kind);
+        assert_eq!(game.unwrap()["profileCount"], 1);
+        first
+            .call("CreateGame", json!({"game": game.unwrap()}))
+            .await;
+    }
 }

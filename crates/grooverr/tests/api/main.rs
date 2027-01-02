@@ -23,6 +23,7 @@ mod favorites;
 mod game_profiles;
 mod games;
 mod health;
+mod itgmania;
 mod jobs;
 mod library;
 mod log;

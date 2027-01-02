@@ -6,6 +6,7 @@ pub mod correct;
 pub mod course;
 pub mod dwi;
 pub mod favorite;
+pub mod itgmania;
 pub mod movement;
 pub mod music;
 pub mod preview;

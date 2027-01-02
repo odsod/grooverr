@@ -15,6 +15,7 @@ use grooverr_proto::v1::{
 use rusqlite::{Connection, OptionalExtension, Row};
 
 pub use self::files::read_files;
+pub(crate) use self::files::{Plan, PlayKey};
 pub(crate) use self::records::run;
 use crate::{
     app::App,

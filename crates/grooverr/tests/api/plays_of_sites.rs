@@ -9,7 +9,8 @@ use serde_json::{Value as Json, json};
 use crate::support::{
     self, TestServer,
     arrowcloud::{Cloud, CloudPlay, CloudPlayer, SITE},
-    config,
+    config, itgmania,
+    songs::TestSong,
 };
 
 const ANN: &str = "sites/arrowcloud/profiles/a44";
@@ -148,6 +149,41 @@ async fn players_ac16_ac17_the_file_first_and_then_the_site() {
         after[0]["judgments"]["hitHandCount"], 5,
         "the values of the file"
     );
+}
+
+#[tokio::test]
+async fn existing_library_ac14_a_play_in_two_games_and_on_a_site() {
+    // That of the chart of `TestSong`.
+    let hash = "995f5aeb1187a4a4";
+    let setup = Setup::new(vec![CloudPlay::new(1, hash, DAY_MS + 5 * SECOND)]).await;
+    let server = &setup.server;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    deadsync_judge::write_score(&setup.folder, hash, &score(DAY_MS)).unwrap();
+
+    // The same one in another game, which has only the sum of the holds and rolls.
+    let data = server.folder().join("others/itgmania");
+    let same = itgmania::Score {
+        holds: [9, 3],
+        rolls: 1,
+        ..itgmania::Score::default()
+    };
+    itgmania::write_profile(&data, "0123456789abcdef", &[same], &[]);
+    let game = json!({"type": "ITGMANIA", "directory": data, "time_zone": "Europe/Stockholm"});
+    let game = server.admin().call("CreateGame", json!({"game": game}));
+    let game = game.await.unwrap();
+    let profiles = json!({"parent": game["path"]});
+    let profile = &server.list("ListGameProfiles", profiles).await[0];
+    let joined = json!({"path": profile["path"], "game_profile": {"player": setup.player}, "update_mask": "player"});
+    let joined = server.editor().call("UpdateGameProfile", joined).await;
+    joined.unwrap();
+    setup.link(&[ANN]).await;
+    setup.settled().await;
+
+    let plays = setup.plays().await;
+    assert_eq!(plays.len(), 1, "{plays:?}");
+    assert_eq!(plays[0]["games"], json!([support::game(), game["path"]]));
+    assert_eq!(plays[0]["sites"], json!([SITE]));
 }
 
 #[tokio::test]
