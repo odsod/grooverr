@@ -1,4 +1,4 @@
-//! The first start: what is there, and what is in the way (ADR-0055).
+//! The first start: what is there, and what is in the way (ADR-0056).
 
 use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 

@@ -1,4 +1,4 @@
-//! Reads what each game and Grooverr share, in the order in which one thing needs another (ADR-0055).
+//! Reads what each game and Grooverr share, in the order in which one thing needs another (ADR-0056).
 
 use std::path::Path;
 

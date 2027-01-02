@@ -1,4 +1,4 @@
-//! `GameService`: the games that people play here (ADR-0055). What they have is read in `app::games`.
+//! `GameService`: the games that people play here (ADR-0056). What they have is read in `app::games`.
 
 mod detect;
 mod folders;

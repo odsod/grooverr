@@ -1,4 +1,4 @@
-//! The profiles that a player has in the games, and which player each profile belongs to (ADR-0055).
+//! The profiles that a player has in the games, and which player each profile belongs to (ADR-0056).
 
 use std::path::PathBuf;
 

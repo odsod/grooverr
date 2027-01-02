@@ -1,4 +1,4 @@
-//! The names of what somebody adds with a directory: a game or a song folder (ADR-0055). No two of a table have the same one.
+//! The names of what somebody adds with a directory: a game or a song folder (ADR-0056). No two of a table have the same one.
 
 use std::path::Path;
 

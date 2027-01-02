@@ -1,4 +1,4 @@
-//! What the players of `ITGmania`, `StepMania` and Project `OutFox` have in their files (ADR-0055). Grooverr only reads them.
+//! What the players of `ITGmania`, `StepMania` and Project `OutFox` have in their files (ADR-0056). Grooverr only reads them.
 //!
 //! The games save the folder of a song and not the hash of a chart. So each look finds the charts again, because songs come and go.
 

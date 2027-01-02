@@ -329,7 +329,7 @@ DeadSync uses both, and so do we:
 ### The library
 
 - **The library is all packs of all song folders,** and it is one resource, `library`. It has the totals, and what Grooverr does with all songs.
-- **Where the packs are is a SongFolder, and where the players, courses and playlists are is a Game** ([ADR-0055](0055-games-and-song-folders.md)).
+- **Where the packs are is a SongFolder, and where the players, courses and playlists are is a Game** ([ADR-0056](0056-games-and-song-folders.md)).
 - **DeadSync has rules for a pack that is there two times in one song folder,** and Grooverr uses its code. Two folders whose names differ only in capitals are one
   pack. A pack in two series is not used, and that is a health issue.
 

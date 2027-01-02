@@ -47,7 +47,7 @@ export function useGameProfiles() {
   return useSuspenseQuery(gameProfilesQuery);
 }
 
-/** What to call the game of a list. Not set if there is only one, because then nobody needs to think of it (ADR-0055). */
+/** What to call the game of a list. Not set if there is only one, because then nobody needs to think of it (ADR-0056). */
 export function useGameName(): (path: string) => string | undefined {
   const { data } = useGames();
   return (path) => (data.length > 1 ? data.find((each) => each.path === path)?.displayName : undefined);

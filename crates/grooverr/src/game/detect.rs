@@ -1,4 +1,4 @@
-//! Looks for the data folders of games in what Grooverr can see (ADR-0055). It only proposes.
+//! Looks for the data folders of games in what Grooverr can see (ADR-0056). It only proposes.
 
 use std::{
     collections::HashSet,

@@ -1,4 +1,4 @@
-//! The order of the resources with a `position`: 1 is the first, and there are no gaps (ADR-0055).
+//! The order of the resources with a `position`: 1 is the first, and there are no gaps (ADR-0056).
 
 use rusqlite::{Connection, params};
 

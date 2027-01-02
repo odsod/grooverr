@@ -3,7 +3,7 @@ status: accepted
 date: 2027-01-02
 ---
 
-# ADR-0055: Games and song folders are resources
+# ADR-0056: Games and song folders are resources
 
 ## Context
 

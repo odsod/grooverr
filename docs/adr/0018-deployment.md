@@ -52,7 +52,7 @@ date: 2026-12-28
 
 | Folder    | Holds                                                                                                                                                 |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/data`   | All that Grooverr shares with games: their data folders and the song folders ([ADR-0055](0055-games-and-song-folders.md)). It sees nothing outside it |
+| `/data`   | All that Grooverr shares with games: their data folders and the song folders ([ADR-0056](0056-games-and-song-folders.md)). It sees nothing outside it |
 | `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the cache                                                                          |
 
 - These are the paths in the container. In this and all other documents, `/data` and `/config` stand for the two folders,
@@ -65,7 +65,7 @@ date: 2026-12-28
   | Service of systemd     | `/var/lib/grooverr`        | `/var/lib/grooverr/data` | `STATE_DIRECTORY`, which systemd sets for `StateDirectory=`                                         |
   | Program that you start | `$XDG_STATE_HOME/grooverr` | `$XDG_DATA_HOME`         | The [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) |
 
-- **What is where in `/data` is not a setting of the server.** A person or an agent says it after the start ([ADR-0055](0055-games-and-song-folders.md)).
+- **What is where in `/data` is not a setting of the server.** A person or an agent says it after the start ([ADR-0056](0056-games-and-song-folders.md)).
 - **In a container, `/data` and `/config` must be mounted.** If one is not, all in it is lost with the container, and a health issue says so.
   - Grooverr reads that from `/proc/self/mountinfo`: a folder that is on the disk of the container itself is lost. It is a container if the root is an `overlay`, or Docker or Podman left its mark.
   - For `/data` it is enough if a folder in it is mounted, such as `/data/deadsync`. Then a song folder or game beside it has the problem itself.
@@ -77,7 +77,7 @@ date: 2026-12-28
   - What can be made again, such as the archives for previews, is in `$XDG_CACHE_HOME/grooverr`. In a container it is `/config/cache`, and for systemd `CacheDirectory=`.
   - There is no file in `$XDG_CONFIG_HOME`, because Grooverr has no file of settings.
   - For a game in another place, such as a portable one, set `GROOVERR_DATA_DIR` to a folder that is above all.
-- **The database is never in `/data`,** so `/data` can be read-only as a whole ([ADR-0055](0055-games-and-song-folders.md#read-only)).
+- **The database is never in `/data`,** so `/data` can be read-only as a whole ([ADR-0056](0056-games-and-song-folders.md#read-only)).
 - **In the image, each user can write in `/config`** (mode 1777). A new volume gets that from the image, so the command of the README works with any `--user`. The
   database itself is private (0600). A folder of the computer keeps its own rights, and if it cannot be written, the server does not start and names both users.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
@@ -108,7 +108,7 @@ date: 2026-12-28
 ### Start and stop
 
 - At start, `/config` must be writable. For all other folders, Grooverr needs only to read. It tests
-  if it can write to each song folder and game: `writable` says so. Read-only is supported, and not a fault ([ADR-0055](0055-games-and-song-folders.md#read-only)). What does not work turns off only the features that need it.
+  if it can write to each song folder and game: `writable` says so. Read-only is supported, and not a fault ([ADR-0056](0056-games-and-song-folders.md#read-only)). What does not work turns off only the features that need it.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
 

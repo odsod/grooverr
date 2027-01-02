@@ -44,7 +44,7 @@ CREATE TABLE session (
 
 CREATE INDEX session_user ON session (user);
 
--- Where the packs are, as somebody said it (ADR-0055).
+-- Where the packs are, as somebody said it (ADR-0056).
 CREATE TABLE song_folder (
   path TEXT NOT NULL PRIMARY KEY,
   display_name TEXT NOT NULL UNIQUE,
@@ -55,7 +55,7 @@ CREATE TABLE song_folder (
   update_time TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
--- The games that somebody plays here (ADR-0055).
+-- The games that somebody plays here (ADR-0056).
 CREATE TABLE game (
   path TEXT NOT NULL PRIMARY KEY,
   display_name TEXT NOT NULL UNIQUE,

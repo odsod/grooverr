@@ -1,4 +1,4 @@
-//! Where a game keeps its files (ADR-0055).
+//! Where a game keeps its files (ADR-0056).
 
 use std::{
     io,

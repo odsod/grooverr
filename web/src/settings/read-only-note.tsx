@@ -1,4 +1,4 @@
-/** What read-only means, one time for all that are. It is a choice and no fault (ADR-0055). */
+/** What read-only means, one time for all that are. It is a choice and no fault (ADR-0056). */
 export function ReadOnlyNote() {
   return (
     <p className="text-muted-foreground">

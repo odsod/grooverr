@@ -18,7 +18,7 @@ date: 2026-12-28
 ## Decision
 
 Grooverr works directly on the DeadSync profiles of each game. Who a profile belongs to, and what a player with several has, is in
-[ADR-0055](0055-games-and-song-folders.md#profiles-and-players).
+[ADR-0056](0056-games-and-song-folders.md#profiles-and-players).
 
 | Data                                                           | Writer            | Grooverr                                                     |
 | -------------------------------------------------------------- | ----------------- | ------------------------------------------------------------ |
@@ -49,7 +49,7 @@ Grooverr works directly on the DeadSync profiles of each game. Who a profile bel
 DeadSync keeps it under a hash of the full path of the `.crs` file on its own machine, and not with a name
 ([research](../research/deadsync-profiles.md#courses)). In a container or on another machine, that path is not the one of Grooverr.
 
-- **Each game says where its machines have the courses:** `game_courses_directories` ([ADR-0055](0055-games-and-song-folders.md#games)). Grooverr works
+- **Each game says where its machines have the courses:** `game_courses_directories` ([ADR-0056](0056-games-and-song-folders.md#games)). Grooverr works
   out the hash of each course in each of these folders, with the function of DeadSync, and so finds the course of a score.
 - The folder of the server always counts too. So there is nothing to set if the game has the same path.
 - Without the folder of a game, its plays have `unresolved_course`, as those of a course that is gone.

@@ -12,7 +12,7 @@ const NOBODY = "nobody";
 
 /**
  * The next step of the first start, or none. It comes from what is there and not from a saved progress, so a person goes on where an agent
- * stopped (ADR-0055).
+ * stopped (ADR-0056).
  */
 export function nextStep({ me, games, songFolders, profiles }: State): "find" | "who" | undefined {
   if (me.role !== Role.ADMIN) return undefined;

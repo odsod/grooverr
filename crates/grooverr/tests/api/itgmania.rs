@@ -1,4 +1,4 @@
-//! The players of `ITGmania`, `StepMania` and Project `OutFox`, which Grooverr only reads (ADR-0055).
+//! The players of `ITGmania`, `StepMania` and Project `OutFox`, which Grooverr only reads (ADR-0056).
 
 use std::{
     fs,

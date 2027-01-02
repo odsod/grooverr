@@ -1,7 +1,8 @@
 ---
-status: active
+status: done
+done: 2027-01-02
 design:
-  - ../adr/0055-games-and-song-folders.md
+  - ../adr/0056-games-and-song-folders.md
   - ../prd/existing-library.md
   - ../prd/first-library.md
   - ../prd/players.md
@@ -140,3 +141,5 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: Step 8 is done: the first start, the two lists in Settings, who is who in the games, the source of scores, and the page for read-only folders.
 - 2027-01-02: Step 9 is done: the README, the guide "Set up Grooverr", and a test of the image that adds a game with a read-only mount. A key from `create-api-key` has the role of its user, as ADR-0012 says.
 - 2027-01-02: The image was tried by hand with no mount, an empty folder, a folder of another user, and two games with one shared song folder, each with rights to write and without. Each gives its hint, and no file of a game changed.
+- 2027-01-02: AC-16 passes. An agent with only the prompt of the README asked before the start, the key and each thing to add, and linked the player. No password or key was in the conversation, and no file of the game changed. Its questions made the guide clearer.
+- 2027-01-02: Two reviews for simplicity found no fault, and ten things to make simpler. All are done.
