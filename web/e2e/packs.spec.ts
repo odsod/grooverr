@@ -204,6 +204,34 @@ test("library AC-67, AC-68: the sizes lead to the largest pack, and the question
   await expect(rows).toHaveText(["Late Pack", "Early Pack"]);
 });
 
+test("library AC-76: an Admin deletes the videos, and new downloads keep none", async ({ page, grooverr }) => {
+  const folder = "packs/Late Pack/Neon Harbor";
+  await grooverr.addFiles({ [`${folder}/bg.png`]: Buffer.from("."), [`${folder}/video.mp4`]: Buffer.alloc(5_000_000) });
+  await grooverr.setUp();
+  await page.goto("/settings/library");
+  await logIn(page);
+  const card = page.getByRole("region", { name: "Library" });
+  await expect(card).toContainText("1 video is on the disk. It takes 5 MB.", { timeout: 15_000 });
+  const keep = card.getByRole("switch", { name: "Keep videos of new downloads" });
+  await expect(keep).toBeChecked();
+  await keep.click();
+  await expect(keep).not.toBeChecked();
+  await expect(card).toContainText("1 video is on the disk.");
+
+  await card.getByRole("button", { name: "Delete videos…" }).click();
+  const question = page.getByRole("dialog", { name: "Delete 1 video?" });
+  await expect(question).toContainText("This frees 5 MB.");
+  await question.getByRole("button", { name: "Keep them" }).click();
+  await expect(question).toBeHidden();
+  await expect(card).toContainText("1 video is on the disk.");
+
+  await card.getByRole("button", { name: "Delete videos…" }).click();
+  await question.getByRole("button", { name: "Delete the videos" }).click();
+  await expect(question).toBeHidden();
+  await expect(card).not.toContainText("on the disk. It takes");
+  await expect(keep).not.toBeChecked();
+});
+
 test("library AC-69: an almost full disk is a health issue that leads to the largest packs", async ({
   page,
   grooverr,

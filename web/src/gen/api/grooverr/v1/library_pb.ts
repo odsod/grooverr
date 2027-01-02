@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library.proto.
  */
 export const file_grooverr_v1_library: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSL8BgoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEiEKCnNpemVfYnl0ZXMYDSABKANCDbpIBCICKACKTwMaAQMSKAoYc3luY19tZWFzdXJlbWVudF9lbmFibGVkGAwgASgIQgaKTwMaAQEiUgoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABIMCghDUkVBVElORxABEgoKBkFDVElWRRACEgwKCFVQREFUSU5HEAMSCgoGRkFJTEVEEAQ6mgK6SN4BGtsBChBsaWJyYXJ5LnByb2JsZW1zEmJgcHJvYmxlbXNgIGhhcyBzb21ldGhpbmcgaWYgYHN0YXRlYCBpcyBgRkFJTEVEYCwgYW5kIGVsc2Ugb25seSBgV1JPTkdfRElSRUNUT1JZYCBhbmQgYFNUT1JBR0VfTE9XYBpjdGhpcy5zdGF0ZSA9PSA0ID8gdGhpcy5wcm9ibGVtcy5zaXplKCkgPiAwIDogdGhpcy5wcm9ibGVtcy5hbGwocHJvYmxlbSwgcHJvYmxlbS5yZWFzb24gaW4gWzE0LCAxNV0pkk81ChZncm9vdmVyci5kYW5jZS9saWJyYXJ5EgdsaWJyYXJ5GgdsaWJyYXJ5IglsaWJyYXJpZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
+  fileDesc("Chlncm9vdmVyci92MS9saWJyYXJ5LnByb3RvEgtncm9vdmVyci52MSL1BwoHTGlicmFyeRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSMQoFc3RhdGUYAiABKA4yGi5ncm9vdmVyci52MS5MaWJyYXJ5LlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYAyADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGQoJZGlyZWN0b3J5GAQgASgJQgaKTwMaAQMSGAoId3JpdGFibGUYBSABKAhCBopPAxoBAxIhCgpwYWNrX2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiEKCnNvbmdfY291bnQYByABKAVCDbpIBBoCKACKTwMaAQMSKQoScGVuZGluZ19zb25nX2NvdW50GAggASgFQg26SAQaAigAik8DGgEDEjgKDHJlZnJlc2hfdGltZRgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCgpmcmVlX2J5dGVzGAogASgDQg26SAQiAigAik8DGgEDEiEKCnNpemVfYnl0ZXMYDSABKANCDbpIBCICKACKTwMaAQMSKAoYc3luY19tZWFzdXJlbWVudF9lbmFibGVkGAwgASgIQgaKTwMaAQESGwoLdmlkZW9zX2tlcHQYDiABKAhCBopPAxoBARIsChVkZWxldGFibGVfdmlkZW9fY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSLAoVZGVsZXRhYmxlX3ZpZGVvX2J5dGVzGBAgASgDQg26SAQiAigAik8DGgEDIlIKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASDAoIQ1JFQVRJTkcQARIKCgZBQ1RJVkUQAhIMCghVUERBVElORxADEgoKBkZBSUxFRBAEOpoCukjeARrbAQoQbGlicmFyeS5wcm9ibGVtcxJiYHByb2JsZW1zYCBoYXMgc29tZXRoaW5nIGlmIGBzdGF0ZWAgaXMgYEZBSUxFRGAsIGFuZCBlbHNlIG9ubHkgYFdST05HX0RJUkVDVE9SWWAgYW5kIGBTVE9SQUdFX0xPV2AaY3RoaXMuc3RhdGUgPT0gNCA/IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCA6IHRoaXMucHJvYmxlbXMuYWxsKHByb2JsZW0sIHByb2JsZW0ucmVhc29uIGluIFsxNCwgMTVdKZJPNQoWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIHbGlicmFyeRoHbGlicmFyeSIJbGlicmFyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem]);
 
 /**
  * All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
@@ -131,6 +131,31 @@ export type Library = Message<"grooverr.v1.Library"> & {
    * @generated from field: bool sync_measurement_enabled = 12;
    */
   syncMeasurementEnabled: boolean;
+
+  /**
+   * If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
+   * still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
+   * for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
+   * of DeadSync.
+   *
+   * @generated from field: bool videos_kept = 14;
+   */
+  videosKept: boolean;
+
+  /**
+   * How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
+   * still picture to show instead, or if it has a script.
+   *
+   * @generated from field: int32 deletable_video_count = 15;
+   */
+  deletableVideoCount: number;
+
+  /**
+   * How much space that frees.
+   *
+   * @generated from field: int64 deletable_video_bytes = 16;
+   */
+  deletableVideoBytes: bigint;
 };
 
 /**

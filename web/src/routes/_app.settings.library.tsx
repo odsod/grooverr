@@ -6,7 +6,7 @@ import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { LibraryCard } from "@/settings/library-card";
-import { useLibraryState, useRefreshLibrary, useSyncCheck } from "@/settings/use-library-state";
+import { useLibraryChoice, useLibraryState, useRefreshLibrary } from "@/settings/use-library-state";
 
 export const Route = createFileRoute("/_app/settings/library")({ component: LibraryState });
 
@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_app/settings/library")({ component: Libr
 function LibraryState() {
   const library = useLibraryState();
   const refresh = useRefreshLibrary();
-  const syncCheck = useSyncCheck();
+  const choice = useLibraryChoice();
   const { data: me } = useSuspenseQuery(meQuery);
-  const error = library.error ?? refresh.error ?? syncCheck.error;
+  const error = library.error ?? refresh.error ?? choice.error;
   return (
     <Page from="Settings" title="Library">
       <div className="grid max-w-3xl content-start gap-3 overflow-y-auto">
@@ -29,7 +29,7 @@ function LibraryState() {
           <LibraryCard
             library={library.data}
             onRefresh={() => refresh.mutate()}
-            onSyncCheck={me.role === Role.ADMIN ? (isOn) => syncCheck.mutate(isOn) : undefined}
+            onChoice={me.role === Role.ADMIN ? (chosen) => choice.mutate(chosen) : undefined}
           />
         )}
         <section className="grid gap-1 text-muted-foreground">

@@ -32,6 +32,7 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
   start with `._`.
 - **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps. An `.sm` of a `.dwi` is a new file. A new banner is a file of its own beside the
   images of the pack.
+- **Videos behind songs can be deleted, without an original:** see [ADR-0056](0056-videos.md).
 - **Only because a user asked,** with a call that says so. No refresh and no download changes a file that is there. A new pack from a
   download gets the number of its series ([ADR-0034](0034-order-of-the-series.md)).
 

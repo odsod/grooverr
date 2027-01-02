@@ -38,7 +38,7 @@ custom method only where none fits.** No call stands without a resource.
 | Chart          | `charts/{id}`                        | Get, List                                       |                                                                              |
 | SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
 | Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
-| Library        | `library`                            | Get, Update                                     | RefreshLibrary                                                               |
+| Library        | `library`                            | Get, Update                                     | RefreshLibrary, PurgeLibraryVideos                                           |
 | Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
 | Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
 | Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
@@ -200,6 +200,7 @@ These have none:
 ### Other custom methods
 
 - **Rename**, **Refresh**, **Test**, **Retry**, **Convert** and **Restore** are actions. An update must not have such effects.
+- **Purge deletes many files that are no resources,** and answers with the resource that had them ([ADR-0056](0056-videos.md)).
 - **OrderSeries is on the whole collection,** because the place of one series is only its place among the others
   ([ADR-0034](0034-order-of-the-series.md)).
 - **UploadPackBanner and not a field:** `banner_url` says where to read the image, and what is written is the image itself. It is in the call,

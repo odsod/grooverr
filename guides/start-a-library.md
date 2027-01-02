@@ -42,6 +42,7 @@ Ask these together, in a few words, and nothing that you can look up:
 - At which levels? A person who is new starts at 1 to 4.
 - One pad or two? That is singles or doubles.
 - How much space can the songs use?
+- If there is little space: do they want the videos behind the songs? Without them, an Admin can first call `UpdateLibrary` with `videosKept` `false`. The game then shows a picture.
 
 ## 4. Propose some packs
 

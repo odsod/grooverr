@@ -393,6 +393,11 @@ fn writes(
             vec!["UPDATE library".to_owned()],
         ),
         (
+            "PurgeLibraryVideos",
+            json!({"path": "library"}),
+            vec!["UPDATE library".to_owned()],
+        ),
+        (
             "DeleteSong",
             json!({"path": song}),
             vec![format!("DELETE {song}")],
@@ -491,6 +496,9 @@ async fn every_write_makes_an_activity() {
     let score = deadsync_judge::ScoreFile::default();
     deadsync_judge::write_score(&profile, "0123456789abcdef", &score).unwrap();
     TestSong::new("Song").write(&server.packs().join("Pack"));
+    for file in ["bg.png", "video.mp4"] {
+        std::fs::write(server.packs().join("Pack/Song").join(file), ".").unwrap();
+    }
     TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));
     let old = server.packs().join("Old Pack/Old");
     fs::create_dir_all(&old).unwrap();

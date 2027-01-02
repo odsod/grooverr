@@ -271,6 +271,7 @@ CREATE INDEX job_resource ON job (resource, type);
 CREATE TABLE library_choice (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   sync_measurement_enabled INTEGER NOT NULL,
+  videos_kept INTEGER NOT NULL DEFAULT 1,
   update_time TEXT NOT NULL
 ) STRICT;
 

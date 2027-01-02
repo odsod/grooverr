@@ -111,6 +111,7 @@ rules! {
     OrderSeriesRequest
     RefreshSitePlayerRequest
     RefreshSiteRequest
+    PurgeLibraryVideosRequest
     RefreshLibraryRequest
     RemovePlaylistSongRequest
     RestorePackRequest

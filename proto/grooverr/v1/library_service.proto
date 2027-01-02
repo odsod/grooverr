@@ -27,6 +27,15 @@ service LibraryService {
     option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;
   }
+  // Deletes the videos behind the songs, to free space: those that `deletable_video_count` counts. This cannot be taken back. To get them again, delete
+  // the pack and download it again, if a site still has it. The game then shows the still picture of each song. No simfile changes, and `videos_kept`
+  // stays as it is. If it fails in the middle, call it again for the rest.
+  //
+  // Show the person `deletable_video_count` and `deletable_video_bytes` first, and call it when they agree.
+  rpc PurgeLibraryVideos(PurgeLibraryVideosRequest) returns (Library) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
 }
 
 // The request of GetLibrary.
@@ -57,13 +66,26 @@ message UpdateLibraryRequest {
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
-      in: ["sync_measurement_enabled"]
+      in: [
+        "sync_measurement_enabled",
+        "videos_kept"
+      ]
     }
   ];
 }
 
 // The request of RefreshLibrary.
 message RefreshLibraryRequest {
+  // Always `library`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/library",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of PurgeLibraryVideos.
+message PurgeLibraryVideosRequest {
   // Always `library`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,

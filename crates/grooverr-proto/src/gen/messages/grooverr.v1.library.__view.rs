@@ -79,6 +79,22 @@ pub struct LibraryView<'a> {
     ///
     /// Field 12: `sync_measurement_enabled`
     pub sync_measurement_enabled: ::core::option::Option<bool>,
+    /// If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
+    /// still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
+    /// for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
+    /// of DeadSync.
+    ///
+    /// Field 14: `videos_kept`
+    pub videos_kept: ::core::option::Option<bool>,
+    /// How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
+    /// still picture to show instead, or if it has a script.
+    ///
+    /// Field 15: `deletable_video_count`
+    pub deletable_video_count: ::core::option::Option<i32>,
+    /// How much space that frees.
+    ///
+    /// Field 16: `deletable_video_bytes`
+    pub deletable_video_bytes: ::core::option::Option<i64>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
@@ -227,6 +243,31 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                     ::buffa::types::decode_bool(&mut cur)?,
                 );
             }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.videos_kept = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.deletable_video_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.deletable_video_bytes = Some(
+                    ::buffa::types::decode_int64(&mut cur)?,
+                );
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -300,6 +341,9 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
             free_bytes: self.free_bytes,
             size_bytes: self.size_bytes,
             sync_measurement_enabled: self.sync_measurement_enabled,
+            videos_kept: self.videos_kept,
+            deletable_video_count: self.deletable_video_count,
+            deletable_video_bytes: self.deletable_video_bytes,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -365,6 +409,15 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         if let Some(v) = self.size_bytes {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        if self.videos_kept.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        if let Some(v) = self.deletable_video_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.deletable_video_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -429,6 +482,15 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         }
         if let Some(v) = self.size_bytes {
             ::buffa::types::put_int64_field(13u32, v, buf);
+        }
+        if let Some(v) = self.videos_kept {
+            ::buffa::types::put_bool_field(14u32, v, buf);
+        }
+        if let Some(v) = self.deletable_video_count {
+            ::buffa::types::put_int32_field(15u32, v, buf);
+        }
+        if let Some(v) = self.deletable_video_bytes {
+            ::buffa::types::put_int64_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -497,6 +559,23 @@ impl<'__a> ::serde::Serialize for LibraryView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.sync_measurement_enabled {
             __map.serialize_entry("syncMeasurementEnabled", &__v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.videos_kept {
+            __map.serialize_entry("videosKept", &__v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.deletable_video_count {
+            __map
+                .serialize_entry(
+                    "deletableVideoCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.deletable_video_bytes {
+            __map
+                .serialize_entry(
+                    "deletableVideoBytes",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -693,6 +772,31 @@ impl LibraryOwnedView {
     #[must_use]
     pub fn sync_measurement_enabled(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().sync_measurement_enabled
+    }
+    /// If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
+    /// still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
+    /// for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
+    /// of DeadSync.
+    ///
+    /// Field 14: `videos_kept`
+    #[must_use]
+    pub fn videos_kept(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().videos_kept
+    }
+    /// How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
+    /// still picture to show instead, or if it has a script.
+    ///
+    /// Field 15: `deletable_video_count`
+    #[must_use]
+    pub fn deletable_video_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().deletable_video_count
+    }
+    /// How much space that frees.
+    ///
+    /// Field 16: `deletable_video_bytes`
+    #[must_use]
+    pub fn deletable_video_bytes(&self) -> ::core::option::Option<i64> {
+        self.0.reborrow().deletable_video_bytes
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<LibraryView<'static>>>

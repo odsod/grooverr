@@ -49,17 +49,26 @@ export function useLibraryWatch() {
   }, [readAt, queryClient]);
 }
 
-/** Turns the check of the sync on or off. */
-export function useSyncCheck() {
+/** Something that Grooverr does with the songs, on or off. */
+export type LibraryChoice = { syncMeasurementEnabled: boolean } | { videosKept: boolean };
+
+/** Turns something that Grooverr does with the songs on or off. */
+export function useLibraryChoice() {
   const client = useClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (syncMeasurementEnabled: boolean) =>
-      client.updateLibrary({
-        path: PATH,
-        library: { syncMeasurementEnabled },
-        updateMask: { paths: ["sync_measurement_enabled"] },
-      }),
+    mutationFn: (library: LibraryChoice) => client.updateLibrary({ path: PATH, library }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: LIBRARY_STATE }),
+  });
+}
+
+/** Deletes the videos behind the songs. */
+export function usePurgeVideos(onDeleted: () => void) {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => client.purgeLibraryVideos({ path: PATH }),
+    onSuccess: onDeleted,
     onSettled: () => queryClient.invalidateQueries({ queryKey: LIBRARY_STATE }),
   });
 }

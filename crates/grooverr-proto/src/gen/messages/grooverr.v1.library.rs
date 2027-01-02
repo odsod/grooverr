@@ -144,6 +144,39 @@ pub struct Library {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sync_measurement_enabled: ::core::option::Option<bool>,
+    /// If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
+    /// still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
+    /// for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
+    /// of DeadSync.
+    ///
+    /// Field 14: `videos_kept`
+    #[serde(
+        rename = "videosKept",
+        alias = "videos_kept",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub videos_kept: ::core::option::Option<bool>,
+    /// How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
+    /// still picture to show instead, or if it has a script.
+    ///
+    /// Field 15: `deletable_video_count`
+    #[serde(
+        rename = "deletableVideoCount",
+        alias = "deletable_video_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub deletable_video_count: ::core::option::Option<i32>,
+    /// How much space that frees.
+    ///
+    /// Field 16: `deletable_video_bytes`
+    #[serde(
+        rename = "deletableVideoBytes",
+        alias = "deletable_video_bytes",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub deletable_video_bytes: ::core::option::Option<i64>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -164,6 +197,9 @@ impl ::core::fmt::Debug for Library {
             .field("free_bytes", &self.free_bytes)
             .field("size_bytes", &self.size_bytes)
             .field("sync_measurement_enabled", &self.sync_measurement_enabled)
+            .field("videos_kept", &self.videos_kept)
+            .field("deletable_video_count", &self.deletable_video_count)
+            .field("deletable_video_bytes", &self.deletable_video_bytes)
             .finish()
     }
 }
@@ -252,6 +288,27 @@ impl Library {
     ///Sets [`Self::sync_measurement_enabled`] to `Some(value)`, consuming and returning `self`.
     pub fn with_sync_measurement_enabled(mut self, value: bool) -> Self {
         self.sync_measurement_enabled = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::videos_kept`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_videos_kept(mut self, value: bool) -> Self {
+        self.videos_kept = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::deletable_video_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_deletable_video_count(mut self, value: i32) -> Self {
+        self.deletable_video_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::deletable_video_bytes`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_deletable_video_bytes(mut self, value: i64) -> Self {
+        self.deletable_video_bytes = Some(value);
         self
     }
 }
@@ -383,6 +440,15 @@ impl ::buffa::Message for Library {
         if let Some(v) = self.size_bytes {
             size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
         }
+        if self.videos_kept.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        if let Some(v) = self.deletable_video_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.deletable_video_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -446,6 +512,15 @@ impl ::buffa::Message for Library {
         }
         if let Some(v) = self.size_bytes {
             ::buffa::types::put_int64_field(13u32, v, buf);
+        }
+        if let Some(v) = self.videos_kept {
+            ::buffa::types::put_bool_field(14u32, v, buf);
+        }
+        if let Some(v) = self.deletable_video_count {
+            ::buffa::types::put_int32_field(15u32, v, buf);
+        }
+        if let Some(v) = self.deletable_video_bytes {
+            ::buffa::types::put_int64_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -588,6 +663,33 @@ impl ::buffa::Message for Library {
                     ::buffa::types::decode_int64(buf)?,
                 );
             }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.videos_kept = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.deletable_video_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.deletable_video_bytes = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -609,6 +711,9 @@ impl ::buffa::Message for Library {
         self.update_time = ::buffa::MessageField::none();
         self.sync_measurement_enabled = ::core::option::Option::None;
         self.size_bytes = ::core::option::Option::None;
+        self.videos_kept = ::core::option::Option::None;
+        self.deletable_video_count = ::core::option::Option::None;
+        self.deletable_video_bytes = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
