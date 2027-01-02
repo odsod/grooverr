@@ -3,21 +3,52 @@
 use std::{
     fmt::Write as _,
     sync::{Arc, Mutex, PoisonError},
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
+    sync::watch,
 };
 
-pub async fn serve_chunks(body: Vec<u8>, chunks: usize, delay: Duration) -> String {
-    let site = FakeSite::start(move |_| Reply::ok(body.clone()).slow(chunks, delay)).await;
-    format!("{}/archive.zip", site.url)
+/// Holds answers back for as long as a test needs them to be on their way. A fixed time would be over too early on a busy computer.
+#[derive(Debug, Clone)]
+pub struct Gate(watch::Sender<bool>);
+
+impl Gate {
+    pub fn closed() -> Self {
+        Self(watch::Sender::new(false))
+    }
+
+    pub fn open(&self) {
+        self.0.send_replace(true);
+    }
+
+    pub fn close(&self) {
+        self.0.send_replace(false);
+    }
+
+    async fn pass(&self) {
+        let opened = self
+            .0
+            .subscribe()
+            .wait_for(|is_open| *is_open)
+            .await
+            .is_ok();
+        assert!(opened, "the gate is there while it is used");
+    }
 }
 
 pub async fn serve(body: Vec<u8>) -> String {
-    serve_chunks(body, 1, Duration::ZERO).await
+    let site = FakeSite::start(move |_| Reply::ok(body.clone())).await;
+    format!("{}/archive.zip", site.url)
+}
+
+pub async fn serve_behind(body: Vec<u8>, gate: &Gate) -> String {
+    let gate = gate.clone();
+    let site = FakeSite::start(move |_| Reply::ok(body.clone()).behind(&gate)).await;
+    format!("{}/archive.zip", site.url)
 }
 
 /// What a fake site answers.
@@ -26,8 +57,7 @@ pub struct Reply {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
-    pub chunks: usize,
-    pub delay: Duration,
+    pub gate: Option<Gate>,
     pub ranges: bool,
 }
 
@@ -37,8 +67,7 @@ impl Reply {
             status: 200,
             headers: Vec::new(),
             body: body.into(),
-            chunks: 1,
-            delay: Duration::ZERO,
+            gate: None,
             ranges: true,
         }
     }
@@ -55,9 +84,9 @@ impl Reply {
         self
     }
 
-    pub fn slow(mut self, chunks: usize, delay: Duration) -> Self {
-        self.chunks = chunks.max(1);
-        self.delay = delay;
+    /// Sends half of the body, and the rest when the gate is open.
+    pub fn behind(mut self, gate: &Gate) -> Self {
+        self.gate = Some(gate.clone());
         self
     }
 
@@ -203,16 +232,15 @@ async fn write_reply(stream: &mut TcpStream, asked: &Asked, mut reply: Reply) {
     if reply.body.is_empty() {
         return;
     }
-    let size = reply.body.len();
-    let part = (size / reply.chunks).max(1);
-    for (index, chunk) in reply.body.chunks(part).enumerate() {
-        if index > 0 && !reply.delay.is_zero() {
-            tokio::time::sleep(reply.delay).await;
-        }
-        if stream.write_all(chunk).await.is_err() {
-            return;
-        }
+    let (first, rest) = reply.body.split_at(reply.body.len() / 2);
+    if stream.write_all(first).await.is_err() {
+        return;
     }
+    if let Some(gate) = reply.gate {
+        gate.pass().await;
+    }
+    // Grooverr can have stopped the request.
+    let _ = stream.write_all(rest).await;
 }
 
 /// A site that answers from a handler and remembers each request that it got.

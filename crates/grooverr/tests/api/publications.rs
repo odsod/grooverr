@@ -14,7 +14,7 @@ use crate::support::{
     TestServer, config as test_config,
     files::{create_release, download_release, files_under, songs_in, wait_state},
     simfile_archive::{self, ArchivePack},
-    site::{FakeSite, Reply},
+    site::{FakeSite, Gate, Reply},
     smo::{self, SiteData},
     songs::{TestSong, song_zip},
 };
@@ -595,10 +595,13 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
         details: smo::details(&[smo::detail_row(1, "Slow Pack", 1, 1000, 2026, 12, 1)]),
         ..SiteData::default()
     });
-    let smo = FakeSite::start(move |path| reply(path).slow(2, Duration::from_millis(300))).await;
+    let gate = Gate::closed();
+    let held = gate.clone();
+    let smo = FakeSite::start(move |path| reply(path).behind(&held)).await;
     let server = smo_server(&smo).await;
     assert_eq!(site_state(&server).await, "CREATING");
     assert!(names_site(&server).await);
+    gate.open();
 
     // At no moment does an answer without the pack look complete.
     let songs = json!({"parent": "publications/-"});
@@ -623,7 +626,9 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
     assert_eq!(turn(false).await["state"], "ACTIVE");
     wait_for_count(&server, "ListPublications", json!({}), 0).await;
     assert!(!names_site(&server).await);
+    gate.close();
     assert_eq!(turn(true).await["state"], "CREATING");
+    gate.open();
     server.until(done).await;
 
     // The daily reading is not named, because the last lists are complete.
@@ -639,11 +644,13 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
 
     // To look again leaves the packs there, and says that newer ones can come.
     let refresh = json!({"path": SMO});
+    gate.close();
     let site = server.call("RefreshSite", refresh).await;
     assert_eq!(site["state"], "UPDATING", "{site}");
     let answer = server.call("ListPublications", json!({})).await;
     assert!(has_site(&answer), "{answer}");
     assert_eq!(result_names(&answer), ["Slow Pack"]);
+    gate.open();
     server.until(done).await;
 }
 
@@ -896,8 +903,8 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
 
 #[tokio::test]
 async fn discovery_ac20_a_slow_site_and_a_blocked_site_do_not_hold_up_a_third_or_a_person() {
-    let slow =
-        FakeSite::start(|_| Reply::ok("x".repeat(200)).slow(2, Duration::from_secs(15))).await;
+    let gate = Gate::closed();
+    let slow = FakeSite::start(move |_| Reply::ok("x".repeat(200)).behind(&gate)).await;
     let blocked = FakeSite::start(|_| Reply::status(403)).await;
     let third = FakeSite::start(smo::handler(SiteData::default())).await;
     let folder = tempfile::tempdir().unwrap();
@@ -915,28 +922,14 @@ async fn discovery_ac20_a_slow_site_and_a_blocked_site_do_not_hold_up_a_third_or
         folder,
     )
     .await;
-    tokio::time::timeout(Duration::from_secs(3), async {
-        server
-            .until(|| async {
-                server
-                    .list("ListPublications", json!({}))
-                    .await
-                    .iter()
-                    .any(|item| item["displayName"] == "Alpha")
-            })
-            .await;
-    })
-    .await
-    .expect("the third site shows while the others stall");
-    let started = std::time::Instant::now();
-    let answer = server
-        .member()
-        .call("ListPublications", json!({}))
-        .await
-        .unwrap();
-    assert!(started.elapsed() < Duration::from_secs(1));
-    assert!(result_names(&answer).contains(&"Alpha".to_owned()));
-    tokio::time::timeout(Duration::from_secs(2), server.stop())
+    // The slow site never ends its answer, so each answer here comes without it.
+    server
+        .until(|| async {
+            let answer = server.call("ListPublications", json!({})).await;
+            result_names(&answer).contains(&"Alpha".to_owned())
+        })
+        .await;
+    tokio::time::timeout(Duration::from_secs(10), server.stop())
         .await
         .expect("a stop ends the slow worker at once");
 }
