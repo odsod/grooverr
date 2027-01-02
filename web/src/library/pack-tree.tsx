@@ -124,8 +124,7 @@ function useLibraryPacks(packs: Pack[], { orderBy, onOrderBy }: PacksOrder = {})
   const ofRow = ({ path }: Pack) => ({
     publication: publications?.get(path),
     heart: hearts?.has(path) ?? false,
-    // Without the hearts of now, nobody knows what a press means.
-    onHeart: hearts && ((on: boolean) => change({ paths: [path], on })),
+    onHeart: change && ((on: boolean) => change({ paths: [path], on })),
   });
   return { error, ofRow, ...usePackTable({ lines, missing: MISSING_IN_LIBRARY, orderBy, onOrderBy }) };
 }

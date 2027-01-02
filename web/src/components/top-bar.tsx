@@ -90,7 +90,7 @@ export function TopBar({ user, signs, onHelp, onLogout }: TopBarProps) {
             <DropdownMenuItem asChild>
               <Link to="/settings/library">
                 <FolderIcon />
-                Library folder
+                Games and songs
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

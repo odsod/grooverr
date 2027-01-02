@@ -10,7 +10,9 @@ import { DialogContent } from "@/components/ui/dialog";
 import { planCourse, shuffled } from "@/courses/plan";
 import { entryOf, useCreateCourse } from "@/courses/use-courses";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
+import { GameSelect } from "@/playlists/game-select";
 import { nameProblem } from "@/playlists/name-problem";
+import { useWritableGames } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs } from "@/playlists/use-playlists";
 import { PlayStyleSwitch } from "@/songs/play-style";
 
@@ -27,6 +29,7 @@ export function NewCourse({ playlists }: NewCourseProps) {
   const [isGentle, setIsGentle] = useState(true);
   const navigate = useNavigate();
   const create = useCreateCourse();
+  const games = useWritableGames()("");
   const playlist = usePlaylist(path);
   const songs = usePlaylistSongs(path);
   // The songs have the copies too, so only those with a line. The order stays while a person changes the numbers.
@@ -44,9 +47,11 @@ export function NewCourse({ playlists }: NewCourseProps) {
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          const displayName = textOf(new FormData(event.currentTarget), "name").trim();
+          const form = new FormData(event.currentTarget);
+          const displayName = textOf(form, "name").trim();
+          const game = form.get("game");
           create.mutate(
-            { displayName, entries: stages.map(entryOf) },
+            { displayName, entries: stages.map(entryOf), ...(typeof game === "string" && { game }) },
             {
               onSuccess: (course) =>
                 void navigate({
@@ -76,6 +81,7 @@ export function NewCourse({ playlists }: NewCourseProps) {
           <NumberField label="Level" name="level" min={1} value={level} onChange={setLevel} />
           <NumberField label="Number of songs" name="count" min={1} max={100} value={count} onChange={setCount} />
         </div>
+        <GameSelect games={games} />
         <PlayStyleSwitch />
         <label className="flex items-center gap-2">
           <input

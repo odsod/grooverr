@@ -137,7 +137,7 @@ export const ChartRow = memo(function ChartRow(props: ChartRowProps) {
       isFixed
       className={className}
       style={{ height, transform: `translateY(${top}px)` }}
-      actions={onHeart && <HeartButton on={heart} name={chart.displayName} onClick={() => onHeart(chart, !heart)} />}
+      actions={<HeartButton on={heart} name={chart.displayName} onChange={onHeart && ((on) => onHeart(chart, on))} />}
     />
   );
 });

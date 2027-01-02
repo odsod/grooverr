@@ -8,7 +8,7 @@ import { DownloadProgress } from "@/discover/download-progress";
 import { InLibrary } from "@/discover/get-button";
 import { isAtWork, useClear, useDownloads, useGet, useSending } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet } from "@/playlists/use-can-change";
 import { useUserNames } from "@/settings/use-people";
 
 /** How many are on their way, and how many failed. Its panel has the list, and takes a file. */
@@ -18,7 +18,7 @@ export function DownloadsSign() {
   const clear = useClear();
   const send = useGet();
   const sending = useSending();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
   const working = downloads.filter(isAtWork).length;
   const failed = downloads.filter(({ state }) => state === Download_State.FAILED).length;
   const problem = send.error ?? clear.error ?? error;
@@ -28,7 +28,10 @@ export function DownloadsSign() {
       {problem && <ErrorNotice error={problem} />}
       {data?.length === 0 && (
         <p className="text-muted-foreground">
-          Nothing yet. {canGet ? "Press “Get” on a pack or a song in Discover." : "An Editor can get something."}
+          Nothing yet.{" "}
+          {canGet
+            ? "Press “Get” on a pack or a song in Discover."
+            : "An Editor can get something, if a song folder takes it."}
         </p>
       )}
       <ul aria-label="Downloads" className="max-h-[40dvh] overflow-y-auto">

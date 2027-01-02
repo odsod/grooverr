@@ -184,7 +184,7 @@ export function ChartCard(props: ChartCardProps) {
         <Button size="icon" aria-label={isPlaying ? "Pause this chart" : "Play this chart"} onClick={onPlay}>
           {isPlaying ? <PauseIcon /> : <PlayIcon />}
         </Button>
-        {onHeart && <HeartButton on={heart} name="this chart" onClick={() => onHeart(chart, !heart)} />}
+        <HeartButton on={heart} name="this chart" onChange={onHeart && ((on) => onHeart(chart, on))} />
         {song && (
           <Button
             variant="ghost"

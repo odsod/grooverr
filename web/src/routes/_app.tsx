@@ -17,6 +17,7 @@ import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
 import { HealthSign } from "@/settings/health-sign";
 import { JobsSign } from "@/settings/jobs-sign";
+import { loadState } from "@/settings/load-state";
 import { useSongFolderWatch } from "@/settings/use-song-folders";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app")({
   search: { middlewares: [retainSearchParams(["player", "style"])] },
   beforeLoad: async ({ context, location }) => {
     try {
-      await context.queryClient.ensureQueryData(meQuery);
+      await loadState(context.queryClient);
     } catch (error) {
       if (isSignedOut(error)) throw redirect({ to: "/login", search: { next: location.href } });
       throw error;

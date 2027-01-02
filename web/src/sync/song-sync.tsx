@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useIsEditor, useIsWritable } from "@/playlists/use-can-change";
 import { bitrateText, formatText } from "@/songs/audio";
 import { simfileText } from "@/songs/simfile";
 import { FixDialog } from "@/sync/fix-dialog";
@@ -20,7 +20,8 @@ import { usePack, useSongsOfPack, useSyncChanges } from "@/sync/use-sync";
 /** If the arrows of a song are in time with its music, and what a person can do about it. */
 export function SongSync({ song }: { song: Song }) {
   const pack = usePack(song.pack);
-  const canChange = useIsEditor();
+  const isWritable = useIsWritable();
+  const canChange = useIsEditor() && isWritable(pack);
   const changes = useSyncChanges();
   const { fix } = changes;
   const [dialog, setDialog] = useState<{ ask: number } | "pack" | "restore">();
@@ -34,7 +35,7 @@ export function SongSync({ song }: { song: Song }) {
       <SongSyncCard
         song={song}
         pack={pack}
-        onSet={canChange && pack && !fix.isPending ? set : undefined}
+        onSet={canChange && !fix.isPending ? set : undefined}
         onRestore={canChange && song.corrected ? () => setDialog("restore") : undefined}
       />
       {fix.error && dialog !== "pack" && <ErrorNotice error={fix.error} />}

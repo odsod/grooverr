@@ -137,3 +137,4 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 - 2027-01-02: Step 5 is done: what is in the way at the first start, and the folder of the cache.
 - 2027-01-02: Step 6 is done: one test makes each call that writes with all folders read-only, and compares all files.
 - 2027-01-02: Step 7 is done: ITGmania, StepMania and Project OutFox are read, with files as the games wrote them in our own plays. The type comes from the name of the folder, not the logs.
+- 2027-01-02: Step 8 is done: the first start, the two lists in Settings, who is who in the games, the source of scores, and the page for read-only folders.

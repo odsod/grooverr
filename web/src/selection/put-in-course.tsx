@@ -9,9 +9,12 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { entryOf, type Stage, useAddStages, useCourses, useCreateCourse } from "@/courses/use-courses";
 import { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
+import { GameSelect } from "@/playlists/game-select";
 import { nameProblem } from "@/playlists/name-problem";
+import { useCanChangeCourse, useWritableGames } from "@/playlists/use-can-change";
 import { LevelStep } from "@/selection/level-step";
 import type { Level, Line } from "@/selection/lines";
+import { useGameName } from "@/settings/use-games";
 
 type PutInCourseProps = {
   /** What is selected. */
@@ -22,13 +25,16 @@ type PutInCourseProps = {
 };
 
 /** A course of the list, or a new one, which has no path yet. */
-type Target = { name: string; path?: string };
+type Target = { name: string; path?: string; game?: string };
 
 /** Asks for the course, and then for the levels, if they are not known. */
 export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
   const courses = useCourses();
   const add = useAddStages();
   const create = useCreateCourse();
+  const canChange = useCanChangeCourse();
+  const games = useWritableGames()("");
+  const gameName = useGameName();
   const [target, setTarget] = useState<Target>();
   const [isNew, setIsNew] = useState(false);
   const [done, setDone] = useState<string[]>([]);
@@ -46,9 +52,10 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
   const onError = (failure: Error) => {
     if (nameProblem(failure, "course") !== undefined) setTarget(undefined);
   };
-  const put = ({ path, name }: Target, stages: Stage[]) => {
+  const put = ({ path, name, game }: Target, stages: Stage[]) => {
     if (path !== undefined) add.mutate({ path, stages }, { onSuccess });
-    else create.mutate({ displayName: name, entries: stages.map(entryOf) }, { onSuccess, onError });
+    else
+      create.mutate({ displayName: name, entries: stages.map(entryOf), ...(game && { game }) }, { onSuccess, onError });
   };
   const choose = (next: Target) => {
     add.reset();
@@ -76,6 +83,7 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
         />
       </DialogContent>
     );
+  const all = courses.data?.filter(canChange) ?? [];
   const error = courses.error ?? add.error ?? (problem === undefined ? create.error : null);
   return (
     <DialogContent title="Put them in a course">
@@ -84,9 +92,9 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
       )}
       {error && <ErrorNotice error={error} />}
       {courses.isPending && <Loading />}
-      {courses.data && courses.data.length > 0 && (
+      {all.length > 0 && (
         <ul aria-label="Courses">
-          {courses.data.map(({ path, displayName, entries }) => (
+          {all.map(({ path, displayName, entries, game }) => (
             <li key={path}>
               <Button
                 variant="ghost"
@@ -100,7 +108,9 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
                   <PlusIcon className="text-muted-foreground" />
                 )}
                 <span className="min-w-0 flex-1 truncate text-left">{displayName}</span>
-                <span className="text-sm text-muted-foreground tabular-nums">{counted(entries.length, "song")}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {[gameName(game), counted(entries.length, "song")].filter(Boolean).join(" · ")}
+                </span>
               </Button>
             </li>
           ))}
@@ -111,7 +121,9 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
           className="grid gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            choose({ name: textOf(new FormData(event.currentTarget), "name").trim() });
+            const form = new FormData(event.currentTarget);
+            const game = form.get("game");
+            choose({ name: textOf(form, "name").trim(), ...(typeof game === "string" && { game }) });
           }}
         >
           <Field
@@ -122,6 +134,7 @@ export function PutInCourse({ lines, hasLevels, startAt }: PutInCourseProps) {
             autoComplete="off"
             error={problem}
           />
+          <GameSelect games={games} />
           <Button type="submit" disabled={isPending} className="justify-self-end">
             {hasLevels ? "Make the course" : "Choose the levels"}
           </Button>

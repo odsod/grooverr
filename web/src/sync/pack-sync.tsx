@@ -4,7 +4,7 @@ import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useIsEditor, useIsWritable } from "@/playlists/use-can-change";
 import { FixDialog } from "@/sync/fix-dialog";
 import { FixResult } from "@/sync/fix-result";
 import { packSyncText } from "@/sync/sync-words";
@@ -14,7 +14,8 @@ import { usePack, useSongsOfPack, useSyncChanges } from "@/sync/use-sync";
 export function PackSync({ path }: { path: string }) {
   const pack = usePack(path);
   const { data: songs, error } = useSongsOfPack(path);
-  const canChange = useIsEditor();
+  const isWritable = useIsWritable();
+  const canChange = useIsEditor() && isWritable(pack);
   const changes = useSyncChanges();
   const [isFixing, setIsFixing] = useState(false);
   if (error) return <ErrorNotice error={error} />;

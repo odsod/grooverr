@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CheckIcon, ChevronDownIcon, DownloadIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DownloadProgress } from "@/discover/download-progress";
 import { packOf, siteOf } from "@/discover/format";
-import { useSiteNames } from "@/discover/use-catalogue";
+import { useRelease, useSiteNames } from "@/discover/use-catalogue";
 import { downloadOf, type PackOrSong, useDownloads, type Wanted } from "@/discover/use-downloads";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { AddManyButton } from "@/playlists/add-many";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanGet, useTakesNoDownloads } from "@/playlists/use-can-change";
 
 type GetButtonProps = PackOrSong & {
   onGet: (wanted: Wanted) => void;
@@ -31,7 +31,8 @@ type GetButtonProps = PackOrSong & {
 export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wanted }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
   const nameOf = useSiteNames();
-  const canGet = useIsEditor();
+  const canGet = useCanGet();
+  const takesNone = useTakesNoDownloads();
   const { song, publication } = wanted;
   const name = (song ?? publication)?.displayName ?? "";
   // The library can have the pack of a song, and not the song.
@@ -54,6 +55,7 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
     return <InLibrary name={name} pack={download.packs[0]} song={song && download.song} />;
   // The pack of a song is read after the song.
   if (first === undefined) return <span className="inline-block w-32" />;
+  if (takesNone) return <OnSite name={name} release={first} />;
   const hasMenu = !isInPack && (releases.length > 1 || onlySong !== undefined);
   return (
     <span className="inline-flex shrink-0">
@@ -97,6 +99,21 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
         </DropdownMenu>
       )}
     </span>
+  );
+}
+
+/** The page of the site, where a person gets it themselves. */
+function OnSite({ name, release: path }: { name: string; release: string }) {
+  const { data: release } = useRelease(path);
+  const site = useSiteNames()(siteOf(path));
+  if (!release?.pageUrl) return <span className="inline-block w-32" />;
+  return (
+    <Button asChild variant="outline" className="w-32 px-2">
+      <a href={release.pageUrl} target="_blank" rel="noreferrer" aria-label={`${name} on ${site}`}>
+        <ExternalLinkIcon />
+        <span className="truncate">{site}</span>
+      </a>
+    </Button>
   );
 }
 

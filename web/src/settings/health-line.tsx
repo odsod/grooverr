@@ -115,7 +115,7 @@ function PlaceOfPlayer({ siteProfile }: { siteProfile: string }) {
 
 function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reason }) {
   const [kind] = resource.split("/");
-  if (resource.includes("/profiles/")) return <PlaceOfPlayer siteProfile={resource} />;
+  if (kind === "sites" && resource.includes("/profiles/")) return <PlaceOfPlayer siteProfile={resource} />;
   const link =
     reason === Problem_Reason.STORAGE_LOW ? (
       <Link to="/library" search={{ show: "packs", sort: "-size_bytes" }}>
@@ -129,7 +129,7 @@ function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reaso
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "users" ? (
       <Link to="/settings/people">People</Link>
-    ) : kind === "song-folders" ? (
+    ) : kind === "song-folders" || kind === "games" ? (
       <Link to="/settings/library">Folder</Link>
     ) : undefined;
   return (

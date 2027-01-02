@@ -8,7 +8,9 @@ import { Loading, Page } from "@/components/page";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { AddPerson } from "@/settings/add-person";
 import { PersonLine } from "@/settings/person-line";
+import { ProfileList } from "@/settings/profile-list";
 import { BOX, Section } from "@/settings/section";
+import { useGameChanges, useGameName, useGameProfiles, useGames } from "@/settings/use-games";
 import { usePeople, usePeopleChanges } from "@/settings/use-people";
 
 export const Route = createFileRoute("/_app/settings/people")({ component: People });
@@ -30,7 +32,11 @@ function People() {
 function PeopleOf({ me }: { me: string }) {
   const { data, error, isPending } = usePeople();
   const changes = usePeopleChanges();
-  const failed = error ?? changes.setRole.error ?? changes.setPlayer.error ?? changes.remove.error;
+  const { data: games } = useGames();
+  const { data: profiles } = useGameProfiles();
+  const { setPlayer: join } = useGameChanges();
+  const gameName = useGameName();
+  const failed = error ?? changes.setRole.error ?? changes.setPlayer.error ?? changes.remove.error ?? join.error;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="grid max-w-3xl gap-6">
@@ -56,6 +62,21 @@ function PeopleOf({ me }: { me: string }) {
             <Section title="Add somebody">
               <AddPerson players={data.players} add={changes.add} />
             </Section>
+            {/* With one game, each player has one. */}
+            {games.length > 1 && profiles.length > 0 && (
+              <Section
+                title="Players in the games"
+                note="Who each player of a game is. Give two of them the same name here if they are one person: then their hearts, lists and scores are together."
+              >
+                <ProfileList
+                  profiles={profiles}
+                  players={data.players}
+                  gameName={gameName}
+                  disabled={join.isPending}
+                  onChoose={(path, player) => join.mutate({ path, player })}
+                />
+              </Section>
+            )}
           </>
         )}
       </div>

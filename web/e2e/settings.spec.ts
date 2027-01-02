@@ -8,7 +8,7 @@ test("see where the library is, and look for new songs", async ({ page, grooverr
   await logIn(page);
   await expect(page.getByRole("status")).toHaveText("1 pack");
   await page.getByRole("button", { name: "alice" }).click();
-  await page.getByRole("menuitem", { name: "Library folder" }).click();
+  await page.getByRole("menuitem", { name: "Games and songs" }).click();
   const library = page.getByRole("region", { name: "Packs" });
   await expect(library).toContainText(/packs/);
   await expect(library).toContainText("1 pack · 3 songs");

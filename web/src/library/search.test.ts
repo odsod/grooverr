@@ -98,14 +98,14 @@ test("no chart is in no pack", () => {
   expect(chartFilter({ min: 9, packs: [] }, StepsType.DANCE_SINGLE)).toBe("false");
 });
 
-const pack = (displayName: string, facts: { event?: string; tags?: string[] } = {}) =>
+const pack = (displayName: string, facts: { event?: string; tags?: string[]; songFolder?: string } = {}) =>
   create(PackSchema, { path: `packs/${displayName}`, displayName, ...facts });
 
-test("a pack is found by its event, its tag and what the server found", () => {
+test("a pack is found by its event, its tag, its song folder and what the server found", () => {
   const packs = [
     pack("One", { event: "events/e", tags: ["stream"] }),
     pack("Two", { event: "events/e" }),
-    pack("Three"),
+    pack("Three", { songFolder: "song-folders/f" }),
   ];
   const names = (search: object, found?: string[]) =>
     findPacks([{ path: "", name: "No series", packs }], search, { found }).flatMap((group) =>
@@ -114,4 +114,5 @@ test("a pack is found by its event, its tag and what the server found", () => {
   expect(names({ event: "events/e" })).toEqual(["One", "Two"]);
   expect(names({ event: "events/e", tag: "stream" })).toEqual(["One"]);
   expect(names({ event: "events/e" }, ["packs/Two", "packs/Three"])).toEqual(["Two"]);
+  expect(names({ folder: "song-folders/f" })).toEqual(["Three"]);
 });

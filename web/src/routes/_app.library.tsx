@@ -1,5 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   ArrowDownWideNarrowIcon,
   ChevronsDownUpIcon,
@@ -21,13 +21,22 @@ import { PackTree } from "@/library/pack-tree";
 import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/search";
 import { SearchResults } from "@/library/search-results";
 import { ofStyle, useLibrary } from "@/library/use-library";
-import { useIsEditor } from "@/playlists/use-can-change";
+import { useCanOrder } from "@/playlists/use-can-change";
 import { BarPlace } from "@/selection/bar-place";
+import { loadState } from "@/settings/load-state";
+import { nextStep } from "@/setup/next-step";
 import { shortcuts } from "@/shortcuts";
 import { CLOSED } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
-export const Route = createFileRoute("/_app/library")({ validateSearch: readLibrarySearch, component: Library });
+export const Route = createFileRoute("/_app/library")({
+  validateSearch: readLibrarySearch,
+  // Only the start page leads there, so that all other pages stay open.
+  beforeLoad: async ({ context }) => {
+    if (nextStep(await loadState(context.queryClient))) throw redirect({ to: "/setup" });
+  },
+  component: Library,
+});
 
 /** From series to pack to song, all in one list. A search shows what it finds instead, by type. */
 function Library() {
@@ -38,7 +47,7 @@ function Library() {
   const { data: library, error, refetch } = useLibrary();
   const { name, stepsType } = usePlayStyle();
   const groups = library && ofStyle(library, stepsType);
-  const canOrder = useIsEditor() && library?.some(({ path }) => path !== "");
+  const canOrder = useCanOrder() && library?.some(({ path }) => path !== "");
   const { closed, close, toggle } = useClosed("closed-series");
 
   const [barPlace, setBarPlace] = useState<HTMLElement | null>(null);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fieldErrors } from "@/api/errors";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
+import { Problems } from "@/components/problems";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
@@ -85,11 +86,7 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
           </DropdownMenu>
         )}
       </div>
-      {problems.map(({ message }) => (
-        <p key={message} role="alert" className="wrap-anywhere text-destructive">
-          {message}
-        </p>
-      ))}
+      <Problems problems={problems} />
       <Dialog open={dialog !== undefined} onOpenChange={close}>
         {dialog === "password" && <NewPassword user={user} setPassword={setPassword} onDone={close} />}
         {dialog === "sites" && (

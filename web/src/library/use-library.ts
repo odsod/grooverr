@@ -28,7 +28,7 @@ export function useLibrary() {
   const packs = useMemo(() => createClient(PackService, transport), [transport]);
   const series = useMemo(() => createClient(SeriesService, transport), [transport]);
   const withNumbers = showsSeriesNumbers();
-  const isIncomplete = useSongFolders().data?.some(isFirstRead);
+  const isIncomplete = useSongFolders().data.some(isFirstRead);
   return useQuery({
     queryKey: ["library", withNumbers],
     // The first packs show while Grooverr still reads the others.

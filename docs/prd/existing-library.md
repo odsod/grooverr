@@ -76,7 +76,7 @@ Grooverr only reads. The game does not notice it.
 ### ITGmania, StepMania and Project OutFox
 
 - Add the data folder of one of them → its players show with their scores, hearts and playlists. Grooverr changes nothing there, and offers nothing that would.
-- The game keeps only the best scores of each chart, as ITGmania does → the page of the player says that plays can be missing, and which setting of the game keeps them from now on.
+- The game keeps only the best scores of each chart, as ITGmania does → Settings says at the game that plays can be missing, and which setting of the game keeps them from now on.
 - A play or heart is of a song that is not in the library → it shows with the folder of the song. Add the song → it shows as any other.
 - Play in ITGmania and in DeadSync → both show for one player, by itself if DeadSync imported the profile, else after the two are joined.
 
@@ -92,8 +92,8 @@ Grooverr only reads. The game does not notice it.
 - The rights of a folder do not let Grooverr write → all that only reads works. The page warns, and says which user owns the folder and which one runs Grooverr.
 - No songs, players, courses or playlists for everybody are left in their folder, such as with a disk that is not connected → the page
   says so, and shows what was there before. Who did delete the last course or playlist deletes it in Grooverr too.
-- There are no players, such as with only Etterna → songs, preview and search work. The page of
-  players says which games it can read.
+- There are no players, such as with only Etterna → songs, preview and search work. Where
+  hearts and scores would be, the page says which games it can read.
 
 ## Acceptance criteria
 

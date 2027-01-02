@@ -29,6 +29,7 @@ flowchart LR
 ```
 
 - They are at the top on a computer, and at the bottom on a phone. Settings are in the menu of the user.
+- **The first start is before the places,** as the login is: one thing to do on each page ([ADR-0055](0055-games-and-song-folders.md#the-first-start)).
 - **The start page is Library.** The logo leads to the start page.
 
 ### The places
@@ -133,6 +134,7 @@ flowchart LR
   the calls go one after the other. If somebody else changed the same list meanwhile, the change is refused, and the page shows the list as it is now.
 - **The main thing of a page stays for a role that cannot do it,** such as "Get" in Discover. It cannot be pressed, and the page says who can. People come for it, so they
   must know whom to ask.
+- **What is read-only has no tools to edit it,** also for an Admin. A heart that is there shows, and cannot be pressed. In place of "Get" is a link to the site ([ADR-0055](0055-games-and-song-folders.md#read-only)).
 - **Tools to edit are not there for a role that cannot use them,** such as "Edit" on a course, and "Order series". They would only be in the way, and a phone does not show why
   a button is closed. Who opens such a page by its link reads there who can.
 - **The button is the progress.** "Get" becomes how much has come, then the way to it in the library, or "Try again".

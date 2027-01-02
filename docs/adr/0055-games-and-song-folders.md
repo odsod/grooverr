@@ -181,8 +181,13 @@ of files show what is general. How they differ is in the [research](../research/
 ### The page
 
 - **One of each is invisible.** Labels, filters and choices for a game or a song folder show only when there are two. There is no simple or advanced mode.
+- **The start page leads to the first start,** while an Admin has added nothing, or has not said who they are. All other pages stay open, such as Settings and health.
+- **A new, empty song folder is proposed only if there are no packs and nothing is in the way.** It is in the folder of DeadSync if that is there, and else one of its own. If there is something else in the folder that
+  Grooverr was given, it is perhaps the wrong one, and a person chooses the new one themselves.
 - Settings has two lists, each with its own button to add. After a game with songs of its own is added, the page offers to add those too.
-- Scores are of a player, and can be filtered by source: a game or a site.
+- Players of the games are in Settings, on the page for people: each with who it is. To choose the same person for two of them joins them, and "Somebody else" separates them.
+- Scores are of a player, and can be filtered by source: a game or a site. The numbers of each level are those of all sources, so they do not show then.
+- **A new list asks for its game only if there are two that can be written.** A download asks nothing, and goes to the default. Who wants it in another song folder moves that one up, or uses the API.
 - **Each play can show its source,** such as "DeadSync" or "ArrowCloud", in a column "Source" that is hidden at first. The word is not "Game", because a play can be only on a site, which does not say
   which game it was.
 

@@ -14,6 +14,7 @@ import { type Play, Play_Type, PlaySchema } from "@/gen/api/grooverr/v1/play_pb"
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { gradeText } from "@/scores/grade";
 import { firstRows, type PlayWithWin, type Win } from "@/scores/progress";
+import { sourcesOf, useSourceName } from "@/scores/source";
 import type { Opened } from "@/songs/open-search";
 
 const STYLES = new Map([
@@ -159,6 +160,12 @@ const COLUMNS = helper.columns([
       words: ({ play }) => namedPercent(play, "hardExScorePercent", "hard EX"),
     },
   }),
+  helper.accessor(({ play }) => sourcesOf(play).join(), {
+    id: "source",
+    header: "Source",
+    meta: { width: 8, isExtra: true },
+    cell: ({ row }) => <SourceNames play={row.original.play} />,
+  }),
 ]);
 
 type PlayTableProps = {
@@ -219,6 +226,17 @@ function styleOf({ play }: PlayWithWin): string {
 
 function timeOf({ play: { playTime } }: PlayWithWin): string {
   return playTime ? timestampDate(playTime).toLocaleTimeString("sv", { timeStyle: "short" }) : "";
+}
+
+/** The games and sites that have it. */
+function SourceNames({ play }: { play: Play }) {
+  const sourceName = useSourceName();
+  const names = sourcesOf(play).map(sourceName).join(", ");
+  return (
+    <span className="block truncate" title={names}>
+      {names}
+    </span>
+  );
 }
 
 /** The game saved it, and sent it to a site. */

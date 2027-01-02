@@ -8,6 +8,7 @@ import { meQuery } from "@/api/client";
 import { showAtOnce } from "@/api/show-at-once";
 import { useKeptError } from "@/api/use-kept-error";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
+import { useGameProfiles } from "@/settings/use-games";
 
 /** All that is about hearts starts with this, so that a change asks for all of it again. */
 const HEARTS = ["hearts"];
@@ -83,5 +84,12 @@ export function useHearts() {
     },
   });
 
-  return { hearts: hearts.data, isLoading: hearts.isLoading, error: error ?? hearts.error, change: change.mutate };
+  const canChange = useGameProfiles().data.some(({ player, writable }) => player === me.player && writable);
+  return {
+    hearts: hearts.data,
+    isLoading: hearts.isLoading,
+    error: error ?? hearts.error,
+    // Without the hearts of now, nobody knows what a press means. And some games are read-only.
+    change: hearts.data && canChange ? change.mutate : undefined,
+  };
 }
