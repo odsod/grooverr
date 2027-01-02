@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import type { Page } from "@playwright/test";
+
 /**
  * A library for the pictures in the README, with real packs of In The Golf and In The Groove: their names, songs, levels and small banners. The
  * steps and the music are made here, because those of the packs belong to their makers. Only the open song has its real steps.
@@ -33,7 +35,7 @@ export async function demoLibrary(): Promise<Record<string, Buffer>> {
   for (const { name, series, year, songs } of packs) {
     const pack = `packs/${name}`;
     files[`${pack}/Pack.ini`] = Buffer.from(
-      `[Group]\nVersion=1\nDisplayTitle=${name}\nSeries=${series}\nYear=${year}\nBanner=banner.jpg\n`,
+      `[Group]\nVersion=1\nDisplayTitle=${name}\nSeries=${series}\nYear=${year}\nBanner=banner.jpg\nSyncOffset=NULL\n`,
     );
     files[`${pack}/banner.jpg`] = await banner(name);
     for (const [index, song] of songs.entries()) {
@@ -46,6 +48,17 @@ export async function demoLibrary(): Promise<Record<string, Buffer>> {
     }
   }
   return files;
+}
+
+/** Each song is in sync, as if it was measured with its real music. */
+export async function useDemoSync(page: Page) {
+  const syncMeasurement = { state: "IN_SYNC", offsetSeconds: 0, biasSeconds: 0, confidence: 1 };
+  await page.route("**/grooverr.v1.SongService/ListSongs", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const results = answer.results?.map((song: object) => ({ ...song, syncMeasurement }));
+    await route.fulfill({ response, json: { ...answer, results } });
+  });
 }
 
 /** Always the same numbers, so that the pictures change only when the page does. */
