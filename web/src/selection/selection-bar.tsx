@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { HeartIcon, ListPlusIcon, XIcon } from "lucide-react";
+import { FlagIcon, HeartIcon, ListPlusIcon, XIcon } from "lucide-react";
 import { use, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
 import { PutOnPlaylist } from "@/playlists/add-many";
+import { useIsEditor } from "@/playlists/use-can-change";
 import { BarPlace } from "@/selection/bar-place";
 import { LevelStep } from "@/selection/level-step";
 import { type Level, levelWithin, type Line } from "@/selection/lines";
+import { PutInCourse } from "@/selection/put-in-course";
 import type { OpenSearch } from "@/songs/open-search";
 import { useOpenDifficulty } from "@/songs/use-open-difficulty";
 
@@ -30,9 +32,10 @@ type SelectionBarProps = {
 /** What a person can do with all that is selected. */
 export function SelectionBar({ lines, what, open, levels = {}, onEnd }: SelectionBarProps) {
   const place = use(BarPlace);
-  const [dialog, setDialog] = useState<"playlist" | "hearts">();
+  const [dialog, setDialog] = useState<"playlist" | "hearts" | "course">();
   const close = () => setDialog(undefined);
   const songs = [...new Set(lines.map(({ song }) => song))];
+  const canCourse = useIsEditor();
   const isNone = lines.length === 0;
   const openDifficulty = useOpenDifficulty(open);
   const startAt = (all: Level[]) => levelWithin(all, openDifficulty() ?? Difficulty.HARD, levels);
@@ -52,7 +55,7 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
   return createPortal(
     <section
       aria-label="Selected"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-ring bg-card p-2 pl-4"
+      className="flex flex-wrap items-center gap-1 rounded-lg border border-ring bg-card p-2 pl-3 sm:gap-2 sm:pl-4"
     >
       {error && (
         <div className="w-full">
@@ -60,11 +63,11 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
         </div>
       )}
       <output className="min-w-0 flex-1 truncate font-display tabular-nums">
-        {/* A phone has no room for the word. */}
+        {/* A phone has no room for the word, and for two of the icons. */}
         {count} <span className="max-sm:sr-only">{noun}</span>
       </output>
-      <Button variant="outline" disabled={isNone} className="max-sm:px-2.5" onClick={() => setDialog("playlist")}>
-        <ListPlusIcon />
+      <Button variant="outline" disabled={isNone} className="max-sm:px-2" onClick={() => setDialog("playlist")}>
+        <ListPlusIcon className="max-sm:hidden" />
         Playlist
       </Button>
       {/* Without the hearts of now, nobody knows what a press means. */}
@@ -73,11 +76,17 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
           variant="outline"
           disabled={canHeart.length === 0}
           aria-pressed={isLoved}
-          className={cn("max-sm:px-2.5", isLoved && "text-heart hover:text-heart")}
+          className={cn("max-sm:px-2", isLoved && "text-heart hover:text-heart")}
           onClick={pressHeart}
         >
           <HeartIcon className={cn(isLoved && "fill-current")} />
           Heart
+        </Button>
+      )}
+      {canCourse && (
+        <Button variant="outline" disabled={isNone} className="max-sm:px-2" onClick={() => setDialog("course")}>
+          <FlagIcon className="max-sm:hidden" />
+          Course
         </Button>
       )}
       <Button variant="ghost" size="icon" aria-label="Stop selecting" title="Stop selecting" onClick={onEnd}>
@@ -85,6 +94,9 @@ export function SelectionBar({ lines, what, open, levels = {}, onEnd }: Selectio
       </Button>
       <Dialog open={dialog === "playlist"} onOpenChange={close}>
         <PutOnPlaylist songs={songs} />
+      </Dialog>
+      <Dialog open={dialog === "course"} onOpenChange={close}>
+        <PutInCourse lines={lines} hasLevels={what === "chart"} startAt={startAt} />
       </Dialog>
       <Dialog open={dialog === "hearts"} onOpenChange={close}>
         <DialogContent title={`Hearts for ${counted(canHeart.length, "song")}`}>
