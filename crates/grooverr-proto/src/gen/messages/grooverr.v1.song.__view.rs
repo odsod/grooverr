@@ -160,6 +160,13 @@ pub struct SongView<'a> {
     ///
     /// Field 31: `play_count`
     pub play_count: ::core::option::Option<i32>,
+    /// The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+    /// `.ogg`. Not set if the song has no music, or cannot be read.
+    ///
+    /// Field 32: `audio_format`
+    pub audio_format: ::core::option::Option<
+        ::buffa::EnumValue<super::super::song::AudioFormat>,
+    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
@@ -437,6 +444,15 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
                 )?;
                 view.play_count = Some(::buffa::types::decode_int32(&mut cur)?);
             }
+            32u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.audio_format = Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
+                );
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -547,6 +563,7 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             cdtitle_url: self.cdtitle_url.map(|s| s.to_string()),
             jacket_url: self.jacket_url.map(|s| s.to_string()),
             play_count: self.play_count,
+            audio_format: self.audio_format,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -671,6 +688,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(v) = self.play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.audio_format {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -794,6 +814,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         }
         if let Some(v) = self.play_count {
             ::buffa::types::put_int32_field(31u32, v, buf);
+        }
+        if let Some(ref v) = self.audio_format {
+            ::buffa::types::put_int32_field(32u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -923,6 +946,9 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.play_count {
             __map.serialize_entry("playCount", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.audio_format {
+            __map.serialize_entry("audioFormat", __v)?;
         }
         __map.end()
     }
@@ -1254,6 +1280,16 @@ impl SongOwnedView {
     #[must_use]
     pub fn play_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().play_count
+    }
+    /// The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+    /// `.ogg`. Not set if the song has no music, or cannot be read.
+    ///
+    /// Field 32: `audio_format`
+    #[must_use]
+    pub fn audio_format(
+        &self,
+    ) -> ::core::option::Option<::buffa::EnumValue<super::super::song::AudioFormat>> {
+        self.0.reborrow().audio_format
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<SongView<'static>>> for SongOwnedView {

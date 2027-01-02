@@ -101,6 +101,7 @@ CREATE TABLE song (
   page_url TEXT,
   problems TEXT NOT NULL DEFAULT '[]',
   music TEXT,
+  audio_format TEXT,
   banner TEXT,
   background TEXT,
   cdtitle TEXT,

@@ -297,6 +297,17 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub play_count: ::core::option::Option<i32>,
+    /// The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+    /// `.ogg`. Not set if the song has no music, or cannot be read.
+    ///
+    /// Field 32: `audio_format`
+    #[serde(
+        rename = "audioFormat",
+        alias = "audio_format",
+        with = "::buffa::json_helpers::opt_enum",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub audio_format: ::core::option::Option<::buffa::EnumValue<song::AudioFormat>>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -335,6 +346,7 @@ impl ::core::fmt::Debug for Song {
             .field("cdtitle_url", &self.cdtitle_url)
             .field("jacket_url", &self.jacket_url)
             .field("play_count", &self.play_count)
+            .field("audio_format", &self.audio_format)
             .finish()
     }
 }
@@ -585,6 +597,16 @@ impl Song {
         self.play_count = Some(value);
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::audio_format`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_audio_format(
+        mut self,
+        value: impl Into<::buffa::EnumValue<song::AudioFormat>>,
+    ) -> Self {
+        self.audio_format = Some(value.into());
+        self
+    }
 }
 ::buffa::impl_default_instance!(Song);
 impl ::buffa_descriptor::reflect::Reflectable for Song {
@@ -773,6 +795,9 @@ impl ::buffa::Message for Song {
         if let Some(v) = self.play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.audio_format {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -895,6 +920,9 @@ impl ::buffa::Message for Song {
         }
         if let Some(v) = self.play_count {
             ::buffa::types::put_int32_field(31u32, v, buf);
+        }
+        if let Some(ref v) = self.audio_format {
+            ::buffa::types::put_int32_field(32u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1244,6 +1272,15 @@ impl ::buffa::Message for Song {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            32u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.audio_format = ::core::option::Option::Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1283,6 +1320,7 @@ impl ::buffa::Message for Song {
         self.cdtitle_url = ::core::option::Option::None;
         self.jacket_url = ::core::option::Option::None;
         self.play_count = ::core::option::Option::None;
+        self.audio_format = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1318,6 +1356,197 @@ pub const __SONG_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
 pub mod song {
     #[allow(unused_imports)]
     use super::*;
+    /// How music is stored in a file: the formats that DeadSync plays.
+    #[allow(non_camel_case_types)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    #[repr(i32)]
+    pub enum AudioFormat {
+        /// Never used.
+        AUDIO_FORMAT_UNSPECIFIED = 0i32,
+        /// There is a file, but it has none of these formats, or it cannot be opened.
+        AUDIO_FORMAT_UNKNOWN = 1i32,
+        /// Ogg with Vorbis, the usual one. Each game plays it.
+        OGG_VORBIS = 2i32,
+        /// MP3. Its measured sync is less sure than that of the others.
+        MP3 = 3i32,
+        /// WAV, which is not compressed.
+        WAV = 4i32,
+        /// FLAC, alone or in Ogg.
+        FLAC = 5i32,
+        /// Ogg with Opus.
+        OPUS = 6i32,
+    }
+    impl AudioFormat {
+        ///Idiomatic alias for [`Self::AUDIO_FORMAT_UNSPECIFIED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const AudioFormatUnspecified: Self = Self::AUDIO_FORMAT_UNSPECIFIED;
+        ///Idiomatic alias for [`Self::AUDIO_FORMAT_UNKNOWN`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const AudioFormatUnknown: Self = Self::AUDIO_FORMAT_UNKNOWN;
+        ///Idiomatic alias for [`Self::OGG_VORBIS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const OggVorbis: Self = Self::OGG_VORBIS;
+        ///Idiomatic alias for [`Self::MP3`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Mp3: Self = Self::MP3;
+        ///Idiomatic alias for [`Self::WAV`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Wav: Self = Self::WAV;
+        ///Idiomatic alias for [`Self::FLAC`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Flac: Self = Self::FLAC;
+        ///Idiomatic alias for [`Self::OPUS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Opus: Self = Self::OPUS;
+    }
+    impl ::core::default::Default for AudioFormat {
+        fn default() -> Self {
+            Self::AUDIO_FORMAT_UNSPECIFIED
+        }
+    }
+    impl ::serde::Serialize for AudioFormat {
+        fn serialize<S: ::serde::Serializer>(
+            &self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            s.serialize_str(::buffa::Enumeration::proto_name(self))
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for AudioFormat {
+        fn deserialize<D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            struct _V;
+            impl ::serde::de::Visitor<'_> for _V {
+                type Value = AudioFormat;
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str(
+                        concat!(
+                            "a string, integer, or null for ", stringify!(AudioFormat)
+                        ),
+                    )
+                }
+                fn visit_str<E: ::serde::de::Error>(
+                    self,
+                    v: &str,
+                ) -> ::core::result::Result<AudioFormat, E> {
+                    <AudioFormat as ::buffa::Enumeration>::from_proto_name(v)
+                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+                }
+                fn visit_i64<E: ::serde::de::Error>(
+                    self,
+                    v: i64,
+                ) -> ::core::result::Result<AudioFormat, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <AudioFormat as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_u64<E: ::serde::de::Error>(
+                    self,
+                    v: u64,
+                ) -> ::core::result::Result<AudioFormat, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <AudioFormat as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_unit<E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<AudioFormat, E> {
+                    ::core::result::Result::Ok(::core::default::Default::default())
+                }
+            }
+            d.deserialize_any(_V)
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for AudioFormat {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    impl ::buffa::Enumeration for AudioFormat {
+        fn from_i32(value: i32) -> ::core::option::Option<Self> {
+            match value {
+                0i32 => ::core::option::Option::Some(Self::AUDIO_FORMAT_UNSPECIFIED),
+                1i32 => ::core::option::Option::Some(Self::AUDIO_FORMAT_UNKNOWN),
+                2i32 => ::core::option::Option::Some(Self::OGG_VORBIS),
+                3i32 => ::core::option::Option::Some(Self::MP3),
+                4i32 => ::core::option::Option::Some(Self::WAV),
+                5i32 => ::core::option::Option::Some(Self::FLAC),
+                6i32 => ::core::option::Option::Some(Self::OPUS),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn to_i32(&self) -> i32 {
+            *self as i32
+        }
+        fn proto_name(&self) -> &'static str {
+            match self {
+                Self::AUDIO_FORMAT_UNSPECIFIED => "AUDIO_FORMAT_UNSPECIFIED",
+                Self::AUDIO_FORMAT_UNKNOWN => "AUDIO_FORMAT_UNKNOWN",
+                Self::OGG_VORBIS => "OGG_VORBIS",
+                Self::MP3 => "MP3",
+                Self::WAV => "WAV",
+                Self::FLAC => "FLAC",
+                Self::OPUS => "OPUS",
+            }
+        }
+        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+            match name {
+                "AUDIO_FORMAT_UNSPECIFIED" => {
+                    ::core::option::Option::Some(Self::AUDIO_FORMAT_UNSPECIFIED)
+                }
+                "AUDIO_FORMAT_UNKNOWN" => {
+                    ::core::option::Option::Some(Self::AUDIO_FORMAT_UNKNOWN)
+                }
+                "OGG_VORBIS" => ::core::option::Option::Some(Self::OGG_VORBIS),
+                "MP3" => ::core::option::Option::Some(Self::MP3),
+                "WAV" => ::core::option::Option::Some(Self::WAV),
+                "FLAC" => ::core::option::Option::Some(Self::FLAC),
+                "OPUS" => ::core::option::Option::Some(Self::OPUS),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn values() -> &'static [Self] {
+            &[
+                Self::AUDIO_FORMAT_UNSPECIFIED,
+                Self::AUDIO_FORMAT_UNKNOWN,
+                Self::OGG_VORBIS,
+                Self::MP3,
+                Self::WAV,
+                Self::FLAC,
+                Self::OPUS,
+            ]
+        }
+    }
     /// How far the steps are from the sound, measured with `null-or-die`, as DeadSync does. It is advice: the kind of sound can move
     /// it by some ms. Many songs of a pack that agree say more than one.
     #[derive(Clone, PartialEq, Default)]

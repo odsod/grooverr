@@ -16,7 +16,7 @@ use deadsync_simfile::{
     song::{ParseSongOptions, SongAnalyzer, SongParseScratch, parse_song_file_in},
 };
 use grooverr_core::{id::sha256, steps_type};
-use grooverr_proto::v1::{Chart, Difficulty, Song, StepsType, chart};
+use grooverr_proto::v1::{Chart, Difficulty, Song, StepsType, chart, song::AudioFormat};
 use rssp::{
     parse::{
         ParsedChartEntry, ParsedSimfileData, SSC_VERSION_CHART_NAME_TAG, decode_unescape,
@@ -28,6 +28,7 @@ use rssp::{
 use crate::{
     dwi::{convert, is_dwi},
     movement::{FeetReader, trusted_rating},
+    music::audio_format,
 };
 
 /// Reads simfiles. Each thread has its own, because it keeps its memory from one song to the next.
@@ -220,6 +221,8 @@ fn music_length(music: Option<&Path>) -> f32 {
 
 fn song(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>) -> Song {
     let bpm = bpm_range(parsed.min_bpm, parsed.max_bpm);
+    let music = parsed.music_path.as_deref().map(Path::new);
+    let format = |music| audio_format(music).unwrap_or(AudioFormat::AUDIO_FORMAT_UNKNOWN);
     Song {
         display_name: text(&parsed.title),
         subtitle: text(&parsed.subtitle),
@@ -236,6 +239,7 @@ fn song(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>) -> Song {
         display_bpm: tag(tags.display_bpm),
         offset_seconds: decimal(parsed.offset),
         has_lua: Some(parsed.has_lua),
+        audio_format: music.map(|music| format(music).into()),
         ..Song::default()
     }
 }

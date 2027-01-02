@@ -1,7 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 
 import { PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
-import { type Song, Song_SyncMeasurement_State as State, SongSchema } from "@/gen/api/grooverr/v1/song_pb";
+import {
+  type Song,
+  Song_AudioFormat as AudioFormat,
+  Song_SyncMeasurement_State as State,
+  SongSchema,
+} from "@/gen/api/grooverr/v1/song_pb";
 import { Sync } from "@/gen/api/grooverr/v1/sync_pb";
 
 /** A pack that nobody has made, for fixtures and tests. */
@@ -19,6 +24,7 @@ export function songWith(displayName: string, early: number, confidence = 0.9, o
     displayName,
     artist: "Kite Parade",
     offsetSeconds,
+    audioFormat: confidence < 0.8 ? AudioFormat.MP3 : AudioFormat.OGG_VORBIS,
     syncMeasurement: {
       state: confidence < 0.8 ? State.UNCERTAIN : clear,
       biasSeconds: early / 1000,

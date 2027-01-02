@@ -37,6 +37,7 @@ interface ListSongsRequest {
    * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`, `playCount`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `createTime`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Name of a value: `syncMeasurement.state`. With `==`, `!=` and `in`, such as `syncMeasurement.state == "OUT_OF_SYNC"`.
+   * - Name of the format of the music: `audioFormat`. With `==`, `!=` and `in`. `null` finds those without music.
    * - What was measured, as numbers: `syncMeasurement.biasSeconds` and `syncMeasurement.confidence`. Like the state, they find no song
    *   without a measurement.
    * - True or false: `hasLua`, `corrected`.
@@ -68,6 +69,7 @@ interface ListSongsRequest {
    * - Songs whose steps are not in time with the music: `syncMeasurement.state == "OUT_OF_SYNC"`
    * - Songs that probably have ITG sync:
    *   `syncMeasurement.state == "OUT_OF_SYNC" && syncMeasurement.biasSeconds >= 0.005 && syncMeasurement.biasSeconds <= 0.013`
+   * - Songs whose music is an MP3: `audioFormat == "MP3"`
    * - Songs that Grooverr corrected: `corrected`
    * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
@@ -200,6 +202,11 @@ interface Song {
    * 0 or more.
    */
   readonly playCount?: number;
+  /**
+   * The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+   * `.ogg`. Not set if the song has no music, or cannot be read.
+   */
+  readonly audioFormat?: SongAudioFormat;
 }
 
 /**
@@ -244,6 +251,21 @@ interface SongSyncMeasurement {
    */
   confidence?: number;
 }
+
+/** How music is stored in a file: the formats that DeadSync plays. */
+type SongAudioFormat =
+  /** There is a file, but it has none of these formats, or it cannot be opened. */
+  | "AUDIO_FORMAT_UNKNOWN"
+  /** Ogg with Vorbis, the usual one. Each game plays it. */
+  | "OGG_VORBIS"
+  /** MP3. Its measured sync is less sure than that of the others. */
+  | "MP3"
+  /** WAV, which is not compressed. */
+  | "WAV"
+  /** FLAC, alone or in Ogg. */
+  | "FLAC"
+  /** Ogg with Opus. */
+  | "OPUS";
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =

@@ -1,11 +1,48 @@
-//! Where the music of a song starts.
+//! What the music of a song is, and where it starts.
 
-use std::{fs::File, io::BufReader, path::Path};
+use std::{
+    fs::File,
+    io::{self, BufReader, Read, Seek},
+    path::Path,
+};
 
 use deadlib_audio_decode_mp3::{PacketReader, tags::VbrHeader};
+use grooverr_proto::v1::song::AudioFormat;
 
 /// What each decoder of MP3 adds to the silence of the encoder, in samples.
 const DECODER_DELAY: u32 = 529;
+
+/// Some MP3 files have other bytes before the music. With more of them, it is a chance that something looks like an MP3.
+const MOST_JUNK: u64 = 4096;
+
+/// The format of the music, from its content.
+///
+/// # Errors
+///
+/// If the file cannot be read.
+pub fn audio_format(music: &Path) -> io::Result<AudioFormat> {
+    let mut file = File::open(music)?;
+    let mut start = Vec::new();
+    file.by_ref().take(512).read_to_end(&mut start)?;
+    let has = |name: &[u8]| start.windows(name.len()).any(|bytes| bytes == name);
+    // The streams of an Ogg file start with a small page each, which names the codec.
+    Ok(match start.get(..4) {
+        Some(b"OggS") if has(b"\x01vorbis") => AudioFormat::OGG_VORBIS,
+        Some(b"OggS") if has(b"OpusHead") => AudioFormat::OPUS,
+        Some(b"OggS") if has(b"\x7fFLAC") => AudioFormat::FLAC,
+        Some(b"fLaC") => AudioFormat::FLAC,
+        Some(b"RIFF") if start.get(8..12) == Some(b"WAVE") => AudioFormat::WAV,
+        Some(b"OggS" | b"RIFF") => AudioFormat::AUDIO_FORMAT_UNKNOWN,
+        _ => {
+            file.rewind()?;
+            let mut packets = PacketReader::new(BufReader::new(file));
+            match packets.next_packet() {
+                Ok(Some(first)) if first.skipped_bytes <= MOST_JUNK => AudioFormat::MP3,
+                _ => AudioFormat::AUDIO_FORMAT_UNKNOWN,
+            }
+        }
+    })
+}
 
 /// How much silence at the start of the music a browser does not play, but DeadSync does, in seconds.
 ///
@@ -13,8 +50,10 @@ const DECODER_DELAY: u32 = 529;
 /// frame for an `Info` header, because charts are timed so. Nothing if the file cannot be read.
 #[must_use]
 pub fn skipped_silence(music: &Path) -> Option<f64> {
-    if !music.extension()?.eq_ignore_ascii_case("mp3") {
-        return Some(0.0);
+    match audio_format(music).ok()? {
+        AudioFormat::MP3 => {}
+        AudioFormat::AUDIO_FORMAT_UNKNOWN => return None,
+        _ => return Some(0.0),
     }
     let mut packets = PacketReader::new(BufReader::new(File::open(music).ok()?));
     let first = packets.next_packet().ok()??;
@@ -102,6 +141,45 @@ mod tests {
         fs::write(&file, "no music").unwrap();
         assert_eq!(skipped_silence(&file), None);
         assert_eq!(skipped_silence(Path::new("gone.mp3")), None);
-        assert_eq!(skipped_silence(Path::new("song.ogg")), Some(0.0));
+        fs::write(&file, b"OggS, and then \x01vorbis").unwrap();
+        assert_eq!(skipped_silence(&file), Some(0.0));
+    }
+
+    #[test]
+    fn library_ac58_the_content_says_the_format() {
+        let folder = tempfile::tempdir().unwrap();
+        let tagged = [&b"ID3\x03\0\0\0\0\x01\0"[..], &[0; 128], &mp3(None)].concat();
+        let late = [vec![0; 5000], mp3(None)].concat();
+        for (content, format) in [
+            (&b"OggS and \x01vorbis"[..], AudioFormat::OGG_VORBIS),
+            (b"OggS and OpusHead", AudioFormat::OPUS),
+            (b"OggS and \x7fFLAC", AudioFormat::FLAC),
+            (b"OggS and \x80theora", AudioFormat::AUDIO_FORMAT_UNKNOWN),
+            (b"fLaC", AudioFormat::FLAC),
+            (b"RIFF\0\0\0\0WAVEfmt ", AudioFormat::WAV),
+            (b"RIFF\0\0\0\0AVI LIST", AudioFormat::AUDIO_FORMAT_UNKNOWN),
+            (&mp3(None), AudioFormat::MP3),
+            (&tagged, AudioFormat::MP3),
+            (&late, AudioFormat::AUDIO_FORMAT_UNKNOWN),
+            (b"no music", AudioFormat::AUDIO_FORMAT_UNKNOWN),
+            (b"", AudioFormat::AUDIO_FORMAT_UNKNOWN),
+        ] {
+            // The name says nothing.
+            let file = folder.path().join("song.ogg");
+            fs::write(&file, content).unwrap();
+            assert_eq!(audio_format(&file).unwrap(), format);
+        }
+        audio_format(&folder.path().join("gone.mp3")).unwrap_err();
+    }
+
+    #[test]
+    fn deadsync_does_not_play_an_mp3_with_the_name_of_an_ogg() {
+        let folder = tempfile::tempdir().unwrap();
+        for (name, plays) in [("song.mp3", true), ("song.ogg", false)] {
+            let file = folder.path().join(name);
+            fs::write(&file, mp3(None)).unwrap();
+            let length = file_length_seconds(&file, DecodeOptions::default());
+            assert_eq!(length.is_ok(), plays, "{name}: {length:?}");
+        }
     }
 }

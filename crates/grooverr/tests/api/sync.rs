@@ -451,3 +451,54 @@ async fn library_ac54_a_song_without_music_says_why() {
         assert_eq!(job["state"], "SUCCEEDED", "{job}");
     }
 }
+
+/// A frame of silence with 128 kbit/s at 44.1 kHz, 40 times.
+fn silent_mp3() -> Vec<u8> {
+    let mut frame = vec![0xFF, 0xFB, 0x90, 0x00];
+    frame.resize(417, 0);
+    frame.repeat(40)
+}
+
+#[tokio::test]
+async fn library_ac58_a_song_says_the_format_of_its_music() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    for (title, name, music) in [
+        ("Mp3", "song.mp3", Some(silent_mp3())),
+        ("Mp3 as Ogg", "song.ogg", Some(silent_mp3())),
+        ("None", "song.wav", None),
+        ("Ogg", "song.ogg", Some(b"OggS and \x01vorbis".to_vec())),
+        ("Unknown", "song.mp3", Some(b"no music".to_vec())),
+        ("Wav", "song.wav", Some(clicks())),
+    ] {
+        TestSong::new(title).write(&pack);
+        let folder = pack.join(title);
+        let simfile = folder.join("song.sm");
+        let text = fs::read_to_string(&simfile).unwrap();
+        fs::write(&simfile, text.replace("song.wav", name)).unwrap();
+        // The song of the tests can have music of its own.
+        let _ = fs::remove_file(folder.join("song.wav"));
+        if let Some(music) = music {
+            fs::write(folder.join(name), music).unwrap();
+        }
+    }
+    server.refresh().await;
+    let list = async |filter: &str| {
+        let request = json!({"parent": "packs/-", "include_copies": true, "filter": filter});
+        let songs = server.list("ListSongs", request).await;
+        let songs = songs.iter().inspect(|song| assert_fits_rules::<Song>(song));
+        let songs = songs.map(|song| json!([song["displayName"], song["audioFormat"]]));
+        songs.collect::<Vec<_>>()
+    };
+    let all = [
+        json!(["Mp3", "MP3"]),
+        json!(["Mp3 as Ogg", "MP3"]),
+        json!(["None", null]),
+        json!(["Ogg", "OGG_VORBIS"]),
+        json!(["Unknown", "AUDIO_FORMAT_UNKNOWN"]),
+        json!(["Wav", "WAV"]),
+    ];
+    assert_eq!(list("").await, all);
+    assert_eq!(list(r#"audio_format == "MP3""#).await, all[..2]);
+    assert_eq!(list("audio_format == null").await, all[2..3]);
+}

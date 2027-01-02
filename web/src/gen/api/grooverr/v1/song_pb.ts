@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song.proto.
  */
 export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSKlDwoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEBEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxJDChBzeW5jX21lYXN1cmVtZW50GBggASgLMiEuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jTWVhc3VyZW1lbnRCBopPAxoBAxIZCgljb3JyZWN0ZWQYGSABKAhCBopPAxoBAxIhCghwYWdlX3VybBgaIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYGyABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBwgASgJQg66SAVyAzoBL4pPAxoBAxIjCgtjZHRpdGxlX3VybBgdIAEoCUIOukgFcgM6AS+KTwMaAQMSIgoKamFja2V0X3VybBgeIAEoCUIOukgFcgM6AS+KTwMaAQMSIQoKcGxheV9jb3VudBgfIAEoBUINukgEGgIoAIpPAxoBAxrRBAoPU3luY01lYXN1cmVtZW50EkgKBXN0YXRlGAEgASgOMicuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jTWVhc3VyZW1lbnQuU3RhdGVCELpIB4IBBBABIACKTwMaAQMSJgoIcHJvYmxlbXMYAiADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtEh8KDm9mZnNldF9zZWNvbmRzGAMgASgBQge6SAQSAkABEh0KDGJpYXNfc2Vjb25kcxgEIAEoAUIHukgEEgJAARItCgpjb25maWRlbmNlGAUgASgBQhm6SBYSFEABGQAAAAAAAPA/KQAAAAAAAAAAIksKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCwoHSU5fU1lOQxABEg8KC09VVF9PRl9TWU5DEAISDQoJVU5DRVJUQUlOEAM6jwK6SIsCGogCChdzeW5jX21lYXN1cmVtZW50LnZhbHVlcxJoYHN0YXRlYCwgYG9mZnNldF9zZWNvbmRzYCwgYGJpYXNfc2Vjb25kc2AgYW5kIGBjb25maWRlbmNlYCBhcmUgc2V0IGlmIGBwcm9ibGVtc2AgaXMgZW1wdHksIGFuZCBvbmx5IHRoZW4aggFbaGFzKHRoaXMuc3RhdGUpLCBoYXModGhpcy5vZmZzZXRfc2Vjb25kcyksIGhhcyh0aGlzLmJpYXNfc2Vjb25kcyksIGhhcyh0aGlzLmNvbmZpZGVuY2UpXS5hbGwoeCwgeCA9PSAodGhpcy5wcm9ibGVtcy5zaXplKCkgPT0gMCkpOuABukiBARp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbZJPWAoTZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIfcGFja3Mve3BhY2tfaWR9L3NvbmdzL3tzb25nX2lkfRoEc29uZyIFc29uZ3MqE2dyb292ZXJyLmRhbmNlL3BhY2tiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSLpEAoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEBEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxJDChBzeW5jX21lYXN1cmVtZW50GBggASgLMiEuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jTWVhc3VyZW1lbnRCBopPAxoBAxIZCgljb3JyZWN0ZWQYGSABKAhCBopPAxoBAxIhCghwYWdlX3VybBgaIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYGyABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBwgASgJQg66SAVyAzoBL4pPAxoBAxIjCgtjZHRpdGxlX3VybBgdIAEoCUIOukgFcgM6AS+KTwMaAQMSIgoKamFja2V0X3VybBgeIAEoCUIOukgFcgM6AS+KTwMaAQMSIQoKcGxheV9jb3VudBgfIAEoBUINukgEGgIoAIpPAxoBAxJFCgxhdWRpb19mb3JtYXQYICABKA4yHS5ncm9vdmVyci52MS5Tb25nLkF1ZGlvRm9ybWF0QhC6SAeCAQQQASAAik8DGgEDGtEECg9TeW5jTWVhc3VyZW1lbnQSSAoFc3RhdGUYASABKA4yJy5ncm9vdmVyci52MS5Tb25nLlN5bmNNZWFzdXJlbWVudC5TdGF0ZUIQukgHggEEEAEgAIpPAxoBAxImCghwcm9ibGVtcxgCIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW0SHwoOb2Zmc2V0X3NlY29uZHMYAyABKAFCB7pIBBICQAESHQoMYmlhc19zZWNvbmRzGAQgASgBQge6SAQSAkABEi0KCmNvbmZpZGVuY2UYBSABKAFCGbpIFhIUQAEZAAAAAAAA8D8pAAAAAAAAAAAiSwoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABILCgdJTl9TWU5DEAESDwoLT1VUX09GX1NZTkMQAhINCglVTkNFUlRBSU4QAzqPArpIiwIaiAIKF3N5bmNfbWVhc3VyZW1lbnQudmFsdWVzEmhgc3RhdGVgLCBgb2Zmc2V0X3NlY29uZHNgLCBgYmlhc19zZWNvbmRzYCBhbmQgYGNvbmZpZGVuY2VgIGFyZSBzZXQgaWYgYHByb2JsZW1zYCBpcyBlbXB0eSwgYW5kIG9ubHkgdGhlbhqCAVtoYXModGhpcy5zdGF0ZSksIGhhcyh0aGlzLm9mZnNldF9zZWNvbmRzKSwgaGFzKHRoaXMuYmlhc19zZWNvbmRzKSwgaGFzKHRoaXMuY29uZmlkZW5jZSldLmFsbCh4LCB4ID09ICh0aGlzLnByb2JsZW1zLnNpemUoKSA9PSAwKSkiewoLQXVkaW9Gb3JtYXQSHAoYQVVESU9fRk9STUFUX1VOU1BFQ0lGSUVEEAASGAoUQVVESU9fRk9STUFUX1VOS05PV04QARIOCgpPR0dfVk9SQklTEAISBwoDTVAzEAMSBwoDV0FWEAQSCAoERkxBQxAFEggKBE9QVVMQBjrgAbpIgQEafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG2ST1gKE2dyb292ZXJyLmRhbmNlL3NvbmcSH3BhY2tzL3twYWNrX2lkfS9zb25ncy97c29uZ19pZH0aBHNvbmciBXNvbmdzKhNncm9vdmVyci5kYW5jZS9wYWNrYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
@@ -265,6 +265,14 @@ export type Song = Message<"grooverr.v1.Song"> & {
    * @generated from field: int32 play_count = 31;
    */
   playCount: number;
+
+  /**
+   * The format of the music, from the content of the file and not from its name. DeadSync goes by the name, so it cannot play an MP3 that is named
+   * `.ogg`. Not set if the song has no music, or cannot be read.
+   *
+   * @generated from field: grooverr.v1.Song.AudioFormat audio_format = 32;
+   */
+  audioFormat: Song_AudioFormat;
 };
 
 /**
@@ -367,4 +375,66 @@ export enum Song_SyncMeasurement_State {
  */
 export const Song_SyncMeasurement_StateSchema: GenEnum<Song_SyncMeasurement_State> = /*@__PURE__*/
   enumDesc(file_grooverr_v1_song, 0, 0, 0);
+
+/**
+ * How music is stored in a file: the formats that DeadSync plays.
+ *
+ * @generated from enum grooverr.v1.Song.AudioFormat
+ */
+export enum Song_AudioFormat {
+  /**
+   * Never used.
+   *
+   * @generated from enum value: AUDIO_FORMAT_UNSPECIFIED = 0;
+   */
+  AUDIO_FORMAT_UNSPECIFIED = 0,
+
+  /**
+   * There is a file, but it has none of these formats, or it cannot be opened.
+   *
+   * @generated from enum value: AUDIO_FORMAT_UNKNOWN = 1;
+   */
+  AUDIO_FORMAT_UNKNOWN = 1,
+
+  /**
+   * Ogg with Vorbis, the usual one. Each game plays it.
+   *
+   * @generated from enum value: OGG_VORBIS = 2;
+   */
+  OGG_VORBIS = 2,
+
+  /**
+   * MP3. Its measured sync is less sure than that of the others.
+   *
+   * @generated from enum value: MP3 = 3;
+   */
+  MP3 = 3,
+
+  /**
+   * WAV, which is not compressed.
+   *
+   * @generated from enum value: WAV = 4;
+   */
+  WAV = 4,
+
+  /**
+   * FLAC, alone or in Ogg.
+   *
+   * @generated from enum value: FLAC = 5;
+   */
+  FLAC = 5,
+
+  /**
+   * Ogg with Opus.
+   *
+   * @generated from enum value: OPUS = 6;
+   */
+  OPUS = 6,
+}
+
+/**
+ * Describes the enum grooverr.v1.Song.AudioFormat.
+ */
+export const Song_AudioFormatSchema: GenEnum<Song_AudioFormat> = /*@__PURE__*/
+  enumDesc(file_grooverr_v1_song, 0, 0);
 

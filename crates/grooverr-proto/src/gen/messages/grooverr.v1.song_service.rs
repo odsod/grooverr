@@ -237,6 +237,7 @@ pub struct ListSongsRequest {
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync_measurement.state`. With `==`, `!=` and `in`, such as `sync_measurement.state == "OUT_OF_SYNC"`.
+    /// - Name of the format of the music: `audio_format`. With `==`, `!=` and `in`. `null` finds those without music.
     /// - What was measured, as numbers: `sync_measurement.bias_seconds` and `sync_measurement.confidence`. Like the state, they find no song
     ///   without a measurement.
     /// - True or false: `has_lua`, `corrected`.
@@ -270,6 +271,7 @@ pub struct ListSongsRequest {
     /// - Songs whose steps are not in time with the music: `sync_measurement.state == "OUT_OF_SYNC"`
     /// - Songs that probably have ITG sync:
     ///   `sync_measurement.state == "OUT_OF_SYNC" && sync_measurement.bias_seconds >= 0.005 && sync_measurement.bias_seconds <= 0.013`
+    /// - Songs whose music is an MP3: `audio_format == "MP3"`
     /// - Songs that Grooverr corrected: `corrected`
     /// - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
     ///

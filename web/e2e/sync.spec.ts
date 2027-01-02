@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { type Grooverr, logIn, test } from "./server.ts";
+import { type Grooverr, logIn, silentMp3, test } from "./server.ts";
 
 // Each test writes its own songs, because only these need music with a beat.
 test.use({ songs: { list: [] } });
@@ -211,6 +211,37 @@ test("AC-57: the words of experts are only behind a press", async ({ page, groov
   await dialog.getByRole("button", { name: "9 ms off (ITG)" }).click();
   await dialog.getByLabel("Change Drift Protocol").check();
   await expect(dialog.getByLabel("New offset of Drift Protocol")).toHaveValue("−0.009");
+});
+
+test("AC-58: the details say the format of the music, and an MP3 says why it is not sure", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
+  // The tests cannot make an MP3 with a beat, so the answer calls this WAV one.
+  await page.route("**/grooverr.v1.SongService/*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll('"WAV"', '"MP3"') });
+  });
+  await openPack(page, grooverr, NINTH);
+  const sync = await openSong(page, "Ninth Floor", isMobile);
+  await expect(sync).toContainText("The music is an MP3, and those are often measured wrong.");
+  await sync.getByText("Details").click();
+  await expect(sync.getByRole("definition").first()).toHaveText("MP3");
+});
+
+test("AC-58: an MP3 with the name of an Ogg says what it is", async ({ page, grooverr, isMobile }) => {
+  const silent = Object.entries(files("Silent Pier", "0.000", 9, silentMp3()));
+  const renamed = silent.map(([path, file]) =>
+    path.endsWith(".sm")
+      ? [path, Buffer.from(file.toString().replace("song.wav", "song.ogg"))]
+      : [path.replace(".wav", ".ogg"), file],
+  );
+  await openPack(page, grooverr, Object.fromEntries(renamed));
+  const sync = await openSong(page, "Silent Pier", isMobile);
+  await expect(sync).toContainText("Cannot check");
+  await sync.getByText("Details").click();
+  await expect(sync.getByRole("definition").first()).toHaveText("MP3");
 });
 
 test("a pack that is right, but does not say so, is fixed without a change of its songs", async ({
