@@ -8,47 +8,43 @@ use grooverr_proto::v1::{DetectSongFoldersResponse, SongFolder};
 use super::{misplaced, name_of, space, text};
 use crate::server::{
     config::Config,
-    directory::{folders_in, others, problem_of, real},
+    directory::{LEVELS, MOST, folders_in, search},
     files::{NotWritable, check_writable},
 };
 
-/// How many levels below a data directory it looks.
-const LEVELS: usize = 2;
 /// How many folders it looks in to know if a directory has packs. Without a container, the data of all programs of the user is there.
 const MOST_LOOKS: usize = 200;
-/// The most that the answer can have.
-const MOST: usize = 100;
-
 /// Looks in each of the data directories, and two levels down.
 pub(super) fn detect(config: &Config, added: &[SongFolder]) -> DetectSongFoldersResponse {
     let added = added.iter().filter_map(|folder| folder.directory.as_ref());
-    let mut search = Search {
-        skipped: added.map(|directory| real(Path::new(directory))).collect(),
-        found: Vec::new(),
-    };
-    search.skipped.push(real(&config.config_dir));
-    for data in &config.data_dirs {
-        search.look(data, 0);
-    }
-    let Search { found, skipped } = search;
-    let known = found.iter().map(|(directory, _)| real(directory));
-    let known = known.chain(skipped).collect::<Vec<_>>();
+    let search = search(config, added.map(PathBuf::from), packs_in);
+    let found = search.found.iter();
     let mut song_folders = found
-        .iter()
         .map(|(directory, pack_count)| propose(&config.data_dirs, directory, *pack_count))
         .collect::<Vec<_>>();
     song_folders.sort_by_key(|folder| std::cmp::Reverse(folder.pack_count));
     song_folders.truncate(MOST);
     DetectSongFoldersResponse {
-        problems: config
-            .data_dirs
-            .iter()
-            .filter_map(|data| problem_of(&config.mounts, data))
-            .collect(),
+        problems: search.problems,
         song_folders,
-        other_directories: others(&config.data_dirs, &known, MOST),
+        other_directories: search.other_directories,
         ..DetectSongFoldersResponse::default()
     }
+}
+
+/// Where the packs of a directory are, and how many.
+fn packs_in(directory: &Path, level: usize, is_above: bool) -> Option<(PathBuf, usize)> {
+    // The folder above all can have a game and a disk, which look like two series with packs.
+    let deepest = if level == 0 { 2 } else { 3 };
+    let mut looks = MOST_LOOKS;
+    if is_above || !has_packs(directory, deepest, &mut looks) {
+        return None;
+    }
+    let scanned = scan(directory);
+    let packs = scanned.packs.iter().filter(|pack| !pack.songs.is_empty());
+    // If all are in one folder, that is the one, such as `songs` of a game.
+    let inner = misplaced::only_parent(&scanned).filter(|_| level < LEVELS);
+    Some((inner.unwrap_or_else(|| directory.to_owned()), packs.count()))
 }
 
 fn propose(data_dirs: &[PathBuf], directory: &Path, pack_count: usize) -> SongFolder {
@@ -65,40 +61,6 @@ fn propose(data_dirs: &[PathBuf], directory: &Path, pack_count: usize) -> SongFo
             .into_iter()
             .collect(),
         ..SongFolder::default()
-    }
-}
-
-struct Search {
-    /// What was added already, and the folder of our own database. All without links.
-    skipped: Vec<PathBuf>,
-    /// The directories with packs, and how many.
-    found: Vec<(PathBuf, usize)>,
-}
-
-impl Search {
-    fn look(&mut self, directory: &Path, level: usize) {
-        let own = real(directory);
-        if self.skipped.iter().any(|skipped| own.starts_with(skipped)) {
-            return;
-        }
-        // The folder above all can have a game and a disk, which look like two series with packs.
-        let deepest = if level == 0 { 2 } else { 3 };
-        let mut looks = MOST_LOOKS;
-        let is_above = self.skipped.iter().any(|skipped| skipped.starts_with(&own));
-        if !is_above && has_packs(directory, deepest, &mut looks) {
-            let scanned = scan(directory);
-            let packs = scanned.packs.iter().filter(|pack| !pack.songs.is_empty());
-            // If all are in one folder, that is the one, such as `songs` of a game.
-            let inner = misplaced::only_parent(&scanned).filter(|_| level < LEVELS);
-            let found = inner.unwrap_or_else(|| directory.to_owned());
-            self.found.push((found, packs.count()));
-            return;
-        }
-        if level < LEVELS {
-            for folder in folders_in(directory) {
-                self.look(&folder, level + 1);
-            }
-        }
     }
 }
 

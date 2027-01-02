@@ -316,6 +316,21 @@ CREATE TABLE playlist_entry (
 
 CREATE INDEX playlist_entry_song ON playlist_entry (pack_folder, song_folder);
 
+-- The songs that a playlist means: of several song folders with the same pack, those of the first.
+CREATE VIEW playlist_song AS
+SELECT entry.playlist, song.id AS song, song.copies
+FROM playlist_entry entry
+  JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+  JOIN pack ON pack.id = song.pack AND pack.is_first;
+
+-- The same for a course. An entry can name no pack.
+CREATE VIEW course_song AS
+SELECT entry.course, song.id AS song
+FROM course_entry entry
+  JOIN song ON entry.song_folder = song.folder_name
+    AND (entry.pack_folder IS NULL OR entry.pack_folder = song.pack_folder)
+  JOIN pack ON pack.id = song.pack AND pack.is_first;
+
 -- What the score files say. The plays are made from them and from the plays on sites (ADR-0048).
 CREATE TABLE score_file (
   id INTEGER PRIMARY KEY,

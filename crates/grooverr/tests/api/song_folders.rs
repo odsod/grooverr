@@ -244,6 +244,31 @@ async fn without_a_song_folder_a_download_says_what_to_do() {
 }
 
 #[tokio::test]
+async fn another_try_goes_to_a_song_folder_that_is_there() {
+    let server = TestServer::start().await;
+    // Nobody listens there any more.
+    let gone = std::net::TcpListener::bind("127.0.0.1:0").map(|all| all.local_addr());
+    let gone = gone.unwrap().unwrap();
+    let made = create_link(&server, &format!("http://{gone}/pack.zip")).await;
+    let path = made["path"].as_str().unwrap();
+    wait_state(&server, path, "FAILED").await;
+    let delete = json!({"path": support::song_folder()});
+    let deleted = server.admin().call("DeleteSongFolder", delete).await;
+    deleted.unwrap();
+
+    let retry = json!({ "path": path });
+    let refused = server.editor().call("RetryDownload", retry.clone()).await;
+    let refused = refused.unwrap_err();
+    assert!(
+        refused.to_string().contains("CreateSongFolder"),
+        "{refused}"
+    );
+    let other = add(&server, "other").await;
+    let again = server.editor().call("RetryDownload", retry).await;
+    assert_eq!(again.unwrap()["songFolder"], other["path"]);
+}
+
+#[tokio::test]
 async fn a_directory_does_not_change_while_a_download_writes_in_it() {
     let server = TestServer::start().await;
     // A site that never answers.

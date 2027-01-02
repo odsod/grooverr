@@ -3,6 +3,7 @@ import type { Game } from "@/gen/api/grooverr/v1/game_pb";
 import type { Problem } from "@/gen/api/grooverr/v1/problem_pb";
 import type { SongFolder } from "@/gen/api/grooverr/v1/song_folder_pb";
 import { canWrite, GAME_TYPES } from "@/settings/use-games";
+import { isReadOnly } from "@/settings/use-song-folders";
 
 /** A game or a song folder that somebody can add. */
 export type Found = {
@@ -25,12 +26,13 @@ export function foundGame({ type, displayName, directory, profileCount, writable
   };
 }
 
-export function foundSongFolder({ displayName, directory, packCount, writable, problems }: SongFolder): Found {
+export function foundSongFolder(songFolder: SongFolder): Found {
+  const { displayName, directory, packCount, problems } = songFolder;
   return {
     name: displayName,
     about: ["Songs", counted(packCount, "pack")].join(" · "),
     directory,
-    isReadOnly: !writable && problems.length === 0,
+    isReadOnly: isReadOnly(songFolder) && problems.length === 0,
     problems,
   };
 }

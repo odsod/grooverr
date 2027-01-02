@@ -1,26 +1,23 @@
 import { Gamepad2Icon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { counted } from "@/components/counted";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { type Game, Game_Type } from "@/gen/api/grooverr/v1/game_pb";
-import { type FolderActions, FolderCard } from "@/settings/folder-card";
+import { useIsAdmin } from "@/playlists/use-can-change";
+import { FolderCard } from "@/settings/folder-card";
 import { GameForm } from "@/settings/game-form";
-import { canWrite, GAME_TYPES, useGameChanges } from "@/settings/use-games";
+import { canWrite, GAME_TYPES, type GameValues, useGameChanges } from "@/settings/use-games";
 
-type GameCardProps = {
-  game: Game;
-  /** Not set for who cannot change it. */
-  onCount: ((isOn: boolean) => void) | undefined;
-  actions: FolderActions | undefined;
-};
+type GameCardProps = { game: Game; isFirst: boolean };
 
 /** A game: its players, if its plays count, and what a person must correct. */
-export function GameCard({ game, onCount, actions }: GameCardProps) {
-  const { type, displayName, directory, profileCount, playsEnabled, writable, problems } = game;
+export function GameCard({ game, isFirst }: GameCardProps) {
+  const { path, position, type, displayName, directory, profileCount, playsEnabled, writable, problems } = game;
   const id = useId();
-  const [isEditing, setIsEditing] = useState(false);
+  const isAdmin = useIsAdmin();
+  const { save, remove } = useGameChanges();
+  const change = (values: Partial<GameValues>) => save.mutate({ path, game: values });
   const facts = [GAME_TYPES[type], counted(profileCount, "player"), !writable && "Read-only"];
   return (
     <FolderCard
@@ -29,8 +26,17 @@ export function GameCard({ game, onCount, actions }: GameCardProps) {
       directory={directory}
       facts={facts.filter(Boolean).join(" · ")}
       problems={problems}
-      actions={actions}
-      onEdit={() => setIsEditing(true)}
+      actions={
+        isAdmin
+          ? {
+              onMoveUp: isFirst ? undefined : () => change({ position: position - 1 }),
+              onRemove: () => remove.mutate(path),
+              renderForm: (onDone) => <EditGame game={game} onDone={onDone} />,
+              isBusy: save.isPending || remove.isPending,
+              error: save.error ?? remove.error,
+            }
+          : undefined
+      }
       question="Its players, scores, courses and playlists are then not in Grooverr any more."
     >
       {!canWrite(type) && (
@@ -51,13 +57,13 @@ export function GameCard({ game, onCount, actions }: GameCardProps) {
         <p id={id} className="min-w-0 flex-1">
           Count the plays
         </p>
-        <Switch aria-labelledby={id} checked={playsEnabled} disabled={!onCount} onCheckedChange={onCount} />
+        <Switch
+          aria-labelledby={id}
+          checked={playsEnabled}
+          disabled={!isAdmin}
+          onCheckedChange={(isOn) => change({ playsEnabled: isOn })}
+        />
       </div>
-      <Dialog open={isEditing} onOpenChange={setIsEditing}>
-        <DialogContent title={`Edit ${displayName}`}>
-          <EditGame game={game} onDone={() => setIsEditing(false)} />
-        </DialogContent>
-      </Dialog>
     </FolderCard>
   );
 }

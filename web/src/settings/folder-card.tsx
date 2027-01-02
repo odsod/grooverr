@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Problem } from "@/gen/api/grooverr/v1/problem_pb";
 
-/** What an Admin can do with one, apart from its own settings. */
+/** What an Admin can do with one. */
 export type FolderActions = {
   /** Not set for the first one. */
   onMoveUp: (() => void) | undefined;
   onRemove: () => void;
+  /** The form to change it. It says when it is done. */
+  renderForm: (onDone: () => void) => ReactNode;
   isBusy: boolean;
   error: unknown;
 };
@@ -31,7 +33,6 @@ type FolderCardProps = {
   problems: Problem[];
   /** Not set for who cannot change it. */
   actions: FolderActions | undefined;
-  onEdit: () => void;
   /** What goes away with it. */
   question: string;
   /** A button beside the menu. */
@@ -41,9 +42,9 @@ type FolderCardProps = {
 
 /** A game or a song folder in the settings: what it is, what is wrong, and a menu to change it. */
 export function FolderCard(props: FolderCardProps) {
-  const { icon, name, directory, facts, problems, actions, onEdit, question, button, children } = props;
-  const [isAsking, setIsAsking] = useState(false);
-  const close = () => setIsAsking(false);
+  const { icon, name, directory, facts, problems, actions, question, button, children } = props;
+  const [dialog, setDialog] = useState<"edit" | "remove">();
+  const close = () => setDialog(undefined);
   return (
     <section aria-label={name} className="grid gap-2 rounded-lg border bg-card p-3 text-card-foreground">
       <div className="flex items-start gap-3">
@@ -62,9 +63,9 @@ export function FolderCard(props: FolderCardProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onEdit}>Edit…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDialog("edit")}>Edit…</DropdownMenuItem>
               {actions.onMoveUp && <DropdownMenuItem onSelect={actions.onMoveUp}>Move up</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => setIsAsking(true)}>Take away…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDialog("remove")}>Take away…</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -72,7 +73,10 @@ export function FolderCard(props: FolderCardProps) {
       <Problems problems={problems} />
       {children}
       {Boolean(actions?.error) && <ErrorNotice error={actions?.error} />}
-      <Dialog open={isAsking} onOpenChange={close}>
+      <Dialog open={dialog === "edit"} onOpenChange={close}>
+        <DialogContent title={`Edit ${name}`}>{actions?.renderForm(close)}</DialogContent>
+      </Dialog>
+      <Dialog open={dialog === "remove"} onOpenChange={close}>
         <DialogContent title={`Take ${name} away?`}>
           <p>{question} No file is changed or deleted, and you can add it again.</p>
           <div className="flex justify-end gap-2">

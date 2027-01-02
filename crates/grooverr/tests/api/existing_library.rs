@@ -309,6 +309,22 @@ async fn a_song_that_cannot_be_read_stays() {
 }
 
 #[tokio::test]
+async fn a_pack_that_cannot_be_read_is_a_problem_of_its_song_folder() {
+    let server = TestServer::start().await;
+    for pack in ["Pack", "Other"] {
+        TestSong::new("Song").write(&server.packs().join(pack));
+    }
+    let pack = server.packs().join("Pack");
+    fs::set_permissions(&pack, fs::Permissions::from_mode(0o000)).unwrap();
+    server.refresh().await;
+    // Before the right is back, because then the watcher reads it again.
+    let song_folder = server.song_folder().await;
+    fs::set_permissions(&pack, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(song_folder["state"], "ACTIVE");
+    assert_eq!(song_folder["problems"][0]["directory"], json!(pack));
+}
+
+#[tokio::test]
 async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));

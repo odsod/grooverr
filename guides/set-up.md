@@ -47,7 +47,9 @@ docker run --detach --name grooverr --publish 9481:9481 \
 - If port 9481 is in use, change the first number.
 - For a Compose file or systemd, see the guide "Install Grooverr" (`/docs/guides/install`).
 
-It is ready when `curl http://localhost:9481/ping` answers. If not, read `docker logs grooverr`.
+It is ready when `curl http://localhost:9481/ping` answers, after some seconds. If it does not, read `docker logs grooverr`.
+
+Other devices on the network can open the page too. If the person does not want that, use `--publish 127.0.0.1:9481:9481`.
 
 ## 3. Make the first user
 
@@ -55,15 +57,17 @@ Ask the person to open `http://localhost:9481`, and to choose a name and a passw
 
 **Never ask for the password.** If you have a store of secrets that the person uses, you can make the user yourself with `CreateUser`, which needs no key for the first one.
 
-Then make a key. Send it into a file, so that it does not show in your output. Here the name is `alice`:
+Then ask if you may make a key. It can do what its user can, and the first user is an Admin. They can delete it in Settings, under "Account".
+
+Send it into a file, so that it does not show in your output. Here the name is `alice`:
 
 ```sh
 umask 077 && mkdir -p ~/.config/grooverr
 docker exec grooverr grooverr create-api-key alice "Laptop agent" > ~/.config/grooverr/api-key
-export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
+export GROOVERR_URL=http://localhost:9481 GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
 ```
 
-The key can do what its user can, and the first user is an Admin. Tell the person that they can delete it in Settings, under "Account".
+If each of your commands has a new shell, put the last line before each call. Now read `$GROOVERR_URL/docs`, which says how to call the API. The pages below are also on the server.
 
 ## 4. Say what to use
 

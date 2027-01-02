@@ -17,7 +17,7 @@ use grooverr_proto::v1::{
     CreateSongFolderRequest, DeleteSongFolderRequest, DetectSongFoldersRequest,
     DetectSongFoldersResponse, GetSongFolderRequest, ListSongFoldersRequest,
     ListSongFoldersResponse, RefreshSongFolderRequest, SongFolder, SongFolderService,
-    UpdateSongFolderRequest, problem::Reason, song_folder::State,
+    UpdateSongFolderRequest, song_folder::State,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -30,7 +30,7 @@ use crate::{
         files::{NotWritable, check_writable},
         mask, name,
         page::Page,
-        position, problems, row, time,
+        position, row, time,
         work::blocking,
     },
 };
@@ -217,7 +217,6 @@ impl SongFolderService for App {
             tx.execute("DELETE FROM song_folder_state WHERE song_folder = ?", [&path])?;
             tx.execute("DELETE FROM song_folder WHERE path = ?", [&path])?;
             position::close_gap(tx, TABLE)?;
-            problems::set(tx, &path, &[])?;
             app::settle(tx)?;
             changes.delete(&path, old.display_name.as_deref().unwrap_or_default());
             Ok(())
@@ -322,22 +321,6 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<SongFolder> {
         _ if refresh_time.is_none() => State::INITIALIZING,
         _ => State::UPDATING,
     };
-    let mut problems = row::problems(row)?;
-    if state != State::FAILED {
-        // While it is read again, nobody knows if an older failure is still there.
-        problems.retain(|problem| {
-            let reason = problem.reason.and_then(|reason| reason.as_known());
-            matches!(
-                reason,
-                Some(
-                    Reason::WRONG_DIRECTORY
-                        | Reason::STORAGE_LOW
-                        | Reason::STORAGE_NOT_KEPT
-                        | Reason::NOT_WRITABLE
-                )
-            )
-        });
-    }
     let directory = row.get::<_, String>("directory")?;
     Ok(SongFolder {
         path: row.get("path")?,
@@ -345,7 +328,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<SongFolder> {
         update_time: row::time(row, "update_time")?.into(),
         display_name: row.get("display_name")?,
         state: Some(state.into()),
-        problems,
+        problems: row::problems(row)?,
         free_bytes: space::free_bytes(Path::new(&directory)),
         directory: Some(directory),
         position: row.get("position")?,
@@ -433,7 +416,7 @@ pub(crate) fn directories(conn: &Connection) -> Result<Vec<(String, PathBuf)>, E
 ///
 /// # Errors
 ///
-/// `READ_ONLY` if all are, or `INVALID_FIELD` for `field` if there is none.
+/// `READ_ONLY` if all are, `BLOCKED_BY_PROBLEM` if it has a fault, or `INVALID_FIELD` for `field` if there is none.
 pub(crate) fn default_of(
     directories: Vec<(String, PathBuf)>,
     field: &str,
@@ -442,8 +425,9 @@ pub(crate) fn default_of(
     for (path, directory) in directories {
         match check_writable(&directory) {
             Err(why @ NotWritable::ReadOnly(_)) => read_only = read_only.or(Some(why)),
-            // If it has a fault, the songs do not go somewhere else without a word.
-            _ => return Ok((path, directory)),
+            // The songs do not go somewhere else without a word.
+            Err(fault) => return Err(fault.into()),
+            Ok(()) => return Ok((path, directory)),
         }
     }
     let none = "There is no song folder yet. Add one with CreateSongFolder.";

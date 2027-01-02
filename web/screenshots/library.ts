@@ -24,9 +24,7 @@ async function realFile(name: string): Promise<Buffer> {
   const file = await readFile(join(pack, OPEN.song, name));
   if (!name.endsWith(".sm")) return file;
   const text = file.toString("latin1");
-  const named = text
-    .replace(/#MUSIC:[^;]*;/, "#MUSIC:song.wav;")
-    .replace(/#BANNER:[^;]*;/, "#BANNER:banner.png;");
+  const named = text.replace(/#MUSIC:[^;]*;/, "#MUSIC:song.wav;").replace(/#BANNER:[^;]*;/, "#BANNER:banner.png;");
   return Buffer.from(named, "latin1");
 }
 
@@ -86,12 +84,7 @@ function simfile(song: Song, seed: number): string {
 }
 
 /** Steps that alternate feet, with quiet and busy parts, jumps on some beats and a hold now and then. */
-function steps(
-  level: number,
-  { bpm, seconds }: Song,
-  random: () => number,
-  columns: number,
-): string {
+function steps(level: number, { bpm, seconds }: Song, random: () => number, columns: number): string {
   const measures = Math.floor((seconds * bpm) / 240) - 2;
   const grid = [1, 3, 7, 9].filter((each) => level > each).reduce((notes) => notes * 2, 1);
   let last = 0;

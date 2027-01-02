@@ -41,7 +41,7 @@ pub struct SongFolderView<'a> {
     pub state: ::core::option::Option<
         ::buffa::EnumValue<super::super::song_folder::State>,
     >,
-    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`, because then it can be read.
+    /// What a person must correct. For `FAILED`, it says why. In another state the folder can be read, such as with `STORAGE_LOW`, or with `STORAGE_FAILED` for one folder in it.
     ///
     /// Field 6: `problems`
     pub problems: ::buffa::RepeatedView<
@@ -711,7 +711,7 @@ impl SongFolderOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::song_folder::State>> {
         self.0.reborrow().state
     }
-    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`, because then it can be read.
+    /// What a person must correct. For `FAILED`, it says why. In another state the folder can be read, such as with `STORAGE_LOW`, or with `STORAGE_FAILED` for one folder in it.
     ///
     /// Field 6: `problems`
     #[must_use]

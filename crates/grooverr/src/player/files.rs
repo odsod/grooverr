@@ -106,17 +106,23 @@ fn change_in(
 
 /// A folder that has no player any more is an error, because the caller knew one there.
 fn read_profile(game: &str, kind: Type, folder: &Path) -> io::Result<OnDisk> {
-    let no_player = || io::Error::other("it has no player any more");
-    let folder_name = folder.to_str().ok_or_else(no_player)?;
-    let profile = game::read_profile(kind, folder)?.ok_or_else(no_player)?;
-    Ok(OnDisk {
+    let found = find_profile(game, kind, folder)?;
+    found.ok_or_else(|| io::Error::other("it has no player any more"))
+}
+
+fn find_profile(game: &str, kind: Type, folder: &Path) -> io::Result<Option<OnDisk>> {
+    let folder_name = folder.to_str().ok_or(io::ErrorKind::InvalidFilename)?;
+    let Some(profile) = game::read_profile(kind, folder)? else {
+        return Ok(None);
+    };
+    Ok(Some(OnDisk {
         path: format!("{game}/profiles/{}", profile.guid),
         game: game.to_owned(),
         profile,
         folder: folder_name.to_owned(),
         file_time: time::of_file(&fs::metadata(folder.join(game::profile_file(kind)))?),
         writable: game::check_writable(kind, folder).is_ok(),
-    })
+    }))
 }
 
 pub fn edits_between(old: &OnDisk, new: &OnDisk) -> Vec<Edit> {
@@ -318,47 +324,28 @@ fn read_all(files: &FilesLock, game: &str, folders: &Folders, known: &Known) -> 
     all.retain(|folder| !folder.is_file());
     let mut profiles = Vec::<OnDisk>::new();
     for folder in all {
-        let wrong = match game::read_profile(folders.kind, &folder) {
+        let read = find_profile(game, folders.kind, &folder).and_then(|read| {
+            let repaired = read.map(|read| repair(files, folders.kind, read, known, &mut done));
+            repaired.transpose()
+        });
+        let (what, is_wrong) = match read {
+            Ok(Some(profile)) => {
+                add(profile, &folder, folders, &mut profiles, &mut found);
+                continue;
+            }
             // A folder without a profile is not wrong: the game makes others too.
             Ok(None) => {
                 let what = "cannot be read: it is not there or has no `Guid`";
-                keep_old(
-                    folders.kind,
-                    &folder,
-                    known,
-                    what,
-                    &mut profiles,
-                    &mut found,
-                );
-                continue;
+                (what.to_owned(), false)
             }
-            Ok(Some(_)) => {
-                match read_and_repair(files, (game, folders.kind), &folder, known, &mut done) {
-                    Ok(profile) => {
-                        add(profile, &folder, folders, &mut profiles, &mut found);
-                        continue;
-                    }
-                    Err(error) => error,
-                }
-            }
-            Err(error) => error,
+            Err(error) => (format!("cannot be read: {error}"), true),
         };
-        let what = format!("cannot be read: {wrong}");
-        if !keep_old(
-            folders.kind,
-            &folder,
-            known,
-            &what,
-            &mut profiles,
-            &mut found,
-        ) {
-            let file = folder
-                .join(game::profile_file(folders.kind))
-                .display()
-                .to_string();
-            found
-                .game_problems
-                .push(problems::invalid_file(&file, &what));
+        let kind = folders.kind;
+        let is_kept = keep_old(kind, &folder, known, &what, &mut profiles, &mut found);
+        if is_wrong && !is_kept {
+            let file = folder.join(game::profile_file(kind));
+            let problem = problems::invalid_file(&file.display().to_string(), &what);
+            found.game_problems.push(problem);
         }
     }
     let is_there = !profiles.is_empty();
@@ -463,15 +450,14 @@ fn keep_old(
     true
 }
 
-/// Reads a profile. If the game wrote back the name or initials from before an edit, it writes those of the edit again.
-fn read_and_repair(
+/// If the game wrote back the name or initials from before an edit, this writes those of the edit again.
+fn repair(
     files: &FilesLock,
-    (game, kind): (&str, Type),
-    folder: &Path,
+    kind: Type,
+    found: OnDisk,
     known: &Known,
     done: &mut Vec<(String, bool)>,
 ) -> io::Result<OnDisk> {
-    let found = read_profile(game, kind, folder)?;
     let old = known.by_folder.values().find(|old| old.path == found.path);
     let is_ours = old.is_some_and(|old| old.file_time == found.file_time);
     let (mut name, mut initials) = (None, None);
@@ -496,7 +482,9 @@ fn read_and_repair(
     if !found.writable || (name.is_none() && initials.is_none()) {
         return Ok(found);
     }
-    Ok(change_in(files, (game, kind), folder, name, initials.as_ref())?.1)
+    let place = (found.game.as_str(), kind);
+    let folder = Path::new(&found.folder);
+    Ok(change_in(files, place, folder, name, initials.as_ref())?.1)
 }
 
 /// Saves the profiles that are new or changed, and removes those that are gone.

@@ -20,7 +20,7 @@ use crate::{
         access,
         caller::Caller,
         error::{self, Error},
-        files::{check_writable, file_name},
+        files::file_name,
         secret,
         unpack::MAX_ARCHIVE_BYTES,
         work::blocking,
@@ -49,7 +49,6 @@ impl App {
             let name = file_name("file_name", Some(&name))?;
             let all = self.db.read(song_folder::directories).await?;
             let (song_folder, directory) = &song_folder::default_of(all, "download.song_folder")?;
-            check_writable(directory)?;
             let id = secret::random()[..16].to_owned();
             let half = uploads(directory).join(format!("{HALF_UPLOAD}{id}"));
             let file = uploads(directory).join(&id);

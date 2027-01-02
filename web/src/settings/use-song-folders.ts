@@ -1,3 +1,4 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { createClient } from "@connectrpc/connect";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -6,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { transport } from "@/api/client";
 import { isFromSites, isReadAgain } from "@/api/from-sites";
-import { type SongFolder, SongFolder_State } from "@/gen/api/grooverr/v1/song_folder_pb";
+import { type SongFolder, SongFolder_State, SongFolderSchema } from "@/gen/api/grooverr/v1/song_folder_pb";
 import { SongFolderService } from "@/gen/api/grooverr/v1/song_folder_service_pb";
 
 const client = createClient(SongFolderService, transport);
@@ -21,6 +22,11 @@ export function isBusy({ state }: SongFolder): boolean {
 /** If it is read for the first time, and its songs are not all there yet. */
 export function isFirstRead({ state }: SongFolder): boolean {
   return state === SongFolder_State.INITIALIZING;
+}
+
+/** If nothing can be written there. Until Grooverr has looked at it, nobody knows. */
+export function isReadOnly(songFolder: SongFolder): boolean {
+  return isFieldSet(songFolder, SongFolderSchema.field.writable) && !songFolder.writable;
 }
 
 /** The directories with packs, in their order. All pages with data need them, so they are read before they show. */

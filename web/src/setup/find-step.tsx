@@ -4,19 +4,20 @@ import { Gate } from "@/components/gate";
 import { ErrorNotice } from "@/components/notice";
 import { Problems } from "@/components/problems";
 import { Button } from "@/components/ui/button";
-import { type Game, Game_Type } from "@/gen/api/grooverr/v1/game_pb";
-import type { SongFolder } from "@/gen/api/grooverr/v1/song_folder_pb";
+import { Game_Type } from "@/gen/api/grooverr/v1/game_pb";
 import { type Found, foundGame, foundSongFolder } from "@/settings/found";
 import { FoundLine } from "@/settings/found-line";
 import { ReadOnlyNote } from "@/settings/read-only-note";
 import type { Detected } from "@/settings/use-detected";
+import type { NewGame } from "@/settings/use-games";
+import type { SongFolderValues } from "@/settings/use-song-folders";
 
-/** What to add. A song folder without a directory is one that Grooverr makes. */
-export type Chosen = { games: Game[]; songFolders: Partial<Pick<SongFolder, "directory" | "displayName">>[] };
+/** A game or a song folder to add. A song folder without a directory is one that Grooverr makes. */
+export type ToAdd = { game?: NewGame; songFolder?: Partial<SongFolderValues> };
 
 type FindStepProps = {
   detected: Detected;
-  onUse: (chosen: Chosen) => void;
+  onUse: (chosen: ToAdd[]) => void;
   onLookAgain: () => void;
   isBusy: boolean;
   /** Why something was not added. */
@@ -29,60 +30,44 @@ export function FindStep({ detected, onUse, onLookAgain, isBusy, error }: FindSt
   // Only what a person pressed. All else is as proposed.
   const [pressed, setPressed] = useState<Record<string, boolean>>({});
   const listId = useId();
-  const fresh = newSongFolder(detected);
-  const isOn = (directory: string, atFirst = true) => pressed[directory] ?? atFirst;
-  const chosen = {
-    games: games.filter(({ directory }) => isOn(directory)),
-    songFolders: [
-      ...songFolders.filter(({ directory }) => isOn(directory)),
-      ...(fresh && isOn(NEW, others.length === 0) ? [fresh] : []),
-    ],
-  };
-  const lineOf = (id: string, found: Found, atFirst?: boolean) => (
-    <li key={id}>
-      <label htmlFor={`${listId}${id}`} className="block cursor-pointer">
-        <FoundLine
-          found={found}
-          choice={
-            <input
-              id={`${listId}${id}`}
-              aria-label={found.name}
-              type="checkbox"
-              checked={isOn(id, atFirst)}
-              onChange={({ target }) => setPressed({ ...pressed, [id]: target.checked })}
-              className="mt-0.5 size-4 accent-primary"
-            />
-          }
-        />
-      </label>
-    </li>
-  );
-  const found = [...games.map(foundGame), ...songFolders.map(foundSongFolder)];
+  const items = itemsOf(detected);
+  const isOn = ({ found, isProposed }: Item) => pressed[found.directory] ?? isProposed;
+  const chosen = items.filter(isOn);
+  const hasFound = games.length + songFolders.length > 0;
   return (
-    <Gate title={found.length > 0 ? "Is this yours?" : "Where are your songs?"} isWide>
+    <Gate title={hasFound ? "Is this yours?" : "Where are your songs?"} isWide>
       <Problems problems={problems} />
-      {found.length > 0 ? (
+      {hasFound ? (
         <p className="text-muted-foreground">
           Grooverr found this, and changed nothing. Take away what it must not use. You can change all of it later.
         </p>
       ) : (
         <NothingFound others={others} dataDirectories={dataDirectories} />
       )}
-      {(found.length > 0 || fresh) && (
+      {items.length > 0 && (
         <ul aria-label="What to use" className="divide-y rounded-lg border">
-          {found.map((each) => lineOf(each.directory, each))}
-          {fresh &&
-            lineOf(
-              NEW,
-              {
-                name: "A new song folder",
-                about: "Empty, for your first packs",
-                directory: fresh.directory ?? "",
-                isReadOnly: false,
-                problems: [],
-              },
-              others.length === 0,
-            )}
+          {items.map((item) => {
+            const { directory, name } = item.found;
+            return (
+              <li key={directory}>
+                <label htmlFor={`${listId}${directory}`} className="block cursor-pointer">
+                  <FoundLine
+                    found={item.found}
+                    choice={
+                      <input
+                        id={`${listId}${directory}`}
+                        aria-label={name}
+                        type="checkbox"
+                        checked={isOn(item)}
+                        onChange={({ target }) => setPressed({ ...pressed, [directory]: target.checked })}
+                        className="mt-0.5 size-4 accent-primary"
+                      />
+                    }
+                  />
+                </label>
+              </li>
+            );
+          })}
         </ul>
       )}
       {games.length === 0 && (
@@ -91,17 +76,14 @@ export function FindStep({ detected, onUse, onLookAgain, isBusy, error }: FindSt
           DeadSync, ITGmania, StepMania 5 or Project OutFox.
         </p>
       )}
-      {found.some(({ isReadOnly }) => isReadOnly) && <ReadOnlyNote />}
+      {items.some(({ found }) => found.isReadOnly) && <ReadOnlyNote />}
       {error !== null && <ErrorNotice error={error} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={isBusy} onClick={onLookAgain}>
           Look again
         </Button>
-        {(found.length > 0 || fresh) && (
-          <Button
-            disabled={isBusy || chosen.games.length + chosen.songFolders.length === 0}
-            onClick={() => onUse(chosen)}
-          >
+        {items.length > 0 && (
+          <Button disabled={isBusy || chosen.length === 0} onClick={() => onUse(chosen.map(({ toAdd }) => toAdd))}>
             {isBusy ? "Reading…" : "Use this"}
           </Button>
         )}
@@ -110,15 +92,38 @@ export function FindStep({ detected, onUse, onLookAgain, isBusy, error }: FindSt
   );
 }
 
-/** The one that is not there yet has no directory to know it by. */
-const NEW = "new";
+/** One line of the list. `isProposed` is if it is chosen until somebody presses it. */
+type Item = { found: Found; isProposed: boolean; toAdd: ToAdd };
 
-/** A place for the first songs, if there are none and Grooverr can keep them: in the game, or else one of its own. */
-function newSongFolder({ games, songFolders, problems }: Detected): Chosen["songFolders"][number] | undefined {
-  if (songFolders.length > 0 || problems.length > 0) return undefined;
-  const game = games.find(({ type }) => type === Game_Type.DEADSYNC);
-  if (!game) return {};
-  return game.writable ? { directory: `${game.directory}/songs` } : undefined;
+function itemsOf({ games, songFolders, problems, others }: Detected): Item[] {
+  const items: Item[] = [
+    ...games.map((game) => {
+      const { type, directory, displayName } = game;
+      return { found: foundGame(game), isProposed: true, toAdd: { game: { type, directory, displayName } } };
+    }),
+    ...songFolders.map((songFolder) => {
+      const { directory, displayName } = songFolder;
+      return {
+        found: foundSongFolder(songFolder),
+        isProposed: true,
+        toAdd: { songFolder: { directory, displayName } },
+      };
+    }),
+  ];
+  const deadSync = games.find(({ type }) => type === Game_Type.DEADSYNC);
+  if (songFolders.length > 0 || problems.length > 0 || deadSync?.writable === false) return items;
+  // A place for the first songs: in the game, or else one that Grooverr makes.
+  const directory = deadSync ? `${deadSync.directory}/songs` : "";
+  const about = "Empty, for your first packs";
+  return [
+    ...items,
+    {
+      found: { name: "A new song folder", about, directory, isReadOnly: false, problems: [] },
+      // With something else there, it is perhaps the wrong folder.
+      isProposed: others.length === 0,
+      toAdd: { songFolder: directory ? { directory } : {} },
+    },
+  ];
 }
 
 /** What is there instead, so that the person knows which folder they gave it. */

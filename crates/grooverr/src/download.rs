@@ -196,41 +196,30 @@ impl DownloadService for App {
             .write(&caller, {
                 let path = path.clone();
                 move |tx, changes| {
-                    let found = tx
-                        .query_row(
-                            "SELECT id, display_name FROM download WHERE path = ?",
-                            [&path],
-                            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?)),
-                        )
-                        .optional()?;
-                    let Some((id, display_name)) = found else {
-                        return Err(error::not_found(&path));
-                    };
-                    let changed = tx.execute(
-                        "UPDATE download SET state = ?, problems = '[]', update_time = ?,
-                        downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
-                    WHERE id = ? AND state = ?",
-                        params![
-                            row::name(State::PENDING),
-                            time::now(),
-                            row::name(Type::Link),
-                            row::name(Type::Release),
-                            id,
-                            row::name(State::FAILED)
-                        ],
-                    )? > 0;
-                    if changed {
-                        changes.update(
-                            &path,
-                            display_name.as_deref().unwrap_or_default(),
-                            vec![
-                                "state".to_owned(),
-                                "problems".to_owned(),
-                                "downloaded_bytes".to_owned(),
-                            ],
-                        );
+                    let download = get(tx, &path)?;
+                    if download.state != Some(State::FAILED.into()) {
+                        return Ok((download, false));
                     }
-                    get(tx, &path).map(|download| (download, changed))
+                    let sql = "UPDATE download SET state = ?, problems = '[]', update_time = ?, destination = ?,
+                            downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
+                        WHERE path = ?";
+                    let values = params![
+                        row::name(State::PENDING),
+                        time::now(),
+                        // That from before can be gone.
+                        destination_for(tx, &download)?,
+                        row::name(Type::Link),
+                        row::name(Type::Release),
+                        path,
+                    ];
+                    tx.execute(sql, values)?;
+                    let fields = ["state", "problems", "downloaded_bytes"];
+                    changes.update(
+                        &path,
+                        download.display_name.as_deref().unwrap_or_default(),
+                        fields.map(str::to_owned).to_vec(),
+                    );
+                    Ok((get(tx, &path)?, true))
                 }
             })
             .await?;
@@ -356,9 +345,7 @@ fn destination_for(conn: &Connection, download: &Download) -> Result<String, Err
         return Ok(own);
     }
     let all = song_folder::directories(conn)?;
-    let (path, directory) = song_folder::default_of(all, "download.song_folder")?;
-    check_writable(&directory)?;
-    Ok(path)
+    Ok(song_folder::default_of(all, "download.song_folder")?.0)
 }
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {

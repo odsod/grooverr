@@ -199,7 +199,9 @@ async fn existing_library_ac17_ac20_a_folder_of_another_user_names_both_users() 
     assert_eq!(issues[0]["resource"], game["path"]);
     let message = issues[0]["problem"]["message"].as_str().unwrap();
     let own = rustix::process::getuid().as_raw();
-    assert!(message.contains(&format!("the user {own}")), "{message}");
+    // The user is the right one here, so another one would not help.
+    let right = format!("user {own} has no right to write there");
+    assert!(message.contains(&right), "{message}");
 }
 
 #[tokio::test]

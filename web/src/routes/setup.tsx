@@ -1,7 +1,7 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Navigate, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 
-import { isSignedOut, meQuery } from "@/api/client";
+import { meQuery } from "@/api/client";
 import { Gate } from "@/components/gate";
 import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
@@ -11,18 +11,13 @@ import { useDetected } from "@/settings/use-detected";
 import { useGameChanges, useGameName, useGameProfiles, useGames } from "@/settings/use-games";
 import { usePeopleChanges } from "@/settings/use-people";
 import { useSongFolderChanges, useSongFolders } from "@/settings/use-song-folders";
-import { type Chosen, FindStep } from "@/setup/find-step";
+import { FindStep, type ToAdd } from "@/setup/find-step";
 import { nextStep, stayNobody } from "@/setup/next-step";
 import { WhoStep } from "@/setup/who-step";
 
 export const Route = createFileRoute("/setup")({
   beforeLoad: async ({ context }) => {
-    try {
-      await loadState(context.queryClient);
-    } catch (error) {
-      if (isSignedOut(error)) throw redirect({ to: "/login", search: { next: "/setup" } });
-      throw error;
-    }
+    await loadState(context.queryClient, "/setup");
   },
   component: Setup,
 });
@@ -37,11 +32,11 @@ function Setup() {
   const { add: addSongFolder } = useSongFolderChanges();
   const use = useMutation({
     // One after the other, so that the first one in the list is the default.
-    mutationFn: async (chosen: Chosen) => {
-      for (const { type, directory, displayName } of chosen.games)
-        await addGame.mutateAsync({ type, directory, displayName });
-      for (const { directory, displayName } of chosen.songFolders)
-        await addSongFolder.mutateAsync({ ...(directory && { directory }), ...(displayName && { displayName }) });
+    mutationFn: async (chosen: ToAdd[]) => {
+      for (const { game, songFolder } of chosen) {
+        if (game) await addGame.mutateAsync(game);
+        if (songFolder) await addSongFolder.mutateAsync(songFolder);
+      }
     },
   });
   const step = nextStep({ me, games, songFolders, profiles });
@@ -52,7 +47,7 @@ function Setup() {
   return <Navigate to="/library" replace />;
 }
 
-type FindProps = { onUse: (chosen: Chosen) => void; isBusy: boolean; error: unknown };
+type FindProps = { onUse: (chosen: ToAdd[]) => void; isBusy: boolean; error: unknown };
 
 function Find(props: FindProps) {
   const { data, error, isFetching, refetch } = useDetected();

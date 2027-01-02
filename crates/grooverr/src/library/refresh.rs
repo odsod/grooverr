@@ -58,14 +58,12 @@ impl Root {
 struct Found {
     /// Why it cannot be read.
     failure: Option<Problem>,
-    /// What a person must correct, while it can be read.
+    /// What a person must correct, while it can be read. Also what cannot be in the index.
     warnings: Vec<Problem>,
     writable: bool,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
     /// Directories that are there but could not be read. The songs in them are not gone.
     unread: Vec<PathBuf>,
-    /// What cannot be in the index.
-    problems: Vec<Problem>,
 }
 
 /// A song to read.
@@ -201,10 +199,10 @@ fn begin(conn: &Connection, path: &str) -> Result<Option<(Root, bool, bool)>, Er
 /// Looks at the directory. If it cannot be read, or has no songs but had some, that is a problem and not a change.
 fn look(root: &Root, had_songs: bool, not_kept: Option<Problem>) -> Found {
     let directory = root.directory.as_path();
-    let writable = check_writable(directory);
+    let writable = check_writable(directory).is_ok();
     let failed = |problem: Problem| Found {
         failure: Some(problem),
-        writable: check_writable(directory).is_ok(),
+        writable,
         ..Found::default()
     };
     if let Err(error) = fs::read_dir(directory) {
@@ -219,32 +217,30 @@ fn look(root: &Root, had_songs: bool, not_kept: Option<Problem>) -> Found {
     if let Some(problem) = problems::nothing_left(directory, "songs", had_songs, now) {
         return failed(problem);
     }
-    Found {
-        writable: writable.is_ok(),
-        warnings: [
-            not_kept,
-            writable.err().and_then(NotWritable::fault),
-            misplaced::find(directory, &scanned),
-            space::problem(directory),
-        ]
-        .into_iter()
-        .flatten()
-        .collect(),
-        ..on_disk(root, scanned)
-    }
+    let fault = check_writable(directory).err().and_then(NotWritable::fault);
+    let of_directory = [
+        not_kept,
+        fault,
+        misplaced::find(directory, &scanned),
+        space::problem(directory),
+    ];
+    let mut found = on_disk(root, scanned);
+    found.writable = writable;
+    found.warnings.extend(of_directory.into_iter().flatten());
+    found
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.
 fn on_disk(root: &Root, scanned: Scan) -> Found {
     let directory = root.directory.as_path();
-    let mut problems = Vec::new();
+    let mut warnings = Vec::new();
     let mut unread = Vec::new();
     for refused in scanned.refused {
         let folder = refused.folder.display().to_string();
         if fs::read_dir(&refused.folder).is_err_and(|error| error.kind() != ErrorKind::NotFound) {
             unread.push(refused.folder);
         }
-        problems.push(problems::storage_failed(
+        warnings.push(problems::storage_failed(
             &folder,
             &format!("is not used by DeadSync: {}", refused.reason),
         ));
@@ -271,28 +267,28 @@ fn on_disk(root: &Root, scanned: Scan) -> Found {
         let id = id::from_name_and(&name, &format!("{}/{name}", root.path));
         let path = format!("packs/{id}");
         let Some(place) = relative_in(directory, &folder) else {
-            problems.push(problems::storage_failed(
+            warnings.push(problems::storage_failed(
                 &folder.display().to_string(),
                 NO_NAME,
             ));
             continue;
         };
         if let Some(other) = paths.insert(path.clone(), folder.clone()) {
-            problems.push(same_path(&folder, &other));
+            warnings.push(same_path(&folder, &other));
             continue;
         }
         let found = songs.into_iter().filter_map(|song| {
             let folder = song.folder.clone();
             let Some(found) = song_on_disk(directory, &song, &path, &name) else {
                 unread.push(folder.clone());
-                problems.push(problems::storage_failed(
+                warnings.push(problems::storage_failed(
                     &folder.display().to_string(),
                     NO_NAME,
                 ));
                 return None;
             };
             if let Some(other) = paths.insert(found.0.path.clone(), folder.clone()) {
-                problems.push(same_path(&folder, &other));
+                warnings.push(same_path(&folder, &other));
                 return None;
             }
             Some(found)
@@ -323,9 +319,9 @@ fn on_disk(root: &Root, scanned: Scan) -> Found {
         ));
     }
     Found {
+        warnings,
         packs,
         unread,
-        problems,
         ..Found::default()
     }
 }
@@ -391,9 +387,6 @@ fn compare(
     found: Found,
     scope: Option<&[String]>,
 ) -> Result<Compared, Error> {
-    if scope.is_none() {
-        problems::set(conn, &root.path, &found.problems)?;
-    }
     let mut old = HashMap::new();
     let mut sql = String::from(
         "SELECT song.path, simfile, simfile_size, simfile_time, song.folder_time, original

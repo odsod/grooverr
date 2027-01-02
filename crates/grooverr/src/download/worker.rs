@@ -428,27 +428,17 @@ async fn uploaded(directory: &Path, name: String) -> Result<PathBuf, Halt> {
     Err(failed(problems::storage_failed(&directory, what)))
 }
 
-/// The song folder that the download has. If that is gone, such as before another try, the first one that is not read-only.
 async fn destination_of(app: &App, claimed: &Claimed) -> Result<Destination, Halt> {
-    let (id, chosen) = (claimed.id, claimed.song_folder.clone());
-    let find = move |tx: &Transaction<'_>, _: &mut _| {
-        if let Some(path) = chosen {
-            let directory = song_folder::directory_of(tx, &path)?;
-            return Ok(Some((path, directory)));
-        }
-        let all = song_folder::directories(tx)?;
-        let Ok((path, directory)) = song_folder::default_of(all, "song_folder") else {
-            return Ok(None);
-        };
-        let sql = "UPDATE download SET destination = ? WHERE id = ?";
-        tx.execute(sql, params![path, id])?;
-        Ok(Some((path, directory)))
-    };
-    let found = app.db.write(&Caller::server(), find).await?;
-    let (song_folder, directory) = found.ok_or_else(|| {
-        let what = "There is no song folder that it can go to. Add one, and try again.";
+    // Only one that waited during an upgrade has none.
+    let song_folder = claimed.song_folder.clone().ok_or_else(|| {
+        let what = "It has no song folder that it can go to. Try again.";
         failed(problems::new(Reason::UNEXPECTED, what))
     })?;
+    let wanted = song_folder.clone();
+    let read = app
+        .db
+        .read(move |conn| song_folder::directory_of(conn, &wanted));
+    let directory = read.await?;
     check_writable(&directory).map_err(not_writable)?;
     Ok(Destination {
         song_folder,

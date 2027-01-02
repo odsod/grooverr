@@ -1,4 +1,3 @@
-import { isFieldSet } from "@bufbuild/protobuf";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { meQuery } from "@/api/client";
@@ -7,9 +6,8 @@ import type { Game } from "@/gen/api/grooverr/v1/game_pb";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
-import { type SongFolder, SongFolderSchema } from "@/gen/api/grooverr/v1/song_folder_pb";
 import { useGameProfiles, useGames } from "@/settings/use-games";
-import { useSongFolders } from "@/settings/use-song-folders";
+import { isReadOnly, useSongFolders } from "@/settings/use-song-folders";
 
 /** If this user can download, edit courses and order series, and change the lists of other players. */
 export function useIsEditor(): boolean {
@@ -21,10 +19,6 @@ export function useIsEditor(): boolean {
 export function useIsAdmin(): boolean {
   return useSuspenseQuery(meQuery).data.role === Role.ADMIN;
 }
-
-/** Until Grooverr has looked at it, nobody knows. */
-const isReadOnly = (songFolder: SongFolder) =>
-  isFieldSet(songFolder, SongFolderSchema.field.writable) && !songFolder.writable;
 
 /** If there is no song folder that takes downloads, for whatever role. */
 export function useTakesNoDownloads(): boolean {

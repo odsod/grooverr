@@ -58,12 +58,12 @@ message SongFolder {
     FAILED = 4;
   }
 
-  // For `FAILED`: why. In another state only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`, because then it can be read.
+  // What a person must correct. For `FAILED`, it says why. In another state the folder can be read, such as with `STORAGE_LOW`, or with `STORAGE_FAILED` for one folder in it.
   repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "song_folder.problems"
-    message: "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`"
-    expression: "this.state == 4 ? this.problems.size() > 0 : this.problems.all(problem, problem.reason in [14, 15, 16, 17])"
+    message: "`problems` says why if `state` is `FAILED`"
+    expression: "this.state != 4 || this.problems.size() > 0"
   };
   // The full path on the server, such as `/data/songs`. In a container, it is the path inside it. It must be one of the
   // `data_directories` of the Library or below one, and not inside another song folder, or around one. If CreateSongFolder leaves it out, it is the place for new

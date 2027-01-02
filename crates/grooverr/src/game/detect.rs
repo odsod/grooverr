@@ -10,40 +10,23 @@ use grooverr_proto::v1::{DetectGamesResponse, Game, game::Type};
 use super::{Folders, name_of, read_profile};
 use crate::server::{
     config::Config,
-    directory::{folders_in, others, problem_of, real},
+    directory::{MOST, folders_in, search},
 };
-
-/// How many levels below a data directory it looks.
-const LEVELS: usize = 2;
-/// The most that the answer can have.
-const MOST: usize = 100;
 
 /// Looks in each of the data directories, and two levels down.
 pub(super) fn detect(config: &Config, added: &[Game]) -> DetectGamesResponse {
     let added = added.iter().filter_map(|game| game.directory.as_ref());
-    let mut skipped = added
-        .map(|directory| real(Path::new(directory)))
-        .collect::<Vec<_>>();
-    skipped.push(real(&config.config_dir));
-    let mut found = Vec::new();
-    for data in &config.data_dirs {
-        look(data, 0, &skipped, &mut found);
-    }
-    let known = found.iter().map(|folders| real(&folders.directory));
-    let known = known.chain(skipped).collect::<Vec<_>>();
-    found.truncate(MOST);
+    let search = search(config, added.map(PathBuf::from), |directory, _, _| {
+        Some((directory.to_owned(), game_in(directory)?))
+    });
     let mut names = HashSet::new();
+    let found = search.found.iter().take(MOST);
     DetectGamesResponse {
-        problems: config
-            .data_dirs
-            .iter()
-            .filter_map(|data| problem_of(&config.mounts, data))
-            .collect(),
         games: found
-            .iter()
-            .map(|folders| propose(config, folders, &mut names))
+            .map(|(_, folders)| propose(config, folders, &mut names))
             .collect(),
-        other_directories: others(&config.data_dirs, &known, MOST),
+        problems: search.problems,
+        other_directories: search.other_directories,
         ..DetectGamesResponse::default()
     }
 }
@@ -63,20 +46,6 @@ pub(super) fn game_in(directory: &Path) -> Option<Folders> {
     let kinds = [Type::DEADSYNC, other].into_iter();
     let mut found = kinds.filter_map(|kind| Folders::find(kind, directory).ok());
     found.find(Folders::are_there)
-}
-
-fn look(directory: &Path, level: usize, skipped: &[PathBuf], found: &mut Vec<Folders>) {
-    let own = real(directory);
-    if skipped.iter().any(|skipped| own.starts_with(skipped)) {
-        return;
-    }
-    if let Some(folders) = game_in(directory) {
-        found.push(folders);
-    } else if level < LEVELS {
-        for folder in folders_in(directory) {
-            look(&folder, level + 1, skipped, found);
-        }
-    }
 }
 
 fn propose(config: &Config, folders: &Folders, names: &mut HashSet<String>) -> Game {

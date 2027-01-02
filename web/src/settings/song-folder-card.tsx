@@ -2,31 +2,28 @@ import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Link } from "@tanstack/react-router";
 import { FolderIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 import { counted } from "@/components/counted";
+import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { sizeText } from "@/discover/format";
 import { type SongFolder, SongFolderSchema } from "@/gen/api/grooverr/v1/song_folder_pb";
-import { type FolderActions, FolderCard } from "@/settings/folder-card";
+import { useIsAdmin } from "@/playlists/use-can-change";
+import { FolderCard } from "@/settings/folder-card";
 import { SongFolderForm } from "@/settings/song-folder-form";
-import { isBusy, useSongFolderChanges } from "@/settings/use-song-folders";
+import { isBusy, isReadOnly, useSongFolderChanges } from "@/settings/use-song-folders";
 
-type SongFolderCardProps = {
-  songFolder: SongFolder;
-  onRefresh: () => void;
-  /** Not set for who cannot change it. */
-  actions: FolderActions | undefined;
-};
+type SongFolderCardProps = { songFolder: SongFolder; isFirst: boolean };
 
 /** A directory with packs: how much is in it, and what a person must correct. */
-export function SongFolderCard({ songFolder, onRefresh, actions }: SongFolderCardProps) {
-  const { displayName, directory, packCount, songCount, pendingSongCount } = songFolder;
-  const { refreshTime, freeBytes, sizeBytes, writable, problems } = songFolder;
+export function SongFolderCard({ songFolder, isFirst }: SongFolderCardProps) {
+  const { path, position, displayName, directory, packCount, songCount, pendingSongCount } = songFolder;
+  const { refreshTime, freeBytes, sizeBytes, problems } = songFolder;
   const busy = isBusy(songFolder);
   const { field } = SongFolderSchema;
-  const [isEditing, setIsEditing] = useState(false);
+  const isAdmin = useIsAdmin();
+  const { refresh, save, remove } = useSongFolderChanges();
   const facts = [
     counted(packCount, "pack"),
     counted(songCount, "song"),
@@ -41,8 +38,7 @@ export function SongFolderCard({ songFolder, onRefresh, actions }: SongFolderCar
       </Link>
     ),
     isFieldSet(songFolder, field.freeBytes) && `${sizeText(freeBytes)} free`,
-    // Not known before it was read once.
-    refreshTime && !writable && "Read-only",
+    isReadOnly(songFolder) && "Read-only",
   ].filter(Boolean);
   return (
     <FolderCard
@@ -56,8 +52,17 @@ export function SongFolderCard({ songFolder, onRefresh, actions }: SongFolderCar
         </Fragment>
       ))}
       problems={problems}
-      actions={actions}
-      onEdit={() => setIsEditing(true)}
+      actions={
+        isAdmin
+          ? {
+              onMoveUp: isFirst ? undefined : () => save.mutate({ path, position: position - 1 }),
+              onRemove: () => remove.mutate(path),
+              renderForm: (onDone) => <EditSongFolder songFolder={songFolder} onDone={onDone} />,
+              isBusy: save.isPending || remove.isPending,
+              error: save.error ?? remove.error,
+            }
+          : undefined
+      }
       question="Its packs are then not in the library any more."
       button={
         <Button
@@ -66,12 +71,13 @@ export function SongFolderCard({ songFolder, onRefresh, actions }: SongFolderCar
           aria-label="Look for changes"
           title="Look for changes"
           disabled={busy}
-          onClick={onRefresh}
+          onClick={() => refresh.mutate(path)}
         >
           <RefreshCwIcon />
         </Button>
       }
     >
+      {refresh.error && <ErrorNotice error={refresh.error} />}
       {busy && (
         <output className="flex items-center gap-2 text-primary tabular-nums">
           <LoaderCircleIcon className="size-4 animate-spin" />
@@ -83,11 +89,6 @@ export function SongFolderCard({ songFolder, onRefresh, actions }: SongFolderCar
           Last read {timestampDate(refreshTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}
         </p>
       )}
-      <Dialog open={isEditing} onOpenChange={setIsEditing}>
-        <DialogContent title={`Edit ${displayName}`}>
-          <EditSongFolder songFolder={songFolder} onDone={() => setIsEditing(false)} />
-        </DialogContent>
-      </Dialog>
     </FolderCard>
   );
 }

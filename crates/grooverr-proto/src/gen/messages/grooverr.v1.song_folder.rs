@@ -64,7 +64,7 @@ pub struct SongFolder {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub state: ::core::option::Option<::buffa::EnumValue<song_folder::State>>,
-    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`, because then it can be read.
+    /// What a person must correct. For `FAILED`, it says why. In another state the folder can be read, such as with `STORAGE_LOW`, or with `STORAGE_FAILED` for one folder in it.
     ///
     /// Field 6: `problems`
     #[serde(

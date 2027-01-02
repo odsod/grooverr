@@ -1,10 +1,10 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect, retainSearchParams, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Outlet, retainSearchParams, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
+import { meQuery, onSessionEnd } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { PlaceBar } from "@/components/places";
 import { ShortcutList } from "@/components/shortcut-list";
@@ -34,12 +34,7 @@ export const Route = createFileRoute("/_app")({
   // Both go along from page to page.
   search: { middlewares: [retainSearchParams(["player", "style"])] },
   beforeLoad: async ({ context, location }) => {
-    try {
-      await loadState(context.queryClient);
-    } catch (error) {
-      if (isSignedOut(error)) throw redirect({ to: "/login", search: { next: location.href } });
-      throw error;
-    }
+    await loadState(context.queryClient, location.href);
   },
   component: App,
 });

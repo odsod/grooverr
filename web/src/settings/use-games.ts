@@ -58,7 +58,7 @@ export type GameValues = Pick<
   Game,
   "directory" | "displayName" | "gameCoursesDirectories" | "playsEnabled" | "position" | "timeZone"
 >;
-type NewGame = Pick<Game, "type" | "directory"> & Partial<Pick<Game, "displayName">>;
+export type NewGame = Pick<Game, "type" | "directory"> & Partial<Pick<Game, "displayName">>;
 type GameChange = { path: string; game: Partial<GameValues>; updateMask?: { paths: string[] } };
 
 export function useGameChanges() {

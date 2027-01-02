@@ -88,10 +88,7 @@ pub const SONG: &[Function] = &[
     path(
         "in_playlist",
         "playlist",
-        "song.copies IN (SELECT listed.copies FROM playlist
-            JOIN playlist_entry entry ON entry.playlist = playlist.id
-            JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
-                AND listed.pack IN (SELECT id FROM pack WHERE is_first)
+        "song.copies IN (SELECT listed.copies FROM playlist JOIN playlist_song listed ON listed.playlist = playlist.id
             WHERE playlist.path GLOB ?)",
     ),
     path(
@@ -99,18 +96,14 @@ pub const SONG: &[Function] = &[
         "player",
         "song.copies IN (SELECT listed.copies FROM player JOIN game_profile ON game_profile.player = player.id
             JOIN playlist ON playlist.profile = game_profile.id
-            JOIN playlist_entry entry ON entry.playlist = playlist.id
-            JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
-                AND listed.pack IN (SELECT id FROM pack WHERE is_first)
+            JOIN playlist_song listed ON listed.playlist = playlist.id
             WHERE player.path GLOB ?)",
     ),
     // Not its copies: to play the course, the game needs this one. An entry can also name no pack.
     path(
         "in_course",
         "course",
-        "song.id IN (SELECT listed.id FROM course JOIN course_entry entry ON entry.course = course.id
-            JOIN song listed ON entry.song_folder = listed.folder_name
-                AND (entry.pack_folder IS NULL OR entry.pack_folder = listed.pack_folder) AND listed.pack IN (SELECT id FROM pack WHERE is_first)
+        "song.id IN (SELECT listed.song FROM course JOIN course_song listed ON listed.course = course.id
             WHERE course.path GLOB ?)",
     ),
     path(
@@ -165,28 +158,22 @@ pub const CHART: &[Function] = &[
     path(
         "in_playlist",
         "playlist",
-        "chart.id IN (SELECT steps.chart FROM playlist JOIN playlist_entry entry ON entry.playlist = playlist.id
-            JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
-                AND song.pack IN (SELECT id FROM pack WHERE is_first)
-            JOIN steps ON steps.song = song.id WHERE playlist.path GLOB ?)",
+        "chart.id IN (SELECT steps.chart FROM playlist JOIN playlist_song listed ON listed.playlist = playlist.id
+            JOIN steps ON steps.song = listed.song WHERE playlist.path GLOB ?)",
     ),
     path(
         "in_playlist_of",
         "player",
         "chart.id IN (SELECT steps.chart FROM player JOIN game_profile ON game_profile.player = player.id
             JOIN playlist ON playlist.profile = game_profile.id
-            JOIN playlist_entry entry ON entry.playlist = playlist.id
-            JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
-                AND song.pack IN (SELECT id FROM pack WHERE is_first)
-            JOIN steps ON steps.song = song.id WHERE player.path GLOB ?)",
+            JOIN playlist_song listed ON listed.playlist = playlist.id
+            JOIN steps ON steps.song = listed.song WHERE player.path GLOB ?)",
     ),
     path(
         "in_course",
         "course",
-        "chart.id IN (SELECT steps.chart FROM course JOIN course_entry entry ON entry.course = course.id
-            JOIN song ON entry.song_folder = song.folder_name
-                AND (entry.pack_folder IS NULL OR entry.pack_folder = song.pack_folder) AND song.pack IN (SELECT id FROM pack WHERE is_first)
-            JOIN steps ON steps.song = song.id WHERE course.path GLOB ?)",
+        "chart.id IN (SELECT steps.chart FROM course JOIN course_song listed ON listed.course = course.id
+            JOIN steps ON steps.song = listed.song WHERE course.path GLOB ?)",
     ),
 ];
 
@@ -320,8 +307,6 @@ pub const PLAYED_BY_SONG: Function = Function {
 pub const PLAYLIST: &[Function] = &[path(
     "has_song",
     "song",
-    "playlist.id IN (SELECT entry.playlist FROM song asked JOIN song listed ON listed.copies = asked.copies
-        JOIN playlist_entry entry ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
-            AND listed.pack IN (SELECT id FROM pack WHERE is_first)
+    "playlist.id IN (SELECT listed.playlist FROM song asked JOIN playlist_song listed ON listed.copies = asked.copies
         WHERE asked.path GLOB ?)",
 )];

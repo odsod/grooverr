@@ -32,8 +32,8 @@ import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 export const Route = createFileRoute("/_app/library")({
   validateSearch: readLibrarySearch,
   // Only the start page leads there, so that all other pages stay open.
-  beforeLoad: async ({ context }) => {
-    if (nextStep(await loadState(context.queryClient))) throw redirect({ to: "/setup" });
+  beforeLoad: async ({ context, location }) => {
+    if (nextStep(await loadState(context.queryClient, location.href))) throw redirect({ to: "/setup" });
   },
   component: Library,
 });

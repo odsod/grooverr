@@ -8,7 +8,7 @@ use std::{
 use grooverr_proto::v1::Problem;
 
 use crate::server::{
-    config::GAMES_IN_HOME,
+    config::{Config, GAMES_IN_HOME},
     error::{self, Error},
     files::{NotWritable, check_writable},
     mounts::Mounts,
@@ -75,9 +75,64 @@ pub fn make(directory: &Path) -> Result<(), Error> {
     fs::create_dir_all(directory).map_err(|cause| error::storage_failed(directory, &cause))
 }
 
+/// How many levels below a data directory a search looks.
+pub const LEVELS: usize = 2;
+/// The most that the answer of a search can have of each.
+pub const MOST: usize = 100;
+
+/// What is in the data directories.
+#[derive(Debug)]
+pub struct Search<T> {
+    /// What was looked for, with the directory that it is in.
+    pub found: Vec<(PathBuf, T)>,
+    /// What is wrong with the data directories.
+    pub problems: Vec<Problem>,
+    /// The folders that have nothing to do with what was found, or was added before.
+    pub other_directories: Vec<String>,
+}
+
+/// Looks in each of the data directories and some levels down, but not in what was `added` or in the folder of our own database.
+///
+/// `find` looks at one directory, with its level, and if something that was added is in it. What it finds ends the search there.
+pub fn search<T>(
+    config: &Config,
+    added: impl Iterator<Item = PathBuf>,
+    find: impl Fn(&Path, usize, bool) -> Option<(PathBuf, T)>,
+) -> Search<T> {
+    let mut known = added
+        .chain([config.config_dir.clone()])
+        .map(|directory| real(&directory))
+        .collect::<Vec<_>>();
+    let mut found = Vec::new();
+    let mut level = config.data_dirs.clone();
+    for depth in 0..=LEVELS {
+        let mut next = Vec::new();
+        for directory in level {
+            let own = real(&directory);
+            if known.iter().any(|known| own.starts_with(known)) {
+                continue;
+            }
+            let is_above = known.iter().any(|known| known.starts_with(&own));
+            match find(&directory, depth, is_above) {
+                Some(one) => found.push(one),
+                None => next.extend(folders_in(&directory)),
+            }
+        }
+        level = next;
+    }
+    known.extend(found.iter().map(|(directory, _)| real(directory)));
+    let problems = config.data_dirs.iter();
+    Search {
+        problems: problems
+            .filter_map(|data| problem_of(&config.mounts, data))
+            .collect(),
+        other_directories: others(&config.data_dirs, &known),
+        found,
+    }
+}
+
 /// What is wrong with one of the directories that Grooverr was given.
-#[must_use]
-pub fn problem_of(mounts: &Mounts, data: &Path) -> Option<Problem> {
+fn problem_of(mounts: &Mounts, data: &Path) -> Option<Problem> {
     if let Some(problem) = mounts.problem_above(data) {
         return Some(problem);
     }
@@ -108,15 +163,14 @@ pub fn real(directory: &Path) -> PathBuf {
 }
 
 /// The folders in the data directories that have nothing to do with what is `known`.
-#[must_use]
-pub fn others(data_dirs: &[PathBuf], known: &[PathBuf], most: usize) -> Vec<String> {
+fn others(data_dirs: &[PathBuf], known: &[PathBuf]) -> Vec<String> {
     let all = data_dirs.iter().flat_map(|data| folders_in(data));
     let others = all.filter(|other| {
         let other = real(other);
         !known.iter().any(|known| overlap(known, &other))
     });
     others
-        .take(most)
+        .take(MOST)
         .map(|other| other.display().to_string())
         .collect()
 }

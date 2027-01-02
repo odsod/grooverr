@@ -472,36 +472,19 @@ impl ::protovalidate_buffa::Validate for SongFolder {
             }
         }
         {
-            if !((if ((self
+            if !((((self
                 .state
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                == (4i64 as i64))
+                != (4i64 as i64))
+                || ((((&self.problems)).len() as i64) > (0i64 as i64))))
             {
-                ((((&self.problems)).len() as i64) > (0i64 as i64))
-            } else {
-                ((((&self.problems)).iter())
-                    .all(|__cel_iter_problem| {
-                        ([(14i64 as i64), (15i64 as i64), (16i64 as i64), (17i64 as i64)]
-                            .as_slice())
-                            .iter()
-                            .any(|__x| {
-                                (*__x)
-                                    == (((*__cel_iter_problem)
-                                        .reason
-                                        .map_or(
-                                            0i64,
-                                            ::protovalidate_buffa::cel::CelScalar::cel_int,
-                                        )))
-                            })
-                    }))
-            })) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("song_folder.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`",
+                            "`problems` says why if `state` is `FAILED`",
                         ),
                         for_key: false,
                     });
@@ -983,36 +966,19 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongFolderView<'_> {
             }
         }
         {
-            if !((if ((self
+            if !((((self
                 .state
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                == (4i64 as i64))
+                != (4i64 as i64))
+                || ((((&self.problems)).len() as i64) > (0i64 as i64))))
             {
-                ((((&self.problems)).len() as i64) > (0i64 as i64))
-            } else {
-                ((((&self.problems)).iter())
-                    .all(|__cel_iter_problem| {
-                        ([(14i64 as i64), (15i64 as i64), (16i64 as i64), (17i64 as i64)]
-                            .as_slice())
-                            .iter()
-                            .any(|__x| {
-                                (*__x)
-                                    == (((*__cel_iter_problem)
-                                        .reason
-                                        .map_or(
-                                            0i64,
-                                            ::protovalidate_buffa::cel::CelScalar::cel_int,
-                                        )))
-                            })
-                    }))
-            })) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("song_folder.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`",
+                            "`problems` says why if `state` is `FAILED`",
                         ),
                         for_key: false,
                     });
