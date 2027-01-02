@@ -30,7 +30,8 @@ pub struct LibraryView<'a> {
     ///
     /// Field 2: `state`
     pub state: ::core::option::Option<::buffa::EnumValue<super::super::library::State>>,
-    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
+    /// For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
+    /// packs, and `STORAGE_LOW` if its disk is almost full.
     ///
     /// Field 3: `problems`
     pub problems: ::buffa::RepeatedView<
@@ -68,6 +69,10 @@ pub struct LibraryView<'a> {
     ///
     /// Field 10: `free_bytes`
     pub free_bytes: ::core::option::Option<i64>,
+    /// How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
+    ///
+    /// Field 13: `size_bytes`
+    pub size_bytes: ::core::option::Option<i64>,
     /// Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
     /// hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
     /// always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
@@ -206,6 +211,13 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                 )?;
                 view.free_bytes = Some(::buffa::types::decode_int64(&mut cur)?);
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.size_bytes = Some(::buffa::types::decode_int64(&mut cur)?);
+            }
             12u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -286,6 +298,7 @@ impl<'a> ::buffa::MessageView<'a> for LibraryView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             free_bytes: self.free_bytes,
+            size_bytes: self.size_bytes,
             sync_measurement_enabled: self.sync_measurement_enabled,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
@@ -349,6 +362,9 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         if self.sync_measurement_enabled.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
+        if let Some(v) = self.size_bytes {
+            size += 1u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -411,6 +427,9 @@ impl<'a> ::buffa::ViewEncode<'a> for LibraryView<'a> {
         if let Some(v) = self.sync_measurement_enabled {
             ::buffa::types::put_bool_field(12u32, v, buf);
         }
+        if let Some(v) = self.size_bytes {
+            ::buffa::types::put_int64_field(13u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -472,6 +491,9 @@ impl<'__a> ::serde::Serialize for LibraryView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.free_bytes {
             __map.serialize_entry("freeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.size_bytes {
+            __map.serialize_entry("sizeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         if let ::core::option::Option::Some(__v) = self.sync_measurement_enabled {
             __map.serialize_entry("syncMeasurementEnabled", &__v)?;
@@ -592,7 +614,8 @@ impl LibraryOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::library::State>> {
         self.0.reborrow().state
     }
-    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
+    /// For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
+    /// packs, and `STORAGE_LOW` if its disk is almost full.
     ///
     /// Field 3: `problems`
     #[must_use]
@@ -654,6 +677,13 @@ impl LibraryOwnedView {
     #[must_use]
     pub fn free_bytes(&self) -> ::core::option::Option<i64> {
         self.0.reborrow().free_bytes
+    }
+    /// How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
+    ///
+    /// Field 13: `size_bytes`
+    #[must_use]
+    pub fn size_bytes(&self) -> ::core::option::Option<i64> {
+        self.0.reborrow().size_bytes
     }
     /// Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
     /// hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer

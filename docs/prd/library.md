@@ -133,7 +133,10 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 
 ### Files that go and come
 
-- Delete a song or a pack → its files are gone, after a clear question that says how many of its songs are on a playlist or in a course. It needs the
+- Open Settings → the library says how much space its packs take, and how much is free. A press on the first number shows the largest packs.
+- The column "Size" says how much space all files of a pack take, also the originals that Grooverr keeps. In the tab "Packs", a press on a heading sorts the packs by it. They then
+  have no series between them.
+- Delete a song or a pack → its files are gone, after a clear question that says how many of its songs are on a playlist or in a course, and for a pack how much space it frees. It needs the
   Admin role. Scores and hearts stay, and the lists keep their lines, so all is there again if it comes back.
 - Make, change or delete a course → the game shows it after the sync and its next start.
 
@@ -143,6 +146,8 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - The game can read no song of a pack → the pack is listed, and each song says why. If the pack itself cannot be read, the health issues name it.
 - Something on the server needs a person, such as a disk that is gone or a site that has changed → an Admin sees a sign with a red dot in the top bar of each
   page. A press says what is wrong, what to do, and the way there. It goes when the cause is corrected.
+- The disk of the packs has less than 10 GB free, and less than 10% of its size → an Admin sees it in the health issues, with the way to the largest packs. All else goes on. It goes
+  when there is room again. Grooverr looks when it reads the library: after a change, and once a day.
 - A song cannot be measured, such as one without music → it says why, and the others are measured. It can still get another offset.
 - The songs of a pack are fixed, but its `Pack.ini` cannot be written → the page says that the songs are fixed and the pack is not, and offers to try again. Until then, ITGmania plays
   them 9 ms late.
@@ -273,6 +278,10 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 65. **AC-65** An Editor gives a pack another name, series and year on the page → it shows them and says "Corrected". If it cannot be written, the page says why. Empty fields
     take them away. _Check: page flow._
 66. **AC-66** A pack was corrected on the page, and is restored there → it has its first name, series and year again. _Check: page flow._
+67. **AC-67** A pack says how much space all its files take, also those that the game does not use and its originals. The library has the sum, and a list can be filtered and sorted
+    by it. _Check: system test, page flow._
+68. **AC-68** A press on the size of the library shows the largest pack first, and the question before a delete says how much it frees. _Check: page flow._
+69. **AC-69** A disk of 8 GB gives a health issue below 0.8 GB free, and one of 22 TB below 10 GB. The issue leads to the largest packs. _Check: unit test, page flow._
 
 ## Boundaries
 

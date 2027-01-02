@@ -50,12 +50,13 @@ message Library {
     FAILED = 4;
   }
 
-  // For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
+  // For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
+  // packs, and `STORAGE_LOW` if its disk is almost full.
   repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "library.problems"
-    message: "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`"
-    expression: "this.state == 4 ? this.problems.size() > 0 : this.problems.all(problem, problem.reason == 14)"
+    message: "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY` and `STORAGE_LOW`"
+    expression: "this.state == 4 ? this.problems.size() > 0 : this.problems.all(problem, problem.reason in [14, 15])"
   };
   // The full path on the server, such as `/data/packs`. In a container, it is the path inside it.
   string directory = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -81,6 +82,11 @@ message Library {
   google.protobuf.Timestamp refresh_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The free space on its disk. Not set if it cannot be read.
   int64 free_bytes = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
+  // How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
+  int64 size_bytes = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];

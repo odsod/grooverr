@@ -219,6 +219,18 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub play_count: ::core::option::Option<i32>,
+    /// How much space all files in its folder take, also those that the game does not use and the originals that Grooverr keeps. This is
+    /// about what DeletePack frees. Not set if it cannot be read. With `validate_only`,
+    /// it is the size before the change.
+    ///
+    /// Field 26: `size_bytes`
+    #[serde(
+        rename = "sizeBytes",
+        alias = "size_bytes",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub size_bytes: ::core::option::Option<i64>,
     /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
     /// are empty. Only a list and the answer of a batch can be `BASIC`.
     ///
@@ -279,6 +291,7 @@ impl ::core::fmt::Debug for Pack {
             .field("event", &self.event)
             .field("tags", &self.tags)
             .field("play_count", &self.play_count)
+            .field("size_bytes", &self.size_bytes)
             .field("view", &self.view)
             .field("steps_type_counts", &self.steps_type_counts)
             .field("levels", &self.levels)
@@ -453,6 +466,13 @@ impl Pack {
     ///Sets [`Self::play_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_play_count(mut self, value: i32) -> Self {
         self.play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::size_bytes`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_size_bytes(mut self, value: i64) -> Self {
+        self.size_bytes = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -640,6 +660,9 @@ impl ::buffa::Message for Pack {
         if let Some(v) = self.play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(v) = self.size_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -749,6 +772,9 @@ impl ::buffa::Message for Pack {
         }
         if let Some(v) = self.play_count {
             ::buffa::types::put_int32_field(25u32, v, buf);
+        }
+        if let Some(v) = self.size_bytes {
+            ::buffa::types::put_int64_field(26u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1033,6 +1059,15 @@ impl ::buffa::Message for Pack {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            26u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.size_bytes = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1066,6 +1101,7 @@ impl ::buffa::Message for Pack {
         self.levels.clear();
         self.view = ::core::option::Option::None;
         self.play_count = ::core::option::Option::None;
+        self.size_bytes = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

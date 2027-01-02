@@ -98,7 +98,7 @@ message ListPacksRequest {
   //   accents do not count.
   // - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
   //   count.
-  // - Numbers: `year`, `song_count`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Numbers: `year`, `song_count`, `play_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
   // - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
@@ -120,15 +120,16 @@ message ListPacksRequest {
   //   `steps_type_counts.exists(c, c.steps_type == "DANCE_SINGLE") && create_time >= timestamp("2026-12-01T00:00:00Z")`
   // - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`
   // - Packs that Grooverr corrected: `corrected`
+  // - Packs of more than 1 GB: `size_bytes > 1000000000`.
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
-  // `display_name` there. By `display_name` if not set.
+  // `display_name` there. `-size_bytes` has the largest first. By `display_name` if not set.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `sort_title`, `year`, `song_count`, `create_time`, `play_count`"
-      expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time|play_count)(, *-?(display_name|sort_title|year|song_count|create_time|play_count))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `sort_title`, `year`, `song_count`, `create_time`, `play_count`, `size_bytes`"
+      expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time|play_count|size_bytes)(, *-?(display_name|sort_title|year|song_count|create_time|play_count|size_bytes))*)?$')"
     }
   ];
   // How much of each pack to return. `BASIC` if not set.

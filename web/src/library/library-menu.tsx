@@ -1,3 +1,4 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -11,7 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
+import { sizeText } from "@/discover/format";
+import { type Pack, PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { EditPack } from "@/library/edit-pack";
 import { type InLibrary, useDelete, useListed } from "@/library/use-delete";
@@ -89,8 +91,10 @@ function Question({ of, onClose, onDeleted }: LibraryMenuProps & { onClose: () =
   );
 }
 
-function packText({ songCount }: Pack): string {
-  return `The pack with ${counted(songCount, "song")} and all files in its folder go away, also in the game, and cannot come back. The scores stay.`;
+function packText(pack: Pack): string {
+  const { songCount, sizeBytes } = pack;
+  const freed = isFieldSet(pack, PackSchema.field.sizeBytes) ? ` This frees ${sizeText(sizeBytes)}.` : "";
+  return `The pack with ${counted(songCount, "song")} and all files in its folder go away, also in the game, and cannot come back. The scores stay.${freed}`;
 }
 
 function songText({ copySongs }: Song): string {

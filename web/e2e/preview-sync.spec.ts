@@ -60,13 +60,14 @@ const simfile = (music: string, measures: number) =>
     }`,
   );
 
-/** Calls `look` before each call of a method of the browser. */
-function spyOn(owner: object, name: string, look: (self: unknown, given: unknown[]) => void) {
+/** Calls `look` before each call of a method of the browser. The call waits if `look` gives something to wait for. */
+function spyOn(owner: object, name: string, look: (self: unknown, given: unknown[]) => void | Promise<unknown>) {
   const method: unknown = Reflect.get(owner, name);
   if (typeof method !== "function") throw new Error(`the browser has no ${name}`);
   const apply = (target: typeof method, self: unknown, given: unknown[]): unknown => {
-    look(self, given);
-    return Reflect.apply(target, self, given);
+    const ready = look(self, given);
+    const call = (): unknown => Reflect.apply(target, self, given);
+    return ready ? ready.then(call) : call();
   };
   Reflect.set(owner, name, new Proxy(method, { apply }));
 }
@@ -99,14 +100,20 @@ function watch() {
     ear.port.start();
     return ear;
   };
+  // The browser moves the sound to another thread for the first worklet, and its clock then stands still for about 10 ms.
+  // So the page gets its music only when somebody listens, and not in the middle of the first pictures.
+  spy(BaseAudioContext.prototype, "decodeAudioData", (to) => {
+    if (!(to instanceof BaseAudioContext)) return undefined;
+    const ear = ears.get(to) ?? listen(to);
+    ears.set(to, ear);
+    return ear;
+  });
   spy(AudioBufferSourceNode.prototype, "start", (source, [when, offset]) => {
     if (!(source instanceof AudioBufferSourceNode)) return;
     context = source.context;
-    const ear = ears.get(context) ?? listen(context);
-    ears.set(context, ear);
     // Only the claps have this rate.
     const kind = source.buffer?.sampleRate === 24_000 ? "claps" : "music";
-    void ear.then((node) => source.connect(node, 0, kind === "music" ? 0 : 1));
+    void ears.get(context)?.then((node) => source.connect(node, 0, kind === "music" ? 0 : 1));
     const wait = Number(when) - context.currentTime + (performance.now() - seen.pressed) / 1000;
     seen.starts.push({ kind, when: Number(when), offset: Number(offset), wait });
   });
@@ -239,7 +246,8 @@ test("AC-10: the delay of a device moves the arrows, and not the claps", async (
   await bar.getByRole("slider", { name: "Place in the song" }).fill("9");
   const lowest = () => page.evaluate(() => window.seen.lowest);
   await expect.poll(async () => (await lowest()).size).toBeGreaterThan(0);
-  await page.waitForTimeout(100);
+  // The first of these pictures can still have the old place.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const before = await lowest();
   const starts = await page.evaluate(() => window.seen.starts.length);
   const arrows = page.getByRole("region", { name: "Arrows" });

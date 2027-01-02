@@ -124,7 +124,10 @@ pub fn health_issue_id(resource: Option<&str>, problem: &Problem) -> String {
         Reason::INVALID_FILE | Reason::CONFLICT_COPY => {
             key.push_str(problem.file.as_deref().unwrap_or_default());
         }
-        Reason::STORAGE_FAILED | Reason::SONGS_IGNORED | Reason::WRONG_DIRECTORY => {
+        Reason::STORAGE_FAILED
+        | Reason::SONGS_IGNORED
+        | Reason::WRONG_DIRECTORY
+        | Reason::STORAGE_LOW => {
             key.push_str(problem.directory.as_deref().unwrap_or_default());
         }
         Reason::UNEXPECTED => key.push_str(problem.message.as_deref().unwrap_or_default()),

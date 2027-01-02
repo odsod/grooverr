@@ -12,6 +12,7 @@ import { playCount } from "@/components/table/play-count";
 import { TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import { WeeklyLine } from "@/components/weekly-line";
+import { sizeText } from "@/discover/format";
 import type { DiscoverSearch } from "@/discover/search";
 import type { LevelCount } from "@/gen/api/grooverr/v1/level_count_pb";
 import type { LevelRange } from "@/songs/levels";
@@ -63,6 +64,8 @@ export type PackFacts = {
   playCount?: number;
   /** Only of a pack of the library: when it came. */
   createTime?: Timestamp | undefined;
+  /** Only of a pack of the library: how much space its files take, if that is known. */
+  sizeBytes?: bigint | undefined;
 };
 
 /** One pack in a list. */
@@ -89,6 +92,7 @@ const PICTURE_COLUMN = helper.accessor(({ picture }) => picture ?? "", {
   id: "banner_url",
   header: "",
   enableHiding: false,
+  enableSorting: false,
   meta: { width: 5.75 },
   cell: ({ row }) => <Picture url={row.original.picture ?? ""} name={row.original.facts.name} />,
 });
@@ -102,13 +106,27 @@ const SONGS = helper.accessor(({ facts }) => songsText(facts), {
 const LEVELS = helper.accessor(({ facts }) => levelsText(facts.levels), {
   id: "levels",
   header: "Levels",
+  enableSorting: false,
   meta: { width: 10, words: ({ facts }) => levelsText(facts.levels) },
   cell: ({ row }) => <LevelBars levels={row.original.facts.levels} {...row.original.levels} />,
+});
+
+const SIZE = helper.accessor(({ facts }) => sizeOf(facts), {
+  id: "size_bytes",
+  header: "Size",
+  meta: {
+    width: 4.5,
+    align: "right",
+    title: "How much space all files in its folder take",
+    words: ({ facts }) => sizeOf(facts),
+  },
 });
 
 const YEAR = helper.accessor(({ facts }) => String(facts.year ?? ""), {
   id: "publish_time",
   header: "Year",
+  // It is that of the sites, or else of the pack, and no list has this order.
+  enableSorting: false,
   meta: { width: 2.5, align: "right", words: ({ facts }) => String(facts.year ?? "") },
 });
 
@@ -124,6 +142,7 @@ const numberColumn = (number: PackNumber) => {
   return helper.accessor(textOf, {
     id,
     header: heading,
+    enableSorting: false,
     meta: { width: 7, words: textOf, ...(!USUAL.includes(number) && { isExtra: true }) },
     cell: ({ row }) => <NumberOfSite number={number} of={row.original.facts.numbers} />,
   });
@@ -138,6 +157,7 @@ const COLUMNS = helper.columns([
   numberColumn("plays"),
   numberColumn("players"),
   YEAR,
+  SIZE,
   numberColumn("popularity"),
   numberColumn("etternaPlays"),
   added(({ facts }: PackLine) => facts.createTime),
@@ -149,10 +169,12 @@ type PackTableOptions = {
   missing: string[];
   /** The `order_by` of the list. */
   orderBy?: string | undefined;
+  /** Not set if the headings do not sort. */
+  onOrderBy?: ((orderBy: string) => void) | undefined;
 };
 
 /** The table of packs, the same in Library and in all of Discover. */
-export function usePackTable({ lines, missing, orderBy }: PackTableOptions) {
+export function usePackTable({ lines, missing, orderBy, onOrderBy }: PackTableOptions) {
   return useColumns({
     kind: "packs",
     columns: COLUMNS,
@@ -161,6 +183,7 @@ export function usePackTable({ lines, missing, orderBy }: PackTableOptions) {
     getRowId: ({ path }) => path,
     actions: 8,
     orderBy,
+    onOrderBy,
   });
 }
 
@@ -219,6 +242,10 @@ function PackMarks({ facts: { event, tags, stepArtists } }: { facts: PackFacts }
       )}
     </>
   );
+}
+
+function sizeOf({ sizeBytes }: PackFacts): string {
+  return sizeBytes === undefined ? "" : sizeText(sizeBytes);
 }
 
 function rounded(value: number): string {

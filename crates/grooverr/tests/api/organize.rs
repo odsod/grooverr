@@ -40,9 +40,12 @@ fn requests() -> Json {
     ])
 }
 
-fn without_time(mut answer: Json) -> Json {
+/// Without what is only known after the files are written.
+fn without_time_and_size(mut answer: Json) -> Json {
     for pack in answer["results"].as_array_mut().unwrap() {
-        pack.as_object_mut().unwrap().remove("updateTime");
+        let pack = pack.as_object_mut().unwrap();
+        pack.remove("updateTime");
+        pack.remove("sizeBytes");
     }
     answer
 }
@@ -66,7 +69,10 @@ async fn library_ac17_many_packs_change_in_one_call() {
     let request = json!({"requests": requests()});
     let done = editor.call("BatchUpdatePacks", request.clone()).await;
     let done = done.unwrap();
-    assert_eq!(without_time(done.clone()), without_time(asked));
+    assert_eq!(
+        without_time_and_size(done.clone()),
+        without_time_and_size(asked)
+    );
     let results = done["results"].as_array().unwrap();
     let names = results.iter().map(|pack| &pack["seriesDisplayName"]);
     let names = names.map(|name| name.as_str().unwrap_or_default());

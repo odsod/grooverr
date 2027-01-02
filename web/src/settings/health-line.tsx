@@ -57,6 +57,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "The packs folder is the wrong one",
     help: "Set GROOVERR_PACKS_DIR to the right folder, or connect that one to the container. Then start Grooverr again.",
   },
+  [Problem_Reason.STORAGE_LOW]: {
+    title: "The disk is almost full",
+    help: "Delete packs that nobody plays, or make room in another way. Else downloads fail soon.",
+  },
   [Problem_Reason.SITE_PLAYER_MISSING]: {
     title: "A player is not on the site any more",
     help: "Link the new one, or take this one away.",
@@ -84,7 +88,7 @@ export function HealthLine({ issue: { resource, problem } }: { issue: HealthIssu
           </details>
         )}
       </div>
-      <PlaceOf resource={resource} />
+      <PlaceOf resource={resource} reason={reason} />
     </li>
   );
 }
@@ -101,11 +105,15 @@ function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
   );
 }
 
-function PlaceOf({ resource }: { resource: string }) {
+function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reason }) {
   const [kind] = resource.split("/");
   if (resource.includes("/players/")) return <PlaceOfPlayer sitePlayer={resource} />;
   const link =
-    kind === "packs" ? (
+    reason === Problem_Reason.STORAGE_LOW ? (
+      <Link to="/library" search={{ show: "packs", sort: "-size_bytes" }}>
+        Largest packs
+      </Link>
+    ) : kind === "packs" ? (
       <Link to="/library" search={{ pack: resource }}>
         Pack
       </Link>

@@ -15,8 +15,10 @@ export function packOf(song: string): string {
 
 export function sizeText(bytes: bigint): string {
   const megabytes = Number(bytes) / 1e6;
-  if (megabytes < 1) return "less than 1 MB";
-  return megabytes < 1000 ? `${Math.round(megabytes)} MB` : `${(megabytes / 1000).toFixed(1)} GB`;
+  if (megabytes < 1) return "<1 MB";
+  if (megabytes < 1000) return `${Math.round(megabytes)} MB`;
+  const gigabytes = megabytes / 1000;
+  return gigabytes < 1000 ? `${gigabytes.toFixed(1)} GB` : `${(gigabytes / 1000).toFixed(1)} TB`;
 }
 
 /** Such as `1 Mar 2026`. */

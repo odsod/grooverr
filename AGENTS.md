@@ -83,4 +83,7 @@ the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz).
 - **A list does not say its length:** `&[Guide]`, not `[Guide; 4]`. Else two changes that each add an entry break each other.
 - Unknown is not the same as empty, zero or missing. Say which one it is.
 - No test, lint or limit is turned off or made weaker to get something through.
+- **A flaky test is fixed at once,** with its own commit on the present branch, so that few get to `main`. A second run is no fix. Find the root cause, and prove
+  it: make the test fail each time. Then shift left: remove that cause in the whole code base, at the earliest place that can catch it, such as a shared helper, a
+  lint or a unit test.
 - Backwards compatibility does not matter yet. Old ways are removed, not kept beside the new one.

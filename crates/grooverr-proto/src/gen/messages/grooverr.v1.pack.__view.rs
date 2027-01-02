@@ -120,6 +120,12 @@ pub struct PackView<'a> {
     ///
     /// Field 25: `play_count`
     pub play_count: ::core::option::Option<i32>,
+    /// How much space all files in its folder take, also those that the game does not use and the originals that Grooverr keeps. This is
+    /// about what DeletePack frees. Not set if it cannot be read. With `validate_only`,
+    /// it is the size before the change.
+    ///
+    /// Field 26: `size_bytes`
+    pub size_bytes: ::core::option::Option<i64>,
     /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
     /// are empty. Only a list and the answer of a batch can be `BASIC`.
     ///
@@ -343,6 +349,13 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.play_count = Some(::buffa::types::decode_int32(&mut cur)?);
             }
+            26u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.size_bytes = Some(::buffa::types::decode_int64(&mut cur)?);
+            }
             24u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -483,6 +496,7 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             event: self.event.map(|s| s.to_string()),
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
             play_count: self.play_count,
+            size_bytes: self.size_bytes,
             view: self.view,
             steps_type_counts: self
                 .steps_type_counts
@@ -605,6 +619,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(v) = self.play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(v) = self.size_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -716,6 +733,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(v) = self.play_count {
             ::buffa::types::put_int32_field(25u32, v, buf);
         }
+        if let Some(v) = self.size_bytes {
+            ::buffa::types::put_int64_field(26u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -806,6 +826,9 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.play_count {
             __map.serialize_entry("playCount", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.size_bytes {
+            __map.serialize_entry("sizeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         if let ::core::option::Option::Some(ref __v) = self.view {
             __map.serialize_entry("view", __v)?;
@@ -1082,6 +1105,15 @@ impl PackOwnedView {
     #[must_use]
     pub fn play_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().play_count
+    }
+    /// How much space all files in its folder take, also those that the game does not use and the originals that Grooverr keeps. This is
+    /// about what DeletePack frees. Not set if it cannot be read. With `validate_only`,
+    /// it is the size before the change.
+    ///
+    /// Field 26: `size_bytes`
+    #[must_use]
+    pub fn size_bytes(&self) -> ::core::option::Option<i64> {
+        self.0.reborrow().size_bytes
     }
     /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
     /// Only with the view `FULL`.

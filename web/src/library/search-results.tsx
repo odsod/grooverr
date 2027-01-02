@@ -22,6 +22,7 @@ import {
   songFilter,
   type SongSearch,
   isOnlyForSongs,
+  packOrder,
 } from "@/library/search";
 import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
@@ -70,7 +71,7 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
   return (
     <>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
-        <ResultTabs tabs={tabs} value={show} onChange={(type) => onChange({ show: type })} />
+        <ResultTabs tabs={tabs} value={show} onChange={(type) => onChange({ show: type, sort: undefined })} />
         <SearchFilters
           packs={groups.flatMap((group) => group.packs)}
           search={asked}
@@ -103,7 +104,15 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
       {show === "packs" && packs.length === 0 && !(asked.heart && isLoading) && (
         <NothingFits title="No packs" search={asked} onChange={onChange} />
       )}
-      {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
+      {show === "packs" && packs.length > 0 && (
+        <PackTree
+          groups={found}
+          open={search}
+          onChange={onChange}
+          orderBy={packOrder(search)}
+          onOrderBy={(sort) => onChange({ sort })}
+        />
+      )}
       {search.q !== undefined && (
         <Button asChild variant="ghost" className="shrink-0 self-start text-primary">
           <Link to="/discover" search={{ q: search.q, ...(show !== "charts" && { show }) }}>

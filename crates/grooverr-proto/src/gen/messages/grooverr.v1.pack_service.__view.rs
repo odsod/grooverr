@@ -271,7 +271,7 @@ pub struct ListPacksRequestView<'a> {
     ///   accents do not count.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
-    /// - Numbers: `year`, `song_count`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `year`, `song_count`, `play_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
@@ -293,11 +293,12 @@ pub struct ListPacksRequestView<'a> {
     ///   `steps_type_counts.exists(c, c.steps_type == "DANCE_SINGLE") && create_time >= timestamp("2026-12-01T00:00:00Z")`
     /// - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`
     /// - Packs that Grooverr corrected: `corrected`
+    /// - Packs of more than 1 GB: `size_bytes > 1000000000`.
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
     /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
-    /// `display_name` there. By `display_name` if not set.
+    /// `display_name` there. `-size_bytes` has the largest first. By `display_name` if not set.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -607,7 +608,7 @@ impl ListPacksRequestOwnedView {
     ///   accents do not count.
     /// - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
     ///   count.
-    /// - Numbers: `year`, `song_count`, `play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `year`, `song_count`, `play_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
@@ -629,6 +630,7 @@ impl ListPacksRequestOwnedView {
     ///   `steps_type_counts.exists(c, c.steps_type == "DANCE_SINGLE") && create_time >= timestamp("2026-12-01T00:00:00Z")`
     /// - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`
     /// - Packs that Grooverr corrected: `corrected`
+    /// - Packs of more than 1 GB: `size_bytes > 1000000000`.
     ///
     /// Field 3: `filter`
     #[must_use]
@@ -636,7 +638,7 @@ impl ListPacksRequestOwnedView {
         self.0.reborrow().filter
     }
     /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
-    /// `display_name` there. By `display_name` if not set.
+    /// `display_name` there. `-size_bytes` has the largest first. By `display_name` if not set.
     ///
     /// Field 4: `order_by`
     #[must_use]

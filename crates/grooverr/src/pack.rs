@@ -100,6 +100,11 @@ const TABLE: Table = Table {
             kind: Kind::Number,
         },
         Field {
+            name: "size_bytes",
+            sql: "pack.size_bytes",
+            kind: Kind::Number,
+        },
+        Field {
             name: "create_time",
             sql: "pack.create_time",
             kind: Kind::Time,
@@ -166,6 +171,7 @@ const ORDERS: &[Order] = &[
     ("song_count", SONG_COUNT),
     ("create_time", "pack.create_time"),
     ("play_count", PLAY_COUNT),
+    ("size_bytes", "pack.size_bytes"),
 ];
 
 /// A pack as a refresh found it.
@@ -183,6 +189,8 @@ pub struct OnDisk {
     pub banner: Option<String>,
     /// The background, relative to the directory of the library.
     pub background: Option<String>,
+    /// Of all files in its folder, if they can be read.
+    pub size_bytes: Option<i64>,
 }
 
 #[expect(
@@ -614,6 +622,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         tags: row::json(row, "tags")?.unwrap_or_default(),
         path: Some(path),
         play_count: row.get("play_count")?,
+        size_bytes: row.get("size_bytes")?,
         ..Pack::default()
     })
 }
@@ -765,12 +774,13 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .unwrap_or(&found.folder_time);
     let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time, series_position, folded_name, slug)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19, ?20)
+            problems, incomplete, page_url, create_time, update_time, series_position, folded_name, slug, size_bytes)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19, ?20, ?21)
         ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
             translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
             series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
-            problems = ?16, update_time = ?17, series_position = ?18, folded_name = ?19, slug = ?20";
+            problems = ?16, update_time = ?17, series_position = ?18, folded_name = ?19, slug = ?20,
+            size_bytes = ?21";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
@@ -792,6 +802,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         series_position,
         fold(&display_name),
         id::from_name_alone(&display_name),
+        found.size_bytes,
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";
