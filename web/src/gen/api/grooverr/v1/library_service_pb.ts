@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/library_service.proto.
  */
 export const file_grooverr_v1_library_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiLYAQoUVXBkYXRlTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECEjMKB2xpYnJhcnkYAiABKAsyFC5ncm9vdmVyci52MS5MaWJyYXJ5Qgy6SAPIAQGKTwMaAQISVwoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQia6SB3iARoSGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZIpPAxoBASJLChVSZWZyZXNoTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECMosCCg5MaWJyYXJ5U2VydmljZRJNCgpHZXRMaWJyYXJ5Eh4uZ3Jvb3ZlcnIudjEuR2V0TGlicmFyeVJlcXVlc3QaFC5ncm9vdmVyci52MS5MaWJyYXJ5IgmQAgGKtRgCCAESUwoNVXBkYXRlTGlicmFyeRIhLmdyb292ZXJyLnYxLlVwZGF0ZUxpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggDElUKDlJlZnJlc2hMaWJyYXJ5EiIuZ3Jvb3ZlcnIudjEuUmVmcmVzaExpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_library]);
+  fileDesc("CiFncm9vdmVyci92MS9saWJyYXJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiLlAQoUVXBkYXRlTGlicmFyeVJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9saWJyYXJ5GgECEjMKB2xpYnJhcnkYAiABKAsyFC5ncm9vdmVyci52MS5MaWJyYXJ5Qgy6SAPIAQGKTwMaAQISZAoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQjO6SCriAScSGHN5bmNfbWVhc3VyZW1lbnRfZW5hYmxlZBILdmlkZW9zX2tlcHSKTwMaAQEiSwoVUmVmcmVzaExpYnJhcnlSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAiJPChlQdXJnZUxpYnJhcnlWaWRlb3NSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRoBAjLqAgoOTGlicmFyeVNlcnZpY2USTQoKR2V0TGlicmFyeRIeLmdyb292ZXJyLnYxLkdldExpYnJhcnlSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAIBirUYAggBElMKDVVwZGF0ZUxpYnJhcnkSIS5ncm9vdmVyci52MS5VcGRhdGVMaWJyYXJ5UmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAoq1GAIIAxJVCg5SZWZyZXNoTGlicmFyeRIiLmdyb292ZXJyLnYxLlJlZnJlc2hMaWJyYXJ5UmVxdWVzdBoULmdyb292ZXJyLnYxLkxpYnJhcnkiCZACAoq1GAIIARJdChJQdXJnZUxpYnJhcnlWaWRlb3MSJi5ncm9vdmVyci52MS5QdXJnZUxpYnJhcnlWaWRlb3NSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuTGlicmFyeSIJkAICirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_library]);
 
 /**
  * The request of GetLibrary.
@@ -98,6 +98,27 @@ export const RefreshLibraryRequestSchema: GenMessage<RefreshLibraryRequest> = /*
   messageDesc(file_grooverr_v1_library_service, 2);
 
 /**
+ * The request of PurgeLibraryVideos.
+ *
+ * @generated from message grooverr.v1.PurgeLibraryVideosRequest
+ */
+export type PurgeLibraryVideosRequest = Message<"grooverr.v1.PurgeLibraryVideosRequest"> & {
+  /**
+   * Always `library`.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.PurgeLibraryVideosRequest.
+ * Use `create(PurgeLibraryVideosRequestSchema)` to create a new message.
+ */
+export const PurgeLibraryVideosRequestSchema: GenMessage<PurgeLibraryVideosRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_library_service, 3);
+
+/**
  * See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
  *
  * @generated from service grooverr.v1.LibraryService
@@ -133,6 +154,20 @@ export const LibraryService: GenService<{
   refreshLibrary: {
     methodKind: "unary";
     input: typeof RefreshLibraryRequestSchema;
+    output: typeof LibrarySchema;
+  },
+  /**
+   * Deletes the videos behind the songs, to free space: those that `deletable_video_count` counts. This cannot be taken back. To get them again, delete
+   * the pack and download it again, if a site still has it. The game then shows the still picture of each song. No simfile changes, and `videos_kept`
+   * stays as it is. If it fails in the middle, call it again for the rest.
+   *
+   * Show the person `deletable_video_count` and `deletable_video_bytes` first, and call it when they agree.
+   *
+   * @generated from rpc grooverr.v1.LibraryService.PurgeLibraryVideos
+   */
+  purgeLibraryVideos: {
+    methodKind: "unary";
+    input: typeof PurgeLibraryVideosRequestSchema;
     output: typeof LibrarySchema;
   },
 }> = /*@__PURE__*/

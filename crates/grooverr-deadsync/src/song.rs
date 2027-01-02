@@ -13,6 +13,7 @@ use deadsync_rules::stream::stream_measure_densities;
 use deadsync_rules::timing::TimingData;
 use deadsync_simfile::{
     cache::{CachedNoteType, CachedParsedNote, SerializableChartData, SerializableSongData},
+    media::is_bgchange_movie_path,
     song::{ParseSongOptions, SongAnalyzer, SongParseScratch, parse_song_file_in},
 };
 use grooverr_core::{id::sha256, steps_type};
@@ -67,6 +68,17 @@ pub struct SongMedia {
     pub sample_start_seconds: Option<f64>,
     /// How long that part is.
     pub sample_length_seconds: Option<f64>,
+    /// The videos behind it that it can do without (ADR-0056).
+    pub videos: Vec<Video>,
+}
+
+/// A video in the folder of a song.
+#[derive(Debug)]
+pub struct Video {
+    /// The file.
+    pub file: PathBuf,
+    /// Its size.
+    pub bytes: u64,
 }
 
 /// A simfile that cannot be read.
@@ -486,7 +498,33 @@ fn media(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>, simfile: &
             .filter(|file| file.is_file()),
         sample_start_seconds: parsed.sample_start.and_then(decimal),
         sample_length_seconds: parsed.sample_length.and_then(decimal),
+        videos: videos(parsed, folder),
     }
+}
+
+/// The videos that can go: without them, the game still shows a picture behind the song, and its banner. A script can need any file.
+fn videos(parsed: &SerializableSongData, folder: &Path) -> Vec<Video> {
+    let banner = parsed.banner_path.as_deref().map(Path::new);
+    let background = parsed.background_path.as_deref().map(Path::new);
+    let has_picture = background.is_some_and(|file| !is_bgchange_movie_path(file));
+    if parsed.has_lua || !has_picture {
+        return Vec::new();
+    }
+    // A folder that cannot be read now is read again when it changes.
+    let files = fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut videos = files
+        .filter_map(|entry| {
+            let file = entry.path();
+            let about = entry.metadata().ok()?;
+            let can_go = is_bgchange_movie_path(&file) && !about.is_dir() && banner != Some(&file);
+            can_go.then_some(Video {
+                file,
+                bytes: about.len(),
+            })
+        })
+        .collect::<Vec<_>>();
+    videos.sort_by(|a, b| a.file.cmp(&b.file));
+    videos
 }
 
 pub(crate) fn difficulty(label: &str) -> Difficulty {

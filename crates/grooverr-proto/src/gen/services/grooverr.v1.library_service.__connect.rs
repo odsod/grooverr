@@ -14,6 +14,10 @@ pub type OwnedUpdateLibraryRequestView = ::buffa::view::OwnedView<
 pub type OwnedRefreshLibraryRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<'static>,
 >;
+///Shorthand for `OwnedView<PurgeLibraryVideosRequestView<'static>>`.
+pub type OwnedPurgeLibraryVideosRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::PurgeLibraryVideosRequestView<'static>,
+>;
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Library>
 for crate::messages::grooverr::v1::__buffa::view::LibraryView<'_> {
     fn encode(
@@ -65,6 +69,12 @@ pub const LIBRARY_SERVICE_UPDATE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc
 /// Static [`Spec`](::connectrpc::Spec) for the `RefreshLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.LibraryService/RefreshLibrary",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `PurgeLibraryVideos` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.LibraryService/PurgeLibraryVideos",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
@@ -190,6 +200,33 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
+    /// Deletes the videos behind the songs, to free space: those that `deletable_video_count` counts. This cannot be taken back. To get them again, delete
+    /// the pack and download it again, if a site still has it. The game then shows the still picture of each song. No simfile changes, and `videos_kept`
+    /// stays as it is. If it fails in the middle, call it again for the rest.
+    ///
+    /// Show the person `deletable_video_count` and `deletable_video_bytes` first, and call it when they agree.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn purge_library_videos<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Library,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -303,6 +340,33 @@ impl<S: LibraryService> LibraryServiceExt for S {
                 },
             )
             .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC)
+            .route_view(
+                LIBRARY_SERVICE_SERVICE_NAME,
+                "PurgeLibraryVideos",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::PurgeLibraryVideosRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.purge_library_videos(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Library>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -373,6 +437,12 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC),
+                )
+            }
+            "PurgeLibraryVideos" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC),
                 )
             }
             _ => ::std::option::Option::None,
@@ -447,6 +517,26 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
                         crate::messages::grooverr::v1::RefreshLibraryRequest,
                     >::from_parts(&req, &body);
                     svc.refresh_library(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Library>(format)
+                })
+            }
+            "PurgeLibraryVideos" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::PurgeLibraryVideosRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+                    >::from_parts(&req, &body);
+                    svc.purge_library_videos(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Library>(format)
                 })
@@ -707,6 +797,47 @@ where
                 &self.transport,
                 &self.config,
                 LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the PurgeLibraryVideos RPC. Sends a request to /grooverr.v1.LibraryService/PurgeLibraryVideos.
+    pub async fn purge_library_videos(
+        &self,
+        request: crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.purge_library_videos_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the PurgeLibraryVideos RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn purge_library_videos_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::PurgeLibraryVideosRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                LIBRARY_SERVICE_PURGE_LIBRARY_VIDEOS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

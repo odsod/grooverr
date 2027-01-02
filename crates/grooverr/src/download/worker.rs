@@ -246,6 +246,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         .join("tree");
     // Nobody else changes what is in this folder, and it takes minutes. So it does not take the lock.
     let files = app.files.unshared();
+    let videos_kept = app.db.read(library::choice).await?.videos_kept;
     let (plan, tree) = work_while_active(app, id, move |stop| {
         if tree.exists() {
             at(files.remove_tree(&tree), &tree)?;
@@ -258,6 +259,13 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
             failed(problems::new(Reason::ARCHIVE_REFUSED, what))
         })?;
         converted.apply(&files)?;
+        if !videos_kept {
+            let songs = plan.songs.iter().map(|song| tree.join(song));
+            at(
+                library::videos::delete_new(&files, &songs.collect::<Vec<_>>()),
+                &tree,
+            )?;
+        }
         Ok((plan, tree))
     })
     .await?;

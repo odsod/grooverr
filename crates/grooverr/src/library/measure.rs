@@ -61,7 +61,7 @@ pub(crate) async fn run(app: &App, progress: &Progress) -> Result<Outcome, Error
     let (mut last, mut done) = (0, 0);
     loop {
         let find = move |conn: &Connection| {
-            let enabled = library::is_sync_measured(conn)?;
+            let enabled = library::choice(conn)?.sync_measurement_enabled;
             Ok((enabled, next(conn, last)?))
         };
         let (enabled, todo) = app.db.read(find).await?;

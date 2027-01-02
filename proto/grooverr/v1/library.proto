@@ -94,4 +94,20 @@ message Library {
   // hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
   // always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
   bool sync_measurement_enabled = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
+  // still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
+  // for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
+  // of DeadSync.
+  bool videos_kept = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
+  // still picture to show instead, or if it has a script.
+  int32 deletable_video_count = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How much space that frees.
+  int64 deletable_video_bytes = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
 }

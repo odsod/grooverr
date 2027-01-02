@@ -120,6 +120,9 @@ CREATE TABLE song (
   jacket TEXT,
   sample_start_seconds REAL,
   sample_length_seconds REAL,
+  -- A JSON list with the names of the videos in `place` that the song can do without (ADR-0056), and their size.
+  videos TEXT NOT NULL,
+  video_bytes INTEGER NOT NULL,
   -- The same number for all copies of a song (ADR-0020). `song::settle` writes it.
   copies INTEGER NOT NULL,
   create_time TEXT NOT NULL,

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2027-01-02
 ---
 
@@ -16,7 +16,7 @@ date: 2027-01-02
 
 **An Admin chooses if new downloads keep their videos. Apart from that, one call deletes those that are on the disk.**
 
-- **This is about files, and not about what a game shows.** All texts say "keep" and "delete", and never "disable", "off" or "hide". They name the option of the game
+- **This is about files, and not about what a game shows.** All texts say "keep" and "delete", and never that videos are disabled, off or hidden. They name the option of the game
   for who only wants to see no videos.
 - **The choice never deletes anything that is there,** and the call never changes the choice.
 
@@ -36,13 +36,14 @@ All other videos stay.
 | What                            | Is                                                                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `Library.videos_kept`           | If new downloads keep their videos. On by default. Changed with UpdateLibrary                                             |
-| `Library.deletable_video_count` | How many videos DeleteLibraryVideos would delete                                                                          |
+| `Library.deletable_video_count` | How many videos PurgeLibraryVideos would delete                                                                           |
 | `Library.deletable_video_bytes` | How much space that frees                                                                                                 |
-| DeleteLibraryVideos             | Deletes them. Only for an Admin. A call that was stopped is called again, and does the rest. It is an activity of its own |
+| PurgeLibraryVideos              | Deletes them. Only for an Admin. A call that was stopped is called again, and does the rest. It is an activity of its own |
 
 - **A download unpacks the archive, and then deletes the videos,** before the pack goes to its place. So it saves space on the disk, and no time.
 - **A refresh writes the names and sizes of these videos for each song** into the index. So the numbers need no work, and the call deletes exactly what was counted. It
   leaves out a song whose simfile has changed since.
+- **A video that cannot be deleted stays in the count,** and the others go. Only if none could be deleted does the call fail, with the reason.
 - **No simfile changes.** If the video comes back, the game plays it again.
 - **There is no original of a deleted video,** because keeping it would save nothing. This is an exception to [ADR-0004](0004-original-files.md), and a person must ask for it.
 - **The pack stays complete,** because that is about its songs. To get the videos back, delete the pack and download it again, if a site still has it.

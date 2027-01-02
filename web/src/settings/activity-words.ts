@@ -35,6 +35,9 @@ export function wordsOf({ changes, changeCount }: Pick<Activity, "changes" | "ch
   // A pack comes with each of its songs, and is what the person pressed on.
   const [main] = changes.toSorted((a, b) => depth(a) - depth(b));
   if (!main) return { what: "changed", name: "something", others: 0 };
+  // The only change of a library that deletes files.
+  if (main.fields.includes("deletable_video_count"))
+    return { what: "deleted the videos of", name: "the library", others: 0 };
   const kind = KINDS.find(([form]) => form.test(main.resource))?.[1] ?? "";
   // It is not there yet when somebody asks for it.
   const verb = main.type === Type.CREATE && main.resource.startsWith("downloads/") ? "started" : VERBS[main.type];

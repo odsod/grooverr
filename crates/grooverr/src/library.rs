@@ -4,14 +4,15 @@ pub(crate) mod measure;
 mod misplaced;
 pub mod refresh;
 mod space;
+pub(crate) mod videos;
 pub mod watch;
 
 use std::path::Path;
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
-    GetLibraryRequest, Library, LibraryService, RefreshLibraryRequest, UpdateLibraryRequest,
-    library::State, problem::Reason,
+    GetLibraryRequest, Library, LibraryService, PurgeLibraryVideosRequest, RefreshLibraryRequest,
+    UpdateLibraryRequest, library::State, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -23,8 +24,21 @@ use crate::{
 /// There is only one.
 pub(crate) const PATH: &str = "library";
 
-/// The field that `UpdateLibrary` can change.
-const ENABLED: &str = "sync_measurement_enabled";
+/// The fields that `UpdateLibrary` can change.
+const SYNC_MEASUREMENT_ENABLED: &str = "sync_measurement_enabled";
+const VIDEOS_KEPT: &str = "videos_kept";
+/// Those that `PurgeLibraryVideos` changes.
+const DELETABLE_VIDEO_COUNT: &str = "deletable_video_count";
+const DELETABLE_VIDEO_BYTES: &str = "deletable_video_bytes";
+
+/// What somebody chose for the library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Choice {
+    /// Grooverr measures the sync of the songs.
+    pub(crate) sync_measurement_enabled: bool,
+    /// New downloads keep the videos behind their songs.
+    pub(crate) videos_kept: bool,
+}
 
 #[expect(
     refining_impl_trait,
@@ -50,14 +64,31 @@ impl LibraryService for App {
         let fields = mask::fields(request.update_mask.as_option(), &new);
         let directory = self.config.packs_dir.clone();
         let update = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            let enabled = new.sync_measurement_enabled.unwrap_or(true);
-            let is_named = fields.iter().any(|field| field == ENABLED);
-            if is_named && enabled != is_sync_measured(tx)? {
+            let old = choice(tx)?;
+            let mut chosen = old;
+            for field in &fields {
+                match field.as_str() {
+                    SYNC_MEASUREMENT_ENABLED => {
+                        chosen.sync_measurement_enabled =
+                            new.sync_measurement_enabled.unwrap_or(true);
+                    }
+                    VIDEOS_KEPT => chosen.videos_kept = new.videos_kept.unwrap_or(true),
+                    _ => {}
+                }
+            }
+            if chosen != old {
                 tx.execute(
-                    "INSERT OR REPLACE INTO library_choice (id, sync_measurement_enabled, update_time) VALUES (1, ?, ?)",
-                    params![enabled, time::now()],
+                    "INSERT OR REPLACE INTO library_choice (id, sync_measurement_enabled, videos_kept, update_time)
+                        VALUES (1, ?, ?, ?)",
+                    params![chosen.sync_measurement_enabled, chosen.videos_kept, time::now()],
                 )?;
-                changes.update(PATH, "Library", vec![ENABLED.to_owned()]);
+                let changed = [
+                    (SYNC_MEASUREMENT_ENABLED, chosen.sync_measurement_enabled != old.sync_measurement_enabled),
+                    (VIDEOS_KEPT, chosen.videos_kept != old.videos_kept),
+                ];
+                let changed = changed.into_iter().filter(|(_, is_changed)| *is_changed);
+                let changed = changed.map(|(field, _)| field.to_owned()).collect();
+                changes.update(PATH, "Library", changed);
             }
             get(tx, &directory)
         });
@@ -81,17 +112,35 @@ impl LibraryService for App {
         self.signals.refresh.wake();
         Response::ok(library)
     }
+
+    async fn purge_library_videos(
+        &self,
+        ctx: RequestContext,
+        _: ServiceRequest<'_, PurgeLibraryVideosRequest>,
+    ) -> ServiceResult<Library> {
+        videos::purge(self, Caller::of(&ctx)).await?;
+        let directory = self.config.packs_dir.clone();
+        Response::ok(self.db.read(move |conn| get(conn, &directory)).await?)
+    }
 }
 
-/// If Grooverr measures the sync of the songs. It does until somebody turns it off.
+/// What somebody chose. Until then, all is on.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
-pub(crate) fn is_sync_measured(conn: &Connection) -> Result<bool, Error> {
-    let sql = "SELECT sync_measurement_enabled FROM library_choice";
-    let chosen = conn.query_row(sql, [], |row| row.get(0)).optional()?;
-    Ok(chosen.unwrap_or(true))
+pub(crate) fn choice(conn: &Connection) -> Result<Choice, Error> {
+    let sql = "SELECT sync_measurement_enabled, videos_kept FROM library_choice";
+    let chosen = conn.query_row(sql, [], |row| {
+        Ok(Choice {
+            sync_measurement_enabled: row.get("sync_measurement_enabled")?,
+            videos_kept: row.get("videos_kept")?,
+        })
+    });
+    Ok(chosen.optional()?.unwrap_or(Choice {
+        sync_measurement_enabled: true,
+        videos_kept: true,
+    }))
 }
 
 /// Reads how the library is.
@@ -108,10 +157,20 @@ pub fn get(conn: &Connection, directory: &Path) -> Result<Library, Error> {
     let library = conn.query_row(sql, [], from_row).optional()?;
     let sql = "SELECT update_time FROM library_choice";
     let update_time = conn.query_row(sql, [], |row| row::time(row, "update_time"));
+    let Choice {
+        sync_measurement_enabled,
+        videos_kept,
+    } = choice(conn)?;
+    let sql = "SELECT ifnull(sum(json_array_length(videos)), 0), ifnull(sum(video_bytes), 0) FROM song WHERE videos <> '[]'";
+    let (video_count, video_bytes) =
+        conn.query_row(sql, [], |row| Ok((row.get(0)?, row.get(1)?)))?;
     Ok(Library {
         path: Some(PATH.to_owned()),
         update_time: update_time.optional()?.flatten().into(),
-        sync_measurement_enabled: Some(is_sync_measured(conn)?),
+        sync_measurement_enabled: Some(sync_measurement_enabled),
+        videos_kept: Some(videos_kept),
+        deletable_video_count: Some(video_count),
+        deletable_video_bytes: Some(video_bytes),
         directory: Some(directory.display().to_string()),
         free_bytes: space::free_bytes(directory),
         ..library.unwrap_or_else(|| Library {

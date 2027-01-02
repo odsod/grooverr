@@ -30,6 +30,17 @@ test("each kind has its own words", () => {
   expect(did(Type.CREATE, "users/a").what).toBe("added the person");
 });
 
+test("deleted videos are not a deleted library", () => {
+  const changes = [
+    { type: Type.UPDATE, resource: "library", displayName: "Library", fields: ["deletable_video_count"] },
+  ];
+  expect(wordsOf(create(ActivitySchema, { changeCount: 1, changes }))).toEqual({
+    what: "deleted the videos of",
+    name: "the library",
+    others: 0,
+  });
+});
+
 test("a key has the name that a person gave it", () => {
   expect(keyName("users/alice/api-keys/laptop-agent-3f2a91")).toBe("laptop-agent");
   expect(keyName("")).toBe("");

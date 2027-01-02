@@ -6,20 +6,21 @@ import { Fragment } from "react";
 
 import { counted } from "@/components/counted";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { sizeText } from "@/discover/format";
 import { type Library, LibrarySchema } from "@/gen/api/grooverr/v1/library_pb";
-import { isBusy } from "@/settings/use-library-state";
+import { ChoiceRow } from "@/settings/choice-row";
+import { isBusy, type LibraryChoice } from "@/settings/use-library-state";
+import { Videos } from "@/settings/videos";
 
 type LibraryCardProps = {
   library: Library;
   onRefresh: () => void;
-  /** Turns the check of the sync on or off. Not set for a person who cannot. */
-  onSyncCheck: ((isOn: boolean) => void) | undefined;
+  /** Changes what Grooverr does with the songs. Not set for a person who cannot. */
+  onChoice: ((choice: LibraryChoice) => void) | undefined;
 };
 
 /** The folder of the library: how much is in it, and what a person must correct. */
-export function LibraryCard({ library, onRefresh, onSyncCheck }: LibraryCardProps) {
+export function LibraryCard({ library, onRefresh, onChoice }: LibraryCardProps) {
   const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, sizeBytes, writable, problems } =
     library;
   const busy = isBusy(library);
@@ -87,24 +88,17 @@ export function LibraryCard({ library, onRefresh, onSyncCheck }: LibraryCardProp
           Last read {timestampDate(refreshTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}
         </p>
       )}
-      <div className="flex items-center gap-3 border-t pt-2">
-        <div className="min-w-0 flex-1">
-          <h3 id="sync-check" className="font-medium">
-            Check if songs are in sync
-          </h3>
-          <p className="text-muted-foreground">
-            {library.syncMeasurementEnabled
-              ? "Listens to the music of each song once, in the background. Changes no files."
-              : "Off. What was found before stays."}
-          </p>
-        </div>
-        <Switch
-          aria-labelledby="sync-check"
-          checked={library.syncMeasurementEnabled}
-          disabled={!onSyncCheck}
-          onCheckedChange={onSyncCheck}
-        />
-      </div>
+      <ChoiceRow
+        title="Check if songs are in sync"
+        text={
+          library.syncMeasurementEnabled
+            ? "Listens to the music of each song once, in the background. Changes no files."
+            : "Off. What was found before stays."
+        }
+        isOn={library.syncMeasurementEnabled}
+        onChange={onChoice && ((syncMeasurementEnabled) => onChoice({ syncMeasurementEnabled }))}
+      />
+      <Videos library={library} onKeep={onChoice && ((videosKept) => onChoice({ videosKept }))} />
     </section>
   );
 }

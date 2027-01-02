@@ -177,6 +177,7 @@ The page speaks of the arrows and the music, so that it is clear to a player who
   sync of the player goes.
 - Work in the background fails → the list says why. If a person must correct something, it is also a health issue.
 - The server stops in the middle of a correction or a new order → no file is broken. Do the same again, and the rest follows.
+- A video cannot be deleted → the others go, and the page still counts it. To try it again says why.
 - The database is lost → names, series and sync are as before, because they are in the files.
 - The game machine is off → changes wait, and arrive when it is on again.
 
