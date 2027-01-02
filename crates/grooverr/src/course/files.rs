@@ -127,10 +127,8 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
     // A game on this machine, or one with a shared disk, can use the same folder.
     let mut game_folders = app.config.game_courses_dirs.clone();
     game_folders.push(root.to_string_lossy().into_owned());
-    let read =
-        move |conn: &Connection| Ok((known_all(conn, &folder)?, created::list(conn, "courses")?));
-    let (known, made) = app.db.read(read).await?;
-    let read = blocking(move || Ok(read_all(&root, &known, &made))).await?;
+    let known = app.db.read(move |conn| known_all(conn, &folder)).await?;
+    let read = blocking(move || Ok(read_all(&root, &known))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         small_files::set_problems(tx, PROBLEMS, &read.problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM course")?;
@@ -175,25 +173,21 @@ fn save_hashes(conn: &Connection, game_folders: &[String]) -> Result<(), Error> 
     Ok(())
 }
 
-/// `made` are the courses that calls made. The index can lack them after an upgrade.
-fn read_all(root: &Path, known: &Known, made: &[String]) -> Read {
+fn read_all(root: &Path, known: &Known) -> Read {
     let mut read = Read::default();
     read_folder(root, root, known, &mut read);
-    // Only now, because a disk can go away in the middle, and then its files look deleted.
-    let had_some = !known.is_empty() || !made.is_empty();
-    if had_some && !root.is_dir() {
-        let what = "is gone, but had courses before. Is its disk there";
-        read.keep(root, known, what);
+    let (before, now) = (!known.is_empty(), !read.present.is_empty());
+    if let Some(problem) = problems::nothing_left(root, "courses", before, now) {
+        read.keep(root, known, problem);
     }
     read
 }
 
 impl Read {
     /// Nobody knows what is in the folder now, so the index keeps what it has.
-    fn keep(&mut self, folder: &Path, known: &Known, what: &str) {
+    fn keep(&mut self, folder: &Path, known: &Known, problem: Problem) {
         let theirs = known.iter().filter(|(_, old)| old.file.starts_with(folder));
         self.present.extend(theirs.map(|(path, _)| path.clone()));
-        let problem = problems::storage_failed(&folder.display().to_string(), what);
         self.problems.push(problem);
     }
 }
@@ -203,7 +197,9 @@ fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read
     let files = match list(folder) {
         Ok(files) => files.unwrap_or_default(),
         Err(error) => {
-            return read_so_far.keep(folder, known, &format!("cannot be read: {error}"));
+            let what = format!("cannot be read: {error}");
+            let problem = problems::storage_failed(&folder.display().to_string(), &what);
+            return read_so_far.keep(folder, known, problem);
         }
     };
     for file in files {

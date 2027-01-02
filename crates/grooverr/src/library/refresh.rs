@@ -151,26 +151,25 @@ fn begin(conn: &Connection) -> Result<(bool, bool), Error> {
     Ok((conn.query_row(sql, [], |row| row.get(0))?, requested))
 }
 
-/// Looks at the directory. If it cannot be read, or is empty but had songs, that is a problem and not a change: a disk that
-/// is not mounted looks the same.
+/// Looks at the directory. If it cannot be read, or has no songs but had some, that is a problem and not a change.
 fn look(directory: &Path, had_songs: bool) -> Found {
     let writable = check_writable(directory).is_ok();
-    let failed = |what: &str| Found {
-        failure: Some(problems::storage_failed(
-            &directory.display().to_string(),
-            what,
-        )),
+    let failed = |problem: Problem| Found {
+        failure: Some(problem),
         writable,
         ..Found::default()
     };
-    match fs::read_dir(directory).map(|mut entries| entries.next()) {
-        Err(error) => return failed(&format!("cannot be read: {error}")),
-        Ok(None) if had_songs => return failed("is empty, but had songs before"),
-        Ok(_) => {}
+    if let Err(error) = fs::read_dir(directory) {
+        let what = format!("cannot be read: {error}");
+        return failed(problems::storage_failed(
+            &directory.display().to_string(),
+            &what,
+        ));
     }
     let scanned = scan(directory);
-    if had_songs && scanned.packs.iter().all(|pack| pack.songs.is_empty()) {
-        return failed("has no songs, but had some before");
+    let now = scanned.packs.iter().any(|pack| !pack.songs.is_empty());
+    if let Some(problem) = problems::nothing_left(directory, "songs", had_songs, now) {
+        return failed(problem);
     }
     Found {
         writable,

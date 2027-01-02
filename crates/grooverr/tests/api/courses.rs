@@ -281,9 +281,10 @@ async fn course_change_and_delete_reindex() {
     assert_ne!(changed["etag"], before["etag"]);
     assert_ne!(changed["updateTime"], before["updateTime"]);
 
-    fs::remove_file(&file).unwrap();
+    // Another one is left. Without any, it is a problem and not a change.
+    fs::rename(&file, file.with_file_name("Other.crs")).unwrap();
     server.read_small_folders().await;
-    assert_eq!(server.list("ListCourses", json!({})).await.len(), 0);
+    assert_eq!(server.list("ListCourses", json!({})).await.len(), 1);
     let failure = server
         .member()
         .call("GetCourse", json!({"path": path}))

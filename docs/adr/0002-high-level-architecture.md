@@ -68,6 +68,13 @@ date: 2026-12-28
    person or an agent asks for it.
 8. **Keep it simple.** Choose the solution that gives most of the value for little of the
    work. Add the rest only when a real need shows.
+9. **Predictable before complete.** Each thing follows one simple rule, the same everywhere, that fits in one
+   sentence. A rare case gets no rule of its own. It can have a poor result, but never a surprising one:
+   - **Nothing is lost in silence:** no file, and nothing that a person did.
+   - **Grooverr says what it sees,** and does not guess why.
+   - **It can be put right,** by a person or by the next look at the files.
+
+   If the simple rule does all three in a rare case, leave it. If not, change the rule for all, and add no exception.
 
 ### Capabilities
 

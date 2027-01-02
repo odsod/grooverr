@@ -210,7 +210,6 @@ impl Op {
             Self::Write { path, bytes } => files
                 .replace(&path, &bytes)
                 .map_err(|error| storage(&path, &error)),
-            Self::Delete(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
             Self::Delete(path) => files.delete(&path).map_err(|error| storage(&path, &error)),
             Self::RemoveTree(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
             Self::RemoveTree(path) => files

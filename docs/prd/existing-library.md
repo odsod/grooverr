@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-29
+updated: 2027-01-02
 design:
   - ../adr/0024-inside-or-outside-the-game.md
   - ../adr/0004-original-files.md
@@ -63,8 +63,8 @@ Grooverr only reads. The game does not notice it.
 
 - Grooverr may not write in a folder → all that only reads works. What needs to write is off, and
   says why and how to change it.
-- The folder is empty or gone, such as a disk that is not connected → the page says so. Grooverr
-  does not take songs out of lists because of it.
+- No songs, players, courses or playlists for everybody are left in their folder, such as with a disk that is not connected → the page
+  says so, and shows what was there before. Who did delete the last course or playlist deletes it in Grooverr too.
 - There are no players, such as with only ITGmania → songs, preview and search work. The page of
   players says that it needs a profile of DeadSync.
 
@@ -86,6 +86,8 @@ Grooverr only reads. The game does not notice it.
    edits them. _Check: system test._
 9. **AC-10** A packs folder that has the folder with the packs in it, or that is itself one pack, gives a health issue that names the right folder. A normal and an empty library
    give none. _Check: system test and page flow._
+10. **AC-11** The folders of the players, courses and playlists are gone, are empty, or have only the files of a sync tool → all stay, and a health issue names each
+    folder. While others are left, one that is deleted is gone. _Check: system test._
 
 ## Boundaries
 

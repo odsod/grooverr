@@ -257,8 +257,10 @@ pub async fn read_files(
     players: Option<&[player::Folder]>,
 ) -> Result<Found, Error> {
     let players_there = players.is_some();
-    let read = move |conn: &Connection| known_and_made(conn, players_there);
-    let (known, made) = app.db.read(read).await?;
+    let known = app
+        .db
+        .read(move |conn| known_all(conn, players_there))
+        .await?;
     let theirs = players.unwrap_or_default().iter().map(|player| Folder {
         player: Some(player.path.clone()),
         folder: player.folder.clone(),
@@ -268,7 +270,7 @@ pub async fn read_files(
         folder: app.config.playlists_dir.clone(),
     };
     let folders = theirs.chain([everybody]).collect::<Vec<_>>();
-    let read = blocking(move || Ok(read_all(&folders, &known, &made))).await?;
+    let read = blocking(move || Ok(read_all(&folders, &known))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         small_files::set_problems(tx, PROBLEMS, &read.server_problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM playlist WHERE player IS NULL OR ?")?;
@@ -289,28 +291,20 @@ pub async fn read_files(
     app.db.write(&Caller::server(), write).await
 }
 
-fn known_and_made(conn: &Connection, players_there: bool) -> Result<(Known, Vec<String>), Error> {
+fn known_all(conn: &Connection, players_there: bool) -> Result<Known, Error> {
     let mut known = conn
         .prepare_cached("SELECT path, file, file_time FROM playlist WHERE player IS NULL OR ?")?;
     let known = known.query_map([players_there], |row| {
         let file = PathBuf::from(row.get::<_, String>(1)?);
         Ok((row.get(0)?, (file, row.get(2)?)))
     })?;
-    // Without the players, nobody knows which of them are theirs.
-    let made = if players_there {
-        created::list(conn, "playlists")?
-    } else {
-        Vec::new()
-    };
-    Ok((known.collect::<Result<_, _>>()?, made))
+    Ok(known.collect::<Result<_, _>>()?)
 }
 
-/// `made` are the playlists that calls made. The index can lack them after an upgrade.
-fn read_all(folders: &[Folder], known: &Known, made: &[String]) -> Read {
+fn read_all(folders: &[Folder], known: &Known) -> Read {
     let mut read = Read::default();
     for folder in folders {
-        if let Err(what) = read_folder(folder, known, made, &mut read) {
-            let problem = problems::storage_failed(&folder.folder.display().to_string(), &what);
+        if let Err(problem) = read_folder(folder, known, &mut read) {
             read.keep(folder, known);
             read.add_problem(folder, problem);
         }
@@ -321,10 +315,7 @@ fn read_all(folders: &[Folder], known: &Known, made: &[String]) -> Read {
 impl Read {
     /// Nobody knows what is in the folder now, so the index keeps what it has.
     fn keep(&mut self, folder: &Folder, known: &Known) {
-        let theirs = known
-            .iter()
-            .filter(|(_, (file, _))| file.starts_with(&folder.folder));
-        self.present.extend(theirs.map(|(path, _)| path.clone()));
+        self.present.extend(known_in(folder, known).cloned());
     }
 
     fn add_problem(&mut self, folder: &Folder, problem: Problem) {
@@ -335,13 +326,20 @@ impl Read {
     }
 }
 
-fn read_folder(
-    folder: &Folder,
-    known: &Known,
-    made: &[String],
-    read_so_far: &mut Read,
-) -> Result<(), String> {
-    let cannot = |error: io::Error| format!("cannot be read: {error}");
+/// The paths of the playlists that the index has of the folder.
+fn known_in<'a>(folder: &'a Folder, known: &'a Known) -> impl Iterator<Item = &'a String> {
+    let theirs = known
+        .iter()
+        .filter(|(_, (file, _))| file.starts_with(&folder.folder));
+    theirs.map(|(path, _)| path)
+}
+
+fn read_folder(folder: &Folder, known: &Known, read_so_far: &mut Read) -> Result<(), Problem> {
+    let cannot = |error: io::Error| {
+        let what = format!("cannot be read: {error}");
+        problems::storage_failed(&folder.folder.display().to_string(), &what)
+    };
+    let others = read_so_far.present.len();
     let playlists = match &folder.player {
         Some(_) => folder_of(&folder.folder).map_err(cannot)?,
         None => folder.folder.clone(),
@@ -365,22 +363,15 @@ fn read_folder(
             read_so_far.add_problem(folder, problem);
         }
     }
-    // Only now, because a disk can go away in the middle, and then its files look deleted.
-    if folder.folder.is_dir() {
-        return Ok(());
+    if folder.player.is_none() {
+        let before = known_in(folder, known).next().is_some();
+        let now = read_so_far.present.len() > others;
+        let nothing_left = problems::nothing_left(&folder.folder, "playlists", before, now);
+        return nothing_left.map_or(Ok(()), Err);
     }
-    if folder.player.is_some() {
-        // The next look at the players says what is wrong.
+    // A player can delete the last one in the game. But if the profile is gone, the next look at the players says what is wrong.
+    if !folder.folder.is_dir() {
         read_so_far.keep(folder, known);
-        return Ok(());
-    }
-    // The folder for everybody is the last one, so the playlists of all players are known here.
-    let had_some = known
-        .values()
-        .any(|(file, _)| file.starts_with(&folder.folder))
-        || made.iter().any(|path| !read_so_far.present.contains(path));
-    if had_some {
-        return Err("is gone, but had playlists before. Is its disk there".to_owned());
     }
     Ok(())
 }

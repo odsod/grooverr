@@ -28,8 +28,8 @@ and its `Guid` is the identity.
 | `profile.ini`                                                  | Grooverr and game | Reads `Guid` and name, makes a new one, and changes the name |
 | `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never opens them: they hold login keys                       |
 
-- Only folders can be players. A file beside them belongs to somebody else, such as the ignore list of a sync tool, and is no problem. If only such
-  files are left, the folder counts as empty ([ADR-0025](0025-refreshing-the-library.md)).
+- Only folders can be players. A file beside them belongs to somebody else, such as the ignore list of a sync tool, and is no problem. What happens when no
+  player is left is in [ADR-0025](0025-refreshing-the-library.md#decision).
 - A heart is on a chart, a pack or a series, as in the game. A heart on a song is one on each chart of it and of its copies ([ADR-0020](0020-duplicates.md)).
 - The database holds no player data, except hearts, names and initials that the game may overwrite, and what has to do with the
   [players of sites](0046-players-of-sites.md#in-the-database).

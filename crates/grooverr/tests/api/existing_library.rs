@@ -319,3 +319,106 @@ async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     assert_eq!(songs.len(), 1);
     assert_eq!(fs::read_to_string(list).unwrap(), "Pack/Song\n");
 }
+
+/// For each folder of the user: whatever is left in it, a disk that is not there looks the same.
+#[tokio::test]
+async fn existing_library_ac11_nothing_left_is_a_problem_and_not_a_change() {
+    let server = TestServer::start().await;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    server.player("Ann", "users/member").await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let course = json!({"display_name": "Friday", "entries": [{"song": songs[0]["path"], "difficulty": "HARD"}]});
+    let course = json!({ "course": course });
+    let course = server.admin().call("CreateCourse", course).await.unwrap();
+    let playlist = json!({"playlist": {"display_name": "Mine"}});
+    let playlist = server.call("CreatePlaylist", playlist).await;
+    let all = async || {
+        server.read_small_folders().await;
+        let mut all = Vec::new();
+        for list in ["ListPlayers", "ListCourses", "ListPlaylists"] {
+            all.push(server.list(list, json!({})).await);
+        }
+        (all, server.list("ListHealthIssues", json!({})).await)
+    };
+    let (before, issues) = all().await;
+    assert!(before.iter().all(|list| list.len() == 1), "{before:?}");
+    assert_eq!(issues.len(), 0, "{issues:?}");
+
+    let names = ["profiles", "courses", "playlists"];
+    let folders = names.map(|name| server.folder().join(name));
+    let away = names.map(|name| server.folder().join(format!("{name}-away")));
+    let gone = || {
+        for (folder, away) in folders.iter().zip(&away) {
+            fs::rename(folder, away).unwrap();
+        }
+    };
+    let empty = || folders.iter().for_each(|dir| fs::create_dir(dir).unwrap());
+    let leftover = || {
+        for folder in &folders {
+            fs::create_dir(folder.join(".sync")).unwrap();
+            fs::write(folder.join(".ignore"), "stats.bin").unwrap();
+        }
+    };
+    for (what, change) in [
+        ("gone", &gone as &dyn Fn()),
+        ("empty", &empty),
+        ("leftover", &leftover),
+    ] {
+        server.locked(change).await;
+        let (now, issues) = all().await;
+        assert_eq!(now, before, "{what}");
+        let blamed = issues.iter().map(|issue| &issue["problem"]["directory"]);
+        let blamed = blamed.map(|folder| PathBuf::from(folder.as_str().unwrap()));
+        let blamed = blamed.collect::<BTreeSet<_>>();
+        assert_eq!(blamed, BTreeSet::from(folders.clone()), "{what}");
+    }
+
+    // A person who did delete them says so in Grooverr.
+    for (method, path) in [
+        ("DeleteCourse", &course["path"]),
+        ("DeletePlaylist", &playlist["path"]),
+    ] {
+        let path = json!({ "path": path });
+        server.admin().call(method, path).await.unwrap();
+    }
+    let (now, issues) = all().await;
+    assert_eq!((now[1].len(), now[2].len()), (0, 0));
+    assert_eq!(issues.len(), 1, "{issues:?}");
+
+    // With the disk, all of it is there again.
+    let back = || {
+        for (folder, away) in folders.iter().zip(&away) {
+            fs::remove_dir_all(folder).unwrap();
+            fs::rename(away, folder).unwrap();
+        }
+    };
+    server.locked(back).await;
+    let (now, issues) = all().await;
+    assert!(now.iter().all(|list| list.len() == 1), "{now:?}");
+    assert_eq!(issues.len(), 0, "{issues:?}");
+}
+
+/// The other side of AC-11: while others are left, one that is deleted is gone.
+#[tokio::test]
+async fn existing_library_ac11_one_of_several_can_go() {
+    let server = TestServer::start().await;
+    server.player("Ann", "users/member").await;
+    let (_, bob) = server.player("Bob", "users/editor").await;
+    for name in ["One", "Two"] {
+        let playlist = json!({"playlist": {"display_name": name}});
+        server.call("CreatePlaylist", playlist).await;
+    }
+    let two = server.folder().join("playlists/Two.txt");
+    let delete = || {
+        fs::remove_dir_all(bob).unwrap();
+        fs::remove_file(two).unwrap();
+    };
+    server.locked(delete).await;
+    server.read_small_folders().await;
+    for (list, left) in [("ListPlayers", "Ann"), ("ListPlaylists", "One")] {
+        let found = server.list(list, json!({})).await;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["displayName"], left);
+    }
+}
