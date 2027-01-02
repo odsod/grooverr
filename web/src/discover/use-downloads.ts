@@ -16,6 +16,8 @@ const DOWNLOADS = ["downloads"];
 const GETS = ["get"];
 /** As often as the API asks for. */
 const BUSY_MS = 2000;
+/** Somebody else can start one, such as an agent. A page that nobody sees does not ask. */
+const QUIET_MS = 5000;
 /** Older ones say nothing about what is on its way. */
 const NEWEST = 100;
 
@@ -30,7 +32,7 @@ export function useDownloads() {
   return useQuery({
     queryKey: DOWNLOADS,
     queryFn: async ({ signal }) => (await client.listDownloads({ maxPageSize: NEWEST }, { signal })).results,
-    refetchInterval: ({ state }) => (state.data?.some(isAtWork) ? BUSY_MS : false),
+    refetchInterval: ({ state }) => (state.data?.some(isAtWork) ? BUSY_MS : QUIET_MS),
   });
 }
 
@@ -38,16 +40,19 @@ export function useDownloads() {
 export function useDownloadWatch() {
   const queryClient = useQueryClient();
   const { data } = useDownloads();
-  const done = data?.filter(({ state }) => state === Download_State.SUCCEEDED).length;
-  const before = useRef(done);
+  // Not how many, because the list has only the newest.
+  const before = useRef<Set<string>>(undefined);
   useEffect(() => {
-    if (before.current !== undefined && done !== undefined && done > before.current)
+    if (!data) return;
+    const known = before.current;
+    const done = data.filter(({ state }) => state === Download_State.SUCCEEDED).map(({ path }) => path);
+    if (known && done.some((path) => !known.has(path)))
       // What comes from a site stays, so that no row goes away while somebody looks at it. Its button knows the download.
       void queryClient.invalidateQueries({
         predicate: (query) => !isFromSites(query) && ![DOWNLOADS[0], SITES[0]].includes(String(query.queryKey[0])),
       });
-    before.current = done;
-  }, [done, queryClient]);
+    before.current = new Set(done);
+  }, [data, queryClient]);
 }
 
 /** What a person gets: a release of a site, the address of a file, or a file. */

@@ -858,6 +858,27 @@ test("AC-36: a download shows in the top bar of each place, and its failure only
   await expect(list.getByRole("button", { name: "Clear empty.zip" })).toBeHidden();
 });
 
+test("AC-40: a download of somebody else shows on an open page, and its pack comes into the library", async ({
+  page,
+  browser,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page.getByRole("status")).toHaveText("1 pack");
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(`${grooverr.url}/library`);
+  await logIn(other);
+  await other.getByRole("button", { name: "Downloads", exact: true }).click();
+  const send = (name: string, files: Record<string, string>) =>
+    other.locator("input[type=file]").setInputFiles({ name, mimeType: "application/zip", buffer: zipOf(files) });
+  await send("empty.zip", { "readme.txt": "Nothing" });
+  await expect(page.getByRole("button", { name: "Downloads, 1 failed" })).toBeVisible({ timeout: 10_000 });
+  await send("tides.zip", { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
+  await expect(page.getByRole("status")).toHaveText("2 packs", { timeout: 10_000 });
+});
+
 test("files that are dropped show while they are sent, and each of them comes", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr);
   await expect(pack(page, "Lantern Nights")).toBeVisible();
