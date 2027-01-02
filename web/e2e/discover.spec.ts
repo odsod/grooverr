@@ -67,6 +67,7 @@ test("AC-29: open the packs of a kind with one press", async ({ page, grooverr }
 test("AC-26: a song of several packs is in the list of all songs once, and names its other packs", async ({
   page,
   grooverr,
+  isMobile,
 }) => {
   await openDiscover(page, grooverr, "?show=songs");
   const kite = page.getByRole("button", { name: /^Silver Kite/ });
@@ -80,11 +81,32 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
   ).toContainText("312");
   await kite.click();
   const song = page.getByRole("region", { name: "Silver Kite" });
+  if (isMobile) await song.getByRole("button", { name: "More" }).click();
   await song.getByRole("link", { name: "Copper Garden" }).click();
   await expect(pack(page, "Copper Garden")).toHaveAttribute("aria-expanded", "true");
   // With a filter for packs, the more played one can be left out.
   await page.goto("/discover?show=songs&tag=waltz");
   await expect(kite).toHaveCount(1);
+});
+
+test("the details of a song start small on a phone, and stay whole for the next song", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
+  await openDiscover(page, grooverr, "?show=songs");
+  await page.getByRole("button", { name: /^Silver Kite/ }).click();
+  const song = page.getByRole("region", { name: "Silver Kite" });
+  await expect(song.getByRole("button", { name: /^Get/ }).first()).toBeVisible();
+  const length = song.getByText("1:35");
+  await expect(length).toBeVisible({ visible: !isMobile });
+  const more = song.getByRole("button", { name: "More" });
+  await expect(more).toBeVisible({ visible: isMobile });
+  if (!isMobile) return;
+  await more.click();
+  await expect(length).toBeVisible();
+  await page.getByRole("button", { name: /^Sunset Arcade/ }).click();
+  await expect(page.getByRole("region", { name: "Sunset Arcade" }).getByText("Sites")).toBeVisible();
 });
 
 test("compare step artists and events by their packs", async ({ page, grooverr }) => {

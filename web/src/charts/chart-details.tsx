@@ -1,7 +1,7 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { quote } from "@/api/filter";
@@ -11,6 +11,7 @@ import { MovementHint } from "@/charts/movement-hint";
 import { SongCopies } from "@/charts/song-copies";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChoice } from "@/components/level-choice";
+import { MoreButton } from "@/components/more-button";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { packOf } from "@/discover/format";
@@ -205,15 +206,7 @@ export function ChartCard(props: ChartCardProps) {
         <div className="flex-1">
           <LevelChoice levels={levels} chosen={chart.path} onChoose={onOpen} />
         </div>
-        <Button
-          variant="ghost"
-          aria-expanded={isWhole}
-          className="text-muted-foreground md:hidden"
-          onClick={() => onWhole(!isWhole)}
-        >
-          {isWhole ? "Less" : "More"}
-          {isWhole ? <ChevronDownIcon /> : <ChevronUpIcon />}
-        </Button>
+        <MoreButton isWhole={isWhole} onWhole={onWhole} />
       </div>
       <div className={cn(!isWhole && "max-md:hidden")}>
         <ChartRadar chart={chart} />
