@@ -8,6 +8,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 const PROGRAM = resolve(import.meta.dirname, "../../target/debug/grooverr");
 export const PASSWORD = "correct horse";
+/** The path of the song folder that each server has after `setUp`. */
+export const SONG_FOLDER = "song-folders/packs-3e784f";
 
 /** A song that nobody has made, with an easy and a hard chart. `Ten Pack` is in `Ten Series`, and without `pack` it has none. */
 export type TestSong = { title: string; artist: string; easy: number; hard: number; pack?: string };
@@ -99,6 +101,7 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
       const player = await call("PlayerService/CreatePlayer", { player: { displayName: "Alice" } });
       const access = { path: "users/alice/access", userAccess: { player: player.path } };
       await call("UserService/UpdateUserAccess", access);
+      await call("SongFolderService/CreateSongFolder", { songFolder: { directory: packs, displayName: "Packs" } });
       const count = async () => (await call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
       await expect.poll(count, { timeout: 15_000 }).toBe(songs.length);
     };

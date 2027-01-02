@@ -282,8 +282,8 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Gets a pack or a song into the library, from a release or a link. The answer comes at once, with the state
     /// `PENDING`: call GetDownload every 2 s for the progress. If the same is on its way already, the answer is that
-    /// download, and nothing is made. Songs that the library has already stay as they are. Fails if the
-    /// library is not `writable`.
+    /// download, and nothing is made. Songs that the library has already stay as they are. Fails
+    /// with `READ_ONLY` if the song folder is read-only, or all of them are.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { type Grooverr, logIn, PASSWORD, SLOW_TIDE, test } from "./server.ts";
+import { type Grooverr, logIn, PASSWORD, SLOW_TIDE, SONG_FOLDER, test } from "./server.ts";
 import { makeUpSites } from "./sites.ts";
 
 test.use({
@@ -400,8 +400,8 @@ test("while Grooverr reads the library for the first time, the page says so, and
 }) => {
   await grooverr.setUp();
   let isReading = true;
-  await page.route("**/grooverr.v1.LibraryService/GetLibrary*", (route) =>
-    route.fulfill({ json: { path: "library", state: "CREATING", pendingSongCount: 12 } }),
+  await page.route("**/grooverr.v1.SongFolderService/ListSongFolders*", (route) =>
+    route.fulfill({ json: { results: [{ path: SONG_FOLDER, state: "INITIALIZING", pendingSongCount: 12 }] } }),
   );
   await page.route("**/grooverr.v1.PackService/ListPacks*", (route) =>
     isReading ? route.fulfill({ json: {} }) : route.continue(),
@@ -516,7 +516,7 @@ test.describe("without packs", () => {
     await expect(page.getByRole("alert")).toContainText("is too low: the folders in it are songs", { timeout: 15_000 });
     await expect(page.getByLabel("Prompt for a coding agent")).toBeHidden();
     await page.goto("/settings/health");
-    await expect(page.getByRole("list", { name: "To correct" })).toContainText("The packs folder is the wrong one");
+    await expect(page.getByRole("list", { name: "To correct" })).toContainText("A folder is the wrong one");
   });
 
   test("first library AC-1: an Editor gets a prompt for an agent, until there are songs", async ({

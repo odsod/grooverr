@@ -17,7 +17,7 @@ import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
 import { HealthSign } from "@/settings/health-sign";
 import { JobsSign } from "@/settings/jobs-sign";
-import { useLibraryWatch } from "@/settings/use-library-state";
+import { useSongFolderWatch } from "@/settings/use-song-folders";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
 
@@ -49,7 +49,7 @@ function App() {
   const { data: me } = useSuspenseQuery({ ...meQuery, refetchOnWindowFocus: "always" });
   const [helpIsOpen, setHelpIsOpen] = useState(false);
   useDownloadWatch();
-  useLibraryWatch();
+  useSongFolderWatch();
   useHotkey(shortcuts.help, () => setHelpIsOpen(true));
 
   // The data on the page is that of one user, so another one starts with none.

@@ -12,7 +12,7 @@ use serde_json::{Value as Json, json};
 
 use crate::{
     publications::{SHARED, shared_pack_server},
-    support::{Client, PASSWORD, TestServer, songs::TestSong},
+    support::{self, Client, PASSWORD, TestServer, songs::TestSong},
 };
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
@@ -149,6 +149,7 @@ fn writes(
     });
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
     let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
+    let other_songs = format!("song-folders/{}", id::from_name("Other"));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
     let batch = json!({"path": party, "requests": [entry]});
@@ -202,7 +203,11 @@ fn writes(
             "DELETE users/ann",
         ),
         // The songs that it finds are not what the call changed.
-        ("RefreshLibrary", json!({"path": "library"}), ""),
+        (
+            "RefreshSongFolder",
+            json!({"path": support::song_folder()}),
+            "",
+        ),
         (
             "CreatePlayer",
             json!({"player": {"display_name": "New"}}),
@@ -280,6 +285,21 @@ fn writes(
             &format!("DELETE {play}"),
         ),
         (
+            "CreateSongFolder",
+            json!({"song_folder": {"display_name": "Other"}}),
+            &format!("CREATE {other_songs}"),
+        ),
+        (
+            "UpdateSongFolder",
+            json!({"path": support::song_folder(), "song_folder": {"display_name": "New name"}}),
+            &format!("UPDATE {}", support::song_folder()),
+        ),
+        (
+            "DeleteSongFolder",
+            json!({"path": other_songs}),
+            &format!("DELETE {other_songs}"),
+        ),
+        (
             "LinkPublication",
             json!({"path": "publications/shared-pack", "release": SHARED}),
             "UPDATE publications/shared-pack",
@@ -334,11 +354,11 @@ fn writes(
             (method, request, changes.map(ToOwned::to_owned).collect())
         })
         .collect();
-    let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
+    let doomed_pack = support::pack_path("Doomed Pack");
     let doomed_series = format!("series/{}", id::from_name("Doomed"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
-    let song_pack = format!("packs/{}", id::from_name("Pack"));
-    let old_pack = format!("packs/{}", id::from_name("Old Pack"));
+    let song_pack = support::pack_path("Pack");
+    let old_pack = support::pack_path("Old Pack");
     let old_song = format!("{old_pack}/songs/{}", id::from_name("Old"));
     writes.extend([
         (

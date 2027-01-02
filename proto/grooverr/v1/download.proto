@@ -107,6 +107,12 @@ message Download {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/user"
   ];
+  // The song folder that it goes to. If CreateDownload did not choose, the one that has the pack already, or else the first one that is not read-only. Not set if that song folder is gone.
+  string song_folder = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder"
+  ];
   // For `RELEASE` and `LINK`: how much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
   int64 downloaded_bytes = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

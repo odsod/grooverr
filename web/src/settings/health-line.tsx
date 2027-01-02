@@ -54,12 +54,20 @@ const WORDS: Record<Problem_Reason, Words> = {
     help: "Set again what is missing, and then delete the copy.",
   },
   [Problem_Reason.WRONG_DIRECTORY]: {
-    title: "The packs folder is the wrong one",
-    help: "Set GROOVERR_PACKS_DIR to the right folder, or connect that one to the container. Then start Grooverr again.",
+    title: "A folder is the wrong one",
+    help: "Choose the right one in the settings of the library.",
   },
   [Problem_Reason.STORAGE_LOW]: {
     title: "The disk is almost full",
     help: "Delete packs that nobody plays, or make room in another way. Else downloads fail soon.",
+  },
+  [Problem_Reason.STORAGE_NOT_KEPT]: {
+    title: "Files are lost with the next upgrade",
+    help: "Connect a folder of the computer to this place in the container.",
+  },
+  [Problem_Reason.NOT_WRITABLE]: {
+    title: "Grooverr may not write in a folder",
+    help: "Start Grooverr as the user who owns it, or mount it as read-only if nothing in it must change.",
   },
   [Problem_Reason.SITE_PROFILE_MISSING]: {
     title: "A player is not on the site any more",
@@ -121,7 +129,7 @@ function PlaceOf({ resource, reason }: { resource: string; reason: Problem_Reaso
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "users" ? (
       <Link to="/settings/people">People</Link>
-    ) : kind === "library" ? (
+    ) : kind === "song-folders" ? (
       <Link to="/settings/library">Folder</Link>
     ) : undefined;
   return (

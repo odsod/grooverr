@@ -118,7 +118,7 @@ pub(crate) struct Song {
 #[derive(Debug)]
 pub(crate) struct Layout {
     pub path: String,
-    /// The directory of the library.
+    /// The directory of its song folder.
     pub root: PathBuf,
     pub pack_dir: PathBuf,
     pub songs: Vec<Song>,
@@ -135,33 +135,39 @@ fn song_layout(root: &Path, place: &str) -> Song {
 }
 
 /// Reads what is needed to change all files of a pack.
-pub(crate) fn load_pack(conn: &Connection, root: &Path, pack_path: &str) -> Result<Layout, Error> {
-    let sql = "SELECT id, place FROM pack WHERE path = ?";
+pub(crate) fn load_pack(conn: &Connection, pack_path: &str) -> Result<Layout, Error> {
+    let sql = "SELECT pack.id, pack.place, song_folder.directory
+        FROM pack JOIN song_folder ON song_folder.path = pack.song_folder WHERE pack.path = ?";
     let row = conn.query_row(sql, [pack_path], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        let root = PathBuf::from(row.get::<_, String>(2)?);
+        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?, root))
     });
-    let (id, place) = row.optional()?.ok_or_else(|| error::not_found(pack_path))?;
+    let (id, place, root) = row.optional()?.ok_or_else(|| error::not_found(pack_path))?;
     let mut songs = conn.prepare("SELECT place FROM song WHERE pack = ? ORDER BY path")?;
-    let songs = songs.query_map([id], |row| Ok(song_layout(root, &row.get::<_, String>(0)?)))?;
+    let songs = songs.query_map([id], |row| {
+        Ok(song_layout(&root, &row.get::<_, String>(0)?))
+    })?;
     Ok(Layout {
         path: pack_path.to_owned(),
-        root: root.to_owned(),
         pack_dir: root.join(place),
         songs: songs.collect::<Result<_, _>>()?,
+        root,
     })
 }
 
 /// Reads what is needed to change the files of one song.
-pub(crate) fn load_song(conn: &Connection, root: &Path, song_path: &str) -> Result<Layout, Error> {
-    let sql = "SELECT pack.path, song.place FROM song JOIN pack ON pack.id = song.pack WHERE song.path = ?";
+pub(crate) fn load_song(conn: &Connection, song_path: &str) -> Result<Layout, Error> {
+    let sql = "SELECT pack.path, song.place, song_folder.directory FROM song JOIN pack ON pack.id = song.pack
+        JOIN song_folder ON song_folder.path = pack.song_folder WHERE song.path = ?";
     let row = conn.query_row(sql, [song_path], |row| {
-        Ok((row.get(0)?, row.get::<_, String>(1)?))
+        let root = PathBuf::from(row.get::<_, String>(2)?);
+        Ok((row.get(0)?, row.get::<_, String>(1)?, root))
     });
-    let (path, place) = row.optional()?.ok_or_else(|| error::not_found(song_path))?;
-    let song = song_layout(root, &place);
+    let (path, place, root) = row.optional()?.ok_or_else(|| error::not_found(song_path))?;
+    let song = song_layout(&root, &place);
     Ok(Layout {
         path,
-        root: root.to_owned(),
+        root,
         pack_dir: song.pack_dir.clone(),
         songs: vec![song],
     })
@@ -730,7 +736,7 @@ fn own_banners(pack_dir: &Path) -> Result<Vec<(PathBuf, PathBuf)>, Error> {
 pub(crate) fn plan_series(packs: &[(PathBuf, String)]) -> Result<Planned, Error> {
     let mut planned = Planned::new();
     for (pack_dir, series) in packs {
-        check_writable(pack_dir).map_err(error::blocked_by_problem)?;
+        check_writable(pack_dir)?;
         append_pack_ini(&mut planned, pack_dir, &[("Series", series.clone())])?;
         planned.keep_time(pack_dir);
     }
@@ -838,7 +844,7 @@ fn append_convert_song(planned: &mut Planned, song: &Song) -> Result<(), ReadErr
 
 fn check_layout(layout: &Layout) -> Result<(), Error> {
     for directory in [&layout.root, &layout.pack_dir] {
-        check_writable(directory).map_err(error::blocked_by_problem)?;
+        check_writable(directory)?;
     }
     Ok(())
 }

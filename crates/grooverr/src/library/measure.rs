@@ -30,6 +30,8 @@ const CLEAR: f64 = 0.8;
 struct Todo {
     id: i64,
     path: String,
+    /// That of its song folder.
+    directory: PathBuf,
     simfile: String,
     simfile_time: String,
     offset_seconds: f64,
@@ -72,8 +74,8 @@ pub(crate) async fn run(app: &App, progress: &Progress) -> Result<Outcome, Error
             return ended(End::Stopped);
         }
         last = todo.id;
-        let simfile = app.config.packs_dir.join(&todo.simfile);
-        let root = app.config.packs_dir.clone();
+        let simfile = todo.directory.join(&todo.simfile);
+        let root = todo.directory.clone();
         let read = {
             let simfile = simfile.clone();
             blocking(move || Ok(read(&root, &simfile))).await?
@@ -95,13 +97,15 @@ pub(crate) async fn run(app: &App, progress: &Progress) -> Result<Outcome, Error
 }
 
 fn next(conn: &Connection, last: i64) -> Result<Option<Todo>, Error> {
-    let sql = "SELECT id, path, simfile, simfile_time, ifnull(offset_seconds, 0) AS offset_seconds,
+    let sql = "SELECT song.id, song.path, song_folder.directory, simfile, simfile_time, ifnull(offset_seconds, 0) AS offset_seconds,
             (SELECT count(*) FROM song WHERE sync_measurement IS NULL AND id > ?1) AS left
-        FROM song WHERE sync_measurement IS NULL AND id > ?1 ORDER BY id LIMIT 1";
+        FROM song JOIN pack ON pack.id = song.pack JOIN song_folder ON song_folder.path = pack.song_folder
+        WHERE sync_measurement IS NULL AND song.id > ?1 ORDER BY song.id LIMIT 1";
     let todo = conn.prepare_cached(sql)?.query_row([last], |row| {
         Ok(Todo {
             id: row.get("id")?,
             path: row.get("path")?,
+            directory: row.get::<_, String>("directory")?.into(),
             simfile: row.get("simfile")?,
             simfile_time: row.get("simfile_time")?,
             offset_seconds: row.get("offset_seconds")?,

@@ -200,12 +200,12 @@ async fn library_ac20_a_pack_of_a_person_is_linked_and_then_completed() {
 
     let set_state = |state: &str| {
         let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
-        conn.execute("UPDATE library SET state = ?", [state])
+        conn.execute("UPDATE song_folder_state SET state = ?", [state])
             .unwrap();
     };
     // The server looks for new songs by itself, and would set the state back.
     let no_refresh = server.running.app.refreshing.lock().await;
-    set_state("CREATING");
+    set_state("INITIALIZING");
     let early = server.editor().call("LinkPublication", update(SHARED));
     assert_eq!(early.await.unwrap_err().reason, "BUSY");
     set_state("ACTIVE");

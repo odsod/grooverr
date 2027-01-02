@@ -50,6 +50,8 @@ include!("grooverr.v1.site_profile.rs");
 include!("grooverr.v1.site_profile_service.rs");
 include!("grooverr.v1.site_service.rs");
 include!("grooverr.v1.song.rs");
+include!("grooverr.v1.song_folder.rs");
+include!("grooverr.v1.song_folder_service.rs");
 include!("grooverr.v1.song_preview.rs");
 include!("grooverr.v1.song_service.rs");
 include!("grooverr.v1.step_artist.rs");

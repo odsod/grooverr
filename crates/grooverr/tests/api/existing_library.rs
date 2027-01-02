@@ -61,6 +61,11 @@ async fn existing_library_ac3_one_form() {
     let user = json!({"id": "ann", "user": {"password": PASSWORD}});
     nobody.call("CreateUser", user).await.unwrap();
     let ann = nobody.log_in("users/ann", PASSWORD).await;
+    // What was found is confirmed as it is.
+    let found = ann.call("DetectSongFolders", json!({})).await.unwrap();
+    assert_eq!(found["songFolders"].as_array().unwrap().len(), 1);
+    let new = json!({"song_folder": found["songFolders"][0]});
+    ann.call("CreateSongFolder", new).await.unwrap();
     let songs = async || {
         let all = json!({"parent": "packs/-"});
         ann.call("ListSongs", all).await.unwrap()["totalSize"].clone()
@@ -314,7 +319,7 @@ async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
     server.refresh().await;
     server.read_small_folders().await;
-    assert_eq!(server.library().await["state"], "FAILED");
+    assert_eq!(server.song_folder().await["state"], "FAILED");
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
     assert_eq!(fs::read_to_string(list).unwrap(), "Pack/Song\n");

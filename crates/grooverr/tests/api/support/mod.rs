@@ -18,10 +18,15 @@ use std::{
 };
 
 use connectrpc::CodecFormat;
-use grooverr::server::{
-    config::Config,
-    start::{Running, start},
-    work::Progress,
+use grooverr::{
+    app::App,
+    library::refresh,
+    server::{
+        config::Config,
+        start::{Running, start},
+        work::Progress,
+    },
+    song_folder,
 };
 use grooverr_core::id;
 use protovalidate_buffa::Validate;
@@ -83,12 +88,42 @@ fn names_its_parent(resource: &Json) {
     );
 }
 
+/// The path of the song folder that each [`TestServer`] has.
+pub fn song_folder() -> String {
+    format!("song-folders/{}", id::from_name("Packs"))
+}
+
+/// The path of the pack that is in the folder `name` there.
+pub fn pack_path(name: &str) -> String {
+    let hashed = format!("{}/{name}", song_folder());
+    format!("packs/{}", id::from_name_and(name, &hashed))
+}
+
+/// Adds it, for a server with all its files in `folder`.
+pub async fn add_song_folder(admin: &Client, folder: &Path) {
+    let packs = json!({"display_name": "Packs", "directory": folder.join("packs")});
+    let packs = json!({"song_folder": packs});
+    let packs = admin.call("CreateSongFolder", packs).await.unwrap();
+    assert_eq!(packs["path"], song_folder());
+}
+
+/// Reads all song folders now, and waits until that is done.
+pub async fn refresh(app: &App) {
+    let folders = app.db.read(song_folder::all).await.unwrap();
+    for path in folders.into_iter().filter_map(|folder| folder.path) {
+        refresh::run(app, &path, &Progress::default())
+            .await
+            .unwrap();
+    }
+}
+
 /// The settings of a server that has all its files in `folder`.
 pub fn config(folder: &Path) -> Config {
     Config {
         address: ([127, 0, 0, 1], 0).into(),
         config_dir: folder.join("config"),
-        packs_dir: folder.join("packs"),
+        data_dirs: vec![folder.to_owned()],
+        own_dir: folder.to_owned(),
         courses_dir: folder.join("courses"),
         game_courses_dirs: Vec::new(),
         playlists_dir: folder.join("playlists"),
@@ -160,6 +195,7 @@ impl TestServer {
         }
         let access = json!({"path": "users/editor/access", "user_access": {"role": "EDITOR"}});
         admin.call("UpdateUserAccess", access).await.unwrap();
+        add_song_folder(&admin, folder.path()).await;
         let editor = admin.with_key("users/editor", "EDITOR").await;
         let member = admin.with_key("users/member", "MEMBER").await;
         Self {
@@ -187,16 +223,14 @@ impl TestServer {
         Client::new(&self.running)
     }
 
-    /// The directory of the library.
+    /// The directory of its song folder.
     pub fn packs(&self) -> PathBuf {
         self.folder.path().join("packs")
     }
 
-    /// Reads the library now, and waits until that is done.
+    /// Reads all song folders now, and waits until that is done.
     pub async fn refresh(&self) {
-        grooverr::library::refresh::run(&self.running.app, &Progress::default())
-            .await
-            .unwrap();
+        refresh(&self.running.app).await;
     }
 
     /// The folder with all files of the server.
@@ -275,12 +309,18 @@ impl TestServer {
         self.editor().call("UpdatePack", pack).await
     }
 
-    /// The library, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
     pub async fn library(&self) -> Json {
+        self.call("GetLibrary", json!({"path": "library"})).await
+    }
+
+    /// Its song folder, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
+    pub async fn song_folder(&self) -> Json {
         loop {
-            let library = self.call("GetLibrary", json!({"path": "library"})).await;
-            if library["state"] == "ACTIVE" || library["state"] == "FAILED" {
-                return library;
+            let found = self
+                .call("GetSongFolder", json!({"path": song_folder()}))
+                .await;
+            if found["state"] == "ACTIVE" || found["state"] == "FAILED" {
+                return found;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }

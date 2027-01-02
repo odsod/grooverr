@@ -6,13 +6,10 @@ use std::{
 };
 
 use deadsync_judge::ScoreFile;
-use grooverr::{
-    library::refresh,
-    server::{config::Config, start::start, work::Progress},
-};
+use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
+use crate::support::{self, Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
 
 /// A server with a player, a song and its chart.
 struct SongSetup {
@@ -186,9 +183,8 @@ async fn players_ac5_favorites_scores_rebuilt() {
     let user = json!({"id": "admin", "user": {"password": PASSWORD}});
     nobody.call("CreateUser", user).await.unwrap();
     let admin = nobody.log_in("users/admin", PASSWORD).await.at(&running);
-    refresh::run(&running.app, &Progress::default())
-        .await
-        .unwrap();
+    support::add_song_folder(&admin, folder.path()).await;
+    support::refresh(&running.app).await;
     running.app.read_small_folders().await.unwrap();
     for (method, expected) in [("ListFavorites", &favorite), ("ListPlays", &play)] {
         let answer = admin

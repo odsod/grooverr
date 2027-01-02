@@ -33,8 +33,8 @@ pub enum ErrorReason {
     HAS_CHILDREN = 8i32,
     /// The change would leave no Admin who can log in. Make another user Admin first, with a password.
     LAST_ADMIN = 9i32,
-    /// Grooverr has no user yet. Ask the person for a name and a password, and call CreateUser without a
-    /// login.
+    /// Grooverr has no user yet. Ask the person to open the page and make the first one, who is Admin. Or call CreateUser without a login, with a
+    /// password from a file or a store of secrets, so that it is in no conversation.
     NO_USER = 10i32,
     /// There is no valid key or session. Do not try again without a new one.
     NOT_SIGNED_IN = 11i32,
@@ -55,6 +55,9 @@ pub enum ErrorReason {
     /// A file that Grooverr corrected was changed again by a person or the game. Send `force` to put the original back:
     /// the change of the person is lost.
     FILE_CHANGED = 17i32,
+    /// The song folder or the game is mounted as read-only, or Grooverr only reads games of its type. So nothing in it can be changed, and this is no fault. Do not try again, and do
+    /// not ask them to change it, unless they want what you tried. Nothing was changed.
+    READ_ONLY = 19i32,
 }
 impl ErrorReason {
     ///Idiomatic alias for [`Self::ERROR_REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -111,6 +114,9 @@ impl ErrorReason {
     ///Idiomatic alias for [`Self::FILE_CHANGED`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const FileChanged: Self = Self::FILE_CHANGED;
+    ///Idiomatic alias for [`Self::READ_ONLY`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const ReadOnly: Self = Self::READ_ONLY;
 }
 impl ::core::default::Default for ErrorReason {
     fn default() -> Self {
@@ -224,6 +230,7 @@ impl ::buffa::Enumeration for ErrorReason {
             15i32 => ::core::option::Option::Some(Self::BUSY),
             16i32 => ::core::option::Option::Some(Self::INTERNAL),
             17i32 => ::core::option::Option::Some(Self::FILE_CHANGED),
+            19i32 => ::core::option::Option::Some(Self::READ_ONLY),
             _ => ::core::option::Option::None,
         }
     }
@@ -250,6 +257,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BUSY => "BUSY",
             Self::INTERNAL => "INTERNAL",
             Self::FILE_CHANGED => "FILE_CHANGED",
+            Self::READ_ONLY => "READ_ONLY",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -278,6 +286,7 @@ impl ::buffa::Enumeration for ErrorReason {
             "BUSY" => ::core::option::Option::Some(Self::BUSY),
             "INTERNAL" => ::core::option::Option::Some(Self::INTERNAL),
             "FILE_CHANGED" => ::core::option::Option::Some(Self::FILE_CHANGED),
+            "READ_ONLY" => ::core::option::Option::Some(Self::READ_ONLY),
             _ => ::core::option::Option::None,
         }
     }
@@ -301,6 +310,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BUSY,
             Self::INTERNAL,
             Self::FILE_CHANGED,
+            Self::READ_ONLY,
         ]
     }
 }

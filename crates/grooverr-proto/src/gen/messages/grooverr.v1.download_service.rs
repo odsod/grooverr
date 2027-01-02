@@ -753,7 +753,7 @@ pub const __LIST_DOWNLOADS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEnt
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct CreateDownloadRequest {
-    /// What to get: only `release`, from ListReleases, or `url`. To upload a file, see DownloadService.
+    /// What to get: `release`, from ListReleases, or `url`. And `song_folder` if it must not go to the first one. To upload a file, see DownloadService.
     ///
     /// Field 1: `download`
     #[serde(

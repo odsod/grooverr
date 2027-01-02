@@ -13,7 +13,7 @@ use tokio::sync::mpsc::Sender;
 
 use super::{
     staging,
-    worker::{Halt, at, failed, if_changed, while_active},
+    worker::{Halt, at, failed, if_changed, not_writable, while_active},
     write_file,
 };
 use crate::{
@@ -29,10 +29,15 @@ use crate::{
 const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
 /// Gets the file of a link.
-pub(super) async fn from_url(app: &App, id: i64, url: &str) -> Result<PathBuf, Halt> {
+pub(super) async fn from_url(
+    app: &App,
+    id: i64,
+    url: &str,
+    directory: &Path,
+) -> Result<PathBuf, Halt> {
     let download = while_active(app, id, app.readers.download_url(url)).await?;
     let download = download.map_err(|failure| failed(site::problem(&failure)))?;
-    receive(app, id, download).await
+    receive(app, id, download, directory).await
 }
 
 /// Gets the file of a release, and saves what the site says about it.
@@ -41,6 +46,7 @@ pub(super) async fn from_release(
     id: i64,
     path: &str,
     release: Release,
+    directory: &Path,
 ) -> Result<PathBuf, Halt> {
     let size = release.size_bytes;
     let display_name = release.display_name.clone();
@@ -54,19 +60,23 @@ pub(super) async fn from_release(
     if release.r#type.and_then(|kind| kind.as_known()) == Some(Type::SONG) {
         let cached = while_active(app, id, release::preview::cached_archive(app, path)).await?;
         if let Some(cached) = cached {
-            return receive_cached(app, id, &cached).await;
+            return receive_cached(app, id, &cached, directory).await;
         }
     }
     let download = while_active(app, id, release::download(app, path, &release)).await??;
-    receive(app, id, download).await
+    receive(app, id, download, directory).await
 }
 
-async fn receive_cached(app: &App, id: i64, cached: &Path) -> Result<PathBuf, Halt> {
+async fn receive_cached(
+    app: &App,
+    id: i64,
+    cached: &Path,
+    directory: &Path,
+) -> Result<PathBuf, Halt> {
     let size = at(std::fs::metadata(cached).map(|meta| meta.len()), cached)?;
     check_size(Some(size))?;
     set_progress(app, id, size, Some(size)).await?;
-    let directory = &app.config.packs_dir;
-    check_writable(directory).map_err(failed)?;
+    check_writable(directory).map_err(not_writable)?;
     let archive = staging(directory).join(id.to_string()).join("archive.zip");
     let from = cached.to_owned();
     let to = archive.clone();
@@ -94,13 +104,17 @@ fn check_size(bytes: Option<u64>) -> Result<(), Halt> {
     Err(failed(problems::new(Reason::ARCHIVE_REFUSED, what)))
 }
 
-/// Saves the file in the library, on the disk where its songs go.
-async fn receive(app: &App, id: i64, download: Download) -> Result<PathBuf, Halt> {
+/// Saves the file in the song folder, on the disk where its songs go.
+async fn receive(
+    app: &App,
+    id: i64,
+    download: Download,
+    directory: &Path,
+) -> Result<PathBuf, Halt> {
     let expected = download.size();
     check_size(expected)?;
     set_progress(app, id, 0, expected).await?;
-    let directory = &app.config.packs_dir;
-    check_writable(directory).map_err(failed)?;
+    check_writable(directory).map_err(not_writable)?;
     let archive = staging(directory).join(id.to_string()).join("archive.zip");
     let (send, write) = write_file(app, archive.clone());
     let (read, written) = tokio::join!(read_chunks(app, id, download, send), write);

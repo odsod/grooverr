@@ -28,5 +28,6 @@ pub mod site;
 pub mod site_play;
 pub mod site_profile;
 pub mod song;
+pub mod song_folder;
 pub mod step_artist;
 pub mod user;

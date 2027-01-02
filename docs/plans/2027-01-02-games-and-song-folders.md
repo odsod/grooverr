@@ -132,3 +132,4 @@ Write to ITGmania, copy a playlist to another game, move a pack between song fol
 ## Progress log
 
 - 2027-01-02: Plan accepted.
+- 2027-01-02: Steps 1 and 2 are done: the names, and song folders with their state, downloads and watcher.

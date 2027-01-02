@@ -33,7 +33,7 @@ func idempotency(_ context.Context, w check.ResponseWriter, _ check.Request, m p
 	opts, _ := m.Options().(*descriptorpb.MethodOptions)
 	level := opts.GetIdempotencyLevel()
 	switch {
-	case strings.HasPrefix(name, "Get") || strings.HasPrefix(name, "List"):
+	case strings.HasPrefix(name, "Get") || strings.HasPrefix(name, "List") || strings.HasPrefix(name, "Detect"):
 		if level != descriptorpb.MethodOptions_NO_SIDE_EFFECTS {
 			w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("set `idempotency_level` to `NO_SIDE_EFFECTS` on `%s`", name))
 		}

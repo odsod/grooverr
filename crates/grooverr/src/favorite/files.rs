@@ -258,7 +258,7 @@ pub(crate) fn check_series(conn: &Connection, series: &BTreeSet<String>) -> Resu
             error::blocked_by_problem(problems::invalid_file(&file.display().to_string(), &what))
         })?;
         if !SeriesTexts::targets(Type::SERIES, &lines).is_disjoint(series) {
-            check_writable(&player.folder).map_err(error::blocked_by_problem)?;
+            check_writable(&player.folder)?;
         }
     }
     Ok(())

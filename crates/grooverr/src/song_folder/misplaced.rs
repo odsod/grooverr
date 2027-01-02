@@ -1,4 +1,4 @@
-//! Says if the packs folder is set one level too high or too low (ADR-0025). Then the library is empty or wrong without a reason.
+//! Says if a song folder is set one level too high or too low (ADR-0025). Then the library is empty or wrong without a reason.
 
 use std::{
     fs,
@@ -15,7 +15,7 @@ const SONGS: &str = "Songs";
 
 /// What is probably wrong with the folder, from what a scan found in it. A wrong warning is worse than none, so it speaks only of
 /// what is clear.
-pub(super) fn find(directory: &Path, scanned: &Scan) -> Option<Problem> {
+pub(crate) fn find(directory: &Path, scanned: &Scan) -> Option<Problem> {
     let what = if has_songs(scanned) {
         // DeadSync takes the folder as a series, so the packs show. But the game does not look beside it, where downloads go.
         let inner = only_parent(scanned).filter(|inner| is_songs_of(inner, directory))?;
@@ -61,7 +61,7 @@ fn has_songs(scanned: &Scan) -> bool {
 }
 
 /// The folder that all packs are in, if it is one.
-fn only_parent(scanned: &Scan) -> Option<PathBuf> {
+pub(super) fn only_parent(scanned: &Scan) -> Option<PathBuf> {
     let mut parents = scanned.packs.iter().map(|pack| pack.folder.parent());
     let first = parents.next()??;
     parents
@@ -75,7 +75,7 @@ fn is_songs_of(inner: &Path, directory: &Path) -> bool {
 }
 
 /// In the order of their names, without those that DeadSync skips, such as our own.
-fn folders_in(directory: &Path) -> Vec<PathBuf> {
+pub(super) fn folders_in(directory: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(directory).into_iter().flatten().flatten();
     let entries = entries.filter(|entry| !entry.file_name().to_string_lossy().starts_with("._"));
     let mut folders: Vec<_> = entries.map(|entry| entry.path()).collect();

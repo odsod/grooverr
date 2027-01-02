@@ -25,6 +25,7 @@ use crate::{
         unpack::MAX_ARCHIVE_BYTES,
         work::blocking,
     },
+    song_folder,
 };
 
 impl App {
@@ -46,8 +47,9 @@ impl App {
             let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
             check_size(size.unwrap_or_default())?;
             let name = file_name("file_name", Some(&name))?;
-            let directory = &self.config.packs_dir;
-            check_writable(directory).map_err(error::blocked_by_problem)?;
+            let all = self.db.read(song_folder::directories).await?;
+            let (song_folder, directory) = &song_folder::default_of(all, "download.song_folder")?;
+            check_writable(directory)?;
             let id = secret::random()[..16].to_owned();
             let half = uploads(directory).join(format!("{HALF_UPLOAD}{id}"));
             let file = uploads(directory).join(&id);
@@ -56,7 +58,15 @@ impl App {
                 let (read, written) = tokio::join!(read_chunks(body, send), write);
                 read?;
                 let bytes = written?.map_err(|error| error::storage_failed(directory, &error))?;
-                self.queue(&caller, name, bytes, id, half.clone(), file.clone())
+                let download = Download {
+                    display_name: Some(name.clone()),
+                    content: Some(Content::FileName(name)),
+                    user: caller.signed_in().map(|user| user.user.clone()),
+                    size_bytes: Some(bytes.cast_signed()),
+                    song_folder: Some(song_folder.clone()),
+                    ..Download::default()
+                };
+                self.queue(&caller, download, id, half.clone(), file.clone())
                     .await
             };
             let queued = queued.await;
@@ -82,8 +92,7 @@ impl App {
     async fn queue(
         &self,
         caller: &Caller,
-        name: String,
-        bytes: u64,
+        download: Download,
         id: String,
         half: PathBuf,
         file: PathBuf,
@@ -98,16 +107,9 @@ impl App {
             }
         };
         blocking(rename).await?;
-        let download = Download {
-            display_name: Some(name.clone()),
-            content: Some(Content::FileName(name.clone())),
-            user: caller.signed_in().map(|user| user.user.clone()),
-            size_bytes: Some(bytes.cast_signed()),
-            ..Download::default()
-        };
         let queued = self.db.write(caller, move |tx, changes| {
             let path = insert(tx, &download, Some(&id))?;
-            changes.create(&path, &name);
+            changes.create(&path, download.display_name.as_deref().unwrap_or_default());
             get(tx, &path)
         });
         let queued = queued.await?;

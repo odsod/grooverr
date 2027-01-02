@@ -6,17 +6,20 @@ import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { LibraryCard } from "@/settings/library-card";
-import { useLibraryChoice, useLibraryState, useRefreshLibrary } from "@/settings/use-library-state";
+import { SongFolderCard } from "@/settings/song-folder-card";
+import { useLibraryChoice, useLibraryState } from "@/settings/use-library-state";
+import { useRefreshSongFolder, useSongFolders } from "@/settings/use-song-folders";
 
 export const Route = createFileRoute("/_app/settings/library")({ component: LibraryState });
 
-/** The directory with all songs: if Grooverr can read and write it, and how much is in it. */
+/** The directories with all songs: if Grooverr can read and write them, and how much is in each. */
 function LibraryState() {
   const library = useLibraryState();
-  const refresh = useRefreshLibrary();
+  const songFolders = useSongFolders();
+  const refresh = useRefreshSongFolder();
   const choice = useLibraryChoice();
   const { data: me } = useSuspenseQuery(meQuery);
-  const error = library.error ?? refresh.error ?? choice.error;
+  const error = library.error ?? songFolders.error ?? refresh.error ?? choice.error;
   return (
     <Page from="Settings" title="Library">
       <div className="grid max-w-3xl content-start gap-3 overflow-y-auto">
@@ -24,11 +27,17 @@ function LibraryState() {
           All packs are in this folder. Grooverr finds new songs by itself, soon after they are there.
         </p>
         {error && <ErrorNotice error={error} />}
-        {library.isPending && <Loading />}
+        {songFolders.isPending && <Loading />}
+        {songFolders.data?.map((songFolder) => (
+          <SongFolderCard
+            key={songFolder.path}
+            songFolder={songFolder}
+            onRefresh={() => refresh.mutate(songFolder.path)}
+          />
+        ))}
         {library.data && (
           <LibraryCard
             library={library.data}
-            onRefresh={() => refresh.mutate()}
             onChoice={me.role === Role.ADMIN ? (chosen) => choice.mutate(chosen) : undefined}
           />
         )}

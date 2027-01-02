@@ -28,7 +28,7 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server.
+    /// For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`: the full path of the directory on the server.
     ///
     /// Field 4: `directory`
     #[serde(
@@ -318,8 +318,7 @@ pub mod problem {
         /// A simfile, a course file or a file of a profile cannot be read. Tell the person to correct it, or to get a new copy:
         /// `file` says which.
         INVALID_FILE = 1i32,
-        /// A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-        /// it: `directory` says which.
+        /// A folder is full, cannot be read, or is empty but had songs before. Tell the person to correct it: `directory` says which.
         STORAGE_FAILED = 2i32,
         /// A site does not answer, does not give the file, or asks to wait. For a site, try again after its `retry_time`, or
         /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
@@ -333,7 +332,7 @@ pub mod problem {
         /// An archive has no songs, is damaged, is not safe to open, or is another copy of a pack that the library has. Do not try again.
         /// Delete the download, and get the songs from another place.
         ARCHIVE_REFUSED = 6i32,
-        /// The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
+        /// No game has a profile of the player of a user any more. Bring the profile or the game back, or set another
         /// `player` with UpdateUserAccess.
         PLAYER_MISSING = 7i32,
         /// A fault in Grooverr. Tell the person: the log has more.
@@ -351,16 +350,22 @@ pub mod problem {
         /// it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
         /// They set again what they want, and then delete the copy: `file` says which.
         CONFLICT_COPY = 12i32,
-        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
+        /// A site does not have this profile any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
         /// away: from `site_profiles` of a Player, or with `monitored`.
         SITE_PROFILE_MISSING = 13i32,
-        /// The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
-        /// because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
-        /// start Grooverr again.
+        /// The directory of a song folder is probably too high or too low: `directory` says which is set, and `message` which is right. Do not download,
+        /// because it would go to the wrong place. Ask the person, and set the right one with UpdateSongFolder.
         WRONG_DIRECTORY = 14i32,
         /// The disk of the packs is almost full: less than 10 GB is free, and less than 10% of it. All still works, but a download can fail soon. Tell
         /// the person to make room. ListPacks with `-size_bytes` as `order_by` has the largest packs first.
         STORAGE_LOW = 15i32,
+        /// What is written here is lost when the container is made again, because the directory is not connected to one of the computer. Do not download, and
+        /// make no lists. Tell the person to start the container with a volume for `directory`.
+        STORAGE_NOT_KEPT = 16i32,
+        /// Grooverr may not write in `directory`, because of the rights of the files. All that only reads works. `message` has the number of the user who owns it, and
+        /// of the one who runs Grooverr. Tell the person to start Grooverr as the owner, or to mount the directory as read-only if that is what they want: then
+        /// this is no problem any more.
+        NOT_WRITABLE = 17i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -411,6 +416,12 @@ pub mod problem {
         ///Idiomatic alias for [`Self::STORAGE_LOW`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StorageLow: Self = Self::STORAGE_LOW;
+        ///Idiomatic alias for [`Self::STORAGE_NOT_KEPT`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const StorageNotKept: Self = Self::STORAGE_NOT_KEPT;
+        ///Idiomatic alias for [`Self::NOT_WRITABLE`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const NotWritable: Self = Self::NOT_WRITABLE;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -522,6 +533,8 @@ pub mod problem {
                 13i32 => ::core::option::Option::Some(Self::SITE_PROFILE_MISSING),
                 14i32 => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 15i32 => ::core::option::Option::Some(Self::STORAGE_LOW),
+                16i32 => ::core::option::Option::Some(Self::STORAGE_NOT_KEPT),
+                17i32 => ::core::option::Option::Some(Self::NOT_WRITABLE),
                 _ => ::core::option::Option::None,
             }
         }
@@ -546,6 +559,8 @@ pub mod problem {
                 Self::SITE_PROFILE_MISSING => "SITE_PROFILE_MISSING",
                 Self::WRONG_DIRECTORY => "WRONG_DIRECTORY",
                 Self::STORAGE_LOW => "STORAGE_LOW",
+                Self::STORAGE_NOT_KEPT => "STORAGE_NOT_KEPT",
+                Self::NOT_WRITABLE => "NOT_WRITABLE",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -572,6 +587,10 @@ pub mod problem {
                 }
                 "WRONG_DIRECTORY" => ::core::option::Option::Some(Self::WRONG_DIRECTORY),
                 "STORAGE_LOW" => ::core::option::Option::Some(Self::STORAGE_LOW),
+                "STORAGE_NOT_KEPT" => {
+                    ::core::option::Option::Some(Self::STORAGE_NOT_KEPT)
+                }
+                "NOT_WRITABLE" => ::core::option::Option::Some(Self::NOT_WRITABLE),
                 _ => ::core::option::Option::None,
             }
         }
@@ -593,6 +612,8 @@ pub mod problem {
                 Self::SITE_PROFILE_MISSING,
                 Self::WRONG_DIRECTORY,
                 Self::STORAGE_LOW,
+                Self::STORAGE_NOT_KEPT,
+                Self::NOT_WRITABLE,
             ]
         }
     }

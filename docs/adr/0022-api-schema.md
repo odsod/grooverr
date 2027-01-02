@@ -34,13 +34,14 @@ custom method only where none fits.** No call stands without a resource.
 
 | Resource       | Path                                  | Standard methods                                | Custom methods                                                               |
 | -------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| SongFolder     | `song-folders/{id}`                   | Get, List, Create, Update, Delete               | DetectSongFolders, RefreshSongFolder                                         |
 | Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                  |
 | Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | UploadPackBanner, ConvertPack. RestorePack and Update, both also in a batch  |
 | Song           | `packs/{id}/songs/{id}`               | Get, List, Update, Delete                       | ConvertSong. RestoreSong and Update, both also in a batch                    |
 | Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
 | SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
 | Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
-| Library        | `library`                             | Get, Update                                     | RefreshLibrary, PurgeLibraryVideos                                           |
+| Library        | `library`                             | Get, Update                                     | PurgeLibraryVideos                                                           |
 | Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
 | Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                              |
 | Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
@@ -66,7 +67,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Site → SiteProfile → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
+`Event → StepArtist → SongFolder → Series → Pack → Song → Chart → SongPreview → Course → Library → Site → SiteProfile → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.

@@ -132,7 +132,7 @@ export const ListDownloadsResponseSchema: GenMessage<ListDownloadsResponse> = /*
  */
 export type CreateDownloadRequest = Message<"grooverr.v1.CreateDownloadRequest"> & {
   /**
-   * What to get: only `release`, from ListReleases, or `url`. To upload a file, see DownloadService.
+   * What to get: `release`, from ListReleases, or `url`. And `song_folder` if it must not go to the first one. To upload a file, see DownloadService.
    *
    * @generated from field: grooverr.v1.Download download = 1;
    */
@@ -262,8 +262,8 @@ export const DownloadService: GenService<{
   /**
    * Gets a pack or a song into the library, from a release or a link. The answer comes at once, with the state
    * `PENDING`: call GetDownload every 2 s for the progress. If the same is on its way already, the answer is that
-   * download, and nothing is made. Songs that the library has already stay as they are. Fails if the
-   * library is not `writable`.
+   * download, and nothing is made. Songs that the library has already stay as they are. Fails
+   * with `READ_ONLY` if the song folder is read-only, or all of them are.
    *
    * @generated from rpc grooverr.v1.DownloadService.CreateDownload
    */

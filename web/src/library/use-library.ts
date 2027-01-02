@@ -5,14 +5,13 @@ import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
-import { Library_State } from "@/gen/api/grooverr/v1/library_pb";
 import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { SeriesService } from "@/gen/api/grooverr/v1/series_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { showsSeriesNumbers } from "@/library/series-numbers";
-import { useLibraryState } from "@/settings/use-library-state";
+import { isFirstRead, useSongFolders } from "@/settings/use-song-folders";
 import { usePlayStyle } from "@/songs/play-style";
 import { useSongs } from "@/songs/use-songs";
 
@@ -29,11 +28,11 @@ export function useLibrary() {
   const packs = useMemo(() => createClient(PackService, transport), [transport]);
   const series = useMemo(() => createClient(SeriesService, transport), [transport]);
   const withNumbers = showsSeriesNumbers();
-  const isFirstRead = useLibraryState().data?.state === Library_State.CREATING;
+  const isIncomplete = useSongFolders().data?.some(isFirstRead);
   return useQuery({
     queryKey: ["library", withNumbers],
     // The first packs show while Grooverr still reads the others.
-    refetchInterval: isFirstRead ? FIRST_READ_MS : false,
+    refetchInterval: isIncomplete ? FIRST_READ_MS : false,
     staleTime: STALE_MS,
     queryFn: async ({ signal }) => {
       const request = { maxPageSize: LARGEST_PAGE };

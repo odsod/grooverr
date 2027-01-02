@@ -12,7 +12,7 @@ use support::{Client, PASSWORD, TestServer, songs::TestSong};
 #[tokio::main]
 async fn main() {
     let server = TestServer::start().await;
-    let packs = &server.running.app.config.packs_dir;
+    let packs = server.packs();
     for title in ["First Song", "Second Song"] {
         TestSong::new(title).write(&packs.join("Test Pack"));
     }

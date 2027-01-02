@@ -91,6 +91,7 @@ pub const SONG: &[Function] = &[
         "song.copies IN (SELECT listed.copies FROM playlist
             JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
+                AND listed.pack IN (SELECT id FROM pack WHERE is_first)
             WHERE playlist.path GLOB ?)",
     ),
     path(
@@ -99,6 +100,7 @@ pub const SONG: &[Function] = &[
         "song.copies IN (SELECT listed.copies FROM player JOIN playlist ON playlist.player = player.id
             JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
+                AND listed.pack IN (SELECT id FROM pack WHERE is_first)
             WHERE player.path GLOB ?)",
     ),
     // Not its copies: to play the course, the game needs this one. An entry can also name no pack.
@@ -107,7 +109,7 @@ pub const SONG: &[Function] = &[
         "course",
         "song.id IN (SELECT listed.id FROM course JOIN course_entry entry ON entry.course = course.id
             JOIN song listed ON entry.song_folder = listed.folder_name
-                AND (entry.pack_folder IS NULL OR entry.pack_folder = listed.pack_folder)
+                AND (entry.pack_folder IS NULL OR entry.pack_folder = listed.pack_folder) AND listed.pack IN (SELECT id FROM pack WHERE is_first)
             WHERE course.path GLOB ?)",
     ),
     path(
@@ -164,6 +166,7 @@ pub const CHART: &[Function] = &[
         "playlist",
         "chart.id IN (SELECT steps.chart FROM playlist JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+                AND song.pack IN (SELECT id FROM pack WHERE is_first)
             JOIN steps ON steps.song = song.id WHERE playlist.path GLOB ?)",
     ),
     path(
@@ -172,6 +175,7 @@ pub const CHART: &[Function] = &[
         "chart.id IN (SELECT steps.chart FROM player JOIN playlist ON playlist.player = player.id
             JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+                AND song.pack IN (SELECT id FROM pack WHERE is_first)
             JOIN steps ON steps.song = song.id WHERE player.path GLOB ?)",
     ),
     path(
@@ -179,7 +183,7 @@ pub const CHART: &[Function] = &[
         "course",
         "chart.id IN (SELECT steps.chart FROM course JOIN course_entry entry ON entry.course = course.id
             JOIN song ON entry.song_folder = song.folder_name
-                AND (entry.pack_folder IS NULL OR entry.pack_folder = song.pack_folder)
+                AND (entry.pack_folder IS NULL OR entry.pack_folder = song.pack_folder) AND song.pack IN (SELECT id FROM pack WHERE is_first)
             JOIN steps ON steps.song = song.id WHERE course.path GLOB ?)",
     ),
 ];
@@ -316,5 +320,6 @@ pub const PLAYLIST: &[Function] = &[path(
     "song",
     "playlist.id IN (SELECT entry.playlist FROM song asked JOIN song listed ON listed.copies = asked.copies
         JOIN playlist_entry entry ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
+            AND listed.pack IN (SELECT id FROM pack WHERE is_first)
         WHERE asked.path GLOB ?)",
 )];

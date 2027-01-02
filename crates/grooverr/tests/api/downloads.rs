@@ -553,7 +553,7 @@ async fn upload_cap_and_bad_name() {
     fs::set_permissions(server.packs(), fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(blocked.reason, "BLOCKED_BY_PROBLEM", "{blocked}");
     assert_eq!(
-        blocked.json["details"][1]["debug"]["reason"], "STORAGE_FAILED",
+        blocked.json["details"][1]["debug"]["reason"], "NOT_WRITABLE",
         "{blocked}"
     );
 }

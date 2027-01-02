@@ -6,21 +6,11 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "grooverr/v1/problem.proto";
 
-// All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
+// All packs and songs that Grooverr has, in all song folders together. There is exactly one.
 //
-// It says how the directory is: if it can be read and written, how much is in it, and how much of it is still to be
-// read. For what is in it, use ListPacks and ListSongs. A game can read the same directory.
-//
-// A pack is directly in the directory, such as `ITL Online 2024/`, or in a folder for its series, such as
-// `ITL/ITL Online 2024/`.
-//
-// Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
-// To read it now, such as when a new song does not show, call RefreshLibrary.
-//
-// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it. UpdateLibrary only changes what Grooverr does
-// with the songs, such as `sync_measurement_enabled`.
+// It has how much there is, and what Grooverr does with all songs. Where the packs are, and if they can be read and written, is in each SongFolder.
+// For what is in it, use ListPacks and ListSongs.
 message Library {
   option (aep.api.resource) = {
     type: "grooverr.dance/library"
@@ -31,59 +21,23 @@ message Library {
   // Always `library`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When UpdateLibrary last changed it. Not set if nobody has.
-  google.protobuf.Timestamp update_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // If it can be read, and if Grooverr is reading it.
-  State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // If the library can be read, and if Grooverr is reading it. More values can be added.
-  enum State {
-    // Never used.
-    STATE_UNSPECIFIED = 0;
-    // It is read for the first time, and not all of its songs are in answers yet.
-    CREATING = 1;
-    // All is read.
-    ACTIVE = 2;
-    // Grooverr looks for changes and reads them. Answers have what was read until now.
-    UPDATING = 3;
-    // It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
-    // were. Grooverr tries again by itself, or at once with RefreshLibrary.
-    FAILED = 4;
-  }
-
-  // For `FAILED`: why. In another state, it can be read, and has only `WRONG_DIRECTORY` if it is probably not the folder of the
-  // packs, and `STORAGE_LOW` if its disk is almost full.
-  repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  option (buf.validate.message).cel = {
-    id: "library.problems"
-    message: "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY` and `STORAGE_LOW`"
-    expression: "this.state == 4 ? this.problems.size() > 0 : this.problems.all(problem, problem.reason in [14, 15])"
-  };
-  // The full path on the server, such as `/data/packs`. In a container, it is the path inside it.
-  string directory = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Grooverr can write in it. If not, it takes no downloads, and packs and songs cannot be corrected, restored or
-  // deleted. Not set until Grooverr has looked at it for the first time.
-  bool writable = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many packs are in it.
-  int32 pack_count = 6 [
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The directories on the server that all games and song folders are in. In a container it is one, such as `/data`. Without a container, it is the data folder of the
+  // user, and the folders in their home where games keep their data, such as `~/.itgmania`, if they are there. Set where the server is started: no call changes them or
+  // goes outside them. If one is not kept when the container is gone, ListHealthIssues has `STORAGE_NOT_KEPT`.
+  repeated string data_directories = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
+  // How many packs are in all song folders.
+  int32 pack_count = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How many songs are in it.
-  int32 song_count = 7 [
+  // How many songs are in all song folders.
+  int32 song_count = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
-  ];
-  // How many new or changed songs must still be read: the progress of `CREATING` and `UPDATING`. 0 if all are.
-  int32 pending_song_count = 8 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
-  // When it was last read to the end. Not set before the first time.
-  google.protobuf.Timestamp refresh_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The free space on its disk. Not set if it cannot be read.
-  int64 free_bytes = 10 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int64.gte = 0
   ];
   // How much space its packs take: the sum of their `size_bytes`. Not set if that of a pack is not known.
   int64 size_bytes = 13 [
@@ -93,20 +47,20 @@ message Library {
   // Grooverr measures the sync of each song from its music, by itself: `sync_measurement` of a Song. It reads all music one time, which can take
   // hours for a large library, and changes no file. ListJobs with the filter `type == "LIBRARY_SYNC_MEASUREMENT"` has the progress. An answer
   // always has it, and it is on until somebody turns it off. Then what was measured stays, and new songs are not measured.
-  bool sync_measurement_enabled = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  bool sync_measurement_enabled = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // If new downloads keep the videos that play behind their songs. An answer always has it, and it is on until somebody turns it off. Then a download
   // still gets them, because they are in its archive, and deletes them before the pack is in the library. To change it deletes nothing that is there:
   // for that, call PurgeLibraryVideos. It is only about the files. To hide videos in the game, use the option of the game, such as `VideoBackgrounds`
   // of DeadSync.
-  bool videos_kept = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  bool videos_kept = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many videos PurgeLibraryVideos would delete. A video does not count if it is the banner or the background of its song, if the song has no
-  // still picture to show instead, or if it has a script.
-  int32 deletable_video_count = 15 [
+  // still picture to show instead, if it has a script, or if Grooverr cannot write in its song folder.
+  int32 deletable_video_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // How much space that frees.
-  int64 deletable_video_bytes = 16 [
+  int64 deletable_video_bytes = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];

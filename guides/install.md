@@ -121,14 +121,12 @@ Everything has a default. With Docker, change the port and the folders in `compo
 | ---------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `GROOVERR_PORT`              | `9481`                         | The port of the page and the API                                                                          |
 | `GROOVERR_CONFIG_DIR`        | `/config` in the image         | The folder of the database                                                                                |
-| `GROOVERR_DATA_DIR`          | `/data` in the image           | The folder that has the next four                                                                         |
-| `GROOVERR_PACKS_DIR`         | `packs` in the data folder     | The packs                                                                                                 |
+| `GROOVERR_DATA_DIR`          | `/data` in the image           | The folder with the songs, and the next three                                                             |
 | `GROOVERR_COURSES_DIR`       | `courses` in the data folder   | The courses                                                                                               |
 | `GROOVERR_GAME_COURSES_DIRS` |                                | The same folder as the games see it, so that a play of a course says which one                            |
 | `GROOVERR_PLAYLISTS_DIR`     | `playlists` in the data folder | The playlists for everybody                                                                               |
 | `GROOVERR_PROFILES_DIR`      | `profiles` in the data folder  | The players                                                                                               |
 | `GROOVERR_UMASK`             | `002`                          | Who can use new files. With `002`, the group can write them too                                           |
-| `GROOVERR_SITE_CACHE_HOURS`  | `24`                           | How long the answer of a site is good, from 1 to 720 hours                                                |
 | `GROOVERR_CATALOGUE`         | `on`                           | With `off`, a site is asked only when somebody looks for something, and Discover has no list of all packs |
 | `GROOVERR_LOG`               | `info`                         | How much is in the log, such as `warn` or `debug`                                                         |
 

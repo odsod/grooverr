@@ -107,6 +107,7 @@ of files show what is general. How they differ is in the [research](../research/
 ### To find them
 
 - **DetectGames and DetectSongFolders look in each of the `data_directories` and two levels down,** and only propose. What they give can go into Create as it is.
+  They change nothing, so like Get and List they are `NO_SIDE_EFFECTS`.
 - A game is known by files that only it has, such as `save/profiles` for DeadSync, and `Save/LocalProfiles` for the others. Which of the others it is comes from the name of the folder or the
   logs of the game. The person sees it before it is added. A song folder is known by packs in it. Capitals in the names of folders do not count.
 - **They do not open what is not a game or songs,** because without a container `/data` is the data of all programs of the user ([ADR-0018](0018-deployment.md#folders)). They look only at the names

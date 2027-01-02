@@ -1,0 +1,161 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/song_folder.proto";
+
+// Say where the packs are, in one directory or in several.
+//
+// At the first start there is none. Call DetectSongFolders, show the person what it found, and call CreateSongFolder for those that they want.
+// The server sees only what is connected to it. In a container, that is what was mounted below the `data_directories` of the Library.
+service SongFolderService {
+  // Gets a song folder: its state, its problems, and how much is in it.
+  rpc GetSongFolder(GetSongFolderRequest) returns (SongFolder) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists the song folders, by `position`.
+  rpc ListSongFolders(ListSongFoldersRequest) returns (ListSongFoldersResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Looks for directories with packs in the `data_directories` of the Library, and two levels down. It adds none of them, and leaves out those
+  // that were added already.
+  //
+  // It finds the songs of any game, such as the `Songs` of ITGmania, StepMania or Etterna.
+  rpc DetectSongFolders(DetectSongFoldersRequest) returns (DetectSongFoldersResponse) {
+    option (access).role = ADMIN;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds a directory with packs. It answers at once, and the songs are read in the background: see `state`. No file in it is changed. The directory can be
+  // empty, and is made if it is not there. To begin with no songs, leave `directory` out: then Grooverr makes one of its own.
+  rpc CreateSongFolder(CreateSongFolderRequest) returns (SongFolder) {
+    option (access).role = ADMIN;
+  }
+  // Changes the name, the directory or the position. With another directory it is read again, such as after the songs moved to a new disk, and a pack
+  // with the same folder name keeps its path. A new directory fails with `BUSY` while a download writes in the old one.
+  rpc UpdateSongFolder(UpdateSongFolderRequest) returns (SongFolder) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Takes a song folder out of Grooverr. Its packs and songs are not in the library any more, and no file is changed or deleted. To delete songs, use
+  // DeletePack. Hearts, plays and lists stay, and find their songs again if it is added later. Fails with `BUSY` while a download writes in it.
+  rpc DeleteSongFolder(DeleteSongFolderRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
+  // Looks for new and changed songs. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the
+  // progress. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a network
+  // disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
+  rpc RefreshSongFolder(RefreshSongFolderRequest) returns (SongFolder) {
+    option (access).role = MEMBER;
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of GetSongFolder.
+message GetSongFolderRequest {
+  // The song folder.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListSongFolders.
+message ListSongFoldersRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListSongFolders.
+message ListSongFoldersResponse {
+  // One page of results.
+  repeated SongFolder results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of DetectSongFolders.
+message DetectSongFoldersRequest {}
+
+// The answer of DetectSongFolders.
+message DetectSongFoldersResponse {
+  // What is in the way: `STORAGE_NOT_KEPT` if nothing is connected, `STORAGE_FAILED` for a directory that cannot be read, and `NOT_WRITABLE` for one of the `data_directories`
+  // that belongs to another user.
+  repeated Problem problems = 3;
+  // What can be given to CreateSongFolder as it is: with `directory` and `display_name`, and with `pack_count`, `writable` and `problems` to show. They
+  // have no `path`, because they are not added. Those with the most packs are first. Empty if nothing was found.
+  repeated SongFolder song_folders = 1 [(buf.validate.field).repeated.max_items = 100];
+  // Other directories that it looked in, as full paths, and that do not fit. So if nothing was found, this says what the server can see. Empty if the
+  // `data_directories` is. Tell the person, and help them to connect the right folder.
+  repeated string other_directories = 2 [(buf.validate.field).repeated.max_items = 100];
+}
+
+// The request of CreateSongFolder. It has no `id`, because the ID is made from the name.
+message CreateSongFolderRequest {
+  // The song folder: `directory`, unless Grooverr chooses it, and if wanted `display_name` and `position`.
+  SongFolder song_folder = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of UpdateSongFolder.
+message UpdateSongFolderRequest {
+  // The song folder.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder",
+    (buf.validate.field).required = true
+  ];
+  // The new values.
+  SongFolder song_folder = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. If not set, those that `song_folder` has. None can be cleared.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "directory",
+        "display_name",
+        "position"
+      ]
+    }
+  ];
+}
+
+// The request of DeleteSongFolder.
+message DeleteSongFolderRequest {
+  // The song folder.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of RefreshSongFolder.
+message RefreshSongFolderRequest {
+  // The song folder.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-folder",
+    (buf.validate.field).required = true
+  ];
+}

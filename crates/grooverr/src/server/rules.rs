@@ -78,6 +78,7 @@ rules! {
     GetReleaseRequest
     GetSeriesRequest
     GetSessionRequest
+    GetSongFolderRequest
     GetSongPreviewRequest
     GetSongRequest
     GetStepArtistRequest
@@ -105,14 +106,18 @@ rules! {
     ListReleasesRequest
     ListSeriesRequest
     ListSessionsRequest
+    ListSongFoldersRequest
     ListSongsRequest
     ListStepArtistsRequest
     ListUsersRequest
+    DetectSongFoldersRequest
+    CreateSongFolderRequest
+    DeleteSongFolderRequest
     OrderSeriesRequest
     RefreshSiteProfileRequest
     RefreshSiteRequest
     PurgeLibraryVideosRequest
-    RefreshLibraryRequest
+    RefreshSongFolderRequest
     RemovePlaylistSongRequest
     RestorePackRequest
     RestoreSongRequest
@@ -126,6 +131,7 @@ rules! {
     UpdatePackRequest
     UpdatePlayerRequest
     UpdatePlaylistRequest
+    UpdateSongFolderRequest
     UpdateSongRequest
     UpdateUserAccessRequest
     UpdateUserRequest

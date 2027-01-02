@@ -238,12 +238,8 @@ pub fn media_file(
         "background" => "background",
         _ => return Ok(None),
     };
-    media::find(
-        conn,
-        root,
-        &format!("SELECT {file} FROM course WHERE path = ?"),
-        path,
-    )
+    let sql = format!("SELECT ?1, {file} FROM course WHERE path = ?2");
+    media::find(conn, &sql, [&root.display().to_string(), path])
 }
 
 fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
@@ -261,6 +257,7 @@ fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
                 WHERE entry.song_folder IS NOT NULL
                     AND other.folder_name = entry.song_folder COLLATE NOCASE
                     AND (entry.pack_folder IS NULL OR other.pack_folder = entry.pack_folder COLLATE NOCASE)
+                    AND other.pack IN (SELECT id FROM pack WHERE is_first)
                 ORDER BY other.path LIMIT 1)
         WHERE course.path = ? ORDER BY entry.position";
     let mut entries = conn.prepare_cached(sql)?;

@@ -954,7 +954,7 @@ impl ::serde::Serialize for ListDownloadsResponseOwnedView {
 /// The request of CreateDownload. It has no `id`, because the ID is a number.
 #[derive(Clone, Debug, Default)]
 pub struct CreateDownloadRequestView<'a> {
-    /// What to get: only `release`, from ListReleases, or `url`. To upload a file, see DownloadService.
+    /// What to get: `release`, from ListReleases, or `url`. And `song_folder` if it must not go to the first one. To upload a file, see DownloadService.
     ///
     /// Field 1: `download`
     pub download: ::buffa::MessageFieldView<
@@ -1209,7 +1209,7 @@ impl CreateDownloadRequestOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// What to get: only `release`, from ListReleases, or `url`. To upload a file, see DownloadService.
+    /// What to get: `release`, from ListReleases, or `url`. And `song_folder` if it must not go to the first one. To upload a file, see DownloadService.
     ///
     /// Field 1: `download`
     #[must_use]

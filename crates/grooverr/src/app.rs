@@ -2,7 +2,7 @@
 
 mod order_series;
 
-use std::{collections::BTreeSet, fs, sync::Arc, time::Duration};
+use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use connectrpc::Router;
@@ -12,7 +12,7 @@ use grooverr_proto::v1::{
     Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
     PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
     SessionServiceExt, SitePlayServiceExt, SiteProfileServiceExt, SiteServiceExt, Song,
-    SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
+    SongFolderServiceExt, SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -29,9 +29,10 @@ use crate::{
         files::Files,
         media::MediaFile,
         schema::Schema,
+        time,
         work::{Signal, Signals, blocking, start_worker},
     },
-    site, song, step_artist,
+    site, song, song_folder, step_artist,
 };
 
 pub(crate) use order_series::order_series;
@@ -69,6 +70,7 @@ pub struct App {
 /// If the database cannot be written.
 pub fn settle(conn: &Connection) -> Result<(), Error> {
     pack::settle(conn)?;
+    song_folder::settle(conn)?;
     song::settle(conn)?;
     chart::settle(conn)?;
     step_artist::link_credits(conn)
@@ -173,24 +175,11 @@ impl App {
         router = PlayServiceExt::register(Arc::clone(&app), router);
         router = SeriesServiceExt::register(Arc::clone(&app), router);
         router = SessionServiceExt::register(Arc::clone(&app), router);
+        router = SongFolderServiceExt::register(Arc::clone(&app), router);
         router = SongServiceExt::register(Arc::clone(&app), router);
         router = StepArtistServiceExt::register(Arc::clone(&app), router);
         router = UserServiceExt::register(Arc::clone(&app), router);
         router
-    }
-
-    /// Makes the directory of the library, so that a new server has a place for the first download.
-    async fn make_library(&self) -> Result<()> {
-        let directory = self.config.packs_dir.clone();
-        blocking(move || {
-            // A disk that is not there yet is not a reason to stop: the library says so.
-            if let Err(error) = fs::create_dir_all(&directory) {
-                tracing::warn!(directory = %directory.display(), %error, "cannot make the directory of the library");
-            }
-            Ok(())
-        })
-        .await?;
-        Ok(())
     }
 
     /// Makes the rows of the sites that this version knows, and keeps the rows that are there.
@@ -208,7 +197,6 @@ impl App {
     ///
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
-        self.make_library().await?;
         self.add_sites().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
@@ -225,10 +213,13 @@ impl App {
         let refresh = move |app: Self| {
             let watched = Arc::clone(&watched);
             async move {
-                let next = job::run::run(&app, Type::LIBRARY_REFRESH, library::PATH).await?;
+                // First, so that a change after the read is seen too.
                 let mut watched = watched.lock().await;
-                *watched = library::watch::watch(&app, watched.take()).await;
-                Ok(next)
+                *watched = Some(library::watch::watch(&app, watched.take()).await?);
+                for (path, _) in app.db.read(song_folder::directories).await? {
+                    job::run::run(&app, Type::SONG_FOLDER_REFRESH, &path).await?;
+                }
+                Ok(Some(time::until_night()))
             }
         };
         let quiet = |app: Self| async move {
@@ -320,12 +311,11 @@ impl App {
             return Ok(found);
         }
         let courses = self.config.courses_dir.clone();
-        let packs = self.config.packs_dir.clone();
         let (path, kind) = (path.to_owned(), kind.to_owned());
         let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {
-            ["packs", _] => pack::media_file(conn, &packs, &path, &kind),
-            ["packs", _, "songs", _] => song::media_file(conn, &packs, &path, &kind),
-            ["series", _] => series::media_file(conn, &packs, &path, &kind),
+            ["packs", _] => pack::media_file(conn, &path, &kind),
+            ["packs", _, "songs", _] => song::media_file(conn, &path, &kind),
+            ["series", _] => series::media_file(conn, &path, &kind),
             ["courses", _] => course::media_file(conn, &courses, &path, &kind),
             _ => Ok(None),
         };

@@ -2,11 +2,10 @@
 
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
-use grooverr::{library::refresh, server::work::Progress};
-use grooverr_proto::v1::{Library, Pack};
+use grooverr_proto::v1::{Pack, SongFolder};
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, assert_fits_rules, songs::TestSong};
+use crate::support::{self, TestServer, assert_fits_rules, songs::TestSong};
 
 #[tokio::test]
 async fn library_ac5_same_songs_as_deadsync() {
@@ -133,18 +132,18 @@ async fn a_library_that_is_gone_keeps_its_songs() {
         assert_eq!(library["state"], "FAILED", "{library}");
         assert_eq!(library["problems"][0]["reason"], "STORAGE_FAILED");
     };
-    failed(server.library().await);
+    failed(server.song_folder().await);
     // A disk that is not mounted is an empty directory.
     fs::create_dir(server.packs()).unwrap();
     server.refresh().await;
-    failed(server.library().await);
+    failed(server.song_folder().await);
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 
     fs::remove_dir(server.packs()).unwrap();
     fs::rename(&away, server.packs()).unwrap();
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     assert_eq!(library["state"], "ACTIVE", "{library}");
     assert_eq!(library["songCount"], 1);
     assert_eq!(library.get("problems"), None);
@@ -155,7 +154,7 @@ async fn a_hidden_grooverr_folder_is_not_in_the_library() {
     let server = TestServer::start().await;
     TestSong::new("Hidden").write(&server.packs().join("._grooverr/Temp"));
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     assert_eq!(library["packCount"], 0, "{library}");
     assert_eq!(library["songCount"], 0, "{library}");
     assert_eq!(library.get("problems"), None, "{library}");
@@ -285,9 +284,9 @@ async fn the_library_can_be_read_only() {
     };
     set_mode(0o555);
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     set_mode(0o755);
-    assert_eq!(library["path"], "library");
+    assert_eq!(library["path"], support::song_folder());
     assert_eq!(library["directory"], json!(directory));
     assert_eq!(library["state"], "ACTIVE", "{library}");
     assert_eq!(library["writable"], false);
@@ -324,9 +323,7 @@ async fn a_stop_in_a_refresh_loses_nothing() {
         .await;
     let member = server.member().clone();
     let (running, _folder) = server.restart().await;
-    refresh::run(&running.app, &Progress::default())
-        .await
-        .unwrap();
+    support::refresh(&running.app).await;
     let all = json!({"parent": "packs/-"});
     let songs = member.at(&running).call("ListSongs", all).await.unwrap();
     assert_eq!(songs["totalSize"], SONGS);
@@ -520,16 +517,16 @@ async fn problem_with(places: &[&str]) -> Option<String> {
         TestSong::new(title).write(&server.packs().join(place));
     }
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     assert_eq!(library["state"], "ACTIVE", "{library}");
-    assert_fits_rules::<Library>(&library);
+    assert_fits_rules::<SongFolder>(&library);
     let issues = server.list("ListHealthIssues", json!({})).await;
     let Some(problem) = library["problems"].get(0) else {
         assert!(issues.is_empty(), "{issues:?}");
         return None;
     };
     assert_eq!(issues.len(), 1, "{issues:?}");
-    assert_eq!(issues[0]["resource"], "library");
+    assert_eq!(issues[0]["resource"], library["path"]);
     assert_eq!(&issues[0]["problem"], problem);
     assert_eq!(problem["reason"], "WRONG_DIRECTORY");
     assert_eq!(problem["directory"], server.packs().to_str().unwrap());
@@ -564,7 +561,7 @@ async fn existing_library_ac10_a_folder_that_is_one_pack_or_song_names_the_one_a
     let server = TestServer::start().await;
     TestSong::new("packs").write(server.packs().parent().unwrap());
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     let message = library["problems"][0]["message"]
         .as_str()
         .expect("a problem");
@@ -594,14 +591,14 @@ async fn existing_library_ac10_the_problem_is_gone_when_the_folder_is_right() {
     TestSong::new("Song").write(&server.packs());
     server.refresh().await;
     assert_eq!(
-        server.library().await["problems"][0]["reason"],
+        server.song_folder().await["problems"][0]["reason"],
         "WRONG_DIRECTORY"
     );
     let pack = server.packs().join("Pack");
     fs::create_dir(&pack).unwrap();
     fs::rename(server.packs().join("Song"), pack.join("Song")).unwrap();
     server.refresh().await;
-    let library = server.library().await;
+    let library = server.song_folder().await;
     assert_eq!(library.get("problems"), None, "{library}");
     assert_eq!(library["songCount"], 1);
 }
@@ -635,7 +632,7 @@ async fn library_ac67_a_pack_says_how_much_space_its_files_take() {
     let before = sizes().await;
     let expected = ["Large", "Small"].map(|name| (name.to_owned(), on_disk(name)));
     assert_eq!(before, expected);
-    let library = server.call("GetLibrary", json!({"path": "library"})).await;
+    let library = server.library().await;
     assert_eq!(size(&library), before[0].1 + before[1].1);
     let large = json!({"filter": "size_bytes > 50000"});
     assert_eq!(server.list("ListPacks", large).await.len(), 1);

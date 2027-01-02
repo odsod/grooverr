@@ -22,11 +22,14 @@ export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
 
 ## 2. Look at the library
 
-Page: `/docs/GetLibrary,ListSites`
+Page: `/docs/ListSongFolders,DetectSongFolders,CreateSongFolder,ListSites`
 
-Call `GetLibrary` with `library`:
+Call `ListSongFolders`. If there is none, call `DetectSongFolders`, show the person what it found, and add those that they want with `CreateSongFolder`. Both need the role Admin: with another role, ask the
+person to do it in Settings, under "Library".
 
-- `writable` is not true: nothing can be downloaded. Tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
+For each song folder:
+
+- `writable` is not true: nothing can be downloaded to it. If it is so for all, tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
 - `problems` has something: download nothing. `WRONG_DIRECTORY` means that the packs are probably in another folder. Tell the person what `message` says, and wait until it is corrected.
 - `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
 - `freeBytes` is the space on the disk. Never plan to use all of it.

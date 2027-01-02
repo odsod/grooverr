@@ -3,15 +3,12 @@
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 
 use connectrpc::CodecFormat;
-use grooverr::{
-    library::refresh,
-    server::{config::Config, start::start, work::Progress},
-};
+use grooverr::server::{config::Config, start::start};
 use reqwest::header::{AUTHORIZATION, COOKIE, ORIGIN};
 use rusqlite::{Connection, types::Value};
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
+use crate::support::{self, Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
 
 #[tokio::test]
 async fn a_config_folder_that_is_read_only_is_named() {
@@ -480,9 +477,7 @@ async fn a_new_index_has_the_same_and_changes_nothing_lasting() {
         .unwrap();
     drop(conn);
     let running = start(config(folder.path())).await.unwrap();
-    refresh::run(&running.app, &Progress::default())
-        .await
-        .unwrap();
+    support::refresh(&running.app).await;
     running.app.read_small_folders().await.unwrap();
     assert_eq!(all(&member.at(&running)).await, before);
     running.stop().await.unwrap();

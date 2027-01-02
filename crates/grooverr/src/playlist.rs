@@ -366,6 +366,7 @@ fn with_sections(conn: &Connection, playlist: Playlist) -> Result<Playlist, Erro
     let sql = "SELECT entry.section, entry.line, song.path AS song, song.display_name
         FROM playlist JOIN playlist_entry entry ON entry.playlist = playlist.id
             LEFT JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+                AND song.pack IN (SELECT id FROM pack WHERE is_first)
         WHERE playlist.path = ? GROUP BY entry.position ORDER BY entry.position";
     let mut entries = conn.prepare_cached(sql)?;
     let mut entries = entries.query([&playlist.path])?;

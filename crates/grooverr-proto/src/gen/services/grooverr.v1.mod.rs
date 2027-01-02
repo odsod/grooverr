@@ -21,6 +21,7 @@ include!("grooverr.v1.session_service.__connect.rs");
 include!("grooverr.v1.site_play_service.__connect.rs");
 include!("grooverr.v1.site_profile_service.__connect.rs");
 include!("grooverr.v1.site_service.__connect.rs");
+include!("grooverr.v1.song_folder_service.__connect.rs");
 include!("grooverr.v1.song_service.__connect.rs");
 include!("grooverr.v1.step_artist_service.__connect.rs");
 include!("grooverr.v1.user_service.__connect.rs");

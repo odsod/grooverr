@@ -3,7 +3,7 @@
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
 -- `problems`, `chart.stats`, `course.levels` and `play.judgments` are JSON of our messages. Files are relative to the
--- directory of the library, or to that of the courses.
+-- directory of their song folder, or to that of the courses.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
@@ -12,9 +12,9 @@ CREATE TABLE server_problem (
   problems TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
--- One row, from the first refresh on.
-CREATE TABLE library (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
+-- How each song folder is. It has a row from its first refresh on.
+CREATE TABLE song_folder_state (
+  song_folder TEXT NOT NULL PRIMARY KEY,
   state TEXT NOT NULL,
   -- A client asked for a refresh, and none has started since.
   must_refresh INTEGER NOT NULL DEFAULT 0,
@@ -24,12 +24,16 @@ CREATE TABLE library (
   pending_song_count INTEGER NOT NULL DEFAULT 0,
   -- Not set until all of it was read once. Until then, nothing counts as gone.
   refresh_time TEXT
-) STRICT;
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE pack (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
-  folder_name TEXT NOT NULL UNIQUE,
+  song_folder TEXT NOT NULL,
+  folder_name TEXT NOT NULL,
+  -- If several song folders have a pack with this folder name, it is the one of the first. A playlist, a course or a heart means
+  -- that one. `song_folder::settle` writes it.
+  is_first INTEGER NOT NULL DEFAULT 1,
   place TEXT NOT NULL,
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
@@ -60,9 +64,12 @@ CREATE TABLE pack (
   size_bytes INTEGER,
   problems TEXT NOT NULL DEFAULT '[]',
   create_time TEXT NOT NULL,
-  update_time TEXT NOT NULL
+  update_time TEXT NOT NULL,
+  -- In this order, because the origin of a pack is looked up by its folder name.
+  UNIQUE (folder_name, song_folder)
 ) STRICT;
 
+CREATE INDEX pack_folder_name ON pack (folder_name COLLATE NOCASE);
 CREATE INDEX pack_series ON pack (series);
 CREATE INDEX pack_folded_name ON pack (folded_name);
 CREATE INDEX pack_slug ON pack (slug);

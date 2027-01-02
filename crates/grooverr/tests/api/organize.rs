@@ -6,7 +6,7 @@ use grooverr_core::id;
 use serde_json::{Value as Json, json};
 
 use crate::support::{
-    TestServer,
+    self, TestServer,
     files::{tree, wait_state},
     site::serve,
     songs::{TestSong, song_zip},
@@ -27,7 +27,7 @@ async fn with_packs() -> TestServer {
 }
 
 fn path(name: &str) -> String {
-    format!("packs/{}", id::from_name(name))
+    support::pack_path(name)
 }
 
 /// Two packs get a series and an order in it, one joins a series with a place, and one loses its year and series.

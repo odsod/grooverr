@@ -37,6 +37,7 @@ mod series_order;
 mod server;
 mod site_profiles;
 mod sites;
+mod song_folders;
 mod stats;
 mod structure;
 mod support;

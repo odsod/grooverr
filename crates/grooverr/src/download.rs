@@ -28,7 +28,7 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    release,
+    pack, publication, release,
     server::{
         batch::Mistakes,
         caller::Caller,
@@ -40,6 +40,7 @@ use crate::{
         work::blocking,
     },
     site::answer,
+    song_folder,
 };
 
 /// The folder in [`staging`] for the files that somebody uploaded.
@@ -51,9 +52,10 @@ const CHUNKS: usize = 8;
 
 const PACKS: &str = "COALESCE((SELECT json_group_array(pack.path ORDER BY pack.path)
     FROM download_pack JOIN pack ON pack.folder_name = download_pack.pack_folder COLLATE NOCASE
-    WHERE download_pack.download = download.id), '[]')";
+    WHERE download_pack.download = download.id AND iif(download.destination IS NULL, pack.is_first, pack.song_folder = download.destination)), '[]')";
 const SONG: &str = "(SELECT song.path FROM song JOIN pack ON pack.id = song.pack
     WHERE download.song_folder IS NOT NULL
+        AND iif(download.destination IS NULL, pack.is_first, pack.song_folder = download.destination)
         AND song.folder_name = download.song_folder COLLATE NOCASE
         AND song.pack_folder = download.pack_folder COLLATE NOCASE LIMIT 1)";
 
@@ -151,7 +153,7 @@ impl DownloadService for App {
         request: ServiceRequest<'_, CreateDownloadRequest>,
     ) -> ServiceResult<Download> {
         let request = request.to_owned_message();
-        let new = self.new_download(content_of(request)).await?;
+        let new = self.new_download(asked(request)).await?;
         let mut created = self.create_downloads(&ctx, vec![new]).await?;
         Response::ok(created.pop().expect("one for each"))
     }
@@ -162,19 +164,19 @@ impl DownloadService for App {
         request: ServiceRequest<'_, BatchCreateDownloadsRequest>,
     ) -> ServiceResult<BatchCreateDownloadsResponse> {
         let contents = request.to_owned_message().requests.into_iter();
-        let contents = contents.map(content_of).collect::<Vec<_>>();
+        let asked = contents.map(asked).collect::<Vec<_>>();
         let mut mistakes = Mistakes::default();
-        for (place, content) in contents.iter().enumerate() {
-            if let Content::Release(path) = content
+        for (place, asked) in asked.iter().enumerate() {
+            if let Some(Content::Release(path)) = &asked.content
                 && site_of(path).is_none()
             {
                 mistakes.add_missing(place, "download.release", path);
             }
         }
         mistakes.check()?;
-        let mut new = Vec::with_capacity(contents.len());
-        for content in contents {
-            new.push(self.new_download(content).await?);
+        let mut new = Vec::with_capacity(asked.len());
+        for asked in asked {
+            new.push(self.new_download(asked).await?);
         }
         Response::ok(BatchCreateDownloadsResponse {
             results: self.create_downloads(&ctx, new).await?,
@@ -268,9 +270,8 @@ impl DownloadService for App {
     }
 }
 
-fn content_of(request: CreateDownloadRequest) -> Content {
-    let download = request.download.into_option().expect("required");
-    download.content.expect("required")
+fn asked(request: CreateDownloadRequest) -> Download {
+    request.download.into_option().expect("required")
 }
 
 /// The site of a release, if this version knows it.
@@ -280,7 +281,8 @@ fn site_of(release: &str) -> Option<String> {
 
 impl App {
     /// What is known about a download before it starts.
-    async fn new_download(&self, content: Content) -> Result<Download, Error> {
+    async fn new_download(&self, asked: Download) -> Result<Download, Error> {
+        let content = asked.content.expect("required");
         let (name, size) = match &content {
             Content::Url(url) => (Some(display_name_of_url(url)), None),
             Content::Release(path) => {
@@ -295,6 +297,7 @@ impl App {
         Ok(Download {
             display_name: name,
             content: Some(content),
+            song_folder: asked.song_folder,
             downloaded_bytes: Some(0),
             size_bytes: size,
             ..Download::default()
@@ -307,7 +310,6 @@ impl App {
         ctx: &RequestContext,
         downloads: Vec<Download>,
     ) -> Result<Vec<Download>, Error> {
-        let writable = check_writable(&self.config.packs_dir);
         let caller = Caller::of(ctx);
         let user = caller.signed_in().map(|user| user.user.clone());
         let created = self.db.write(caller, move |tx, changes| {
@@ -325,7 +327,7 @@ impl App {
                     created.push(get(tx, &path)?);
                     continue;
                 }
-                writable.clone().map_err(error::blocked_by_problem)?;
+                download.song_folder = Some(destination_for(tx, &download)?);
                 let path = insert(tx, &download, None)?;
                 let name = download.display_name.as_deref();
                 let id = address.rsplit('/').next().unwrap_or_default();
@@ -338,6 +340,25 @@ impl App {
         self.signals.downloads.wake();
         Ok(created)
     }
+}
+
+/// The song folder that the caller chose. If not, the one that has the pack already, or else the first one that is not read-only.
+fn destination_for(conn: &Connection, download: &Download) -> Result<String, Error> {
+    if let Some(chosen) = &download.song_folder {
+        check_writable(&song_folder::directory_of(conn, chosen)?)?;
+        return Ok(chosen.clone());
+    }
+    if let Some(Content::Release(release)) = &download.content
+        && let Some(pack) = publication::pack_of(conn, release)?
+        && let Some(own) = pack::get(conn, &pack)?.song_folder
+        && check_writable(&song_folder::directory_of(conn, &own)?).is_ok()
+    {
+        return Ok(own);
+    }
+    let all = song_folder::directories(conn)?;
+    let (path, directory) = song_folder::default_of(all, "download.song_folder")?;
+    check_writable(&directory)?;
+    Ok(path)
 }
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {
@@ -363,6 +384,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {
         size_bytes: row.get("size_bytes")?,
         packs: row::json::<Vec<String>>(row, "packs")?.unwrap_or_default(),
         song: row.get("song")?,
+        song_folder: row.get("destination")?,
         ..Download::default()
     })
 }
@@ -419,8 +441,8 @@ pub(crate) fn insert(
     let now = time::now();
     conn.execute(
         "INSERT INTO download (display_name, type, state, problems, release, url, file_name,
-            source_file, user, downloaded_bytes, size_bytes, create_time, update_time)
-        VALUES (?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            source_file, user, downloaded_bytes, size_bytes, create_time, update_time, destination)
+        VALUES (?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         params![
             download.display_name.as_deref(),
             row::name(kind),
@@ -434,6 +456,7 @@ pub(crate) fn insert(
             download.size_bytes,
             &now,
             &now,
+            download.song_folder,
         ],
     )?;
     Ok(format!("downloads/{}", conn.last_insert_rowid()))

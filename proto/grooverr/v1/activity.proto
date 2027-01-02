@@ -40,7 +40,7 @@ message Activity {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/api-key"
   ];
-  // How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+  // How many resources it changed. 0 for a call such as RefreshSongFolder, or if all was as asked already.
   int32 change_count = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
@@ -85,6 +85,7 @@ message Activity {
     // What was changed. It can be deleted since, or have a new path after a new name.
     string resource = 3 [(aep.api.field_info) = {
       resource_reference: [
+        "grooverr.dance/song-folder",
         "grooverr.dance/library",
         "grooverr.dance/pack",
         "grooverr.dance/song",

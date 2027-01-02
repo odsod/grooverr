@@ -16,13 +16,10 @@ const KEY = [...HEARTS, "of me"];
 const ASK_AGAIN_MS = 30_000;
 /** What one call takes. */
 const AT_ONCE = 1000;
+const ME = "players/me";
 
-/** The name of a favorite is made from what it is on, so nobody must search for it. */
-function favoriteOf(path: string) {
-  const id = path.slice(path.indexOf("/") + 1);
-  return path.startsWith("packs/")
-    ? { id: `pack-${id}`, target: { case: "pack" as const, value: path } }
-    : { id: `chart-${id}`, target: { case: "chart" as const, value: path } };
+function targetOf(path: string) {
+  return { case: path.startsWith("packs/") ? ("pack" as const) : ("chart" as const), value: path };
 }
 
 /** The paths of the charts and packs with a heart of the player of this user, and how to change one or many. A user without a player has none. */
@@ -32,18 +29,19 @@ export function useHearts() {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
 
+  const listAll = (signal?: AbortSignal) =>
+    allPages((pageToken) =>
+      client.listFavorites(
+        { parent: ME, filter: 'type in ["CHART", "PACK"]', maxPageSize: LARGEST_PAGE, pageToken },
+        signal && { signal },
+      ),
+    );
   const hearts = useQuery({
     queryKey: KEY,
     // `players/me` is an error for a user without a player.
     enabled: me.player !== "",
     refetchInterval: ASK_AGAIN_MS,
-    queryFn: async ({ signal }) => {
-      const request = { parent: "players/me", filter: 'type in ["CHART", "PACK"]', maxPageSize: LARGEST_PAGE };
-      const favorites = await allPages((pageToken) => client.listFavorites({ ...request, pageToken }, { signal }));
-      return new Set(
-        favorites.flatMap(({ target }) => (target.case === "chart" || target.case === "pack" ? [target.value] : [])),
-      );
-    },
+    queryFn: async ({ signal }) => new Set((await listAll(signal)).flatMap(({ target }) => target.value ?? [])),
   });
 
   const { error, onFailed, onWorked } = useKeptError();
@@ -51,16 +49,20 @@ export function useHearts() {
     // One after the other, so that two quick presses end as the last one says.
     scope: { id: "hearts" },
     mutationFn: async ({ paths, on }: { paths: string[]; on: boolean }) => {
-      const parent = "players/me";
-      for (let from = 0; from < paths.length; from += AT_ONCE) {
-        const some = paths.slice(from, from + AT_ONCE).map(favoriteOf);
+      // The name of a favorite does not say which pack it is on.
+      const old = on ? [] : await listAll();
+      const gone = new Set(paths);
+      const favorites = old.filter(({ target }) => gone.has(target.value ?? "")).map(({ path }) => path);
+      const todo = on ? paths : favorites;
+      for (let from = 0; from < todo.length; from += AT_ONCE) {
+        const some = todo.slice(from, from + AT_ONCE);
         // One after the other, as all changes of hearts.
         await (on
           ? client.batchCreateFavorites({
-              parent,
-              requests: some.map(({ target }) => ({ parent, favorite: { target } })),
+              parent: ME,
+              requests: some.map((path) => ({ parent: ME, favorite: { target: targetOf(path) } })),
             })
-          : client.batchDeleteFavorites({ parent, paths: some.map(({ id }) => `${parent}/favorites/${id}`) }));
+          : client.batchDeleteFavorites({ parent: ME, paths: some }));
       }
     },
     // The hearts show at once. If the call fails, the next answer of the server takes it back.

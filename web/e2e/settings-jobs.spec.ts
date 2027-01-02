@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
 
-import { logIn, test } from "./server.ts";
+import { logIn, SONG_FOLDER, test } from "./server.ts";
 
 const time = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
 test("AC-44: a sign shows while the library is read, and goes away", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  const job = { path: "jobs/900", type: "LIBRARY_REFRESH", resource: "library", createTime: time(2) };
+  const job = { path: "jobs/900", type: "SONG_FOLDER_REFRESH", resource: SONG_FOLDER, createTime: time(2) };
   const old = { ...job, path: "jobs/800", state: "SUCCEEDED", endTime: time(1), newSongCount: 7, doneCount: 7 };
   let running: object[] = [{ ...job, state: "RUNNING", doneCount: 120, totalCount: 500 }];
   await page.route("**/grooverr.v1.JobService/ListJobs*", (route) => {
@@ -31,7 +31,7 @@ test("AC-44: a sign shows while the library is read, and goes away", async ({ pa
 
 test("the page has what Grooverr did by itself, and what somebody asked for", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await grooverr.call("LibraryService/RefreshLibrary", { path: "library" });
+  await grooverr.call("SongFolderService/RefreshSongFolder", { path: SONG_FOLDER });
   await page.goto("/library");
   await logIn(page);
   await page.getByRole("button", { name: "alice" }).click();

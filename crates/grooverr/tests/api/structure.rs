@@ -51,6 +51,7 @@ const CRATES: &[(&str, &[&str], &[&str])] = &[
 const MODULES: &[&str] = &[
     "event",
     "step_artist",
+    "song_folder",
     "series",
     "pack",
     "song",

@@ -26,7 +26,7 @@ use std::{
 use anyhow::{Context, bail};
 use deadsync_judge::{JudgedPack, JudgedSong};
 use grooverr_deadsync::correct::is_any_simfile;
-use grooverr_proto::v1::{Chart, Difficulty, Library as LibraryState, Pack, Song, StepsType};
+use grooverr_proto::v1::{Chart, Difficulty, Pack, Song, SongFolder as LibraryState, StepsType};
 use previews::Place;
 use protovalidate_buffa::Validate;
 use serde::de::DeserializeOwned;
@@ -58,9 +58,12 @@ async fn main() -> anyhow::Result<()> {
 
     let files = tempfile::tempdir()?;
     let mut config = support::config(files.path());
-    config.packs_dir.clone_from(&folder);
+    config.data_dirs.push(folder.clone());
     let start = Instant::now();
     let server = TestServer::with(grooverr::server::start::start(config).await?, files).await;
+    let real = json!({"path": support::song_folder(), "song_folder": {"directory": folder}});
+    let moved = server.admin().call("UpdateSongFolder", real).await;
+    moved.map_err(anyhow::Error::msg)?;
     let state = read(&server, start, &mut differences).await?;
     let library = Library::load(&server, &mut differences).await?;
     println!(
@@ -133,7 +136,9 @@ async fn validate_corrections(folder: &Path, differences: &mut Vec<String>) -> a
     let mut packs = all::<Pack>(&server, "ListPacks", json!({}), differences).await?;
     packs.sort_by_key(|pack| pack.folder_name.clone().unwrap_or_default());
     let choices = update_packs(&server, &packs, differences).await?;
+    let start = Instant::now();
     let (server, corrected) = correct_packs(server, &packs).await?;
+    let time = start.elapsed();
     let judged_after = {
         let packs = server.packs();
         let cache = judge_cache.path().to_owned();
@@ -161,7 +166,7 @@ async fn validate_corrections(folder: &Path, differences: &mut Vec<String>) -> a
         differences.push("After RestorePack the files are not as before".to_owned());
     }
     println!(
-        "Corrections: {} packs, {} corrected, {} not corrected",
+        "Corrections: {} packs, {} corrected, {} not corrected, in {time:.1?}",
         packs.len(),
         corrected.len(),
         packs.len() - corrected.len()
@@ -170,7 +175,7 @@ async fn validate_corrections(folder: &Path, differences: &mut Vec<String>) -> a
 }
 
 async fn wait_until_read(server: &TestServer, differences: &mut Vec<String>) {
-    let library = server.library().await;
+    let library = server.song_folder().await;
     if library["state"] == "FAILED" {
         differences.push(format!("The library is FAILED: {library}"));
     }
@@ -546,7 +551,7 @@ async fn read(
     differences: &mut Vec<String>,
 ) -> anyhow::Result<LibraryState> {
     existing_library_ac4_first_songs_in_time(server, start, differences).await?;
-    let library = serde_json::from_value::<LibraryState>(server.library().await)?;
+    let library = serde_json::from_value::<LibraryState>(server.song_folder().await)?;
     library_ac6_ready_in_time(start.elapsed(), differences);
     println!("The library is {:?}", library.state);
     let problems = library.problems.iter();

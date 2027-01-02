@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL6BQoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIsICCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhgKFFNJVEVfUFJPRklMRV9NSVNTSU5HEA0SEwoPV1JPTkdfRElSRUNUT1JZEA4SDwoLU1RPUkFHRV9MT1cQDzq4ArpItAIasQIKDnByb2JsZW0ucmVhc29uEqEBYElOVkFMSURfRklMRWAgYW5kIGBDT05GTElDVF9DT1BZYCBoYXZlIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgLCBgU09OR1NfSUdOT1JFRGAsIGBXUk9OR19ESVJFQ1RPUllgIGFuZCBgU1RPUkFHRV9MT1dgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUae3RoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiBpbiBbMSwgMTJdKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTAsIDE0LCAxNV0pKWIIZWRpdGlvbnNw6Qc", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLPBgoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIuoCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIQCgxTSVRFX0JMT0NLRUQQBBIQCgxTSVRFX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAsSEQoNQ09ORkxJQ1RfQ09QWRAMEhgKFFNJVEVfUFJPRklMRV9NSVNTSU5HEA0SEwoPV1JPTkdfRElSRUNUT1JZEA4SDwoLU1RPUkFHRV9MT1cQDxIUChBTVE9SQUdFX05PVF9LRVBUEBASEAoMTk9UX1dSSVRBQkxFEBE65QK6SOECGt4CCg5wcm9ibGVtLnJlYXNvbhLFAWBJTlZBTElEX0ZJTEVgIGFuZCBgQ09ORkxJQ1RfQ09QWWAgaGF2ZSBhIGBmaWxlYCwgYFNUT1JBR0VfRkFJTEVEYCwgYFNPTkdTX0lHTk9SRURgLCBgV1JPTkdfRElSRUNUT1JZYCwgYFNUT1JBR0VfTE9XYCwgYFNUT1JBR0VfTk9UX0tFUFRgIGFuZCBgTk9UX1dSSVRBQkxFYCBoYXZlIGEgYGRpcmVjdG9yeWAsIGFuZCBvdGhlcnMgaGF2ZSBub25lGoMBdGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uIGluIFsxLCAxMl0pICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMCwgMTQsIDE1LCAxNiwgMTddKSliCGVkaXRpb25zcOkH", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -44,7 +44,7 @@ export type Problem = Message<"grooverr.v1.Problem"> & {
   file: string;
 
   /**
-   * For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY` and `STORAGE_LOW`: the full path of the directory on the server.
+   * For `STORAGE_FAILED`, `SONGS_IGNORED`, `WRONG_DIRECTORY`, `STORAGE_LOW`, `STORAGE_NOT_KEPT` and `NOT_WRITABLE`: the full path of the directory on the server.
    *
    * @generated from field: string directory = 4;
    */
@@ -80,8 +80,7 @@ export enum Problem_Reason {
   INVALID_FILE = 1,
 
   /**
-   * A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-   * it: `directory` says which.
+   * A folder is full, cannot be read, or is empty but had songs before. Tell the person to correct it: `directory` says which.
    *
    * @generated from enum value: STORAGE_FAILED = 2;
    */
@@ -120,7 +119,7 @@ export enum Problem_Reason {
   ARCHIVE_REFUSED = 6,
 
   /**
-   * The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
+   * No game has a profile of the player of a user any more. Bring the profile or the game back, or set another
    * `player` with UpdateUserAccess.
    *
    * @generated from enum value: PLAYER_MISSING = 7;
@@ -168,7 +167,7 @@ export enum Problem_Reason {
   CONFLICT_COPY = 12,
 
   /**
-   * A site does not have this player any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
+   * A site does not have this profile any more. Do not try again. Tell the person to find the new one with ListSiteProfiles, or to take this one
    * away: from `site_profiles` of a Player, or with `monitored`.
    *
    * @generated from enum value: SITE_PROFILE_MISSING = 13;
@@ -176,9 +175,8 @@ export enum Problem_Reason {
   SITE_PROFILE_MISSING = 13,
 
   /**
-   * The folder of the packs is probably set too high or too low: `directory` says which is set, and `message` which is right. Do not download,
-   * because it would go to the wrong place. Tell the person to set `GROOVERR_PACKS_DIR` to the right one, or to connect that one to the container, and to
-   * start Grooverr again.
+   * The directory of a song folder is probably too high or too low: `directory` says which is set, and `message` which is right. Do not download,
+   * because it would go to the wrong place. Ask the person, and set the right one with UpdateSongFolder.
    *
    * @generated from enum value: WRONG_DIRECTORY = 14;
    */
@@ -191,6 +189,23 @@ export enum Problem_Reason {
    * @generated from enum value: STORAGE_LOW = 15;
    */
   STORAGE_LOW = 15,
+
+  /**
+   * What is written here is lost when the container is made again, because the directory is not connected to one of the computer. Do not download, and
+   * make no lists. Tell the person to start the container with a volume for `directory`.
+   *
+   * @generated from enum value: STORAGE_NOT_KEPT = 16;
+   */
+  STORAGE_NOT_KEPT = 16,
+
+  /**
+   * Grooverr may not write in `directory`, because of the rights of the files. All that only reads works. `message` has the number of the user who owns it, and
+   * of the one who runs Grooverr. Tell the person to start Grooverr as the owner, or to mount the directory as read-only if that is what they want: then
+   * this is no problem any more.
+   *
+   * @generated from enum value: NOT_WRITABLE = 17;
+   */
+  NOT_WRITABLE = 17,
 }
 
 /**

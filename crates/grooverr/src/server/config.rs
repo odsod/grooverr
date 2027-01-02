@@ -4,7 +4,7 @@ use std::{
     env,
     ffi::OsString,
     net::{Ipv4Addr, SocketAddr},
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -15,7 +15,10 @@ use grooverr_sites::BaseUrls;
 const DEFAULT_PORT: u16 = 9481;
 /// A shared group can write, as the arr apps advise.
 const DEFAULT_UMASK: u32 = 0o002;
-const DEFAULT_SITE_CACHE_HOURS: u64 = 24;
+/// How long the answer of a site is good.
+const SITE_CACHE: Duration = Duration::from_hours(24);
+/// Where games keep their data if they do not follow the standard of Linux.
+pub const GAMES_IN_HOME: &[&str] = &[".itgmania", ".stepmania-5.1", ".project-outfox"];
 
 /// Where Grooverr listens, and the folders that it uses.
 #[derive(Debug, Clone)]
@@ -24,8 +27,10 @@ pub struct Config {
     pub address: SocketAddr,
     /// The database and its copies.
     pub config_dir: PathBuf,
-    /// The library.
-    pub packs_dir: PathBuf,
+    /// All that Grooverr can see: each song folder and game is in one of these.
+    pub data_dirs: Vec<PathBuf>,
+    /// Where Grooverr makes folders of its own, such as the first one for songs.
+    pub own_dir: PathBuf,
     /// The courses.
     pub courses_dir: PathBuf,
     /// The same folder as the games see it, each on its own machine. DeadSync keeps the score of a course under it.
@@ -50,7 +55,7 @@ pub struct Config {
     pub site_backoff: Duration,
     /// The longest that a site waits after failures.
     pub site_retry_cap: Duration,
-    /// How long the answer of a site is good.
+    /// How long the answer of a site is good. Only tests change it.
     pub site_cache: Duration,
     /// If the site workers read the full lists in the background.
     pub catalogue: bool,
@@ -65,7 +70,7 @@ impl Config {
     ///
     /// If one has a value that cannot be, or nothing says where the folders are.
     pub fn from_env() -> Result<Self> {
-        let folders = Folders::find(|variable| env::var_os(variable))?;
+        let folders = Folders::find(|variable| env::var_os(variable), Path::is_dir)?;
         let port = match env::var("GROOVERR_PORT") {
             Ok(port) => port
                 .parse()
@@ -78,7 +83,7 @@ impl Config {
             Err(_) => DEFAULT_UMASK,
         };
         let data = |variable, name| {
-            env::var_os(variable).map_or_else(|| folders.data.join(name), PathBuf::from)
+            env::var_os(variable).map_or_else(|| folders.own.join(name), PathBuf::from)
         };
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
@@ -88,8 +93,9 @@ impl Config {
             )?,
             playlists_dir: data("GROOVERR_PLAYLISTS_DIR", "playlists"),
             profiles_dir: data("GROOVERR_PROFILES_DIR", "profiles"),
-            packs_dir: data("GROOVERR_PACKS_DIR", "packs"),
             config_dir: folders.config,
+            data_dirs: folders.data,
+            own_dir: folders.own,
             umask,
             quiet_time: Duration::from_secs(10),
             small_folders_every: Duration::from_secs(30),
@@ -98,19 +104,11 @@ impl Config {
             site_delay: Duration::from_secs(2),
             site_backoff: Duration::from_mins(1),
             site_retry_cap: Duration::from_hours(24),
-            site_cache: site_cache(env::var("GROOVERR_SITE_CACHE_HOURS").ok().as_deref())?,
+            site_cache: SITE_CACHE,
             catalogue: catalogue(env::var("GROOVERR_CATALOGUE").ok().as_deref())?,
             join_pause: Duration::from_secs(10),
         })
     }
-}
-
-/// A month at most, because an answer is not kept for longer.
-fn site_cache(hours: Option<&str>) -> Result<Duration> {
-    let hours = hours.map_or(Some(DEFAULT_SITE_CACHE_HOURS), |hours| hours.parse().ok());
-    let hours = hours.filter(|hours| (1..=720).contains(hours));
-    let hours = hours.context("GROOVERR_SITE_CACHE_HOURS must be a whole number from 1 to 720")?;
-    Ok(Duration::from_hours(hours))
 }
 
 /// Full paths of Linux, macOS or Windows, because the game can run on another system.
@@ -147,33 +145,53 @@ fn catalogue(value: Option<&str>) -> Result<bool> {
     }
 }
 
-/// The two folders that have all others, if no variable moves them.
+/// Where all is, if no variable moves it.
 #[derive(Debug, PartialEq)]
 struct Folders {
     config: PathBuf,
-    data: PathBuf,
+    data: Vec<PathBuf>,
+    own: PathBuf,
 }
 
 impl Folders {
-    /// Our own variable comes first, then what systemd gives to a service, then the standard folder of the user.
-    fn find(variable: impl Fn(&str) -> Option<OsString>) -> Result<Self> {
+    /// Our own variable comes first, then what systemd gives to a service, then the standard folders of the user.
+    fn find(
+        variable: impl Fn(&str) -> Option<OsString>,
+        is_dir: impl Fn(&Path) -> bool,
+    ) -> Result<Self> {
         let folder = |name| variable(name).map(PathBuf::from);
+        let home = || folder("HOME");
         let of_user = |name, in_home| {
             // The standard says to ignore one that is not a full path.
             let folder = folder(name).filter(|folder| folder.is_absolute());
-            let folder = folder.or_else(|| Some(PathBuf::from(variable("HOME")?).join(in_home)));
-            Some(folder?.join("grooverr"))
+            folder.or_else(|| Some(home()?.join(in_home)))
         };
         let of_service = folder("STATE_DIRECTORY");
         let config = folder("GROOVERR_CONFIG_DIR")
             .or_else(|| of_service.clone())
-            .or_else(|| of_user("XDG_STATE_HOME", ".local/state"))
+            .or_else(|| Some(of_user("XDG_STATE_HOME", ".local/state")?.join("grooverr")))
             .context("set GROOVERR_CONFIG_DIR to a folder for the database")?;
-        let data = folder("GROOVERR_DATA_DIR")
-            .or_else(|| Some(of_service?.join("data")))
-            .or_else(|| of_user("XDG_DATA_HOME", ".local/share"))
-            .context("set GROOVERR_DATA_DIR to a folder for the packs and all else")?;
-        Ok(Self { config, data })
+        let only_ours = folder("GROOVERR_DATA_DIR").or_else(|| Some(of_service?.join("data")));
+        if let Some(data) = only_ours {
+            return Ok(Self {
+                config,
+                own: data.clone(),
+                data: vec![data],
+            });
+        }
+        let data = of_user("XDG_DATA_HOME", ".local/share")
+            .context("set GROOVERR_DATA_DIR to the folder that has the games and the songs")?;
+        let own = data.join("grooverr");
+        let games = home().into_iter().flat_map(|home| {
+            let games = GAMES_IN_HOME.iter();
+            games.map(move |game| home.join(game))
+        });
+        let data = [data].into_iter().chain(games.filter(|game| is_dir(game)));
+        Ok(Self {
+            config,
+            data: data.collect(),
+            own,
+        })
     }
 }
 
@@ -181,25 +199,17 @@ impl Folders {
 mod tests {
     use super::*;
 
-    fn find(variables: &[(&str, &str)]) -> Option<(String, String)> {
-        let folders = Folders::find(|name| {
+    /// The folder for the database, those of the games, and the one for what Grooverr makes.
+    fn find(variables: &[(&str, &str)], there: &[&str]) -> Option<[String; 3]> {
+        let variable = |name: &str| {
             let found = variables.iter().find(|(variable, _)| *variable == name);
             found.map(|(_, value)| value.into())
-        });
-        let folders = folders.ok()?;
-        let text = |folder: PathBuf| folder.to_str().unwrap().to_owned();
-        Some((text(folders.config), text(folders.data)))
-    }
-
-    #[test]
-    fn the_answer_of_a_site_is_good_for_a_day_or_as_long_as_the_setting_says() {
-        let hours = |hours| site_cache(hours).ok().map(|time| time.as_secs() / 3600);
-        assert_eq!(hours(None), Some(24));
-        assert_eq!(hours(Some("1")), Some(1));
-        assert_eq!(hours(Some("720")), Some(720));
-        for wrong in ["", "0", "721", "-1", "1.5", "day"] {
-            assert_eq!(hours(Some(wrong)), None, "{wrong}");
-        }
+        };
+        let is_dir = |folder: &Path| there.iter().any(|there| folder == Path::new(there));
+        let folders = Folders::find(variable, is_dir).ok()?;
+        let text = |folder: &PathBuf| folder.to_str().unwrap().to_owned();
+        let data = folders.data.iter().map(text).collect::<Vec<_>>();
+        Some([text(&folders.config), data.join(" "), text(&folders.own)])
     }
 
     #[test]
@@ -222,28 +232,35 @@ mod tests {
 
     #[test]
     fn folders_come_from_the_setting_then_systemd_then_the_user() {
-        let folders = |config: &str, data: &str| Some((config.to_owned(), data.to_owned()));
+        let folders = |all: [&str; 3]| Some(all.map(str::to_owned));
         let home = ("HOME", "/home/ann");
-        let user = folders(
+        let user = folders([
             "/home/ann/.local/state/grooverr",
+            "/home/ann/.local/share",
             "/home/ann/.local/share/grooverr",
-        );
-        assert_eq!(find(&[home]), user);
-        assert_eq!(find(&[home, ("XDG_STATE_HOME", "state")]), user);
+        ]);
+        assert_eq!(find(&[home], &[]), user);
+        assert_eq!(find(&[home, ("XDG_STATE_HOME", "state")], &[]), user);
         let moved = [
             home,
             ("XDG_STATE_HOME", "/state"),
             ("XDG_DATA_HOME", "/share"),
         ];
-        assert_eq!(find(&moved), folders("/state/grooverr", "/share/grooverr"));
+        let expected = folders([
+            "/state/grooverr",
+            "/share /home/ann/.itgmania",
+            "/share/grooverr",
+        ]);
+        assert_eq!(find(&moved, &["/home/ann/.itgmania"]), expected);
         let service = ("STATE_DIRECTORY", "/var/lib/grooverr");
-        let of_service = folders("/var/lib/grooverr", "/var/lib/grooverr/data");
-        assert_eq!(find(&[home, service]), of_service);
+        let data = "/var/lib/grooverr/data";
+        let of_service = folders(["/var/lib/grooverr", data, data]);
+        assert_eq!(find(&[home, service], &["/home/ann/.itgmania"]), of_service);
         let data = ("GROOVERR_DATA_DIR", "/srv/dance");
         assert_eq!(
-            find(&[home, service, data]),
-            folders("/var/lib/grooverr", "/srv/dance")
+            find(&[home, service, data], &[]),
+            folders(["/var/lib/grooverr", "/srv/dance", "/srv/dance"])
         );
-        assert_eq!(find(&[data]), None);
+        assert_eq!(find(&[data], &[]), None);
     }
 }

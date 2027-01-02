@@ -44,6 +44,17 @@ CREATE TABLE session (
 
 CREATE INDEX session_user ON session (user);
 
+-- Where the packs are, as somebody said it (ADR-0055).
+CREATE TABLE song_folder (
+  path TEXT NOT NULL PRIMARY KEY,
+  display_name TEXT NOT NULL UNIQUE,
+  directory TEXT NOT NULL UNIQUE,
+  -- 1 is the first. There are no gaps.
+  position INTEGER NOT NULL,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE site (
   path TEXT NOT NULL PRIMARY KEY,
   enabled INTEGER NOT NULL,
@@ -165,9 +176,11 @@ CREATE TABLE download (
   -- The hidden file in `._grooverr/uploads` of an upload until it succeeds.
   source_file TEXT,
   user TEXT REFERENCES user (path) ON DELETE SET NULL,
+  -- The song folder that it goes to. Not set if that is gone.
+  destination TEXT REFERENCES song_folder (path) ON DELETE SET NULL,
   downloaded_bytes INTEGER,
   size_bytes INTEGER,
-  -- For a single song: where it went.
+  -- For a single song: the names of its folders.
   pack_folder TEXT,
   song_folder TEXT,
   create_time TEXT NOT NULL,

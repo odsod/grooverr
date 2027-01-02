@@ -1,13 +1,10 @@
 //! What a chart plays like (ADR-0043).
 
-use grooverr::{
-    library::refresh,
-    server::{start::start, work::Progress},
-};
+use grooverr::server::start::start;
 use rusqlite::Connection;
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, config, songs::TestSong};
+use crate::support::{self, TestServer, config, songs::TestSong};
 
 /// 60 seconds of these rows, with so many in a measure of two seconds.
 fn steps(rows: &[&str], in_measure: usize) -> &'static str {
@@ -144,9 +141,7 @@ async fn library_ac26_an_update_brings_the_ratings_and_keeps_all_else() {
     .unwrap();
     drop(conn);
     let running = start(config(folder.path())).await.unwrap();
-    refresh::run(&running.app, &Progress::default())
-        .await
-        .unwrap();
+    support::refresh(&running.app).await;
     running.app.read_small_folders().await.unwrap();
     let member = member.at(&running);
     assert_eq!(kept(&member).await, before);

@@ -44,6 +44,19 @@ pub fn storage_failed(directory: &str, what: &str) -> Problem {
     }
 }
 
+/// `NOT_WRITABLE`: the rights of the files do not let Grooverr write. It names the number of the user who owns the directory, and
+/// of the one who runs Grooverr.
+#[must_use]
+pub fn not_writable(directory: &str, owner: u32, own: u32) -> Problem {
+    let message = format!(
+        "Grooverr may only read `{directory}`: it belongs to the user {owner}, and Grooverr runs as the user {own}. Start Grooverr as the user {owner}, or mount the directory as read-only if it must not change."
+    );
+    Problem {
+        directory: Some(directory.to_owned()),
+        ..new(Reason::NOT_WRITABLE, message)
+    }
+}
+
 /// The problem if nothing is left where something was before.
 ///
 /// This is the one rule for all folders of the user (ADR-0025): it is not a change, whatever else is there, because a disk

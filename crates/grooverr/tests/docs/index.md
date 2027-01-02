@@ -29,7 +29,7 @@ If a guide fits the task, start there: it names the methods.
 
 A new server needs some minutes until it knows its songs and the sites. Until then, a list can look complete and is not. Look at these once, before you search:
 
-- **The library:** GetLibrary with `library`. In the state `CREATING`, not all songs are in the answers yet.
+- **The library:** ListSongFolders. While one is `INITIALIZING`, not all songs are in the answers yet.
 - **The sites:** ListSites. While one is `INITIALIZING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
 - **What happens now:** ListJobs shows the work in the background, with its progress. It does not say if an answer is complete: the states above do.
 - **What is wrong:** ListHealthIssues says what a person must correct. A site that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
@@ -65,7 +65,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [JobService](/docs/JobService): See what Grooverr does by itself in the background, and what it did in the last 30 days.
-- [LibraryService](/docs/LibraryService): See if the library can be read, look for new songs now, and say if the sync of the songs is measured.
+- [LibraryService](/docs/LibraryService): See how much is in the library, and say if the sync of the songs is measured.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
 - [PlayService](/docs/PlayService): See what players have played, when, and how well.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
@@ -78,6 +78,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [SitePlayService](/docs/SitePlayService): See what people on sites such as ArrowCloud have been playing.
 - [SiteProfileService](/docs/SiteProfileService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
 - [SiteService](/docs/SiteService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
+- [SongFolderService](/docs/SongFolderService): Say where the packs are, in one directory or in several.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 - [StepArtistService](/docs/StepArtistService): Find those who make steps.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

@@ -27,14 +27,14 @@ export function durationText(milliseconds: number): string {
 export function jobName({ state, type }: Job, site: string): string {
   const isRunning = state === Job_State.RUNNING;
   if (type === Job_Type.LIBRARY_SYNC_MEASUREMENT) return `${isRunning ? "Checking" : "Checked"} the sync of songs`;
-  return `${isRunning ? "Reading" : "Read"} ${type === Job_Type.LIBRARY_REFRESH ? "the library" : site}`;
+  return `${isRunning ? "Reading" : "Read"} ${type === Job_Type.SONG_FOLDER_REFRESH ? "the library" : site}`;
 }
 
 /** How far it is, or what came of it. Why it failed is in its problems. */
 export function resultText(job: Job): string {
   const { state, type, doneCount, totalCount, newSongCount, changedSongCount, deletedSongCount } = job;
   if (state === Job_State.FAILED) return "Failed";
-  const isLibrary = type === Job_Type.LIBRARY_REFRESH;
+  const isLibrary = type === Job_Type.SONG_FOLDER_REFRESH;
   const isSync = type === Job_Type.LIBRARY_SYNC_MEASUREMENT;
   if (state === Job_State.RUNNING && (isLibrary || isSync)) {
     if (isFieldSet(job, JobSchema.field.totalCount) && totalCount > 0)

@@ -1,4 +1,4 @@
-//! The space on the disk of the library.
+//! The space on the disk of a song folder.
 
 use std::path::Path;
 

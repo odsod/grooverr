@@ -350,7 +350,7 @@ impl ::protovalidate_buffa::Validate for Job {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("job.songs"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "only `LIBRARY_REFRESH` has `new_song_count`, `changed_song_count` and `deleted_song_count`",
+                            "only `SONG_FOLDER_REFRESH` has `new_song_count`, `changed_song_count` and `deleted_song_count`",
                         ),
                         for_key: false,
                     });
@@ -710,7 +710,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::JobView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("job.songs"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "only `LIBRARY_REFRESH` has `new_song_count`, `changed_song_count` and `deleted_song_count`",
+                            "only `SONG_FOLDER_REFRESH` has `new_song_count`, `changed_song_count` and `deleted_song_count`",
                         ),
                         for_key: false,
                     });

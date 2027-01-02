@@ -567,7 +567,7 @@ pub struct ListPublicationsRequestView<'a> {
     ///   For one of several words: `search("eurobeat") || search("j-pop")`.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
-    /// - `played_by("sites/arrowcloud/profiles/...")`: those with at least one chart that this player of a site has played. `sites/-/profiles/-` is all
+    /// - `played_by("sites/arrowcloud/profiles/...")`: those with at least one chart that this person on a site has played. `sites/-/profiles/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
@@ -897,7 +897,7 @@ impl ListPublicationsRequestOwnedView {
     ///   For one of several words: `search("eurobeat") || search("j-pop")`.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
-    /// - `played_by("sites/arrowcloud/profiles/...")`: those with at least one chart that this player of a site has played. `sites/-/profiles/-` is all
+    /// - `played_by("sites/arrowcloud/profiles/...")`: those with at least one chart that this person on a site has played. `sites/-/profiles/-` is all
     ///   that are `monitored`. Without `order_by`, what the site received last comes first. Fails for a player whose plays Grooverr does not read.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.

@@ -38,7 +38,7 @@ const FROM: &str = "FROM favorite
     LEFT JOIN player ON player.id = favorite.player
     LEFT JOIN chart ON favorite.type = 'CHART' AND chart.path = 'charts/' || favorite.target
     LEFT JOIN song ON song.id = chart.song
-    LEFT JOIN pack ON favorite.type = 'PACK' AND pack.folder_name = favorite.target
+    LEFT JOIN pack ON favorite.type = 'PACK' AND pack.folder_name = favorite.target AND pack.is_first
     LEFT JOIN (SELECT DISTINCT series, series_display_name FROM pack WHERE series IS NOT NULL) fav_series
         ON favorite.type = 'SERIES' AND fav_series.series_display_name = favorite.target
     LEFT JOIN created ON created.path = favorite.path";
