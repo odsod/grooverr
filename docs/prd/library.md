@@ -83,6 +83,8 @@ design:
 ### Corrections
 
 - Correct the name, series, sort title or year of a pack → the game shows it after the sync and its next start.
+- Correct the name, series or year on the page → it offers the series that are there, and a new name makes a new one. An empty field is as if the maker
+  wrote nothing: the name is that of the folder. If it cannot be written, the page says why and keeps what the person typed.
 - Give a pack a banner → the game shows it after the sync and its next start. The images of the pack stay.
 - Correct many packs in one step → all of them change, or none.
 - Ask an agent to put the packs into series → it shows which packs come into which series, and does it after a yes.
@@ -124,7 +126,7 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - The pack of that song does not say NULL → the page first says that the song will be 9 ms late in ITGmania, and offers to fix the whole pack. The person can still change only the
   song. The pack then keeps what it says, because another label would move all its songs.
 - Play the preview of a song → the arrows are as early or late as in its file, and after a fix they are in time with the music.
-- After a fix → an undo at once, and "Restore original" on the song and the pack at any time. For the pack it asks first, because its name, series, year and banner go
+- After a fix → an undo at once, and "Restore original" on the song, and in the menu of the pack, at any time. For the pack it asks first, because its name, series, year and banner go
   back too.
 - A corrected pack plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
 - An Admin turns the measuring off in Settings → it stops, and what was measured stays. Turn it on → only what is missing is measured. It is on at first.
@@ -267,7 +269,10 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     `.dwi` that was converted says SM. The page has the filter, a column and a line in "Details". _Check: system test, page flow._
 62. **AC-62** An Admin deletes a pack on the page → it asks first and says what is on a list, then the pack is gone. If the files cannot be deleted, the question stays and says why. _Check: page flow._
 63. **AC-63** An Admin deletes one song on the page → the others of its pack stay. _Check: page flow._
-64. **AC-64** An Editor opens a pack → there is no way to delete it. _Check: page flow._
+64. **AC-64** An Editor opens a pack → there is no way to delete it. A Member cannot change it either. _Check: page flow._
+65. **AC-65** An Editor gives a pack another name, series and year on the page → it shows them and says "Corrected". If it cannot be written, the page says why. Empty fields
+    take them away. _Check: page flow._
+66. **AC-66** A pack was corrected on the page, and is restored there → it has its first name, series and year again. _Check: page flow._
 
 ## Boundaries
 

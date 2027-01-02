@@ -93,7 +93,7 @@ flowchart LR
 ### One pack looks the same everywhere
 
 - **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays, players and year. A person chooses which columns show ([ADR-0047](0047-tables.md)). A narrow row says less, and the open pack says the rest.
-- **In Library, a pack has its heart in its row,** as a chart has. What concerns the whole pack or song, such as to delete it, is in a menu when it is open.
+- **In Library, a pack has its heart in its row,** as a chart has. What concerns the whole pack or song, such as to correct, restore or delete it, is in a menu when it is open. A person sees in it only what they can do.
 - **Library shows what the catalogue knows,** but its own number of songs and levels win. Its plays are those of the players of this server. Of the sites it has only the players of this week, so that nobody takes one number of plays for the other.
 - **An event is a badge in color,** stronger while it is on. A press opens it.
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.

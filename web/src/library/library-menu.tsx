@@ -13,20 +13,27 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { EditPack } from "@/library/edit-pack";
 import { type InLibrary, useDelete, useListed } from "@/library/use-delete";
-import { useIsAdmin } from "@/playlists/use-can-change";
+import { useIsAdmin, useIsEditor } from "@/playlists/use-can-change";
+import { RestoreDialog } from "@/sync/restore-dialog";
+import { useSyncChanges } from "@/sync/use-sync";
 
-type DeleteMenuProps = {
+type LibraryMenuProps = {
   of: InLibrary;
   /** Closes what shows it. */
   onDeleted: () => void;
 };
 
-/** What concerns a whole pack or song of the library. Only an Admin can delete one, so others do not see it (ADR-0033). */
-export function DeleteMenu({ of, onDeleted }: DeleteMenuProps) {
-  const [isAsking, setIsAsking] = useState(false);
+/** What concerns a whole pack or song of the library. A person sees only what they can do (ADR-0033). */
+export function LibraryMenu({ of, onDeleted }: LibraryMenuProps) {
+  const [dialog, setDialog] = useState<"edit" | "restore" | "delete">();
+  const { restore } = useSyncChanges();
+  const canDelete = useIsAdmin();
+  const canEdit = useIsEditor() && "pack" in of;
   const { displayName } = "pack" in of ? of.pack : of.song;
-  if (!useIsAdmin()) return null;
+  const close = () => setDialog(undefined);
+  if (!canEdit && !canDelete) return null;
   return (
     <>
       <DropdownMenu>
@@ -36,20 +43,34 @@ export function DeleteMenu({ of, onDeleted }: DeleteMenuProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setIsAsking(true)}>Delete…</DropdownMenuItem>
+          {canEdit && <DropdownMenuItem onSelect={() => setDialog("edit")}>Edit…</DropdownMenuItem>}
+          {canEdit && of.pack.corrected && (
+            <DropdownMenuItem onSelect={() => setDialog("restore")}>Restore originals…</DropdownMenuItem>
+          )}
+          {canDelete && <DropdownMenuItem onSelect={() => setDialog("delete")}>Delete…</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={isAsking} onOpenChange={setIsAsking}>
-        <DialogContent title={`Delete ${displayName}?`}>
-          <Question of={of} onClose={() => setIsAsking(false)} onDeleted={onDeleted} />
-        </DialogContent>
-      </Dialog>
+      {dialog === "edit" && canEdit && (
+        <Dialog open onOpenChange={close}>
+          <DialogContent title={`Edit ${displayName}`}>
+            <EditPack pack={of.pack} onClose={close} />
+          </DialogContent>
+        </Dialog>
+      )}
+      {dialog === "restore" && <RestoreDialog of={of} restore={restore} onClose={close} />}
+      {dialog === "delete" && (
+        <Dialog open onOpenChange={close}>
+          <DialogContent title={`Delete ${displayName}?`}>
+            <Question of={of} onClose={close} onDeleted={onDeleted} />
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }
 
 /** Deleted files cannot come back, so this asks first (ADR-0033). */
-function Question({ of, onClose, onDeleted }: DeleteMenuProps & { onClose: () => void }) {
+function Question({ of, onClose, onDeleted }: LibraryMenuProps & { onClose: () => void }) {
   const remove = useDelete(onDeleted);
   return (
     <>
