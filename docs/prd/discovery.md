@@ -31,6 +31,7 @@ design:
 - Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its popularity. Where a site does not, nothing takes that place.
 - Search → results from all enabled sites in one list. Each result shows its
   site, size, number of songs if known, and whether the library has it.
+- Each pack says how large its download is, where a site says it, and a list can show the smallest first. It is the size of the archive, so the pack takes more space in the library.
 - The same pack on several sites → one result that names each of them. A download uses the first in the order that an Admin
   chose, and the person can choose another.
 - Download needs the Editor role. Another user sees who can do it.
@@ -118,6 +119,8 @@ design:
 35. **AC-37** Until the first lists of a site are in the catalogue, the page says that it is being read, and each list names it. So also after it was turned on, and after
     "Look again". A site that fails is named as down in its place. _Check: system test and page flow._
 36. **AC-38** Each user finds DeadSync and all sites in the thanks of their account, and each link opens in a new tab. _Check: page flow._
+37. **AC-39** A pack says the size of the download that "Get" starts, without a question to a site. A list can be filtered and sorted by it, and a pack whose size no site says comes
+    last. _Check: system test, page flow._
 
 ## Boundaries
 

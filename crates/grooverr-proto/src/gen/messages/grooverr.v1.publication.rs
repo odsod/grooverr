@@ -27,8 +27,8 @@ pub struct Publication {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
-    /// size and the page of each.
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. `size_bytes` is the
+    /// size of the first. GetRelease has the size and the page of each.
     ///
     /// Field 3: `releases`
     #[serde(
@@ -62,6 +62,17 @@ pub struct Publication {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
+    /// The size of its download: the archive of the first of `releases`. Not set if no site says. The pack takes more space when it is
+    /// unpacked, and how much its files then take is the `size_bytes` of its `pack`.
+    ///
+    /// Field 22: `size_bytes`
+    #[serde(
+        rename = "sizeBytes",
+        alias = "size_bytes",
+        with = "::buffa::json_helpers::opt_int64",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub size_bytes: ::core::option::Option<i64>,
     /// When it was published: the earliest date that a site says. Not set if no site says.
     ///
     /// Field 6: `publish_time`
@@ -203,6 +214,7 @@ impl ::core::fmt::Debug for Publication {
             .field("pack", &self.pack)
             .field("pack_release", &self.pack_release)
             .field("song_count", &self.song_count)
+            .field("size_bytes", &self.size_bytes)
             .field("publish_time", &self.publish_time)
             .field("event", &self.event)
             .field("step_artists", &self.step_artists)
@@ -278,6 +290,13 @@ impl Publication {
     ///Sets [`Self::song_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_song_count(mut self, value: i32) -> Self {
         self.song_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::size_bytes`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_size_bytes(mut self, value: i64) -> Self {
+        self.size_bytes = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -482,6 +501,9 @@ impl ::buffa::Message for Publication {
         if let Some(ref v) = self.pack_release {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.size_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -582,6 +604,9 @@ impl ::buffa::Message for Publication {
         }
         if let Some(ref v) = self.pack_release {
             ::buffa::types::put_string_field(21u32, v, buf);
+        }
+        if let Some(v) = self.size_bytes {
+            ::buffa::types::put_int64_field(22u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -880,6 +905,15 @@ impl ::buffa::Message for Publication {
                     buf,
                 )?;
             }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.size_bytes = ::core::option::Option::Some(
+                    ::buffa::types::decode_int64(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -907,6 +941,7 @@ impl ::buffa::Message for Publication {
         self.arrowcloud_weekly_player_counts.clear();
         self.etterna_online_play_count = ::core::option::Option::None;
         self.pack_release = ::core::option::Option::None;
+        self.size_bytes = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

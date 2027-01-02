@@ -19,8 +19,8 @@ pub struct PublicationView<'a> {
     ///
     /// Field 2: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
-    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
-    /// size and the page of each.
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. `size_bytes` is the
+    /// size of the first. GetRelease has the size and the page of each.
     ///
     /// Field 3: `releases`
     pub releases: ::buffa::RepeatedView<'a, &'a str>,
@@ -37,6 +37,11 @@ pub struct PublicationView<'a> {
     ///
     /// Field 5: `song_count`
     pub song_count: ::core::option::Option<i32>,
+    /// The size of its download: the archive of the first of `releases`. Not set if no site says. The pack takes more space when it is
+    /// unpacked, and how much its files then take is the `size_bytes` of its `pack`.
+    ///
+    /// Field 22: `size_bytes`
+    pub size_bytes: ::core::option::Option<i64>,
     /// When it was published: the earliest date that a site says. Not set if no site says.
     ///
     /// Field 6: `publish_time`
@@ -167,6 +172,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.song_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.size_bytes = Some(::buffa::types::decode_int64(&mut cur)?);
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -387,6 +399,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
             pack: self.pack.map(|s| s.to_string()),
             pack_release: self.pack_release.map(|s| s.to_string()),
             song_count: self.song_count,
+            size_bytes: self.size_bytes,
             publish_time: match self.publish_time.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -507,6 +520,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         if let Some(ref v) = self.pack_release {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.size_bytes {
+            size += 2u64 + ::buffa::types::int64_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -609,6 +625,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         if let Some(ref v) = self.pack_release {
             ::buffa::types::put_string_field(21u32, v, buf);
         }
+        if let Some(v) = self.size_bytes {
+            ::buffa::types::put_int64_field(22u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -647,6 +666,9 @@ impl<'__a> ::serde::Serialize for PublicationView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.size_bytes {
+            __map.serialize_entry("sizeBytes", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.publish_time.as_option() {
@@ -827,8 +849,8 @@ impl PublicationOwnedView {
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
     }
-    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
-    /// size and the page of each.
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. `size_bytes` is the
+    /// size of the first. GetRelease has the size and the page of each.
     ///
     /// Field 3: `releases`
     #[must_use]
@@ -856,6 +878,14 @@ impl PublicationOwnedView {
     #[must_use]
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
+    }
+    /// The size of its download: the archive of the first of `releases`. Not set if no site says. The pack takes more space when it is
+    /// unpacked, and how much its files then take is the `size_bytes` of its `pack`.
+    ///
+    /// Field 22: `size_bytes`
+    #[must_use]
+    pub fn size_bytes(&self) -> ::core::option::Option<i64> {
+        self.0.reborrow().size_bytes
     }
     /// When it was published: the earliest date that a site says. Not set if no site says.
     ///

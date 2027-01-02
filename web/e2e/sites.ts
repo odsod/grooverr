@@ -31,6 +31,7 @@ const PACKS: Named[] = [
     displayName: "Lantern Nights",
     releases: [`${SMO}/releases/pack-1`, `${ETTERNA}/releases/pack-7`],
     songCount: 2,
+    sizeBytes: "45000000",
     publishTime: "2026-02-20T12:00:00Z",
     event: "events/lantern-cup-2026",
     stepArtists: ["step-artists/m-vale", "step-artists/oda-north"],
@@ -49,6 +50,7 @@ const PACKS: Named[] = [
     displayName: "Copper Garden",
     releases: [`${SMO}/releases/pack-2`],
     songCount: 12,
+    sizeBytes: "1260000000",
     publishTime: "2026-02-10T12:00:00Z",
     // Not one of the common ones.
     tags: ["waltz"],
@@ -70,6 +72,7 @@ const PACKS: Named[] = [
     tags: ["stream"],
     levels: [level(8, 5)],
     songCount: 5,
+    sizeBytes: "96000000",
     publishTime: "2025-03-01T12:00:00Z",
     arrowcloudWeeklyPlayCount: 41,
     arrowcloudWeeklyPlayerCount: 17,
@@ -238,14 +241,16 @@ function fits(filter: string, packs: Named[] = []) {
   };
 }
 
-/** As the server sorts by one field: a number from the highest, and those without one last. */
+/** As the server sorts by one field: a name or a number, and those without one last. */
 const inOrder = (orderBy: unknown) => {
   const field = String(orderBy)
     .replace("-", "")
     .replaceAll(/_(.)/g, (_, letter: string) => letter.toUpperCase());
   return (a: Named, b: Named) => {
     if (field === "displayName") return a.displayName.localeCompare(b.displayName);
-    return orderBy === "" ? 0 : Number(b[field] ?? -1) - Number(a[field] ?? -1);
+    if (orderBy === "") return 0;
+    if (!String(orderBy).startsWith("-")) return Number(a[field] ?? Infinity) - Number(b[field] ?? Infinity) || 0;
+    return Number(b[field] ?? -1) - Number(a[field] ?? -1);
   };
 };
 

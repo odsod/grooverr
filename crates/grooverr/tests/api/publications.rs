@@ -410,6 +410,7 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
         (r#"display_name.startsWith("Beta")"#, vec!["Beta Pack"]),
         (r#"display_name.contains("amma")"#, vec!["Gamma Pack"]),
         (r"song_count >= 5", vec!["Beta Pack"]),
+        (r"size_bytes < 1500", vec!["Gamma Pack", "Alpha Pack"]),
         (
             r#"publish_time >= timestamp("2026-12-02T00:00:00Z")"#,
             vec!["Gamma Pack", "Beta Pack"],
@@ -431,6 +432,7 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
     for (order, expected) in [
         ("display_name", ["Alpha Pack", "Beta Pack", "Gamma Pack"]),
         ("-song_count", ["Beta Pack", "Alpha Pack", "Gamma Pack"]),
+        ("size_bytes", ["Gamma Pack", "Alpha Pack", "Beta Pack"]),
         ("publish_time", ["Alpha Pack", "Beta Pack", "Gamma Pack"]),
     ] {
         let answer = server

@@ -28,8 +28,8 @@ message Publication {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name. This and the other facts of the pack are those of the first site that knows them, in the order of the sites.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
-  // size and the page of each.
+  // The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. `size_bytes` is the
+  // size of the first. GetRelease has the size and the page of each.
   repeated string releases = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release",
@@ -53,6 +53,12 @@ message Publication {
   int32 song_count = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
+  ];
+  // The size of its download: the archive of the first of `releases`. Not set if no site says. The pack takes more space when it is
+  // unpacked, and how much its files then take is the `size_bytes` of its `pack`.
+  int64 size_bytes = 22 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
   ];
   // When it was published: the earliest date that a site says. Not set if no site says.
   google.protobuf.Timestamp publish_time = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
