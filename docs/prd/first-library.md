@@ -18,7 +18,7 @@ This PRD is about a person without songs. Who has songs already starts with the 
 
 ## Behavior
 
-- Start Grooverr with an empty folder → make the first user → the library says that it has no packs, and shows a prompt for a coding agent,
+- Start Grooverr with an empty folder → make the first user → confirm the new song folder that the page proposes → the library says that it has no packs, and shows a prompt for a coding agent,
   with a button to copy it.
 - Paste the prompt to any agent that can read web pages and run commands → it reads the guide of the server, and gets a key for itself. The person
   types no key and no password into the conversation.
@@ -41,8 +41,8 @@ This PRD is about a person without songs. Who has songs already starts with the 
 
 1. **AC-1** An empty library shows an Editor the prompt, with the address of the server and the name of the user, and without a secret. A Member, and a
    library with songs, have no prompt. _Check: page flow._
-2. **AC-2** On the server, one command makes a key while Grooverr runs. Only the key is in its output, and the key can download but not manage
-   users. _Check: system test._
+2. **AC-2** On the server, one command makes a key while Grooverr runs. Only the key is in its output, and the key has the role of
+   its user. _Check: system test._
 3. **AC-3** With only the prompt and a person who answers its questions, an agent gets from an empty folder to songs that fit, asks before the first
    download, and stays under the space that the person gave. Agents of at least two kinds do it. _Check: manual, before a release that changes the guide._
 

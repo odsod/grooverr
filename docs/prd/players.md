@@ -42,7 +42,7 @@ design:
 - Finish a song in the game → the score shows in the player's history after the
   sync, with its grade, score, EX score and misses. A play that failed says how far it came.
 - Finish a course in the game → the history shows it with the name of the course. If the game has the courses in another
-  folder than Grooverr, as with Docker or on another machine, the one who set up Grooverr must first say where.
+  folder than Grooverr, as with Docker or on another machine, an Admin must first say where, in the settings of the game.
 
 ### Progress
 

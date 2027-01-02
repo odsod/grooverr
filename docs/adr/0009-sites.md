@@ -109,7 +109,7 @@ As in Prowlarr:
 
 - **What a site answers is saved in the database:** the newest, a search, the songs of a pack, the details of a release, and the full list
   ([ADR-0042](0042-numbers-of-sites.md#a-site-gives-all-that-it-knows-in-one-list)). So a new start of the server asks no site again, and the next page of a search asks none.
-- **An answer is good for 24 hours.** `GROOVERR_SITE_CACHE_HOURS` changes that ([ADR-0018](0018-deployment.md#settings)). It is one time for all sites and all
+- **An answer is good for 24 hours.** It is one time for all sites and all
   questions, because a person cannot know what is right for each.
 - **RefreshSite is the way to ask now.** From then on, all saved answers of that site are old, and the next list asks the site. It asks nothing by
   itself, so it costs the site only what somebody looks at. The limit of requests and the pause after a failure stay.

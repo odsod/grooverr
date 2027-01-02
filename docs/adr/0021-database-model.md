@@ -64,7 +64,7 @@ date: 2026-12-28
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                                                          |
 | `site`            | A site                                                  | ID, on or off, time of the last edit, state, problems, when to try again                                                       |
 | `site_answer`     | What a source answered to one question                  | Source, question, answer, when it was read. Kept for 30 days                                                                   |
-| `site_player`     | A player of a site that a user chose                    | Path, what the site says of them, `monitored`, problems, how far the reading is ([ADR-0046](0046-players-of-sites.md#reading)) |
+| `site_profile`    | A profile on a site that a user chose                   | Path, what the site says of them, `monitored`, problems, how far the reading is ([ADR-0046](0046-players-of-sites.md#reading)) |
 | `player_link`     | A player here who is one of a site                      | Player, site, player of the site                                                                                               |
 | `site_play`       | A play that a site recorded                             | Player of the site, ID there, hash of the chart, when the site received it, score, grade, rate, judgments                      |
 | `deleted_play`    | A play that a user deleted                              | Player, hash of the chart, the times that it had, rate, judgments                                                              |

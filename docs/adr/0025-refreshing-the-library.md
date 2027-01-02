@@ -18,7 +18,7 @@ date: 2026-12-29
 
 - **It always compares again.** There is no list of steps to remember. So to resume after a restart, to try again after an error, and to
   follow a new change are all the same thing.
-- **A refresh looks through the whole library,** and reads a song only if its files have another size or time than before.
+- **A refresh looks through a whole song folder,** and reads a song only if its files have another size or time than before.
   Without changes, that takes less than a second on a local disk. So there is no list of what changed.
 - **It starts by itself:**
   1. at the start of the server;
@@ -31,10 +31,10 @@ date: 2026-12-29
   - Only what was looked for counts. Other files and folders, such as those of a sync tool, do not make a difference.
   - It does not guess if a disk is gone or a person deleted the last one. A person who did deletes the last
     course or playlist in Grooverr too, also if its file is gone. The last player or song stays until another one comes.
-  - The library is then `FAILED`.
+  - The song folder is then `FAILED`. Others go on.
   - The playlists of one player are not meant: a player can delete the last one in the game.
   - **Left out:** if a new file comes into the empty folder, something is there again, and the others are gone until the disk is back.
-- **A folder at the wrong level is a problem, and not a failure.** The library stays `ACTIVE`, and has the problem `WRONG_DIRECTORY` with the folder that is probably right. Grooverr does
+- **A folder at the wrong level is a problem, and not a failure.** The song folder stays `ACTIVE`, and has the problem `WRONG_DIRECTORY` with the folder that is probably right. Grooverr does
   not go there by itself, because the game and downloads must use the same folder. It looks one level down only if it finds no songs. One folder that is not called `Songs`, with all packs in it,
   can be a series, so it says nothing.
 - **It adds up the size of all files of each pack, each time.** That needs a look at each file, and reads none. So the number is always that of the disk, and there is no rule for
@@ -50,29 +50,29 @@ date: 2026-12-29
 
 ### The state
 
-The library is a resource with a state (AEP-216), and the names are those of the standard:
+Each song folder is a resource with a state (AEP-216), and the names are those of the standard:
 
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> CREATING: first start
-  CREATING --> ACTIVE: all songs are read
-  ACTIVE --> UPDATING: RefreshLibrary or change
+  [*] --> INITIALIZING: added
+  INITIALIZING --> ACTIVE: all songs are read
+  ACTIVE --> UPDATING: RefreshSongFolder or change
   UPDATING --> ACTIVE: all songs are read
-  CREATING --> FAILED: cannot be read
+  INITIALIZING --> FAILED: cannot be read
   UPDATING --> FAILED: cannot be read
-  FAILED --> UPDATING: RefreshLibrary or change
+  FAILED --> UPDATING: RefreshSongFolder or change
 ```
 
-| State      | What a client does with it                                                 |
-| ---------- | -------------------------------------------------------------------------- |
-| `CREATING` | Says that not all songs show yet                                           |
-| `ACTIVE`   | Nothing                                                                    |
-| `UPDATING` | Shows how many songs are left, from `pending_song_count`                   |
-| `FAILED`   | Shows `problems`, and what a person must correct. It is a health issue too |
+| State          | What a client does with it                                                 |
+| -------------- | -------------------------------------------------------------------------- |
+| `INITIALIZING` | Says that not all songs show yet                                           |
+| `ACTIVE`       | Nothing                                                                    |
+| `UPDATING`     | Shows how many songs are left, from `pending_song_count`                   |
+| `FAILED`       | Shows `problems`, and what a person must correct. It is a health issue too |
 
-- **A health issue of the library stays during a refresh,** until the directory was looked at again. Else a warning would go and come back with each change of a file.
-- **RefreshLibrary answers at once,** and the work goes on.
+- **A health issue of a song folder stays during a refresh,** until the directory was looked at again. Else a warning would go and come back with each change of a file.
+- **RefreshSongFolder answers at once,** and the work goes on.
 - **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
 - **It starts the work at once**, as in Jellyfin. It can be called at any time, and changes nothing if all is right.
 

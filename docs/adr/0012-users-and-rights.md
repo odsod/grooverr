@@ -19,11 +19,11 @@ date: 2026-12-28
 
 ### Roles
 
-| Role                 | Can do                                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                            |
-| **Editor**           | Also download, correct packs and songs, restore them, edit the lists and names of all players, edit courses     |
-| **Admin**            | Also manage users and sites, add and remove folders, make players, delete packs and songs, and see all activity |
+| Role                 | Can do                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                           |
+| **Editor**           | Also download, correct packs and songs, restore them, edit the lists and names of all players, edit courses                    |
+| **Admin**            | Also manage users and sites, add and remove games and song folders, make players, delete packs and songs, and see all activity |
 
 - A user without the right gets an error that names the role it needs. Nothing waits for
   approval.
@@ -66,7 +66,7 @@ date: 2026-12-28
   changes. Another name can be shown.
 - **The first user** is made with CreateUser, with no login. That works only while there is no user, and
   this user is Admin. So the first person who opens the page owns the server, as in Jellyfin and the arr
-  apps.
+  apps. An agent can make this user too, with a password from a store of secrets.
 - A user without a password works only with keys, such as an agent. The last Admin always has a password.
 - **A key cannot change a password,** and cannot make or delete a key with a higher role. Else a key with a
   low role could take over its user.
@@ -106,8 +106,9 @@ date: 2026-12-28
 - **`grooverr create-api-key <user> <name>` prints a new key,** and works while the server runs, as `reset-password` does. Who can run it can read the database
   anyway, so it gives nobody more than they had.
 - **Only the key is in its output,** so an agent sends it into a file, and it is in no conversation or log.
-- **The key is an Editor, or has the role of its user if that is lower,** because an agent that builds a library must download. For another role, a person makes
-  the key in Settings.
+- **The key has the role of its user,** so that of an Admin is an Admin. People let agents manage a whole server, from the container to the users, and an agent
+  that stops halfway helps nobody. A lower role would protect nothing: who can run the command can read the database. For a lower one, a person makes the key in Settings.
+- **What cannot be taken back is asked first.** The guides say so, `force` is needed to delete much, and the activity names the key.
 - It is not an Activity, because no user did it. The key shows in the list of keys.
 
 ### The cookie of a session

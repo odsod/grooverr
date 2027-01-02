@@ -182,16 +182,16 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 On a new server, the first list of a slow site takes minutes. Until then the catalogue looks complete, and a client that trusts it drops good packs because their levels are not known.
 
-- **The state of the site says it.** `CREATING` is a site that is on and works, but whose lists are not all in the catalogue: at the first start, and after it was turned on. `Library` has
+- **The state of the site says it.** `INITIALIZING` is a site that is on and works, but whose lists are not all in the catalogue: at the first start, and after it was turned on. `Library` has
   the same state. If the site fails before that, it is `SUSPENDED` or `FAILED`.
 - **`UPDATING` is a site that somebody asked to read again,** until the catalogue has the new lists. The last ones are complete, so a client can go on. It waits only if the person wants
   what is new.
-- **The answer names the site in `unreachable`** (AEP-217), so that a client sees that something is missing. Its state says why: `SUSPENDED` and `FAILED` are down, and `CREATING` and `UPDATING` are read now.
+- **The answer names the site in `unreachable`** (AEP-217), so that a client sees that something is missing. Its state says why: `SUSPENDED` and `FAILED` are down, and `INITIALIZING` and `UPDATING` are read now.
 - **The daily reading shows nowhere:** the site stays `ACTIVE` and is not named, because its last lists are complete and nobody waits for the new ones.
 - **What counts is the catalogue, and not the saved answers.** Each time that the catalogue is made, it notes how old the lists in it are. So nothing is called complete in the time between a new answer and
   the next round.
 - **Only the lists count,** and not the songs of each pack, which take hours. `songs_known` says it for each pack.
-- With `GROOVERR_CATALOGUE=off` nothing is read, so no site is `CREATING` or `UPDATING`, and `unreachable` has only those that failed in the call itself.
+- With `GROOVERR_CATALOGUE=off` nothing is read, so no site is `INITIALIZING` or `UPDATING`, and `unreachable` has only those that failed in the call itself.
 
 ## Alternatives considered
 

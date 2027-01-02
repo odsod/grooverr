@@ -30,8 +30,8 @@ is designed wrong.
 
 | Question                         | Answered by                                   | Grooverr                                                  |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Where are the packs?             | A setting: one folder                         | Reads them, and corrects them when a user asks            |
-| Where are the profiles?          | A setting: one folder                         | Reads and edits them                                      |
+| Where are the packs?             | Each song folder                              | Reads them, and corrects them when a user asks            |
+| Where are the profiles?          | Each game                                     | Reads and edits them                                      |
 | What can it write?               | A test of each folder                         | Turns off only what does not work, and says why           |
 | Which folder does the game read? | The user, in the game                         | Does not know                                             |
 | How do files get to the game?    | The user: the same disk, a mount or file sync | Does not know ([ADR-0006](0006-file-sync-is-external.md)) |
@@ -48,7 +48,7 @@ What one setup needs holds for both. So there is no special case:
    `._grooverr`.
 5. **Never open the login keys** in a profile, also if they are there.
 6. **Never keep a full path.** A pack and a song are known by their folder names, a chart by its hash and
-   a player by the `Guid`. So a folder can move to another disk or machine, and only the settings change.
+   a player by the `Guid`. So a folder can move to another disk or machine, and only the `directory` of a game or a song folder changes.
 
 ### What Grooverr writes, and where
 
@@ -95,7 +95,7 @@ These differences are in the game and the host, so the user does them, once:
 
 - No setup needs a change in the settings of a game that reads the packs already.
 - The game machine needs space for all packs, if they are synced to it.
-- Players need a DeadSync profile. With only ITGmania, Grooverr shows no hearts, lists or scores.
+- Players need a profile of a game that Grooverr can read. What it can do for each game is in [ADR-0055](0055-games-and-song-folders.md#other-games-than-deadsync).
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows
   machine must be shared or synced to it first.
 - The system tests run the same cases on both layouts.

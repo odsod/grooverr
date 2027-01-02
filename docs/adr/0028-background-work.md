@@ -18,7 +18,7 @@ date: 2026-12-28
 
 | Worker            | Goes through                                                                 | Is woken by                                                |
 | ----------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Refresh           | The library                                                                  | Start, a change of a file, the night, RefreshLibrary       |
+| Refresh           | The library                                                                  | Start, a change of a file, the night, RefreshSongFolder    |
 | Downloads         | The downloads                                                                | Start, CreateDownload, RetryDownload, an upload            |
 | Small folders     | Courses to profiles                                                          | Every 30 s                                                 |
 | Folder changes    | The library                                                                  | The system, when a file changes. It only wakes the refresh |
