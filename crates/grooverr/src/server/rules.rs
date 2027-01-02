@@ -61,6 +61,8 @@ rules! {
     GetEventRequest
     GetFavoriteRequest
     GetLibraryRequest
+    GetGameProfileRequest
+    GetGameRequest
     GetHealthIssueRequest
     GetSitePlayRequest
     GetSiteProfileRequest
@@ -92,6 +94,8 @@ rules! {
     ListDownloadsRequest
     ListEventsRequest
     ListFavoritesRequest
+    ListGameProfilesRequest
+    ListGamesRequest
     ListHealthIssuesRequest
     ListSiteProfilesRequest
     ListSitePlaysRequest
@@ -110,6 +114,9 @@ rules! {
     ListSongsRequest
     ListStepArtistsRequest
     ListUsersRequest
+    CreateGameRequest
+    DeleteGameRequest
+    DetectGamesRequest
     DetectSongFoldersRequest
     CreateSongFolderRequest
     DeleteSongFolderRequest
@@ -127,6 +134,8 @@ rules! {
     UpdateCourseRequest
     UpdateSiteProfileRequest
     UpdateSiteRequest
+    UpdateGameProfileRequest
+    UpdateGameRequest
     UpdateLibraryRequest
     UpdatePackRequest
     UpdatePlayerRequest

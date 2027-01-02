@@ -75,7 +75,7 @@ fn is_songs_of(inner: &Path, directory: &Path) -> bool {
 }
 
 /// In the order of their names, without those that DeadSync skips, such as our own.
-pub(super) fn folders_in(directory: &Path) -> Vec<PathBuf> {
+fn folders_in(directory: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(directory).into_iter().flatten().flatten();
     let entries = entries.filter(|entry| !entry.file_name().to_string_lossy().starts_with("._"));
     let mut folders: Vec<_> = entries.map(|entry| entry.path()).collect();

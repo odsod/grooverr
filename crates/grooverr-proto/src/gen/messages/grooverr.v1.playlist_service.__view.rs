@@ -275,7 +275,7 @@ pub struct ListPlaylistsRequestView<'a> {
     /// Supported:
     /// - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
     /// - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-    /// - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
+    /// - Paths: `player`, `game`. With `==`, `!=`, `in` and `startsWith()`. `player == null` finds those for everybody.
     /// - `has_song("packs/...")`: the song or a copy of it is on the playlist.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -578,7 +578,7 @@ impl ListPlaylistsRequestOwnedView {
     /// Supported:
     /// - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
     /// - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-    /// - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
+    /// - Paths: `player`, `game`. With `==`, `!=`, `in` and `startsWith()`. `player == null` finds those for everybody.
     /// - `has_song("packs/...")`: the song or a copy of it is on the playlist.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -973,7 +973,7 @@ impl ::serde::Serialize for ListPlaylistsResponseOwnedView {
 /// The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
 #[derive(Clone, Debug, Default)]
 pub struct CreatePlaylistRequestView<'a> {
-    /// The playlist: `display_name`, and if wanted `player` and `sections`. Without a `player`, it is for everybody.
+    /// The playlist: `display_name`, and if wanted `player`, `game` and `sections`. Without a `player`, it is for everybody.
     ///
     /// Field 1: `playlist`
     pub playlist: ::buffa::MessageFieldView<
@@ -1228,7 +1228,7 @@ impl CreatePlaylistRequestOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The playlist: `display_name`, and if wanted `player` and `sections`. Without a `player`, it is for everybody.
+    /// The playlist: `display_name`, and if wanted `player`, `game` and `sections`. Without a `player`, it is for everybody.
     ///
     /// Field 1: `playlist`
     #[must_use]

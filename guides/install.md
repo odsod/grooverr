@@ -21,24 +21,19 @@ Grooverr uses the folders that the game uses. In the folder of DeadSync, they ar
 
 ## 2. Start it with Docker
 
-Save this as `compose.yaml`. Change the four paths on the left and the user, then run `docker compose up --detach`.
+Save this as `compose.yaml`. Change the path on the left and the user, then run `docker compose up --detach`.
 
 ```yaml
 services:
   grooverr:
     image: ghcr.io/odsod/grooverr
-    # The owner of the four folders. `id` shows yours.
+    # The owner of that folder. `id` shows yours.
     user: "1000:1000"
     ports:
       - "9481:9481"
     volumes:
       - config:/config
-      - /path/to/deadsync/songs:/data/packs
-      - /path/to/deadsync/courses:/data/courses
-      - /path/to/deadsync/playlists:/data/playlists
-      - /path/to/deadsync/save/profiles:/data/profiles
-    # The folder of the courses as the game sees it, to show which course a play was of.
-    #environment: ["GROOVERR_GAME_COURSES_DIRS=/path/to/deadsync/courses"]
+      - /path/to/deadsync:/data/deadsync
     # Only for a host with SELinux, such as Fedora.
     #security_opt: ["label=disable"]
     # It finishes the file that it writes.
@@ -117,20 +112,16 @@ Grooverr reads all your plays in the background, the newest first, and looks for
 
 Everything has a default. With Docker, change the port and the folders in `compose.yaml`, and not with these variables.
 
-| Variable                     | Default                        | Is                                                                                                        |
-| ---------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `GROOVERR_PORT`              | `9481`                         | The port of the page and the API                                                                          |
-| `GROOVERR_CONFIG_DIR`        | `/config` in the image         | The folder of the database                                                                                |
-| `GROOVERR_DATA_DIR`          | `/data` in the image           | The folder with the songs, and the next three                                                             |
-| `GROOVERR_COURSES_DIR`       | `courses` in the data folder   | The courses                                                                                               |
-| `GROOVERR_GAME_COURSES_DIRS` |                                | The same folder as the games see it, so that a play of a course says which one                            |
-| `GROOVERR_PLAYLISTS_DIR`     | `playlists` in the data folder | The playlists for everybody                                                                               |
-| `GROOVERR_PROFILES_DIR`      | `profiles` in the data folder  | The players                                                                                               |
-| `GROOVERR_UMASK`             | `002`                          | Who can use new files. With `002`, the group can write them too                                           |
-| `GROOVERR_CATALOGUE`         | `on`                           | With `off`, a site is asked only when somebody looks for something, and Discover has no list of all packs |
-| `GROOVERR_LOG`               | `info`                         | How much is in the log, such as `warn` or `debug`                                                         |
+| Variable              | Default                | Is                                                                                                        |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GROOVERR_PORT`       | `9481`                 | The port of the page and the API                                                                          |
+| `GROOVERR_CONFIG_DIR` | `/config` in the image | The folder of the database                                                                                |
+| `GROOVERR_DATA_DIR`   | `/data` in the image   | The folder with the songs and the games                                                                   |
+| `GROOVERR_UMASK`      | `002`                  | Who can use new files. With `002`, the group can write them too                                           |
+| `GROOVERR_CATALOGUE`  | `on`                   | With `off`, a site is asked only when somebody looks for something, and Discover has no list of all packs |
+| `GROOVERR_LOG`        | `info`                 | How much is in the log, such as `warn` or `debug`                                                         |
 
-**To see which course a play was of,** set `GROOVERR_GAME_COURSES_DIRS` to the full path of the `courses` folder as the game sees it, such as `/home/alice/.local/share/deadsync/courses` or `C:\Games\DeadSync\courses`. Put `;` between the paths of several machines. The game keeps the score of a course under the path of its file, and that path is another one in Docker and on another machine. Without this, Grooverr shows the score, but not the course.
+**To see which course a play was of,** tell Grooverr where the machine of the game has its `courses` folder: `game_courses_directories` of the game, with UpdateGame. It is the full path, such as `/home/alice/.local/share/deadsync/courses` or `C:\Games\DeadSync\courses`, one for each machine. The game keeps the score of a course under the path of its file, and that path is another one in Docker and on another machine. Without this, Grooverr shows the score, but not the course.
 
 Without the image, a service of systemd has the database in `/var/lib/grooverr` and the rest in `data` in it. A program that you start yourself uses `~/.local/state/grooverr` and `~/.local/share/grooverr`.
 

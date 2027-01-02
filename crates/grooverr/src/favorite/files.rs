@@ -13,18 +13,19 @@ use grooverr_deadsync::{
 use grooverr_proto::v1::{Problem, favorite::Type};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
-use super::{Change, path_of};
+use super::{Change, name_of};
 use crate::{
     app::App,
-    player::Folder,
+    player::{Profile, profiles},
     server::{
         caller::Caller,
         created,
         database::Changes,
         error::{self, Error},
-        files::{FilesLock, check_writable, conflict_copies},
+        files::{FilesLock, NotWritable, conflict_copies},
         problems, row,
         small_files::Found,
+        time,
         work::blocking,
     },
 };
@@ -98,11 +99,11 @@ struct FileWrite {
     bytes: Vec<u8>,
 }
 
-/// One player and one kind of heart.
+/// One profile and one kind of heart.
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct HeartKey {
-    /// The path of the player.
-    player: String,
+    /// The path of the profile.
+    profile: String,
     /// The kind of heart.
     kind: Type,
 }
@@ -115,11 +116,11 @@ struct HeartEdit {
     set: bool,
 }
 
-/// What the index has of the hearts of all players.
+/// What the index has of the hearts in all profiles.
 struct Known {
-    /// The hearts of the index, by player and kind.
+    /// The hearts of the index, by profile and kind.
     favorites: HashMap<HeartKey, BTreeSet<String>>,
-    /// The edits of ours that the game has not taken, by player and kind.
+    /// The edits of ours that the game has not taken, by profile and kind.
     edits: HashMap<HeartKey, Vec<HeartEdit>>,
     /// The series of the library.
     series: SeriesTexts,
@@ -127,8 +128,8 @@ struct Known {
 
 /// One row of a heart or an edit from the index.
 struct HeartRow {
-    /// The path of the player.
-    player: String,
+    /// The path of the profile.
+    profile: String,
     /// The kind of heart.
     kind: Type,
     /// The chart hash, pack name or series name.
@@ -137,7 +138,7 @@ struct HeartRow {
     value: Option<String>,
 }
 
-/// What a read does to the hearts of one kind of one player.
+/// What a read does to the hearts of one kind in one profile.
 struct KindPlan {
     /// The kind of heart.
     kind: Type,
@@ -147,20 +148,20 @@ struct KindPlan {
     edits_done: Vec<String>,
 }
 
-/// What a read does to the hearts of one player.
-struct PlayerPlan {
-    /// The player.
-    player: Folder,
+/// What a read does to the hearts in one profile.
+struct ProfilePlan {
+    /// The profile.
+    profile: Profile,
     /// One plan for each kind that changes.
     kinds: Vec<KindPlan>,
 }
 
 /// What a read of all favorite files does.
 struct Plan {
-    /// The players whose hearts change in the index.
-    players: Vec<PlayerPlan>,
-    /// What is wrong with the files of a player.
-    player_problems: Vec<(String, Problem)>,
+    /// The profiles whose hearts change in the index.
+    profiles: Vec<ProfilePlan>,
+    /// What is wrong with the files of a profile.
+    profile_problems: Vec<(String, Problem)>,
     /// True if a heart in the index changes.
     changed: bool,
 }
@@ -245,62 +246,124 @@ pub(super) fn write_changes(
     Ok(Written { after, moved })
 }
 
-/// Looks if the file with the hearts on series can be changed, for each player who has one on one of these series.
+/// Looks if the file with the hearts on series can be changed, in each profile that has one on one of these series.
 ///
 /// # Errors
 ///
 /// `BLOCKED_BY_PROBLEM`, with the file or folder.
 pub(crate) fn check_series(conn: &Connection, series: &BTreeSet<String>) -> Result<(), Error> {
-    for player in crate::player::folders(conn)? {
-        let file = player.folder.join(file_name(Type::SERIES));
-        let lines = read_favorite(&player.folder, Type::SERIES).map_err(|error| {
+    for profile in profiles(conn)? {
+        // One that is read-only keeps its hearts under the old text.
+        let why_not = match profile.check_writable() {
+            Err(NotWritable::ReadOnly(_)) => continue,
+            writable => writable,
+        };
+        let file = profile.folder.join(file_name(Type::SERIES));
+        let lines = read_favorite(&profile.folder, Type::SERIES).map_err(|error| {
             let what = format!("cannot be read: {error}");
             error::blocked_by_problem(problems::invalid_file(&file.display().to_string(), &what))
         })?;
         if !SeriesTexts::targets(Type::SERIES, &lines).is_disjoint(series) {
-            check_writable(&player.folder)?;
+            why_not?;
         }
     }
     Ok(())
 }
 
-/// Saves the hearts of one kind of a player in the index, and removes the rows that are gone.
+/// Saves the hearts of one kind in a profile, and removes the rows that are gone.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
 pub(super) fn save_kind(
     conn: &Connection,
-    player: &Folder,
+    profile: &Profile,
     kind: Type,
     targets: &BTreeSet<String>,
 ) -> Result<(), Error> {
     let json = serde_json::to_string(&targets.iter().collect::<Vec<_>>())
         .map_err(|error| error::internal(&error))?;
-    let sql = "DELETE FROM favorite
-        WHERE player = ? AND type = ?
+    let sql = "DELETE FROM profile_favorite
+        WHERE profile = ? AND type = ?
             AND target NOT IN (SELECT value FROM json_each(?))
-        RETURNING path";
+        RETURNING name";
     let mut delete = conn.prepare_cached(sql)?;
-    let gone = delete.query_map(params![player.id, row::name(kind), json], |row| {
+    let gone = delete.query_map(params![profile.id, row::name(kind), json], |row| {
         row.get::<_, String>(0)
     })?;
-    for path in gone {
-        created::remove(conn, &path?)?;
+    for name in gone.collect::<Result<Vec<_>, _>>()? {
+        let path = format!("{}/favorites/{name}", profile.player);
+        // Another game can still have it.
+        let sql = "SELECT EXISTS (SELECT 1 FROM favorite WHERE path = ?)";
+        if !conn.query_row(sql, [&path], |row| row.get(0))? {
+            created::remove(conn, &path)?;
+        }
     }
-    let sql = "INSERT OR IGNORE INTO favorite (player, type, target, path)
+    let sql = "INSERT OR IGNORE INTO profile_favorite (profile, type, target, name)
         VALUES (?, ?, ?, ?)";
     let mut insert = conn.prepare_cached(sql)?;
     for target in targets {
-        let path = path_of(&player.path, kind, target);
-        insert.execute(params![player.id, row::name(kind), target, path])?;
+        insert.execute(params![
+            profile.id,
+            row::name(kind),
+            target,
+            name_of(kind, target)
+        ])?;
     }
     Ok(())
 }
 
-/// Reads the favorite files of all players, and writes the index.
+/// Remembers an edit of ours until the game has it too.
 ///
-/// Without `players`, their folder is gone and nothing changes.
+/// # Errors
+///
+/// If the database cannot be written.
+pub(super) fn insert_edit(
+    conn: &Connection,
+    profile: &Profile,
+    change: &Change,
+) -> Result<(), Error> {
+    let value = if change.set { "SET" } else { "CLEAR" };
+    let sql = "INSERT INTO profile_edit (profile, type, target, value, old_value, update_time)
+        VALUES (?, ?, ?, ?, NULL, ?)
+        ON CONFLICT (profile, type, target) DO UPDATE SET
+            value = excluded.value, old_value = NULL, update_time = excluded.update_time";
+    conn.execute(
+        sql,
+        params![
+            profile.path,
+            row::name(change.kind),
+            change.target,
+            value,
+            time::now()
+        ],
+    )?;
+    Ok(())
+}
+
+/// Those of the profiles that have the heart of a change.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub(super) fn with_heart<'a>(
+    conn: &Connection,
+    profiles: &'a [Profile],
+    change: &Change,
+) -> Result<Vec<&'a Profile>, Error> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM profile_favorite WHERE profile = ? AND type = ? AND target = ?)";
+    let mut has = conn.prepare_cached(sql)?;
+    let mut found = Vec::new();
+    for profile in profiles {
+        let values = params![profile.id, row::name(change.kind), change.target];
+        if has.query_row(values, |row| row.get(0))? {
+            found.push(profile);
+        }
+    }
+    Ok(found)
+}
+
+/// Reads the favorite files of these profiles, and writes the index.
 ///
 /// # Errors
 ///
@@ -308,31 +371,30 @@ pub(super) fn save_kind(
 pub async fn read_files(
     app: &App,
     files: &FilesLock,
-    players: Option<&[Folder]>,
+    profiles: &[Profile],
 ) -> Result<Found, Error> {
-    let Some(players) = players.map(<[_]>::to_vec) else {
-        return Ok(Found::default());
-    };
     let known = app.db.read(known).await?;
     let files = files.clone();
-    let read = move || Ok(read_all(&files, &players, &known));
-    let plan = blocking(read).await?;
-    let players = plan.players;
-    let player_problems = plan.player_problems;
-    let changed = plan.changed;
-    if !changed && players.is_empty() {
-        return Ok(Found { player_problems });
+    let of_profiles = profiles.to_vec();
+    let plan = blocking(move || Ok(read_all(&files, &of_profiles, &known))).await?;
+    let found = Found {
+        profile_problems: plan.profile_problems,
+        ..Found::default()
+    };
+    let profiles = plan.profiles;
+    if !plan.changed && profiles.is_empty() {
+        return Ok(found);
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
-        for player in &players {
-            for kind in &player.kinds {
-                save_kind(tx, &player.player, kind.kind, &kind.targets)?;
+        for plan in &profiles {
+            for kind in &plan.kinds {
+                save_kind(tx, &plan.profile, kind.kind, &kind.targets)?;
                 for target in &kind.edits_done {
-                    let sql = "DELETE FROM player_edit
-                        WHERE player = ? AND type = ? AND target = ?";
+                    let sql = "DELETE FROM profile_edit
+                        WHERE profile = ? AND type = ? AND target = ?";
                     tx.execute(
                         sql,
-                        params![player.player.path, row::name(kind.kind), target],
+                        params![plan.profile.path, row::name(kind.kind), target],
                     )?;
                 }
             }
@@ -340,13 +402,13 @@ pub async fn read_files(
         Ok(())
     };
     app.db.write(&Caller::server(), write).await?;
-    Ok(Found { player_problems })
+    Ok(found)
 }
 
 /// A conflict copy of a file with hearts.
 struct HeartCopy {
-    /// The path of the player.
-    player: String,
+    /// The path of the profile.
+    profile: String,
     /// The kind of heart.
     kind: Type,
     /// The copy.
@@ -357,14 +419,12 @@ struct HeartCopy {
 
 /// Finds the conflict copies of the favorite files, and says which hearts are only there. The hearts must be up to date before.
 ///
-/// Without `players`, their folder is gone, and there is nothing to find.
-///
 /// # Errors
 ///
 /// If the database cannot be read.
-pub async fn read_conflict_copies(app: &App, players: Option<&[Folder]>) -> Result<Found, Error> {
-    let players = players.unwrap_or_default().to_vec();
-    let (copies, mut player_problems) = blocking(move || Ok(find_copies(&players))).await?;
+pub async fn read_conflict_copies(app: &App, profiles: &[Profile]) -> Result<Found, Error> {
+    let profiles = profiles.to_vec();
+    let (copies, mut profile_problems) = blocking(move || Ok(find_copies(&profiles))).await?;
     if !copies.is_empty() {
         let describe = move |conn: &Connection| {
             let describe = |copy: HeartCopy| {
@@ -372,39 +432,42 @@ pub async fn read_conflict_copies(app: &App, players: Option<&[Folder]>) -> Resu
                     Ok(targets) => only_in_copy(conn, copy.kind, targets)?,
                     Err(why) => format!("It cannot be read: {why}."),
                 };
-                Ok((copy.player, problems::conflict_copy(&copy.file, &what)))
+                Ok((copy.profile, problems::conflict_copy(&copy.file, &what)))
             };
             copies
                 .into_iter()
                 .map(describe)
                 .collect::<Result<Vec<_>, Error>>()
         };
-        player_problems.extend(app.db.read(describe).await?);
+        profile_problems.extend(app.db.read(describe).await?);
     }
-    Ok(Found { player_problems })
+    Ok(Found {
+        profile_problems,
+        ..Found::default()
+    })
 }
 
-fn find_copies(players: &[Folder]) -> (Vec<HeartCopy>, Vec<(String, Problem)>) {
+fn find_copies(profiles: &[Profile]) -> (Vec<HeartCopy>, Vec<(String, Problem)>) {
     let mut copies = Vec::new();
     let mut wrong = Vec::new();
-    for player in players {
+    for profile in profiles {
         for &kind in KINDS {
-            let files = match conflict_copies(&player.folder, file_name(kind)) {
+            let files = match conflict_copies(&profile.folder, file_name(kind)) {
                 Ok(files) => files,
                 Err(error) => {
-                    let folder = player.folder.display().to_string();
+                    let folder = profile.folder.display().to_string();
                     let what = format!("cannot be read: {error}");
                     wrong.push((
-                        player.path.clone(),
+                        profile.path.clone(),
                         problems::storage_failed(&folder, &what),
                     ));
                     break;
                 }
             };
             for file in files {
-                let only_here = only_here(&player.folder, kind, &file);
+                let only_here = only_here(&profile.folder, kind, &file);
                 copies.push(HeartCopy {
-                    player: player.path.clone(),
+                    profile: profile.path.clone(),
                     kind,
                     file,
                     only_here: only_here.map_err(|error| error.to_string()),
@@ -471,7 +534,7 @@ fn chart_name(conn: &Connection, hash: &str) -> Result<Option<String>, Error> {
     Ok(name.optional()?)
 }
 
-/// The hearts of the players, and their unfinished edits from the index.
+/// The hearts in the profiles, and the unfinished edits of them, from the index.
 ///
 /// # Errors
 ///
@@ -482,17 +545,17 @@ fn known(conn: &Connection) -> Result<Known, Error> {
         edits: HashMap::new(),
         series: SeriesTexts::read(conn)?,
     };
-    let sql = "SELECT player.path, favorite.type, favorite.target, NULL
-        FROM favorite
-            JOIN player ON player.id = favorite.player
+    let sql = "SELECT game_profile.path, heart.type, heart.target, NULL
+        FROM profile_favorite heart
+            JOIN game_profile ON game_profile.id = heart.profile
         UNION ALL
-        SELECT player, type, target, value
-        FROM player_edit
+        SELECT profile, type, target, value
+        FROM profile_edit
         WHERE type IN ('CHART', 'PACK', 'SERIES')";
     let mut rows = conn.prepare_cached(sql)?;
     let rows = rows.query_map([], |row| {
         Ok(HeartRow {
-            player: row.get(0)?,
+            profile: row.get(0)?,
             kind: row::known::<Type>(row, "type")?,
             target: row.get(2)?,
             value: row.get(3)?,
@@ -501,7 +564,7 @@ fn known(conn: &Connection) -> Result<Known, Error> {
     for row in rows {
         let row = row?;
         let key = HeartKey {
-            player: row.player,
+            profile: row.profile,
             kind: row.kind,
         };
         if let Some(value) = row.value {
@@ -517,26 +580,26 @@ fn known(conn: &Connection) -> Result<Known, Error> {
 }
 
 /// Reads every favorite file, and says what the index must change.
-fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
-    let mut players = Vec::new();
-    let mut player_problems = Vec::new();
+fn read_all(files: &FilesLock, all: &[Profile], known: &Known) -> Plan {
+    let mut profiles = Vec::new();
+    let mut profile_problems = Vec::new();
     let mut changed = false;
-    for player in all {
+    for profile in all {
         let mut kinds = Vec::new();
         for &kind in KINDS {
-            let file = player.folder.join(file_name(kind));
+            let file = profile.folder.join(file_name(kind));
             let name = file.display().to_string();
             let key = HeartKey {
-                player: player.path.clone(),
+                profile: profile.path.clone(),
                 kind,
             };
             let before = known.favorites.get(&key).cloned().unwrap_or_default();
-            let lines = match read_favorite(&player.folder, kind) {
+            let lines = match read_favorite(&profile.folder, kind) {
                 Ok(set) => set,
                 Err(error) => {
                     let what = format!("cannot be read: {error}");
                     let problem = problems::invalid_file(&name, &what);
-                    player_problems.push((player.path.clone(), problem));
+                    profile_problems.push((profile.path.clone(), problem));
                     // Nobody knows what changed in the file, so the index keeps what it has.
                     continue;
                 }
@@ -562,12 +625,14 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
                 }
             }
             let new_lines = known.series.lines(kind, &targets, &lines);
+            // Without the right to write, the index has the heart that the game lost, and the file gets it when that is possible.
             if new_lines != lines
+                && profile.check_writable().is_ok()
                 && let Err(error) = files.replace(&file, &render_favorites(kind, &new_lines))
             {
                 let what = format!("cannot be written: {error}");
                 let problem = problems::storage_failed(&name, &what);
-                player_problems.push((player.path.clone(), problem));
+                profile_problems.push((profile.path.clone(), problem));
                 targets.clone_from(&before);
                 edits_done.clear();
             }
@@ -581,16 +646,16 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
             }
         }
         // Asked after the reading: a disk that went away in between looks as if no file had a heart.
-        if !kinds.is_empty() && player.folder.is_dir() {
-            players.push(PlayerPlan {
-                player: player.clone(),
+        if !kinds.is_empty() && profile.folder.is_dir() {
+            profiles.push(ProfilePlan {
+                profile: profile.clone(),
                 kinds,
             });
         }
     }
     Plan {
-        players,
-        player_problems,
+        profiles,
+        profile_problems,
         changed,
     }
 }

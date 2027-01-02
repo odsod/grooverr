@@ -7,7 +7,7 @@ use grooverr::server::start::start;
 use serde_json::{Value as Json, json};
 
 use crate::support::{
-    TestServer,
+    self, TestServer,
     arrowcloud::{Cloud, CloudPlay, CloudPlayer, SITE},
     config,
 };
@@ -124,12 +124,17 @@ impl Setup {
     }
 }
 
+/// If the game has a file of the play.
+fn is_from_game(play: &Json) -> bool {
+    play["games"] == json!([support::game()])
+}
+
 #[tokio::test]
 async fn players_ac16_ac17_the_file_first_and_then_the_site() {
     let setup = Setup::new(vec![CloudPlay::new(1, HASH, DAY_MS + 5 * SECOND)]).await;
     setup.write(&score(DAY_MS)).await;
     let before = setup.plays().await;
-    assert_eq!(before[0]["fromGame"], true);
+    assert!(is_from_game(&before[0]));
     assert!(before[0].get("receiveTime").is_none());
     setup.link(&[ANN]).await;
     setup.settled().await;
@@ -150,7 +155,7 @@ async fn players_ac17_ac22_the_site_first_and_then_the_file() {
     let setup = Setup::new(vec![CloudPlay::new(1, HASH, DAY_MS + 5 * SECOND)]).await;
     setup.link(&[ANN]).await;
     let before = setup.until(1).await;
-    assert_eq!(before[0]["fromGame"], false);
+    assert!(!is_from_game(&before[0]));
     assert!(before[0].get("playTime").is_none());
     // The library does not have this song, so the title is that of the site.
     assert_eq!(before[0]["displayName"], "Song");
@@ -166,7 +171,7 @@ async fn players_ac17_ac22_the_site_first_and_then_the_file() {
     setup.write(&score(DAY_MS)).await;
     let after = setup.plays().await;
     assert_eq!(after.len(), 1, "there is never a second play");
-    assert_eq!(after[0]["fromGame"], true);
+    assert!(is_from_game(&after[0]));
     assert_ne!(
         after[0]["path"], before[0]["path"],
         "it has the ID of the file"
@@ -195,17 +200,21 @@ async fn players_ac17_two_equal_plays_in_a_row_stay_two() {
     setup.link(&[ANN]).await;
     setup.settled().await;
     let plays = setup.plays().await;
-    let from_game = plays.iter().map(|play| &play["fromGame"]);
+    let games = plays.iter().map(|play| &play["games"]);
     assert_eq!(
-        from_game.collect::<Vec<_>>(),
-        [false, true, true],
+        games.collect::<Vec<_>>(),
+        [
+            &json!(null),
+            &json!([support::game()]),
+            &json!([support::game()])
+        ],
         "the last first"
     );
     let times = plays.iter().map(|play| play["receiveTime"].as_str());
     let times = times.collect::<Vec<_>>();
     assert_eq!(times[1], Some("2026-12-30T00:03:05Z"));
     assert_eq!(times[2], Some("2026-12-30T00:00:05Z"));
-    let of_site = json!({"parent": setup.player, "filter": "!from_game"});
+    let of_site = json!({"parent": setup.player, "filter": "games.size() == 0"});
     assert_eq!(
         setup.server.list("ListPlays", of_site).await,
         [plays[0].clone()]
@@ -243,13 +252,13 @@ async fn players_ac16_a_play_that_was_sent_late() {
     }
     // The one that was too late shows twice, and a user can delete the copy.
     assert_eq!(plays.len(), cases.len() + 1);
-    let copy = plays.iter().find(|play| play["fromGame"] == false);
+    let copy = plays.iter().find(|play| !is_from_game(play));
     setup.delete(copy.unwrap()).await;
     setup.refresh().await;
     setup.settled().await;
     let left = setup.plays().await;
     assert_eq!(left.len(), cases.len());
-    assert!(left.iter().all(|play| play["fromGame"] == true));
+    assert!(left.iter().all(is_from_game));
 }
 
 #[tokio::test]
@@ -281,7 +290,7 @@ async fn players_ac16_ac17_a_play_that_was_never_sent() {
         [None, Some("2026-12-30T00:03:01Z"), None],
         "the last first"
     );
-    assert!(plays.iter().all(|play| play["fromGame"] == true));
+    assert!(plays.iter().all(is_from_game));
 }
 
 #[tokio::test]

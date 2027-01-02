@@ -5,22 +5,24 @@
 /// in a row, use a Course.
 ///
 /// It belongs to one player, or to everybody, because the game has these two places for the files:
-/// - With a `player`, it is in the profile of that player, and the game shows it only to them.
-/// - Without one, it is in the data folder of the game, and the game shows it to everybody.
+/// - With a `player`, it is in their profile in the `game`, and the game shows it only to them.
+/// - Without one, it is in the data folder of the `game`, which shows it to everybody.
+///
+/// A playlist is in one game. To have it in two, make one in each.
 ///
 /// It is for:
 /// - Songs for an evening or a goal, that a person or an agent has put together.
 /// - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
 ///   `Not for me` says what to leave out. See PlaylistService.
 ///
-/// It is a file of the game, so a person can also make or change it without Grooverr. A song that the library does
-/// not have stays on it, as `unresolved_song`.
+/// It is a file of the game, so a person can also make or change it without Grooverr. It names a pack by its folder: if several song folders have that pack, the
+/// first one counts. A song that the library does not have stays on it, as `unresolved_song`.
 ///
 /// To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
 /// and `in_playlist()`.
 #[derive(Clone, Debug, Default)]
 pub struct PlaylistView<'a> {
-    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
+    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name, the game and the profile in it.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
@@ -50,6 +52,11 @@ pub struct PlaylistView<'a> {
     ///
     /// Field 6: `player`
     pub player: ::core::option::Option<&'a str>,
+    /// The game that shows it. It is chosen in CreatePlaylist and stays. If not set there, it is the first one where the `player`
+    /// has a profile that can be written, or for everybody the first one that can be written. Without any, CreatePlaylist fails with `READ_ONLY`. An answer always has it.
+    ///
+    /// Field 10: `game`
+    pub game: ::core::option::Option<&'a str>,
     /// How many songs it has.
     ///
     /// Field 7: `song_count`
@@ -168,6 +175,13 @@ impl<'a> ::buffa::MessageView<'a> for PlaylistView<'a> {
                 )?;
                 view.player = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.game = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -248,6 +262,7 @@ impl<'a> ::buffa::MessageView<'a> for PlaylistView<'a> {
             display_name: self.display_name.map(|s| s.to_string()),
             etag: self.etag.map(|s| s.to_string()),
             player: self.player.map(|s| s.to_string()),
+            game: self.game.map(|s| s.to_string()),
             song_count: self.song_count,
             view: self.view,
             sections: self
@@ -308,6 +323,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlaylistView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.game {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -361,6 +379,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PlaylistView<'a> {
             );
             v.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.game {
+            ::buffa::types::put_string_field(10u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -403,6 +424,9 @@ impl<'__a> ::serde::Serialize for PlaylistView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.player {
             __map.serialize_entry("player", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.game {
+            __map.serialize_entry("game", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
@@ -502,7 +526,7 @@ impl PlaylistOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
+    /// Such as `playlists/not-for-me-d81123`. The ID is made from the name, the game and the profile in it.
     ///
     /// Field 1: `path`
     #[must_use]
@@ -553,6 +577,14 @@ impl PlaylistOwnedView {
     #[must_use]
     pub fn player(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().player
+    }
+    /// The game that shows it. It is chosen in CreatePlaylist and stays. If not set there, it is the first one where the `player`
+    /// has a profile that can be written, or for everybody the first one that can be written. Without any, CreatePlaylist fails with `READ_ONLY`. An answer always has it.
+    ///
+    /// Field 10: `game`
+    #[must_use]
+    pub fn game(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().game
     }
     /// How many songs it has.
     ///

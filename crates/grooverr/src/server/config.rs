@@ -31,19 +31,11 @@ pub struct Config {
     pub data_dirs: Vec<PathBuf>,
     /// Where Grooverr makes folders of its own, such as the first one for songs.
     pub own_dir: PathBuf,
-    /// The courses.
-    pub courses_dir: PathBuf,
-    /// The same folder as the games see it, each on its own machine. DeadSync keeps the score of a course under it.
-    pub game_courses_dirs: Vec<String>,
-    /// The playlists for everybody.
-    pub playlists_dir: PathBuf,
-    /// The profiles of the players.
-    pub profiles_dir: PathBuf,
     /// What others may not do with new files.
     pub umask: u32,
     /// How long a folder must be quiet after a change, before it is read.
     pub quiet_time: Duration,
-    /// How often the folders of the players, playlists and courses are read.
+    /// How often the files of the games are read.
     pub small_folders_every: Duration,
     /// How long a worker waits after a panic. Tests set it to almost nothing.
     pub restart_after: Duration,
@@ -82,17 +74,8 @@ impl Config {
                 .context("GROOVERR_UMASK must be octal, such as 002")?,
             Err(_) => DEFAULT_UMASK,
         };
-        let data = |variable, name| {
-            env::var_os(variable).map_or_else(|| folders.own.join(name), PathBuf::from)
-        };
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
-            courses_dir: data("GROOVERR_COURSES_DIR", "courses"),
-            game_courses_dirs: game_folders(
-                env::var("GROOVERR_GAME_COURSES_DIRS").ok().as_deref(),
-            )?,
-            playlists_dir: data("GROOVERR_PLAYLISTS_DIR", "playlists"),
-            profiles_dir: data("GROOVERR_PROFILES_DIR", "profiles"),
             config_dir: folders.config,
             data_dirs: folders.data,
             own_dir: folders.own,
@@ -109,31 +92,6 @@ impl Config {
             join_pause: Duration::from_secs(10),
         })
     }
-}
-
-/// Full paths of Linux, macOS or Windows, because the game can run on another system.
-fn game_folders(folders: Option<&str>) -> Result<Vec<String>> {
-    let folders = folders.unwrap_or_default().split(';').map(str::trim);
-    let folders = folders.filter(|folder| !folder.is_empty());
-    let full = |folder: &str| {
-        let drive = folder
-            .as_bytes()
-            .first()
-            .is_some_and(u8::is_ascii_alphabetic);
-        folder.starts_with('/')
-            || folder.starts_with(r"\\")
-            || drive && folder[1..].starts_with(r":\")
-    };
-    let mut found = Vec::new();
-    for folder in folders {
-        if !full(folder) {
-            anyhow::bail!(
-                "GROOVERR_GAME_COURSES_DIRS must have full paths with `;` between them, and `{folder}` is not one"
-            );
-        }
-        found.push(folder.to_owned());
-    }
-    Ok(found)
 }
 
 /// If the sites are read in the background.
@@ -210,24 +168,6 @@ mod tests {
         let text = |folder: &PathBuf| folder.to_str().unwrap().to_owned();
         let data = folders.data.iter().map(text).collect::<Vec<_>>();
         Some([text(&folders.config), data.join(" "), text(&folders.own)])
-    }
-
-    #[test]
-    fn the_folders_of_the_games_are_full_paths_of_any_system() {
-        let folders = |text: Option<&str>| game_folders(text).ok();
-        assert_eq!(folders(None), Some(vec![]));
-        assert_eq!(folders(Some("")), Some(vec![]));
-        let two = [
-            "/home/ann/.local/share/deadsync/courses",
-            r"C:\Games\DeadSync\courses",
-        ];
-        assert_eq!(
-            folders(Some(&two.join("; "))),
-            Some(two.map(str::to_owned).to_vec())
-        );
-        for wrong in ["courses", "~/courses", "/a;courses", "C:courses", "é"] {
-            assert_eq!(folders(Some(wrong)), None, "{wrong}");
-        }
     }
 
     #[test]

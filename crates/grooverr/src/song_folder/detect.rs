@@ -1,19 +1,15 @@
 //! Looks for directories with packs in what Grooverr can see (ADR-0055). It only proposes.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use grooverr_deadsync::scan::{has_simfile, scan};
-use grooverr_proto::v1::{DetectSongFoldersResponse, Problem, SongFolder};
+use grooverr_proto::v1::{DetectSongFoldersResponse, SongFolder};
 
 use super::{misplaced, name_of, space, text};
 use crate::server::{
-    config::{Config, GAMES_IN_HOME},
-    directory::overlap,
+    config::Config,
+    directory::{folders_in, others, problem_of, real},
     files::{NotWritable, check_writable},
-    problems,
 };
 
 /// How many levels below a data directory it looks.
@@ -31,43 +27,28 @@ pub(super) fn detect(config: &Config, added: &[SongFolder]) -> DetectSongFolders
         found: Vec::new(),
     };
     search.skipped.push(real(&config.config_dir));
-    let mut problems = Vec::new();
-    let mut others = Vec::new();
     for data in &config.data_dirs {
-        problems.extend(problem_of(data));
         search.look(data, 0);
-        others.extend(folders_in(data));
     }
     let Search { found, skipped } = search;
-    let is_known = |other: &PathBuf| {
-        let other = real(other);
-        let mut found = found.iter().map(|(directory, _)| real(directory));
-        skipped.iter().any(|known| overlap(known, &other))
-            || found.any(|known| overlap(&known, &other))
-    };
-    others.retain(|other| !is_known(other));
+    let known = found.iter().map(|(directory, _)| real(directory));
+    let known = known.chain(skipped).collect::<Vec<_>>();
     let mut song_folders = found
         .iter()
         .map(|(directory, pack_count)| propose(&config.data_dirs, directory, *pack_count))
         .collect::<Vec<_>>();
     song_folders.sort_by_key(|folder| std::cmp::Reverse(folder.pack_count));
     song_folders.truncate(MOST);
-    others.truncate(MOST);
     DetectSongFoldersResponse {
-        problems,
+        problems: config
+            .data_dirs
+            .iter()
+            .filter_map(|data| problem_of(data))
+            .collect(),
         song_folders,
-        other_directories: others.iter().map(|other| text(other)).collect(),
+        other_directories: others(&config.data_dirs, &known, MOST),
         ..DetectSongFoldersResponse::default()
     }
-}
-
-/// What is wrong with a data directory itself.
-fn problem_of(data: &Path) -> Option<Problem> {
-    if let Err(error) = fs::read_dir(data) {
-        let what = format!("cannot be read: {error}");
-        return Some(problems::storage_failed(&text(data), &what));
-    }
-    check_writable(data).err().and_then(NotWritable::fault)
 }
 
 fn propose(data_dirs: &[PathBuf], directory: &Path, pack_count: usize) -> SongFolder {
@@ -137,19 +118,4 @@ fn has_packs(directory: &Path, deepest: usize, looks: &mut usize) -> bool {
         }
         has_packs(folder, deepest - 1, looks) || (deepest == 3 && has_packs(folder, 1, looks))
     })
-}
-
-/// In the order of their names, without hidden ones. Those of games count.
-fn folders_in(directory: &Path) -> Vec<PathBuf> {
-    let mut folders = misplaced::folders_in(directory);
-    folders.retain(|folder| {
-        let name = folder.file_name().unwrap_or_default().to_string_lossy();
-        !name.starts_with('.') || GAMES_IN_HOME.contains(&name.as_ref())
-    });
-    folders
-}
-
-/// Without links, so that the same folder is not found twice.
-fn real(directory: &Path) -> PathBuf {
-    fs::canonicalize(directory).unwrap_or_else(|_| directory.to_owned())
 }

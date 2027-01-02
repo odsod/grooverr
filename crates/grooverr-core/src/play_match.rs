@@ -11,8 +11,8 @@ const EARLIEST_MS: i64 = -2 * 60 * 1000;
 /// Who made a record. A dance has at most one of each.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
-    /// A file of the game.
-    Game,
+    /// The path of a game that has a file of it.
+    Game(String),
     /// The path of the site.
     Site(String),
     /// A user deleted the play. Its times are those that the play had.
@@ -167,7 +167,7 @@ mod tests {
     fn file(id: &str, play_ms: i64) -> Record {
         Record {
             play_ms: Some(play_ms),
-            ..record(Source::Game, id)
+            ..record(Source::Game("games/one".to_owned()), id)
         }
     }
 

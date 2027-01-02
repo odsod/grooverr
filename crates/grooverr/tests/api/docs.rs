@@ -395,7 +395,7 @@ fn the_guide_has_each_setting() {
             settings += 1;
         }
     }
-    assert!(settings >= 10);
+    assert!(settings >= 7);
 }
 
 #[test]

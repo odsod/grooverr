@@ -73,15 +73,15 @@ export type ListPlaysRequest = Message<"grooverr.v1.ListPlaysRequest"> & {
    * Supported:
    * - Text: `display_name`, `unresolved_chart`, `unresolved_course`. With `==`, `!=`, `in`, `contains()` and
    *   `startsWith()`. Capitals count.
-   * - Paths: `chart`, `course`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+   * - Paths: `player`, `chart`, `course`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
    * - Names of values: `type`, `steps_type` and `grade`. With `==`, `!=` and `in`, such as
    *   `steps_type == "DANCE_SINGLE"`.
    * - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
    *   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
    *   `<=`, `>` and `>=`.
    * - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - True or false: `passed`, `from_game`.
-   * - List of paths: `sites`. With `in` and `size()`.
+   * - True or false: `passed`.
+   * - Lists of paths: `games`, `sites`. With `in` and `size()`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
    * supported.
@@ -92,7 +92,7 @@ export type ListPlaysRequest = Message<"grooverr.v1.ListPlaysRequest"> & {
    * - Plays of charts that the library does not have: `unresolved_chart != null`
    * - Passed without a miss: `passed && judgments.miss_count == 0`
    * - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
-   * - Plays that only a site has: `!from_game`
+   * - Plays that only a site has: `games.size() == 0`
    * - Since a day, also those that only a site has: `play_time >= timestamp("2026-12-01T00:00:00Z") ||
    *   play_time == null && receive_time >= timestamp("2026-12-01T00:00:00Z")`
    *
@@ -199,11 +199,13 @@ export const PlayService: GenService<{
     output: typeof ListPlaysResponseSchema;
   },
   /**
-   * Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+   * Deletes a play, such as one of somebody else who danced with this profile. It goes from the files of all games that have it. It cannot be put back, so ask the person first.
    * The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
    * closed, because a game that runs can still show the old best score.
    *
    * What a site has stays there, but Grooverr does not show that play again, also if the site gets it later.
+   *
+   * Fails with `READ_ONLY` if a game in its `games` cannot be written, and then no file is deleted.
    *
    * @generated from rpc grooverr.v1.PlayService.DeletePlay
    */

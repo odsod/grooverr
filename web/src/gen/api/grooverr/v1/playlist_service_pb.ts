@@ -74,7 +74,7 @@ export type ListPlaylistsRequest = Message<"grooverr.v1.ListPlaylistsRequest"> &
    * Supported:
    * - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
    * - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-   * - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
+   * - Paths: `player`, `game`. With `==`, `!=`, `in` and `startsWith()`. `player == null` finds those for everybody.
    * - `has_song("packs/...")`: the song or a copy of it is on the playlist.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -138,7 +138,7 @@ export const ListPlaylistsResponseSchema: GenMessage<ListPlaylistsResponse> = /*
  */
 export type CreatePlaylistRequest = Message<"grooverr.v1.CreatePlaylistRequest"> & {
   /**
-   * The playlist: `display_name`, and if wanted `player` and `sections`. Without a `player`, it is for everybody.
+   * The playlist: `display_name`, and if wanted `player`, `game` and `sections`. Without a `player`, it is for everybody.
    *
    * @generated from field: grooverr.v1.Playlist playlist = 1;
    */
@@ -387,8 +387,8 @@ export const PlaylistService: GenService<{
     output: typeof ListPlaylistsResponseSchema;
   },
   /**
-   * Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others
-   * for everybody.
+   * Makes a playlist. Fails if the player has one with the same name in the same game. One for everybody is compared only
+   * with others for everybody.
    *
    * @generated from rpc grooverr.v1.PlaylistService.CreatePlaylist
    */

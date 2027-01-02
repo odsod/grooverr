@@ -1,0 +1,124 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/rules.proto";
+
+// A game that somebody plays here, such as DeadSync, with its own data folder. Two copies of DeadSync with a data folder each, such as a release and
+// a version for development, are two games. Several machines that sync one data folder are one game.
+//
+// It has what people do in the game: a GameProfile for each of them, the courses, and the playlists. The songs are not part of it: see SongFolder.
+//
+// Most people have one, and need not think of it. The first one by `position` that is not read-only is the default: new courses,
+// playlists and players go there.
+//
+// Without any game, Grooverr can still find, play and download songs. There are then no players, hearts, lists or plays of the game.
+message Game {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/game"
+    singular: "game"
+    plural: "games"
+    pattern: "games/{game_id}"
+  };
+  // The ID is made from the first `display_name`, such as `deadsync-dev-91c2aa`, and stays when the name changes.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When somebody added it.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When somebody last changed it here.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // A name for people, such as `DeadSync dev`. If nobody chooses one, it is made from the type and the directory. No two have the same.
+  string display_name = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // Which game it is. Grooverr reads and writes the files of its data folder as that game does. It is chosen in CreateGame and stays. DetectGames finds it.
+  Type type = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+
+  // Which game it is. More values can be added.
+  enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // DeadSync. Its data folder has `save/profiles`, `courses` and `playlists`.
+    DEADSYNC = 1;
+    // ITGmania. Its data folder has `Save/LocalProfiles` and `Courses`. Grooverr only reads it, so it is never `writable`. Hearts and personal playlists are those of the theme
+    // Simply Love.
+    ITGMANIA = 2;
+    // StepMania 5. As `ITGMANIA`, and read in the same way.
+    STEPMANIA = 3;
+    // Project OutFox. As `ITGMANIA`, and read in the same way, but its hearts are its own.
+    PROJECT_OUTFOX = 4;
+  }
+
+  // What is wrong with its folders, such as `STORAGE_FAILED` for the folder of the courses. What was read before stays in answers. Empty if all is
+  // well. What is wrong with one person is in the GameProfile.
+  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The full path of its data folder on the server, such as `/data`. In a container, it is the path inside it. It must be one of the `data_directories`
+  // of the Library or below one. Grooverr finds the folders in it by the names that the game gives them, in capitals or not.
+  string directory = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).string.(absolute_path) = true
+  ];
+  // Its place among the games: 1 is the first. A new one is the last. To write it moves this one there, and the others make room.
+  int32 position = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 1
+  ];
+  // Only for `DEADSYNC`. The folder of the courses as the game sees it, as a full path on the machine of the game: one for each machine that plays with this data
+  // folder. Such as `/home/alice/.local/share/deadsync/courses` or `C:\Games\DeadSync\courses`.
+  //
+  // The game saves the score of a course under this path and not under a name. Without it, a play has `unresolved_course`. If the
+  // path is the same as on the server, it is not needed. To check it, see if ListPlays still finds some with `unresolved_course != null`.
+  repeated string game_courses_directories = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).repeated = {
+      unique: true
+      max_items: 20
+      items: {
+        string: {[grooverr.v1.any_absolute_path]: true}
+      }
+    }
+  ];
+  option (buf.validate.message).cel = {
+    id: "game.game_courses_directories"
+    message: "only a game of the type `DEADSYNC` has `game_courses_directories`"
+    expression: "this.game_courses_directories.size() == 0 || this.type in [0, 1]"
+  };
+
+  // Grooverr can write in all of its folders. If not, its courses and the lists for everybody cannot be changed, and it gets no new players. What one person
+  // has is in the `writable` of their GameProfile. With `NOT_WRITABLE` in `problems`, the rights of the files are wrong. Without it, nothing is wrong: a folder is
+  // mounted as read-only, or Grooverr only reads games of this `type`.
+  bool writable = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many profiles it has.
+  int32 profile_count = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The plays of this game count: they are in ListPlays, in PlayerStats and in each `play_count`. On if CreateGame does not say. Turn it off for a game that is only
+  // for tests, such as a version for development. Then its plays are as if they were not there, and no file is changed. Its hearts, playlists and courses stay. A play
+  // that another game or a site has too still counts, because of that one.
+  bool plays_enabled = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The time zone of the machine of the game, such as `Europe/Stockholm`. Not for `DEADSYNC`. The others save when a play was, but not in which time zone. That
+  // of the server if not set. If it is wrong, the times of plays are, and a play that a site has too can show two times.
+  string time_zone = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$"
+  ];
+  option (buf.validate.message).cel = {
+    id: "game.time_zone"
+    message: "a game of the type `DEADSYNC` has no `time_zone`, because its times have one"
+    expression: "!has(this.time_zone) || this.type != 1"
+  };
+}

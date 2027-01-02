@@ -23,6 +23,17 @@ pub(crate) fn links_of(conn: &Connection, player: &str) -> Result<(), Error> {
     Ok(())
 }
 
+/// Marks all charts that a profile has scores of.
+pub(crate) fn profile(conn: &Connection, profile: &str) -> Result<(), Error> {
+    let sql = "INSERT OR IGNORE INTO changed_chart (player, hash)
+        SELECT player.path, score_file.hash FROM score_file
+            JOIN game_profile ON game_profile.id = score_file.profile
+            JOIN player ON player.id = game_profile.player
+        WHERE game_profile.path = ?";
+    conn.execute(sql, [profile])?;
+    Ok(())
+}
+
 /// Marks a chart for all who are linked to this player of a site.
 pub(crate) fn site_play(conn: &Connection, site_profile: &str, hash: &str) -> Result<(), Error> {
     let sql = "INSERT OR IGNORE INTO changed_chart (player, hash)

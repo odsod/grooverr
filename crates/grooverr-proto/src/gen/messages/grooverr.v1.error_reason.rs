@@ -55,6 +55,9 @@ pub enum ErrorReason {
     /// A file that Grooverr corrected was changed again by a person or the game. Send `force` to put the original back:
     /// the change of the person is lost.
     FILE_CHANGED = 17i32,
+    /// The profile cannot go to another player, because the one who has it would be left without any, and has a user or `site_profiles`. Give the
+    /// user another `player` with UpdateUserAccess, or take the `site_profiles` away, and try again.
+    PLAYER_IN_USE = 18i32,
     /// The song folder or the game is mounted as read-only, or Grooverr only reads games of its type. So nothing in it can be changed, and this is no fault. Do not try again, and do
     /// not ask them to change it, unless they want what you tried. Nothing was changed.
     READ_ONLY = 19i32,
@@ -114,6 +117,9 @@ impl ErrorReason {
     ///Idiomatic alias for [`Self::FILE_CHANGED`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const FileChanged: Self = Self::FILE_CHANGED;
+    ///Idiomatic alias for [`Self::PLAYER_IN_USE`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const PlayerInUse: Self = Self::PLAYER_IN_USE;
     ///Idiomatic alias for [`Self::READ_ONLY`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const ReadOnly: Self = Self::READ_ONLY;
@@ -230,6 +236,7 @@ impl ::buffa::Enumeration for ErrorReason {
             15i32 => ::core::option::Option::Some(Self::BUSY),
             16i32 => ::core::option::Option::Some(Self::INTERNAL),
             17i32 => ::core::option::Option::Some(Self::FILE_CHANGED),
+            18i32 => ::core::option::Option::Some(Self::PLAYER_IN_USE),
             19i32 => ::core::option::Option::Some(Self::READ_ONLY),
             _ => ::core::option::Option::None,
         }
@@ -257,6 +264,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BUSY => "BUSY",
             Self::INTERNAL => "INTERNAL",
             Self::FILE_CHANGED => "FILE_CHANGED",
+            Self::PLAYER_IN_USE => "PLAYER_IN_USE",
             Self::READ_ONLY => "READ_ONLY",
         }
     }
@@ -286,6 +294,7 @@ impl ::buffa::Enumeration for ErrorReason {
             "BUSY" => ::core::option::Option::Some(Self::BUSY),
             "INTERNAL" => ::core::option::Option::Some(Self::INTERNAL),
             "FILE_CHANGED" => ::core::option::Option::Some(Self::FILE_CHANGED),
+            "PLAYER_IN_USE" => ::core::option::Option::Some(Self::PLAYER_IN_USE),
             "READ_ONLY" => ::core::option::Option::Some(Self::READ_ONLY),
             _ => ::core::option::Option::None,
         }
@@ -310,6 +319,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BUSY,
             Self::INTERNAL,
             Self::FILE_CHANGED,
+            Self::PLAYER_IN_USE,
             Self::READ_ONLY,
         ]
     }

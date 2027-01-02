@@ -97,7 +97,8 @@ pub const SONG: &[Function] = &[
     path(
         "in_playlist_of",
         "player",
-        "song.copies IN (SELECT listed.copies FROM player JOIN playlist ON playlist.player = player.id
+        "song.copies IN (SELECT listed.copies FROM player JOIN game_profile ON game_profile.player = player.id
+            JOIN playlist ON playlist.profile = game_profile.id
             JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
                 AND listed.pack IN (SELECT id FROM pack WHERE is_first)
@@ -172,7 +173,8 @@ pub const CHART: &[Function] = &[
     path(
         "in_playlist_of",
         "player",
-        "chart.id IN (SELECT steps.chart FROM player JOIN playlist ON playlist.player = player.id
+        "chart.id IN (SELECT steps.chart FROM player JOIN game_profile ON game_profile.player = player.id
+            JOIN playlist ON playlist.profile = game_profile.id
             JOIN playlist_entry entry ON entry.playlist = playlist.id
             JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
                 AND song.pack IN (SELECT id FROM pack WHERE is_first)

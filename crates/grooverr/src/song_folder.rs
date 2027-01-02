@@ -13,7 +13,6 @@ use std::{
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::id;
 use grooverr_proto::v1::{
     CreateSongFolderRequest, DeleteSongFolderRequest, DetectSongFoldersRequest,
     DetectSongFoldersResponse, GetSongFolderRequest, ListSongFoldersRequest,
@@ -29,7 +28,7 @@ use crate::{
         directory,
         error::{self, Error},
         files::{NotWritable, check_writable},
-        mask,
+        mask, name,
         page::Page,
         position, problems, row, time,
         work::blocking,
@@ -38,6 +37,8 @@ use crate::{
 
 /// The field of a request with the directory.
 const DIRECTORY: &str = "song_folder.directory";
+
+const TABLE: &str = "song_folder";
 
 const SELECT: &str = "SELECT song_folder.*, state.state, state.must_refresh, state.writable, state.refresh_time,
         ifnull(state.problems, '[]') AS problems, ifnull(state.pending_song_count, 0) AS pending_song_count,
@@ -97,17 +98,17 @@ impl SongFolderService for App {
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let name = match new.display_name {
                 Some(name) => {
-                    check_name(tx, &name, None)?;
+                    name::check(tx, TABLE, &name, None)?;
                     name
                 }
-                None => free_name(tx, &name_of(&data_dirs, &directory))?,
+                None => name::free(tx, TABLE, &name_of(&data_dirs, &directory))?,
             };
-            let path = free_path(tx, &name, &directory)?;
+            let path = name::free_path(tx, TABLE, "song-folders", &name, &directory)?;
             let sql = "INSERT INTO song_folder (path, display_name, directory, position, create_time, update_time)
                 SELECT ?1, ?2, ?3, count(*) + 1, ?4, ?4 FROM song_folder";
             tx.execute(sql, params![path, name, text(&directory), time::now()])?;
             if let Some(position) = new.position {
-                position::move_to(tx, "song_folder", &path, position)?;
+                position::move_to(tx, TABLE, &path, position)?;
             }
             changes.create(&path, &name);
             get(tx, &path)
@@ -152,7 +153,7 @@ impl SongFolderService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let old = get(tx, &path)?;
             if let Some(name) = &name {
-                check_name(tx, name, Some(&path))?;
+                name::check(tx, TABLE, name, Some(&path))?;
                 let sql = "UPDATE song_folder SET display_name = ? WHERE path = ?";
                 tx.execute(sql, [name, &path])?;
             }
@@ -167,7 +168,7 @@ impl SongFolderService for App {
                 )?;
             }
             if let Some(position) = position {
-                position::move_to(tx, "song_folder", &path, position)?;
+                position::move_to(tx, TABLE, &path, position)?;
                 settle(tx)?;
             }
             let new = get(tx, &path)?;
@@ -215,7 +216,7 @@ impl SongFolderService for App {
             tx.execute("DELETE FROM pack WHERE song_folder = ?", [&path])?;
             tx.execute("DELETE FROM song_folder_state WHERE song_folder = ?", [&path])?;
             tx.execute("DELETE FROM song_folder WHERE path = ?", [&path])?;
-            position::close_gap(tx, "song_folder")?;
+            position::close_gap(tx, TABLE)?;
             problems::set(tx, &path, &[])?;
             app::settle(tx)?;
             changes.delete(&path, old.display_name.as_deref().unwrap_or_default());
@@ -260,7 +261,7 @@ impl App {
         blocking(move || {
             if directory.starts_with(&own_dir) {
                 // At the first start it is not there, and it can be one of the `data_dirs`.
-                make(&own_dir)?;
+                directory::make(&own_dir)?;
             }
             let found = directory::check(&data_dirs, DIRECTORY, &directory)?;
             for other in &others {
@@ -278,22 +279,12 @@ impl App {
                     return Err(error::invalid_field(DIRECTORY, &why));
                 }
             }
-            make(&found)?;
+            directory::make(&found)?;
             // As the person wrote it, because that is the path that they know.
             Ok(directory.components().collect())
         })
         .await
     }
-}
-
-fn make(directory: &Path) -> Result<(), Error> {
-    let Err(cause) = fs::create_dir_all(directory) else {
-        return Ok(());
-    };
-    let there = directory.ancestors().find(|above| above.exists());
-    // Why it cannot be made is better said by the folder that it would be in.
-    there.map_or(Ok(()), check_writable)?;
-    Err(error::storage_failed(directory, &cause))
 }
 
 fn text(directory: &Path) -> String {
@@ -310,42 +301,6 @@ fn name_of(data_dirs: &[PathBuf], directory: &Path) -> String {
     let names = names.map(|name| name.to_string_lossy().trim_start_matches('.').to_owned());
     let names = names.collect::<Vec<_>>();
     names[names.len().saturating_sub(2)..].join(" ")
-}
-
-/// Adds a number if another one has the name.
-fn free_name(conn: &Connection, name: &str) -> Result<String, Error> {
-    let mut free = name.to_owned();
-    for number in 2.. {
-        if of_name(conn, &free)?.is_none() {
-            break;
-        }
-        free = format!("{name} {number}");
-    }
-    Ok(free)
-}
-
-fn check_name(conn: &Connection, name: &str, own_path: Option<&str>) -> Result<(), Error> {
-    match of_name(conn, name)? {
-        Some(other) if Some(other.as_str()) != own_path => Err(error::already_exists(&other)),
-        _ => Ok(()),
-    }
-}
-
-fn of_name(conn: &Connection, name: &str) -> Result<Option<String>, Error> {
-    let sql = "SELECT path FROM song_folder WHERE display_name = ?";
-    let path = conn.query_row(sql, [name], |row| row.get(0));
-    Ok(path.optional()?)
-}
-
-/// Made from the name. One that had this name before can still have the path.
-fn free_path(conn: &Connection, name: &str, directory: &Path) -> Result<String, Error> {
-    let path = format!("song-folders/{}", id::from_name(name));
-    let sql = "SELECT EXISTS (SELECT 1 FROM song_folder WHERE path = ?)";
-    if conn.query_row(sql, [&path], |row| row.get(0))? {
-        let id = id::from_name_and(name, &text(directory));
-        return Ok(format!("song-folders/{id}"));
-    }
-    Ok(path)
 }
 
 /// `BUSY` while a download writes there, or will soon.

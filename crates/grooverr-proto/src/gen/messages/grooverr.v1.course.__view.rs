@@ -11,7 +11,7 @@
 /// CourseService.
 #[derive(Clone, Debug, Default)]
 pub struct CourseView<'a> {
-    /// The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+    /// The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
     /// `display_name` changes.
     ///
     /// Field 1: `path`
@@ -43,6 +43,11 @@ pub struct CourseView<'a> {
         'a,
         super::super::__buffa::view::ProblemView<'a>,
     >,
+    /// The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+    /// has it.
+    ///
+    /// Field 17: `game`
+    pub game: ::core::option::Option<&'a str>,
     /// The name in Latin letters, if the file has it (`COURSETRANSLIT`).
     ///
     /// Field 7: `translit_title`
@@ -184,6 +189,13 @@ impl<'a> ::buffa::MessageView<'a> for CourseView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.etag = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.game = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -347,6 +359,7 @@ impl<'a> ::buffa::MessageView<'a> for CourseView<'a> {
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            game: self.game.map(|s| s.to_string()),
             translit_title: self.translit_title.map(|s| s.to_string()),
             scripter: self.scripter.map(|s| s.to_string()),
             description: self.description.map(|s| s.to_string()),
@@ -449,6 +462,9 @@ impl<'a> ::buffa::ViewEncode<'a> for CourseView<'a> {
         if let Some(v) = self.length_seconds {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.game {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -533,6 +549,9 @@ impl<'a> ::buffa::ViewEncode<'a> for CourseView<'a> {
         if let Some(v) = self.length_seconds {
             ::buffa::types::put_int32_field(16u32, v, buf);
         }
+        if let Some(ref v) = self.game {
+            ::buffa::types::put_string_field(17u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -575,6 +594,9 @@ impl<'__a> ::serde::Serialize for CourseView<'__a> {
         }
         if !self.problems.is_empty() {
             __map.serialize_entry("problems", &*self.problems)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.game {
+            __map.serialize_entry("game", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.translit_title {
             __map.serialize_entry("translitTitle", __v)?;
@@ -697,7 +719,7 @@ impl CourseOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+    /// The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
     /// `display_name` changes.
     ///
     /// Field 1: `path`
@@ -749,6 +771,14 @@ impl CourseOwnedView {
         &self,
     ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::ProblemView<'_>> {
         &self.0.reborrow().problems
+    }
+    /// The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+    /// has it.
+    ///
+    /// Field 17: `game`
+    #[must_use]
+    pub fn game(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().game
     }
     /// The name in Latin letters, if the file has it (`COURSETRANSLIT`).
     ///

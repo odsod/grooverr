@@ -98,6 +98,8 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
     const setUp = async () => {
       await call("UserService/CreateUser", { id: "alice", user: { password: PASSWORD } });
       await call("SessionService/CreateSession", { parent: "users/alice", session: { password: PASSWORD } });
+      await mkdir(join(folder, "save/profiles"), { recursive: true });
+      await call("GameService/CreateGame", { game: { type: "DEADSYNC", directory: folder, displayName: "Game" } });
       const player = await call("PlayerService/CreatePlayer", { player: { displayName: "Alice" } });
       const access = { path: "users/alice/access", userAccess: { player: player.path } };
       await call("UserService/UpdateUserAccess", access);

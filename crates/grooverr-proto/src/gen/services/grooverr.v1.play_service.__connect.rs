@@ -203,11 +203,13 @@ pub trait PlayService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+    /// Deletes a play, such as one of somebody else who danced with this profile. It goes from the files of all games that have it. It cannot be put back, so ask the person first.
     /// The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
     /// closed, because a game that runs can still show the old best score.
     ///
     /// What a site has stays there, but Grooverr does not show that play again, also if the site gets it later.
+    ///
+    /// Fails with `READ_ONLY` if a game in its `games` cannot be written, and then no file is deleted.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

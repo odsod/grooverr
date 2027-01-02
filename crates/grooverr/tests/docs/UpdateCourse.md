@@ -9,6 +9,8 @@ its path and its scores.
 ```ts
 /** `courses/{course_id}` */
 type CoursePath = string;
+/** `games/{game_id}` */
+type GamePath = string;
 /** `packs/{pack_id}/songs/{song_id}` */
 type SongPath = string;
 /** `charts/{chart_id}` */
@@ -40,7 +42,7 @@ interface UpdateCourseRequest {
  */
 interface Course {
   /**
-   * The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+   * The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
    * `displayName` changes.
    */
   readonly path?: CoursePath;
@@ -54,6 +56,11 @@ interface Course {
   etag?: string;
   /** What is wrong with the file, such as `INVALID_FILE`. Empty if nothing is. */
   readonly problems?: Problem[];
+  /**
+   * The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+   * has it.
+   */
+  game?: GamePath;
   /** The name in Latin letters, if the file has it (`COURSETRANSLIT`). Not empty. Must be one line. */
   translitTitle?: string;
   /** Who made it, as in the file (`SCRIPTER`). Not empty. Must be one line. */

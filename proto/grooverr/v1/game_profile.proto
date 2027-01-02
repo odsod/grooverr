@@ -1,0 +1,56 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+
+// What one game knows about one person: their name, hearts, playlists and scores in its files. The game makes it, or CreatePlayer.
+//
+// It is not the person: that is the Player, who has one or more of these. So hearts, playlists and plays are at the Player, and this says
+// only where they come from. What a site knows about a person is a SiteProfile.
+//
+// Each one belongs to one Player, and `player` says to whom.
+message GameProfile {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/game-profile"
+    singular: "game-profile"
+    plural: "game-profiles"
+    pattern: "games/{game_id}/profiles/{profile_id}"
+    parent: "grooverr.dance/game"
+  };
+  // The ID is the `Guid` that the game gave it. A copy of it in another game has the same one. For a game that is not `DEADSYNC`, it is the `Guid` that DeadSync makes of theirs when it
+  // imports the profile, so an imported one is the same person too. They give it with the first play: a profile without plays is not here.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When the game or Grooverr last wrote it.
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name in this game. To change it, use UpdatePlayer.
+  string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What is wrong: `INVALID_FILE` for each of its files that cannot be read, such as the hearts or a score. What is
+  // in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. `NOT_WRITABLE` if the rights of its files are wrong. Empty if all is well.
+  repeated Problem problems = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Its game.
+  string game = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game"
+  ];
+  // Who it is: the person. A new profile gets a player of its own, or comes to the one that has the same `Guid` in another game. Write it with UpdateGameProfile if one person has two that are not joined, or if it is
+  // somebody else. An answer always has it.
+  string player = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
+  // The short name for lists of scores in this game, such as `ALCE`. DeadSync has at most 4 characters. To change it, use UpdatePlayer.
+  string initials = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many plays its files have. Also if the game has `plays_enabled` off. It can be less than what was played: ITGmania saves only the best scores of each chart, three if nobody
+  // changed that. With `DisableUploadDir=0` in its `Preferences.ini`, it saves each play from then on. The other games do so by themselves.
+  int32 play_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // Grooverr can write in it. If not, its name, hearts and lists cannot be changed here.
+  bool writable = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

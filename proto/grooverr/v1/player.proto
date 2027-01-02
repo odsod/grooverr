@@ -6,11 +6,12 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A person who dances: a profile of the game, with their plays, hearts and playlists. The game or CreatePlayer
-// makes it.
+// A person who dances, with their plays, hearts and playlists from all games and sites together.
+//
+// What one game or site knows about them is a profile: a GameProfile or a SiteProfile. A player has one or more of the first, which ListGameProfiles finds with
+// a filter on `player`, and any number of the second. Each GameProfile belongs to one player, so a new profile in a game is a new player here, until somebody joins them.
 //
 // It is not a User, who logs in to Grooverr. A user can have one player, and `players/me` is that one.
 //
@@ -22,24 +23,21 @@ message Player {
     plural: "players"
     pattern: "players/{player_id}"
   };
-  // The ID is the `Guid` of the profile. `players/me` is the player of the user who calls.
+  // The ID is the `Guid` of the profile that it began with, and stays when others join. `players/me` is the player of the user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreatePlayer made it. Not set if it was made in another way, such as in the game.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When the name or the initials last changed, or the game last wrote the profile.
+  // When the name or the initials last changed, or a game last wrote one of the profiles.
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name in the game.
+  // The name: that in the first of their game profiles that can be written, or else in the first. UpdatePlayer writes it to all that can be written.
   string display_name = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
-  // in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. Empty if all is well.
-  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The short name for lists of scores (`PlayerInitials`), such as `ALCE`. The player can choose it here or in the game.
-  // If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`.
-  string initials = 6 [
+  // If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`. It is read and written as the name is.
+  string initials = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "player.initials"

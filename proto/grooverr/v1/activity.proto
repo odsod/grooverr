@@ -86,6 +86,8 @@ message Activity {
     string resource = 3 [(aep.api.field_info) = {
       resource_reference: [
         "grooverr.dance/song-folder",
+        "grooverr.dance/game",
+        "grooverr.dance/game-profile",
         "grooverr.dance/library",
         "grooverr.dance/pack",
         "grooverr.dance/song",

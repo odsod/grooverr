@@ -9,8 +9,6 @@ import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Problem } from "./problem_pb";
-import { file_grooverr_v1_problem } from "./problem_pb";
 import { file_grooverr_v1_rules } from "./rules_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -18,11 +16,13 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/player.proto.
  */
 export const file_grooverr_v1_player: GenFile = /*@__PURE__*/
-  fileDesc("Chhncm9vdmVyci92MS9wbGF5ZXIucHJvdG8SC2dyb292ZXJyLnYxIqkECgZQbGF5ZXISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQISLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMStwEKCGluaXRpYWxzGAYgASgJQqQBukiaAboBlgEKD3BsYXllci5pbml0aWFscxJgbXVzdCBiZSAxIHRvIDQgY2hhcmFjdGVycywgZWFjaCBhIGNhcGl0YWwgbGV0dGVyIGBBYCB0byBgWmAsIGEgZGlnaXQsIGA/YCBvciBgIWAsIHN1Y2ggYXMgYEFMQ0VgGiF0aGlzLm1hdGNoZXMoJ15bQS1aMC05PyFdezEsNH0kJymKTwMaAQESQgoNc2l0ZV9wcm9maWxlcxgHIAMoCUIrukgFkgECGAGKTyASG2dyb292ZXJyLmRhbmNlL3NpdGUtcHJvZmlsZRoBATpAkk89ChVncm9vdmVyci5kYW5jZS9wbGF5ZXISE3BsYXllcnMve3BsYXllcl9pZH0aBnBsYXllciIHcGxheWVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chhncm9vdmVyci92MS9wbGF5ZXIucHJvdG8SC2dyb292ZXJyLnYxIvkDCgZQbGF5ZXISFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQIStwEKCGluaXRpYWxzGAUgASgJQqQBukiaAboBlgEKD3BsYXllci5pbml0aWFscxJgbXVzdCBiZSAxIHRvIDQgY2hhcmFjdGVycywgZWFjaCBhIGNhcGl0YWwgbGV0dGVyIGBBYCB0byBgWmAsIGEgZGlnaXQsIGA/YCBvciBgIWAsIHN1Y2ggYXMgYEFMQ0VgGiF0aGlzLm1hdGNoZXMoJ15bQS1aMC05PyFdezEsNH0kJymKTwMaAQESQgoNc2l0ZV9wcm9maWxlcxgHIAMoCUIrukgFkgECGAGKTyASG2dyb292ZXJyLmRhbmNlL3NpdGUtcHJvZmlsZRoBATpAkk89ChVncm9vdmVyci5kYW5jZS9wbGF5ZXISE3BsYXllcnMve3BsYXllcl9pZH0aBnBsYXllciIHcGxheWVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_rules]);
 
 /**
- * A person who dances: a profile of the game, with their plays, hearts and playlists. The game or CreatePlayer
- * makes it.
+ * A person who dances, with their plays, hearts and playlists from all games and sites together.
+ *
+ * What one game or site knows about them is a profile: a GameProfile or a SiteProfile. A player has one or more of the first, which ListGameProfiles finds with
+ * a filter on `player`, and any number of the second. Each GameProfile belongs to one player, so a new profile in a game is a new player here, until somebody joins them.
  *
  * It is not a User, who logs in to Grooverr. A user can have one player, and `players/me` is that one.
  *
@@ -32,7 +32,7 @@ export const file_grooverr_v1_player: GenFile = /*@__PURE__*/
  */
 export type Player = Message<"grooverr.v1.Player"> & {
   /**
-   * The ID is the `Guid` of the profile. `players/me` is the player of the user who calls.
+   * The ID is the `Guid` of the profile that it began with, and stays when others join. `players/me` is the player of the user who calls.
    *
    * @generated from field: string path = 1;
    */
@@ -46,32 +46,24 @@ export type Player = Message<"grooverr.v1.Player"> & {
   createTime?: Timestamp | undefined;
 
   /**
-   * When the name or the initials last changed, or the game last wrote the profile.
+   * When the name or the initials last changed, or a game last wrote one of the profiles.
    *
    * @generated from field: google.protobuf.Timestamp update_time = 3;
    */
   updateTime?: Timestamp | undefined;
 
   /**
-   * The name in the game.
+   * The name: that in the first of their game profiles that can be written, or else in the first. UpdatePlayer writes it to all that can be written.
    *
    * @generated from field: string display_name = 4;
    */
   displayName: string;
 
   /**
-   * What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
-   * in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. Empty if all is well.
-   *
-   * @generated from field: repeated grooverr.v1.Problem problems = 5;
-   */
-  problems: Problem[];
-
-  /**
    * The short name for lists of scores (`PlayerInitials`), such as `ALCE`. The player can choose it here or in the game.
-   * If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`.
+   * If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`. It is read and written as the name is.
    *
-   * @generated from field: string initials = 6;
+   * @generated from field: string initials = 5;
    */
   initials: string;
 

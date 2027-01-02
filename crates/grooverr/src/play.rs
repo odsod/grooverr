@@ -7,7 +7,6 @@ mod records;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::id;
 use grooverr_proto::v1::{
     DeletePlayRequest, GetPlayRequest, ListPlaysRequest, ListPlaysResponse, Play, PlayService,
     StepsType,
@@ -31,12 +30,12 @@ use crate::{
 };
 
 const SELECT: &str =
-    "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.sites,
+    "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.games, play.sites,
     play.score_percent, play.ex_score_percent, play.hard_ex_score_percent, play.grade,
     play.passed, play.fail_offset_seconds, play.music_rate, play.judgments,
     chart.path AS chart_path, song.path AS song_path, course.path AS course_path,
     coalesce(song.display_name, course.display_name, play.display_name) AS display_name,
-    chart.steps_type, chart.level";
+    chart.steps_type, chart.level, player.path AS player_path";
 
 const FROM: &str = "FROM play
     JOIN player ON player.id = play.player
@@ -47,6 +46,11 @@ const FROM: &str = "FROM play
 
 // The filter names come from `play.proto`. The numbers of the judgments are in `play.judgments`.
 const FIELDS: &[Field] = &[
+    Field {
+        name: "player",
+        sql: "player.path",
+        kind: Kind::Path(Some(("player", "path"))),
+    },
     Field {
         name: "display_name",
         sql: "coalesce(song.display_name, course.display_name, play.display_name)",
@@ -133,9 +137,9 @@ const FIELDS: &[Field] = &[
         kind: Kind::Time,
     },
     Field {
-        name: "from_game",
-        sql: "(play.play_time IS NOT NULL)",
-        kind: Kind::Flag,
+        name: "games",
+        sql: "play.games",
+        kind: Kind::Texts,
     },
     Field {
         name: "sites",
@@ -272,18 +276,27 @@ impl PlayService for App {
         let read = move |conn: &Connection| {
             let play = get(conn, &wanted)?;
             let (player, id) = wanted.split_once("/plays/").expect("a player");
-            let profile = player::folder(conn, player)?.folder;
-            Ok((profile, player.to_owned(), id.to_owned(), play))
+            let mut profiles = player::profiles_of(conn, player)?;
+            profiles.retain(|profile| play.games.contains(&profile.game));
+            Ok((profiles, player.to_owned(), id.to_owned(), play))
         };
-        let (profile, player, id, play) = self.db.read(read).await?;
-        if play.from_game == Some(true) {
-            blocking(move || files::delete(&files, &profile, &id)).await?;
-        }
+        let (profiles, player, id, play) = self.db.read(read).await?;
+        let delete = move || {
+            // Before the first is deleted, because all games must forget it.
+            for profile in &profiles {
+                profile.check_writable()?;
+            }
+            let mut folders = profiles.iter().map(|profile| &profile.folder);
+            folders.try_for_each(|folder| files::delete(&files, folder, &id))
+        };
+        blocking(delete).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let sql = "SELECT hash FROM play WHERE path = ?";
             let hash: String = tx.query_row(sql, [&path], |row| row.get(0))?;
             records::remember_deleted(tx, &player, &hash, &play)?;
-            let sql = "DELETE FROM score_file WHERE (player, hash, play_time) IN (SELECT player, hash, play_time FROM play WHERE path = ?)";
+            let sql = "DELETE FROM score_file WHERE (hash, play_time) = (SELECT hash, play_time FROM play WHERE path = ?1)
+                AND profile IN (SELECT profile.id FROM game_profile profile JOIN play ON play.player = profile.player
+                    JOIN json_each(play.games) game ON game.value = profile.game WHERE play.path = ?1)";
             tx.execute(sql, [&path])?;
             records::settle_chart(tx, &player, &hash)?;
             changes.delete(&path, play.display_name.as_deref().unwrap_or_default());
@@ -360,7 +373,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
     let play_time = row::time(row, "play_time")?;
     Ok(Play {
         path: row.get("path")?,
-        player: row.get::<_, String>("path").map(|path| id::parent(&path))?,
+        player: row.get("player_path")?,
         display_name: row.get("display_name")?,
         r#type: Some(kind.into()),
         song: parts.song,
@@ -374,7 +387,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
         fail_offset_seconds: row.get("fail_offset_seconds")?,
         judgments: row::json::<Judgments>(row, "judgments")?.into(),
         music_rate: row.get("music_rate")?,
-        from_game: Some(play_time.is_some()),
+        games: row::json(row, "games")?.unwrap_or_default(),
         play_time: play_time.into(),
         receive_time: row::time(row, "receive_time")?.into(),
         sites: row::json(row, "sites")?.unwrap_or_default(),

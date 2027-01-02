@@ -58,8 +58,8 @@ const COLUMNS = helper.columns([
           ? ""
           : `${Number(play.musicRate.toFixed(2))}x`,
       below: ({ play, win }) => {
-        const received = !play.fromGame && play.receiveTime;
-        const alsoOn = play.fromGame ? play.sites[0] : undefined;
+        const received = !play.games.length && play.receiveTime;
+        const alsoOn = play.games.length ? play.sites[0] : undefined;
         if (!received && !alsoOn && !win) return undefined;
         return (
           <>

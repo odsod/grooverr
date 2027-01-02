@@ -1,6 +1,6 @@
 //! Tests that read the schema (ADR-0029). They hold for each method, also for one that is added later.
 
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, path::Path};
 
 use grooverr::server::{
     docs,
@@ -12,7 +12,7 @@ use serde_json::{Value as Json, json};
 
 use crate::{
     publications::{SHARED, shared_pack_server},
-    support::{self, Client, PASSWORD, TestServer, songs::TestSong},
+    support::{self, Client, PASSWORD, TestServer, course_path, playlist_path, songs::TestSong},
 };
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
@@ -137,6 +137,7 @@ fn writes(
     song: &str,
     chart: &str,
     play: &str,
+    other_game: &Path,
 ) -> Vec<(&'static str, Json, Vec<String>)> {
     // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
     let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -148,8 +149,11 @@ fn writes(
         }
     });
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
-    let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
+    let [party, goal] = ["Party", "Goal"].map(playlist_path);
     let other_songs = format!("song-folders/{}", id::from_name("Other"));
+    let game = support::game();
+    let game_profile = support::profile_path(player);
+    let second = format!("games/{}", id::from_name("Second"));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
     let batch = json!({"path": party, "requests": [entry]});
@@ -157,8 +161,8 @@ fn writes(
         "{player}/favorites/chart-{}",
         chart.strip_prefix("charts/").unwrap()
     );
-    let new_course = format!("courses/{}", id::from_name_and("Weekend", "Weekend.crs"));
-    let existing_course = format!("courses/{}", id::from_name_and("Existing", "Existing.crs"));
+    let new_course = course_path("Weekend");
+    let existing_course = course_path("Existing");
     let existing_etag = &id::sha256(EXISTING_COURSE.as_bytes())[..16];
     let writes = [
         (
@@ -298,6 +302,26 @@ fn writes(
             "DeleteSongFolder",
             json!({"path": other_songs}),
             &format!("DELETE {other_songs}"),
+        ),
+        (
+            "UpdateGame",
+            json!({"path": game, "game": {"display_name": "New name"}}),
+            &format!("UPDATE {game}"),
+        ),
+        (
+            "CreateGame",
+            json!({"game": {"display_name": "Second", "type": "DEADSYNC", "directory": other_game}}),
+            &format!("CREATE {second}"),
+        ),
+        (
+            "DeleteGame",
+            json!({"path": second}),
+            &format!("DELETE {second}"),
+        ),
+        (
+            "UpdateGameProfile",
+            json!({"path": game_profile, "game_profile": {"player": player}}),
+            "",
         ),
         (
             "LinkPublication",
@@ -555,7 +579,13 @@ async fn every_write_makes_an_activity() {
     };
     let caller = grooverr::server::caller::Caller::server();
     server.running.app.db.write(&caller, known).await.unwrap();
-    let writes = writes(&player, song_path, chart, play);
+    let writes = writes(
+        &player,
+        song_path,
+        chart,
+        play,
+        &server.folder().join("second"),
+    );
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;

@@ -1,0 +1,163 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/game.proto";
+import "grooverr/v1/problem.proto";
+
+// Say which games people play here, and where their data folders are.
+//
+// At the first start there is none. Call DetectGames, show the person what it found, and call CreateGame for those that they want. Then ask who
+// they are in ListPlayers, and set it with UpdateUserAccess, so that `players/me` works.
+//
+// A game and its songs are added apart. So if the game has songs of its own, call CreateSongFolder too: DetectSongFolders finds them.
+service GameService {
+  // Gets a game.
+  rpc GetGame(GetGameRequest) returns (Game) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists the games, by `position`.
+  rpc ListGames(ListGamesRequest) returns (ListGamesResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Looks for the data folders of games in the `data_directories` of the Library, and two levels down, by the files that only a game has. It adds none of
+  // them, and leaves out those that were added already.
+  rpc DetectGames(DetectGamesRequest) returns (DetectGamesResponse) {
+    option (access).role = ADMIN;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds a game. Its profiles, courses and playlists are read before the answer comes. If the directory has the game already, no file is changed. For `DEADSYNC`, it can be empty
+  // or not there: then Grooverr makes the folders, such as on a server that syncs to the machine of the game. With anything else in it, or if a game of another type is not there,
+  // the call fails with `INVALID_FIELD`.
+  //
+  // Each profile gets a Player of its own, or comes to the Player that has the same `Guid` already in another game, such as in a copy of
+  // the data folder.
+  rpc CreateGame(CreateGameRequest) returns (Game) {
+    option (access).role = ADMIN;
+  }
+  // Changes the name, the directory, the position or the settings of a game. A new directory must have the same game. The type cannot change.
+  rpc UpdateGame(UpdateGameRequest) returns (Game) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Takes a game out of Grooverr, with its profiles, courses and playlists. No file is changed or deleted, and its songs stay if they are in a
+  // SongFolder. A Player who has no other profile is then gone here too, until the game is added again.
+  rpc DeleteGame(DeleteGameRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
+}
+
+// The request of GetGame.
+message GetGameRequest {
+  // The game.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListGames.
+message ListGamesRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListGames.
+message ListGamesResponse {
+  // One page of results.
+  repeated Game results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of DetectGames.
+message DetectGamesRequest {}
+
+// The answer of DetectGames.
+message DetectGamesResponse {
+  // What is in the way: `STORAGE_NOT_KEPT` if nothing is connected, `STORAGE_FAILED` for a directory that cannot be read, and `NOT_WRITABLE` for one of the `data_directories`
+  // that belongs to another user.
+  repeated Problem problems = 3;
+  // What can be given to CreateGame as it is: with `type`, `directory` and `display_name`, and with `profile_count`, `writable` and `problems` to show. They
+  // have no `path`, because they are not added. Empty if nothing was found.
+  repeated Game games = 1 [(buf.validate.field).repeated.max_items = 100];
+  // Other directories that it looked in, as full paths, and that do not fit. So if nothing was found, this says what the server can see. Empty if the
+  // `data_directories` is. Tell the person, and help them to connect the right folder.
+  repeated string other_directories = 2 [(buf.validate.field).repeated.max_items = 100];
+}
+
+// The request of CreateGame. It has no `id`, because the ID is made from the name.
+message CreateGameRequest {
+  // The game: `type` and `directory`, and if wanted `display_name`, `position`, `plays_enabled`, `game_courses_directories` and `time_zone`.
+  Game game = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  option (buf.validate.message).cel = {
+    id: "game.directory"
+    message: "the game must have a `directory`"
+    expression: "has(this.game.directory)"
+  };
+  option (buf.validate.message).cel = {
+    id: "game.type"
+    message: "the game must have a `type`"
+    expression: "has(this.game.type)"
+  };
+}
+
+// The request of UpdateGame.
+message UpdateGameRequest {
+  // The game.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game",
+    (buf.validate.field).required = true
+  ];
+  // The new values.
+  Game game = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. If not set, those that `game` has. To clear `game_courses_directories` or `time_zone`, name it
+  // here and leave it out of `game`. Nothing else can be cleared.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "directory",
+        "display_name",
+        "game_courses_directories",
+        "plays_enabled",
+        "position",
+        "time_zone"
+      ]
+    }
+  ];
+}
+
+// The request of DeleteGame.
+message DeleteGameRequest {
+  // The game.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/game",
+    (buf.validate.field).required = true
+  ];
+  // Take it out also if it has profiles. Without it, the call then fails and says how many.
+  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}

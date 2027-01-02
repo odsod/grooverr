@@ -34,7 +34,9 @@ const ISSUES: &str = "WITH issue(resource, problem) AS (
     SELECT download.path, j.value FROM download, json_each(download.problems) j
     WHERE download.state = 'FAILED'
     UNION ALL
-    SELECT player.path, j.value FROM player, json_each(player.problems) j
+    SELECT state.game, j.value FROM game_state state, json_each(state.problems) j
+    UNION ALL
+    SELECT profile.path, j.value FROM game_profile profile, json_each(profile.problems) j
     UNION ALL
     SELECT user.path, json_object('reason', 'PLAYER_MISSING', 'message',
         'The profile of `' || user.player || '` is gone. Bring it back, or set another player.')

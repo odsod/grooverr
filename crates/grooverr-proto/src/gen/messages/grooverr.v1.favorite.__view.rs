@@ -7,12 +7,16 @@
 /// Use it to mark what a player likes or to learn their taste. ListSongs can ask for songs with a heart on a chart,
 /// with `favorited_by()`. A heart on a pack or series does not count there.
 ///
+/// A player with profiles in several games has a heart here if one of the games has it: `games` says which. To set or clear it writes to all of them that can be written. It fails
+/// with `READ_ONLY` if none can, and to clear it also if a game that is read-only has the heart. A heart on a
+/// pack is on its folder name, so it counts for the same pack in each song folder.
+///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
 /// leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, Debug, Default)]
 pub struct FavoriteView<'a> {
     /// The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
-    /// `chart-4084bc61acb512d3`.
+    /// `chart-4084bc61acb512d3`. For a heart on a song that is not in the library, it is `chart-` and a hash of the text.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
@@ -36,6 +40,10 @@ pub struct FavoriteView<'a> {
     ///
     /// Field 11: `player`
     pub player: ::core::option::Option<&'a str>,
+    /// The games that have this heart, by the `position` of the games. If the profile in one of them is not `writable`, the heart cannot be cleared here.
+    ///
+    /// Field 12: `games`
+    pub games: ::buffa::RepeatedView<'a, &'a str>,
     pub target: ::core::option::Option<
         super::super::__buffa::view::oneof::favorite::Target<'a>,
     >,
@@ -121,6 +129,17 @@ impl<'a> ::buffa::MessageView<'a> for FavoriteView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.player = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.games.push(__elem);
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -223,6 +242,7 @@ impl<'a> ::buffa::MessageView<'a> for FavoriteView<'a> {
             display_name: self.display_name.map(|s| s.to_string()),
             r#type: self.r#type,
             player: self.player.map(|s| s.to_string()),
+            games: self.games.iter().map(|s| s.to_string()).collect(),
             target: self
                 .target
                 .as_ref()
@@ -323,6 +343,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FavoriteView<'a> {
         if let Some(ref v) = self.player {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        for v in &self.games {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -382,6 +405,9 @@ impl<'a> ::buffa::ViewEncode<'a> for FavoriteView<'a> {
         if let Some(ref v) = self.player {
             ::buffa::types::put_string_field(11u32, v, buf);
         }
+        for v in &self.games {
+            ::buffa::types::put_string_field(12u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -419,6 +445,9 @@ impl<'__a> ::serde::Serialize for FavoriteView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.player {
             __map.serialize_entry("player", __v)?;
+        }
+        if !self.games.is_empty() {
+            __map.serialize_entry("games", &*self.games)?;
         }
         if let ::core::option::Option::Some(ref __ov) = self.target {
             match __ov {
@@ -538,7 +567,7 @@ impl FavoriteOwnedView {
         self.0.into_bytes()
     }
     /// The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
-    /// `chart-4084bc61acb512d3`.
+    /// `chart-4084bc61acb512d3`. For a heart on a song that is not in the library, it is `chart-` and a hash of the text.
     ///
     /// Field 1: `path`
     #[must_use]
@@ -580,6 +609,13 @@ impl FavoriteOwnedView {
     #[must_use]
     pub fn player(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().player
+    }
+    /// The games that have this heart, by the `position` of the games. If the profile in one of them is not `writable`, the heart cannot be cleared here.
+    ///
+    /// Field 12: `games`
+    #[must_use]
+    pub fn games(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().games
     }
     /// Oneof `target`.
     #[must_use]

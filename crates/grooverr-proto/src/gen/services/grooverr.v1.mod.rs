@@ -6,6 +6,8 @@ include!("grooverr.v1.course_service.__connect.rs");
 include!("grooverr.v1.download_service.__connect.rs");
 include!("grooverr.v1.event_service.__connect.rs");
 include!("grooverr.v1.favorite_service.__connect.rs");
+include!("grooverr.v1.game_profile_service.__connect.rs");
+include!("grooverr.v1.game_service.__connect.rs");
 include!("grooverr.v1.health_issue_service.__connect.rs");
 include!("grooverr.v1.job_service.__connect.rs");
 include!("grooverr.v1.library_service.__connect.rs");

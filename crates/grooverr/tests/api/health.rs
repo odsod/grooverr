@@ -16,7 +16,7 @@ use grooverr::server::{
 };
 use serde_json::{Value as Json, json};
 
-use crate::support::{Failure, TestServer, song_folder, songs::TestSong};
+use crate::support::{Failure, TestServer, profile_path, song_folder, songs::TestSong};
 
 #[tokio::test]
 async fn health_issues_from_resources_and_server() {
@@ -55,7 +55,7 @@ async fn health_issues_from_resources_and_server() {
         resources.collect::<Vec<_>>(),
         [
             "downloads/1",
-            &player,
+            &profile_path(&player),
             "sites/enabled",
             &song_folder(),
             "users/member"

@@ -107,6 +107,45 @@ pub async fn add_song_folder(admin: &Client, folder: &Path) {
     assert_eq!(packs["path"], song_folder());
 }
 
+/// The path of the game that each [`TestServer`] has.
+pub fn game() -> String {
+    format!("games/{}", id::from_name("Game"))
+}
+
+/// The path of the profile there of a player that has only this one.
+pub fn profile_path(player: &str) -> String {
+    format!("{}/profiles/{}", game(), player.replace("players/", ""))
+}
+
+/// The path of the playlist for everybody with this name there.
+pub fn playlist_path(name: &str) -> String {
+    let hashed = format!("{}/{name}", game());
+    format!("playlists/{}", id::from_name_and(name, &hashed))
+}
+
+/// The path of the course in the file `{name}.crs` there.
+pub fn course_path(name: &str) -> String {
+    let hashed = format!("{}/{name}.crs", game());
+    format!("courses/{}", id::from_name_and(name, &hashed))
+}
+
+/// Adds it, for a server with all its files in `folder`.
+pub async fn add_game(admin: &Client, folder: &Path) {
+    std::fs::create_dir_all(folder.join("save/profiles")).unwrap();
+    let game = json!({"display_name": "Game", "type": "DEADSYNC", "directory": folder});
+    let game = admin.call("CreateGame", json!({"game": game})).await;
+    assert_eq!(game.unwrap()["path"], self::game());
+}
+
+/// Writes a profile as DeadSync does, and gives its folder.
+pub fn write_profile(profiles: &Path, name: &str, guid: &str) -> PathBuf {
+    let folder = profiles.join(name);
+    std::fs::create_dir_all(&folder).unwrap();
+    let ini = format!("[userprofile]\nDisplayName={name}\nPlayerInitials=\nGuid={guid}\n");
+    std::fs::write(folder.join("profile.ini"), ini).unwrap();
+    folder
+}
+
 /// Reads all song folders now, and waits until that is done.
 pub async fn refresh(app: &App) {
     let folders = app.db.read(song_folder::all).await.unwrap();
@@ -124,10 +163,6 @@ pub fn config(folder: &Path) -> Config {
         config_dir: folder.join("config"),
         data_dirs: vec![folder.to_owned()],
         own_dir: folder.to_owned(),
-        courses_dir: folder.join("courses"),
-        game_courses_dirs: Vec::new(),
-        playlists_dir: folder.join("playlists"),
-        profiles_dir: folder.join("profiles"),
         umask: 0o002,
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
@@ -196,6 +231,7 @@ impl TestServer {
         let access = json!({"path": "users/editor/access", "user_access": {"role": "EDITOR"}});
         admin.call("UpdateUserAccess", access).await.unwrap();
         add_song_folder(&admin, folder.path()).await;
+        add_game(&admin, folder.path()).await;
         let editor = admin.with_key("users/editor", "EDITOR").await;
         let member = admin.with_key("users/member", "MEMBER").await;
         Self {
@@ -228,6 +264,18 @@ impl TestServer {
         self.folder.path().join("packs")
     }
 
+    /// What is wrong with the profile of a player that has only this one.
+    pub async fn problems_of(&self, player: &str) -> Vec<Json> {
+        let profile = json!({"path": profile_path(player)});
+        let profile = self.call("GetGameProfile", profile).await;
+        profile["problems"].as_array().cloned().unwrap_or_default()
+    }
+
+    /// The folder with the profiles of its game.
+    pub fn profiles(&self) -> PathBuf {
+        self.folder.path().join("save/profiles")
+    }
+
     /// Reads all song folders now, and waits until that is done.
     pub async fn refresh(&self) {
         refresh(&self.running.app).await;
@@ -251,12 +299,23 @@ impl TestServer {
             json!({"path": format!("{user}/access"), "user_access": {"player": player["path"]}});
         self.admin.call("UpdateUserAccess", access).await.unwrap();
         let path = player["path"].as_str().unwrap().to_owned();
-        (path, self.folder.path().join("profiles").join(name))
+        (path, self.profiles().join(name))
     }
 
     /// Calls a method as the member, and stops on an error.
     pub async fn call(&self, method: &str, request: Json) -> Json {
         self.member.call(method, request).await.unwrap()
+    }
+
+    /// Adds one more DeadSync in the folder `name`, and gives the folder with its profiles.
+    pub async fn add_game(&self, name: &str) -> (String, PathBuf) {
+        let directory = self.folder().join(name);
+        let profiles = directory.join("save/profiles");
+        std::fs::create_dir_all(&profiles).unwrap();
+        let game = json!({"display_name": name, "type": "DEADSYNC", "directory": directory});
+        let game = self.admin.call("CreateGame", json!({"game": game})).await;
+        let path = game.unwrap()["path"].as_str().unwrap().to_owned();
+        (path, profiles)
     }
 
     /// Runs an action while nobody reads or writes the files.

@@ -185,7 +185,7 @@ export const UpdatePlayerRequestSchema: GenMessage<UpdatePlayerRequest> = /*@__P
 
 /**
  * Find the people who dance, and what each one dances and likes. A player cannot be deleted here, because their
- * scores and login keys would be gone: do that in the game.
+ * scores and login keys would be gone: do that in the game. What is wrong with the files of a player is in the `problems` of their GameProfile.
  *
  * @generated from service grooverr.v1.PlayerService
  */
@@ -221,7 +221,7 @@ export const PlayerService: GenService<{
     output: typeof PlayerStatsSchema;
   },
   /**
-   * Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name. To
+   * Makes a player: a new profile in the first game that is not read-only, with its normal options. Fails if there is one with the same name. To
    * link a user to it, set `player` with UpdateUserAccess.
    *
    * @generated from rpc grooverr.v1.PlayerService.CreatePlayer
@@ -232,7 +232,8 @@ export const PlayerService: GenService<{
     output: typeof PlayerSchema;
   },
   /**
-   * Changes the name or the initials of a player, or who they are on sites. The path and all that the player has stay. A new name does not change
+   * Changes the name or the initials of a player, or who they are on sites. The name and the initials go to all their game profiles that can be written, and the call
+   * fails with `READ_ONLY` if none can. To say who they are in a game, use UpdateGameProfile. The path and all that the player has stay. A new name does not change
    * the initials. Fails if another player has the name. Two players can have the same initials.
    *
    * For a new one in `site_profiles`, the plays on the site come to the plays of the player in the background: see its `state`. If one is taken away, the

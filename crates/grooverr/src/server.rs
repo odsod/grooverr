@@ -18,6 +18,7 @@ pub mod list;
 pub mod log;
 pub mod mask;
 pub mod media;
+pub mod name;
 pub mod page;
 pub mod position;
 pub mod prepare;

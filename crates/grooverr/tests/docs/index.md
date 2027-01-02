@@ -63,6 +63,8 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [DownloadService](/docs/DownloadService): Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
 - [EventService](/docs/EventService): Find the events that people play in, now and before.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
+- [GameProfileService](/docs/GameProfileService): See which people each game knows, and say who is who.
+- [GameService](/docs/GameService): Say which games people play here, and where their data folders are.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [JobService](/docs/JobService): See what Grooverr does by itself in the background, and what it did in the last 30 days.
 - [LibraryService](/docs/LibraryService): See how much is in the library, and say if the sync of the songs is measured.

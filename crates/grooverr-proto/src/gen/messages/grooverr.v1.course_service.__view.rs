@@ -264,6 +264,20 @@ pub struct ListCoursesRequestView<'a> {
     ///
     /// Field 2: `page_token`
     pub page_token: ::core::option::Option<&'a str>,
+    /// Which courses to list, as a CEL expression.
+    ///
+    /// Supported:
+    /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Path: `game`. With `==`, `!=`, `in` and `startsWith()`.
+    ///
+    /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+    /// supported.
+    ///
+    /// Example:
+    /// - The courses of a game: `game == "games/deadsync-dev-91c2aa"`
+    ///
+    /// Field 3: `filter`
+    pub filter: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ListCoursesRequestView<'a> {
@@ -310,6 +324,13 @@ impl<'a> ::buffa::MessageView<'a> for ListCoursesRequestView<'a> {
                 )?;
                 view.page_token = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.filter = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -334,6 +355,7 @@ impl<'a> ::buffa::MessageView<'a> for ListCoursesRequestView<'a> {
         ::core::result::Result::Ok(super::super::ListCoursesRequest {
             max_page_size: self.max_page_size,
             page_token: self.page_token.map(|s| s.to_string()),
+            filter: self.filter.map(|s| s.to_string()),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -349,6 +371,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ListCoursesRequestView<'a> {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.page_token {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.filter {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -367,6 +392,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ListCoursesRequestView<'a> {
         }
         if let Some(ref v) = self.page_token {
             ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let Some(ref v) = self.filter {
+            ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -398,6 +426,9 @@ impl<'__a> ::serde::Serialize for ListCoursesRequestView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.page_token {
             __map.serialize_entry("pageToken", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.filter {
+            __map.serialize_entry("filter", __v)?;
         }
         __map.end()
     }
@@ -507,6 +538,23 @@ impl ListCoursesRequestOwnedView {
     #[must_use]
     pub fn page_token(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().page_token
+    }
+    /// Which courses to list, as a CEL expression.
+    ///
+    /// Supported:
+    /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Path: `game`. With `==`, `!=`, `in` and `startsWith()`.
+    ///
+    /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+    /// supported.
+    ///
+    /// Example:
+    /// - The courses of a game: `game == "games/deadsync-dev-91c2aa"`
+    ///
+    /// Field 3: `filter`
+    #[must_use]
+    pub fn filter(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().filter
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ListCoursesRequestView<'static>>>

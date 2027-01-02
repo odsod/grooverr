@@ -55,6 +55,29 @@ CREATE TABLE song_folder (
   update_time TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
+-- The games that somebody plays here (ADR-0055).
+CREATE TABLE game (
+  path TEXT NOT NULL PRIMARY KEY,
+  display_name TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL,
+  directory TEXT NOT NULL UNIQUE,
+  -- 1 is the first. There are no gaps.
+  position INTEGER NOT NULL,
+  -- A JSON list.
+  game_courses_directories TEXT NOT NULL DEFAULT '[]',
+  plays_enabled INTEGER NOT NULL DEFAULT 1,
+  time_zone TEXT,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- Whose each profile of a game is. Each one that was ever seen has a row, so one that was taken away from a player stays apart.
+CREATE TABLE profile_player (
+  -- The profile and the player can be gone for some time, so these are not references.
+  profile TEXT NOT NULL PRIMARY KEY,
+  player TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE site (
   path TEXT NOT NULL PRIMARY KEY,
   enabled INTEGER NOT NULL,
@@ -210,10 +233,10 @@ CREATE TABLE origin (
 
 CREATE UNIQUE INDEX origin_folder ON origin (pack_folder, ifnull(song_folder, ''));
 
--- What we wrote to a file of a player and the game may write over. A lost edit is found by comparing the file with the index
+-- What we wrote to a file of a profile and the game may write over. A lost edit is found by comparing the file with the index
 -- (ADR-0005).
-CREATE TABLE player_edit (
-  player TEXT NOT NULL,
+CREATE TABLE profile_edit (
+  profile TEXT NOT NULL,
   -- `CHART`, `PACK` or `SERIES` for a heart, and `NAME` or `INITIALS`.
   type TEXT NOT NULL,
   -- The hash of the chart, or the name of the pack or series. Empty for a name.
@@ -223,7 +246,7 @@ CREATE TABLE player_edit (
   -- For a name or initials: what the game had. Only this is written over again, and not what the player chose in the game.
   old_value TEXT,
   update_time TEXT NOT NULL,
-  PRIMARY KEY (player, type, target)
+  PRIMARY KEY (profile, type, target)
 ) STRICT, WITHOUT ROWID;
 
 -- When a call made something that is only in files, because a file does not say it.

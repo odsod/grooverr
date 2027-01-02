@@ -226,7 +226,7 @@ pub trait CourseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name.
+    /// Makes a course, as a new `.crs` file with its name. Fails if the game has one with this file name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

@@ -1,11 +1,18 @@
-//! Which directories of the server a call may name (ADR-0055).
+//! The directories of the server that a call may name, and how to look for games and songs in them (ADR-0055).
 
 use std::{
     fs, io,
     path::{Component, Path, PathBuf},
 };
 
-use crate::server::error::{self, Error};
+use grooverr_proto::v1::Problem;
+
+use crate::server::{
+    config::GAMES_IN_HOME,
+    error::{self, Error},
+    files::{NotWritable, check_writable},
+    problems,
+};
 
 /// Says if a directory is one of `data_dirs` or below one, also after all links are followed. Gives it without links. It need not
 /// be there yet.
@@ -50,6 +57,64 @@ fn resolve(directory: &Path) -> io::Result<PathBuf> {
         }
         _ => Err(io::ErrorKind::NotFound.into()),
     }
+}
+
+/// Makes a directory if it is not there.
+///
+/// # Errors
+///
+/// `READ_ONLY`, or `BLOCKED_BY_PROBLEM` with what is wrong.
+pub fn make(directory: &Path) -> Result<(), Error> {
+    let Err(cause) = fs::create_dir_all(directory) else {
+        return Ok(());
+    };
+    let there = directory.ancestors().find(|above| above.exists());
+    // Why it cannot be made is better said by the folder that it would be in.
+    there.map_or(Ok(()), check_writable)?;
+    Err(error::storage_failed(directory, &cause))
+}
+
+/// What is wrong with one of the directories that Grooverr was given.
+#[must_use]
+pub fn problem_of(data: &Path) -> Option<Problem> {
+    if let Err(error) = fs::read_dir(data) {
+        let what = format!("cannot be read: {error}");
+        return Some(problems::storage_failed(&data.display().to_string(), &what));
+    }
+    check_writable(data).err().and_then(NotWritable::fault)
+}
+
+/// The folders in a directory, in the order of their names, without hidden ones. Those of games count.
+#[must_use]
+pub fn folders_in(directory: &Path) -> Vec<PathBuf> {
+    let entries = fs::read_dir(directory).into_iter().flatten().flatten();
+    let mut folders = entries.map(|entry| entry.path()).collect::<Vec<_>>();
+    folders.retain(|folder| {
+        let name = folder.file_name().unwrap_or_default().to_string_lossy();
+        (!name.starts_with('.') || GAMES_IN_HOME.contains(&name.as_ref())) && folder.is_dir()
+    });
+    folders.sort();
+    folders
+}
+
+/// Without links, so that the same folder is not found twice.
+#[must_use]
+pub fn real(directory: &Path) -> PathBuf {
+    fs::canonicalize(directory).unwrap_or_else(|_| directory.to_owned())
+}
+
+/// The folders in the data directories that have nothing to do with what is `known`.
+#[must_use]
+pub fn others(data_dirs: &[PathBuf], known: &[PathBuf], most: usize) -> Vec<String> {
+    let all = data_dirs.iter().flat_map(|data| folders_in(data));
+    let others = all.filter(|other| {
+        let other = real(other);
+        !known.iter().any(|known| overlap(known, &other))
+    });
+    others
+        .take(most)
+        .map(|other| other.display().to_string())
+        .collect()
 }
 
 /// If one of two directories is the other, or is in it. Both are without links.

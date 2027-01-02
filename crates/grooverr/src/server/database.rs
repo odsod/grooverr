@@ -563,6 +563,9 @@ fn make_index(conn: &mut Connection, migrations: &[M<'_>]) -> Result<()> {
     }
     let lasting = tables(&newest_tables(migrations)?)?;
     let tx = conn.transaction()?;
+    for view in names(&tx, "view")? {
+        tx.execute_batch(&format!("DROP VIEW \"{view}\""))?;
+    }
     // A virtual table comes first, and takes its own tables with it. So look again after each one.
     while let Some(table) = tables(&tx)?
         .into_iter()
@@ -578,10 +581,14 @@ fn make_index(conn: &mut Connection, migrations: &[M<'_>]) -> Result<()> {
 }
 
 fn tables(conn: &Connection) -> rusqlite::Result<Vec<String>> {
-    let sql = "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+    names(conn, "table")
+}
+
+fn names(conn: &Connection, kind: &str) -> rusqlite::Result<Vec<String>> {
+    let sql = "SELECT name FROM sqlite_schema WHERE type = ? AND name NOT LIKE 'sqlite_%'
         ORDER BY sql LIKE 'CREATE VIRTUAL%' DESC, name";
     conn.prepare(sql)?
-        .query_map([], |row| row.get(0))?
+        .query_map([kind], |row| row.get(0))?
         .collect()
 }
 
@@ -743,7 +750,7 @@ mod tests {
         // A new column, one that is gone, and a table that is gone.
         let newer = edited(&[
             ("  player TEXT,", "  nickname TEXT NOT NULL DEFAULT 'none',"),
-            ("CREATE TABLE player_edit (", "CREATE TABLE of_player ("),
+            ("CREATE TABLE profile_edit (", "CREATE TABLE of_profile ("),
         ]);
         let conn = open_writer(&file, &newer).unwrap_or_else(|error| panic!("{error:#}"));
         let new = state_of(&conn);
@@ -757,7 +764,7 @@ mod tests {
         let hash = conn.query_row(hash, [], |row| row.get::<_, String>(0));
         assert_eq!(hash.unwrap(), "hash");
         let names = tables(&conn).unwrap();
-        assert!(names.contains(&"song".to_owned()) && !names.contains(&"player_edit".to_owned()));
+        assert!(names.contains(&"song".to_owned()) && !names.contains(&"profile_edit".to_owned()));
         assert_eq!(
             state_of(&Connection::open(copy_file(&file, old.0)).unwrap()),
             old

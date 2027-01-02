@@ -18,23 +18,25 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/playlist.proto.
  */
 export const file_grooverr_v1_playlist: GenFile = /*@__PURE__*/
-  fileDesc("Chpncm9vdmVyci92MS9wbGF5bGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEinwcKCFBsYXlsaXN0EhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI3Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxImCgxkaXNwbGF5X25hbWUYBCABKAlCELpIBnIEoLUYAYpPBBoCAgUSGwoEZXRhZxgFIAEoCUINukgEcgIQAYpPAxoBARIyCgZwbGF5ZXIYBiABKAlCIopPGxIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyGgIBBYi1GAESIQoKc29uZ19jb3VudBgHIAEoBUINukgEGgIoAIpPAxoBAxIwCgR2aWV3GAggASgOMhouZ3Jvb3ZlcnIudjEuUGxheWxpc3QuVmlld0IGik8DGgEDEjcKCHNlY3Rpb25zGAkgAygLMh0uZ3Jvb3ZlcnIudjEuUGxheWxpc3QuU2VjdGlvbkIGik8DGgEBGoIDCgdTZWN0aW9uEiUKDGRpc3BsYXlfbmFtZRgBIAEoCUIPukgGcgSItRgBik8DGgEBEkUKB2VudHJpZXMYAiADKAsyIy5ncm9vdmVyci52MS5QbGF5bGlzdC5TZWN0aW9uLkVudHJ5Qg+6SAaSAQMQ0A+KTwMaAQEaiAIKBUVudHJ5EhwKDGRpc3BsYXlfbmFtZRgBIAEoCUIGik8DGgEDEisKBHNvbmcYAiABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAUgAEqQBCg91bnJlc29sdmVkX3NvbmcYAyABKAlCiAG6SH+6AXQKF3VucmVzb2x2ZWRfc29uZy5oZWFkaW5nEkBtdXN0IG5vdCBzdGFydCB3aXRoIGAtLS1gLCBiZWNhdXNlIHRoYXQgaXMgYSBoZWFkaW5nIGluIHRoZSBmaWxlGhchdGhpcy5zdGFydHNXaXRoKCctLS0nKXIGiLUYARABik8DGgEBSABCDQoEbGluZRIFukgCCAEiMwoEVmlldxIUChBWSUVXX1VOU1BFQ0lGSUVEEAASCQoFQkFTSUMQARIICgRGVUxMEAIwAjpKkk9HChdncm9vdmVyci5kYW5jZS9wbGF5bGlzdBIXcGxheWxpc3RzL3twbGF5bGlzdF9pZH0aCHBsYXlsaXN0IglwbGF5bGlzdHM68AEKDXBsYXlsaXN0X25hbWUSGS5idWYudmFsaWRhdGUuU3RyaW5nUnVsZXMY1IYDIAEoCEKtAcJIqQEKpgEKFHN0cmluZy5wbGF5bGlzdF9uYW1lElttdXN0IGJlIG9uZSBsaW5lIHdpdGhvdXQgYC9gLCBhbmQgbm90IHN0YXJ0IHdpdGggYC5gLCBiZWNhdXNlIGl0IGlzIGFsc28gdGhlIG5hbWUgb2YgYSBmaWxlGjEhcnVsZSB8fCB0aGlzLm1hdGNoZXMoJ15bXi4vXFxyXFxuXVteL1xcclxcbl0qJCcpUgxwbGF5bGlzdE5hbWViCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_access, file_grooverr_v1_rules]);
+  fileDesc("Chpncm9vdmVyci92MS9wbGF5bGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEiywcKCFBsYXlsaXN0EhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI3Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxImCgxkaXNwbGF5X25hbWUYBCABKAlCELpIBnIEoLUYAYpPBBoCAgUSGwoEZXRhZxgFIAEoCUINukgEcgIQAYpPAxoBARIyCgZwbGF5ZXIYBiABKAlCIopPGxIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyGgIBBYi1GAESKgoEZ2FtZRgKIAEoCUIcik8ZEhNncm9vdmVyci5kYW5jZS9nYW1lGgIBBRIhCgpzb25nX2NvdW50GAcgASgFQg26SAQaAigAik8DGgEDEjAKBHZpZXcYCCABKA4yGi5ncm9vdmVyci52MS5QbGF5bGlzdC5WaWV3QgaKTwMaAQMSNwoIc2VjdGlvbnMYCSADKAsyHS5ncm9vdmVyci52MS5QbGF5bGlzdC5TZWN0aW9uQgaKTwMaAQEaggMKB1NlY3Rpb24SJQoMZGlzcGxheV9uYW1lGAEgASgJQg+6SAZyBIi1GAGKTwMaAQESRQoHZW50cmllcxgCIAMoCzIjLmdyb292ZXJyLnYxLlBsYXlsaXN0LlNlY3Rpb24uRW50cnlCD7pIBpIBAxDQD4pPAxoBARqIAgoFRW50cnkSHAoMZGlzcGxheV9uYW1lGAEgASgJQgaKTwMaAQMSKwoEc29uZxgCIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEBSAASpAEKD3VucmVzb2x2ZWRfc29uZxgDIAEoCUKIAbpIf7oBdAoXdW5yZXNvbHZlZF9zb25nLmhlYWRpbmcSQG11c3Qgbm90IHN0YXJ0IHdpdGggYC0tLWAsIGJlY2F1c2UgdGhhdCBpcyBhIGhlYWRpbmcgaW4gdGhlIGZpbGUaFyF0aGlzLnN0YXJ0c1dpdGgoJy0tLScpcgaItRgBEAGKTwMaAQFIAEINCgRsaW5lEgW6SAIIASIzCgRWaWV3EhQKEFZJRVdfVU5TUEVDSUZJRUQQABIJCgVCQVNJQxABEggKBEZVTEwQAjACOkqST0cKF2dyb292ZXJyLmRhbmNlL3BsYXlsaXN0EhdwbGF5bGlzdHMve3BsYXlsaXN0X2lkfRoIcGxheWxpc3QiCXBsYXlsaXN0czrwAQoNcGxheWxpc3RfbmFtZRIZLmJ1Zi52YWxpZGF0ZS5TdHJpbmdSdWxlcxjUhgMgASgIQq0BwkipAQqmAQoUc3RyaW5nLnBsYXlsaXN0X25hbWUSW211c3QgYmUgb25lIGxpbmUgd2l0aG91dCBgL2AsIGFuZCBub3Qgc3RhcnQgd2l0aCBgLmAsIGJlY2F1c2UgaXQgaXMgYWxzbyB0aGUgbmFtZSBvZiBhIGZpbGUaMSFydWxlIHx8IHRoaXMubWF0Y2hlcygnXlteLi9cXHJcXG5dW14vXFxyXFxuXSokJylSDHBsYXlsaXN0TmFtZWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_access, file_grooverr_v1_rules]);
 
 /**
  * Songs in order, in sections with a heading. The game shows it as a list to choose from. For songs that are played
  * in a row, use a Course.
  *
  * It belongs to one player, or to everybody, because the game has these two places for the files:
- * - With a `player`, it is in the profile of that player, and the game shows it only to them.
- * - Without one, it is in the data folder of the game, and the game shows it to everybody.
+ * - With a `player`, it is in their profile in the `game`, and the game shows it only to them.
+ * - Without one, it is in the data folder of the `game`, which shows it to everybody.
+ *
+ * A playlist is in one game. To have it in two, make one in each.
  *
  * It is for:
  * - Songs for an evening or a goal, that a person or an agent has put together.
  * - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
  *   `Not for me` says what to leave out. See PlaylistService.
  *
- * It is a file of the game, so a person can also make or change it without Grooverr. A song that the library does
- * not have stays on it, as `unresolved_song`.
+ * It is a file of the game, so a person can also make or change it without Grooverr. It names a pack by its folder: if several song folders have that pack, the
+ * first one counts. A song that the library does not have stays on it, as `unresolved_song`.
  *
  * To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
  * and `in_playlist()`.
@@ -43,7 +45,7 @@ export const file_grooverr_v1_playlist: GenFile = /*@__PURE__*/
  */
 export type Playlist = Message<"grooverr.v1.Playlist"> & {
   /**
-   * Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
+   * Such as `playlists/not-for-me-d81123`. The ID is made from the name, the game and the profile in it.
    *
    * @generated from field: string path = 1;
    */
@@ -85,6 +87,14 @@ export type Playlist = Message<"grooverr.v1.Playlist"> & {
    * @generated from field: string player = 6;
    */
   player: string;
+
+  /**
+   * The game that shows it. It is chosen in CreatePlaylist and stays. If not set there, it is the first one where the `player`
+   * has a profile that can be written, or for everybody the first one that can be written. Without any, CreatePlaylist fails with `READ_ONLY`. An answer always has it.
+   *
+   * @generated from field: string game = 10;
+   */
+  game: string;
 
   /**
    * How many songs it has.

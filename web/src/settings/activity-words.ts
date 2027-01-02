@@ -17,6 +17,8 @@ const KINDS: [RegExp, string][] = [
   [/^sites\//, "the site"],
   [/^downloads\//, "the download of"],
   [/^song-folders\//, "the song folder"],
+  [/^games\/[^/]+$/, "the game"],
+  [/^games\//, "the profile of"],
   [/^library$/, "the library"],
 ];
 
@@ -43,7 +45,7 @@ export function wordsOf({ changes, changeCount }: Pick<Activity, "changes" | "ch
   // It is not there yet when somebody asks for it.
   const isStart = main.type === Type.CREATE && main.resource.startsWith("downloads/");
   // No file is deleted.
-  const isTakenOut = main.type === Type.DELETE && main.resource.startsWith("song-folders/");
+  const isTakenOut = main.type === Type.DELETE && /^(song-folders|games)\//.test(main.resource);
   const verb = isStart ? "started" : isTakenOut ? "took out" : VERBS[main.type];
   return { what: `${verb} ${kind}`.trim(), name: main.displayName, others: changeCount - 1 };
 }

@@ -3,7 +3,7 @@
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
 -- `problems`, `chart.stats`, `course.levels` and `play.judgments` are JSON of our messages. Files are relative to the
--- directory of their song folder, or to that of the courses.
+-- directory of their song folder, or to the folder of the courses of their game.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
@@ -24,6 +24,13 @@ CREATE TABLE song_folder_state (
   pending_song_count INTEGER NOT NULL DEFAULT 0,
   -- Not set until all of it was read once. Until then, nothing counts as gone.
   refresh_time TEXT
+) STRICT, WITHOUT ROWID;
+
+-- How each game is. It has a row from its first reading on.
+CREATE TABLE game_state (
+  game TEXT NOT NULL PRIMARY KEY,
+  problems TEXT NOT NULL,
+  writable INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE pack (
@@ -192,8 +199,9 @@ CREATE VIRTUAL TABLE song_text USING fts5 (
 CREATE TABLE course (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
+  game TEXT NOT NULL,
   -- If these are the same as on disk, the file is not read again.
-  file TEXT NOT NULL UNIQUE,
+  file TEXT NOT NULL,
   file_size INTEGER NOT NULL,
   file_time TEXT NOT NULL,
   etag TEXT NOT NULL,
@@ -208,7 +216,8 @@ CREATE TABLE course (
   problems TEXT NOT NULL DEFAULT '[]',
   banner TEXT,
   background TEXT,
-  update_time TEXT NOT NULL
+  update_time TEXT NOT NULL,
+  UNIQUE (game, file)
 ) STRICT;
 
 -- The names under which the games keep the scores of a course: one for each folder of the courses, as a game sees it.
@@ -236,31 +245,54 @@ CREATE TABLE course_entry (
   PRIMARY KEY (course, position)
 ) STRICT, WITHOUT ROWID;
 
+-- Each player is made from their profiles. `player::settle` writes it.
 CREATE TABLE player (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL,
+  initials TEXT,
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE game_profile (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  game TEXT NOT NULL,
+  player INTEGER NOT NULL REFERENCES player (id),
   folder TEXT NOT NULL UNIQUE,
   file_time TEXT NOT NULL,
   display_name TEXT NOT NULL,
   initials TEXT,
-  problems TEXT NOT NULL DEFAULT '[]',
-  update_time TEXT NOT NULL
+  writable INTEGER NOT NULL,
+  problems TEXT NOT NULL DEFAULT '[]'
 ) STRICT;
 
-CREATE TABLE favorite (
-  player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+CREATE INDEX game_profile_player ON game_profile (player);
+
+-- The hearts in the files of each profile.
+CREATE TABLE profile_favorite (
+  profile INTEGER NOT NULL REFERENCES game_profile (id) ON DELETE CASCADE,
   type TEXT NOT NULL,
   -- The hash of the chart, or the name of the pack or series without its number. It can be missing.
   target TEXT NOT NULL,
-  path TEXT NOT NULL UNIQUE,
-  PRIMARY KEY (player, type, target)
+  -- The last part of the path of the heart.
+  name TEXT NOT NULL,
+  PRIMARY KEY (profile, type, target)
 ) STRICT, WITHOUT ROWID;
+
+-- A player has a heart if one of their profiles has it.
+CREATE VIEW favorite AS
+SELECT DISTINCT game_profile.player, type, target, player.path || '/favorites/' || name AS path
+FROM profile_favorite
+  JOIN game_profile ON game_profile.id = profile_favorite.profile
+  JOIN player ON player.id = game_profile.player;
 
 CREATE TABLE playlist (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
+  game TEXT NOT NULL,
   -- Not set for a playlist for everybody.
-  player INTEGER REFERENCES player (id) ON DELETE CASCADE,
+  profile INTEGER REFERENCES game_profile (id) ON DELETE CASCADE,
   display_name TEXT NOT NULL,
   file TEXT NOT NULL UNIQUE,
   file_time TEXT NOT NULL,
@@ -268,7 +300,7 @@ CREATE TABLE playlist (
   update_time TEXT NOT NULL
 ) STRICT;
 
-CREATE INDEX playlist_player ON playlist (player);
+CREATE INDEX playlist_profile ON playlist (profile);
 
 CREATE TABLE playlist_entry (
   playlist INTEGER NOT NULL REFERENCES playlist (id) ON DELETE CASCADE,
@@ -287,7 +319,7 @@ CREATE INDEX playlist_entry_song ON playlist_entry (pack_folder, song_folder);
 -- What the score files say. The plays are made from them and from the plays on sites (ADR-0048).
 CREATE TABLE score_file (
   id INTEGER PRIMARY KEY,
-  player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+  profile INTEGER NOT NULL REFERENCES game_profile (id) ON DELETE CASCADE,
   type TEXT NOT NULL,
   -- The hash of the chart or course.
   hash TEXT NOT NULL,
@@ -300,7 +332,7 @@ CREATE TABLE score_file (
   fail_offset_seconds REAL,
   music_rate REAL,
   judgments TEXT,
-  UNIQUE (player, hash, play_time)
+  UNIQUE (profile, hash, play_time)
 ) STRICT;
 
 -- The charts and courses whose plays must be made again, because a record of them changed.
@@ -321,8 +353,10 @@ CREATE TABLE play (
   hash TEXT NOT NULL,
   -- From the file. Not set if only a site has the play.
   play_time TEXT,
-  -- From the sites. Not set if only the game has it.
+  -- From the sites. Not set if only games have it.
   receive_time TEXT,
+  -- The paths of the games that have it, as a JSON list, by their position.
+  games TEXT NOT NULL,
   -- The paths of the sites that have it, as a JSON list, by their priority.
   sites TEXT NOT NULL,
   -- The title that a site says, for a song that the library does not have.

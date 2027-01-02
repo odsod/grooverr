@@ -10,6 +10,8 @@ pub mod course;
 pub mod download;
 pub mod event;
 pub mod favorite;
+pub mod game;
+pub mod game_profile;
 pub mod health_issue;
 pub mod job;
 pub mod library;

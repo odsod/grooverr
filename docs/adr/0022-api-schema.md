@@ -40,6 +40,8 @@ custom method only where none fits.** No call stands without a resource.
 | Song           | `packs/{id}/songs/{id}`               | Get, List, Update, Delete                       | ConvertSong. RestoreSong and Update, both also in a batch                    |
 | Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
 | SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
+| Game           | `games/{id}`                          | Get, List, Create, Update, Delete               | DetectGames                                                                  |
+| GameProfile    | `games/{id}/profiles/{id}`            | Get, List, Update                               |                                                                              |
 | Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
 | Library        | `library`                             | Get, Update                                     | PurgeLibraryVideos                                                           |
 | Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
@@ -67,7 +69,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → SongFolder → Series → Pack → Song → Chart → SongPreview → Course → Library → Site → SiteProfile → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
+`Event → StepArtist → SongFolder → Series → Pack → Song → Chart → SongPreview → Game → Course → Library → Site → SiteProfile → Player → GameProfile → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → SitePlay → Download → HealthIssue → Job → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -87,14 +89,15 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                          | Call                                                    |
-| --------------------------------- | ------------------------------------------------------- |
-| Which charts does this song have? | ListCharts, with the filter `in_song()`                 |
-| Who has a heart on this song?     | ListFavorites for `players/-`, with a filter on `chart` |
-| Which playlists have this song?   | ListPlaylists, with the filter `has_song()`             |
-| Who has played this chart?        | ListPlays for `players/-`, with a filter on `chart`     |
-| Which download brought this pack? | ListDownloads, with the filter `"packs/..." in packs`   |
-| Who changed this pack last?       | ListActivities, with a filter on `changes`              |
+| Question                                   | Call                                                      |
+| ------------------------------------------ | --------------------------------------------------------- |
+| Which charts does this song have?          | ListCharts, with the filter `in_song()`                   |
+| Which game profiles does this player have? | ListGameProfiles for `games/-`, with a filter on `player` |
+| Who has a heart on this song?              | ListFavorites for `players/-`, with a filter on `chart`   |
+| Which playlists have this song?            | ListPlaylists, with the filter `has_song()`               |
+| Who has played this chart?                 | ListPlays for `players/-`, with a filter on `chart`       |
+| Which download brought this pack?          | ListDownloads, with the filter `"packs/..." in packs`     |
+| Who changed this pack last?                | ListActivities, with a filter on `changes`                |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all plays. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -134,6 +137,7 @@ guess or look up where a call is.
 | Play                                            | Date in UTC, and hash of what and when                                         | `2026-12-28-83d347baf304` |
 | Favorite                                        | `chart-`, `pack-` or `series-`, and its ID                                     | `chart-4084bc61acb512d3`  |
 | Chart                                           | The chart hash of GrooveStats                                                  | `4084bc61acb512d3`        |
+| GameProfile                                     | The `Guid` of the game                                                         |                           |
 | Player                                          | The `Guid` of its first profile                                                |                           |
 | SongFolder, Game                                | Name at the start, and hash                                                    | `deadsync-dev-91c2aa`     |
 | ApiKey                                          | Name, and hash                                                                 | `laptop-agent-3f2a91`     |

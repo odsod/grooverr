@@ -6,10 +6,10 @@ use std::{
 };
 
 use deadsync_judge::ScoreFile;
-use grooverr::server::{config::Config, start::start};
+use grooverr::server::start::start;
 use serde_json::{Value as Json, json};
 
-use crate::support::{self, Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
+use crate::support::{self, Client, PASSWORD, TestServer, config, game, hash_of, songs::TestSong};
 
 /// A server with a player, a song and its chart.
 struct SongSetup {
@@ -184,6 +184,7 @@ async fn players_ac5_favorites_scores_rebuilt() {
     nobody.call("CreateUser", user).await.unwrap();
     let admin = nobody.log_in("users/admin", PASSWORD).await.at(&running);
     support::add_song_folder(&admin, folder.path()).await;
+    support::add_game(&admin, folder.path()).await;
     support::refresh(&running.app).await;
     running.app.read_small_folders().await.unwrap();
     for (method, expected) in [("ListFavorites", &favorite), ("ListPlays", &play)] {
@@ -254,15 +255,13 @@ async fn plays_show_what_the_file_says() {
     );
     let filter = "judgments.miss_count == 3 && music_rate >= 1.5";
     assert_eq!(list(filter).await.first(), Some(passing));
-    let player = server
-        .call("GetPlayer", json!({"path": "players/me"}))
-        .await;
-    let problem = &player["problems"][0];
+    let problems = server.problems_of(&setup.player).await;
+    let problem = &problems[0];
     assert_eq!(
         (&problem["reason"], &problem["file"]),
         (&json!("INVALID_FILE"), &json!(bad.display().to_string()))
     );
-    assert_eq!(player["problems"].as_array().unwrap().len(), 1);
+    assert_eq!(problems.len(), 1);
 }
 
 #[tokio::test]
@@ -279,11 +278,10 @@ async fn players_ac23_a_play_of_a_course_shows_which_one() {
     }
     let linux = "/home/ann/.local/share/deadsync/courses";
     let windows = r"C:\Games\DeadSync\courses";
-    let settings = Config {
-        game_courses_dirs: vec![linux.to_owned(), windows.to_owned()],
-        ..config(folder.path())
-    };
-    let server = TestServer::with(start(settings).await.unwrap(), folder).await;
+    let server = TestServer::start_in(folder).await;
+    let directories = json!({"game_courses_directories": [linux, windows]});
+    let game = json!({"path": game(), "game": directories});
+    server.admin().call("UpdateGame", game).await.unwrap();
     let (_, profile) = server.player("Ann", "users/member").await;
     // The hash of the whole path of the file, as each game sees it.
     let here = courses.join("Weekend.crs");

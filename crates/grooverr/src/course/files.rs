@@ -16,33 +16,32 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
+    game::{self, Folders},
     server::{
         caller::Caller,
         created,
         error::{self, Error},
         files::{FilesLock, etag, list, relative_in},
         problems, row,
-        small_files::{self, Found},
+        small_files::Found,
         time,
         work::blocking,
     },
 };
 
-/// The key of the problems of the server with the courses.
-const PROBLEMS: &str = "courses";
-
-const KNOWN: &str = "SELECT path, file, file_size, file_time, etag, display_name FROM course";
+const KNOWN: &str = "SELECT path, game, file, file_size, file_time, etag, display_name FROM course";
 
 /// A course and its file.
 #[derive(Debug, Clone)]
 pub(crate) struct OnDisk {
     pub(crate) path: String,
+    game: String,
     /// The place of the file in the folder of the courses, as the index keeps it.
     relative: String,
     /// The file.
     pub(crate) file: PathBuf,
-    /// The folder of the courses.
-    root: PathBuf,
+    /// The folders of its game.
+    pub(crate) folders: Folders,
     file_size: i64,
     file_time: String,
     pub(crate) etag: String,
@@ -54,14 +53,15 @@ pub(crate) struct OnDisk {
     background: Option<String>,
 }
 
-/// The path of a course, from its place in the folder of the courses.
-pub(crate) fn path_of(relative_file: &str) -> String {
+/// The path of a course, from its game and its place in the folder of the courses.
+pub(crate) fn path_of(game: &str, relative_file: &str) -> String {
     let path = Path::new(relative_file);
     let stem = path
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or_default();
-    format!("courses/{}", from_name_and(stem, relative_file))
+    let id = from_name_and(stem, &format!("{game}/{relative_file}"));
+    format!("courses/{id}")
 }
 
 /// What the index has, by path.
@@ -72,25 +72,32 @@ type Known = HashMap<String, OnDisk>;
 /// # Errors
 ///
 /// `NOT_FOUND`.
-pub(crate) fn known(conn: &Connection, root: &Path, path: &str) -> Result<OnDisk, Error> {
+pub(crate) fn known(conn: &Connection, path: &str) -> Result<OnDisk, Error> {
+    let game = conn.query_row("SELECT game FROM course WHERE path = ?", [path], |row| {
+        row.get::<_, String>(0)
+    });
+    let game = game.optional()?.ok_or_else(|| error::not_found(path))?;
+    let folders = game::folders_of(&game::get(conn, &game)?)?;
     let sql = format!("{KNOWN} WHERE path = ?");
-    let course = conn.query_row(&sql, [path], |row| from_row(row, root));
-    course.optional()?.ok_or_else(|| error::not_found(path))
+    Ok(conn.query_row(&sql, [path], |row| from_row(row, &folders))?)
 }
 
-fn known_all(conn: &Connection, root: &Path) -> Result<Known, Error> {
-    let mut courses = conn.prepare_cached(KNOWN)?;
-    let courses = courses.query_map([], |row| Ok((row.get("path")?, from_row(row, root)?)))?;
+fn known_all(conn: &Connection, game: &str, folders: &Folders) -> Result<Known, Error> {
+    let mut courses = conn.prepare_cached(&format!("{KNOWN} WHERE game = ?"))?;
+    let courses = courses.query_map([game], |row| {
+        Ok((row.get("path")?, from_row(row, folders)?))
+    })?;
     Ok(courses.collect::<Result<_, _>>()?)
 }
 
-fn from_row(row: &Row<'_>, root: &Path) -> rusqlite::Result<OnDisk> {
+fn from_row(row: &Row<'_>, folders: &Folders) -> rusqlite::Result<OnDisk> {
     let relative = row.get::<_, String>("file")?;
     Ok(OnDisk {
         path: row.get("path")?,
-        file: root.join(&relative),
+        game: row.get("game")?,
+        file: folders.courses.join(&relative),
         relative,
-        root: root.to_owned(),
+        folders: folders.clone(),
         file_size: row.get("file_size")?,
         file_time: row.get("file_time")?,
         etag: row.get("etag")?,
@@ -114,25 +121,33 @@ struct Read {
     problems: Vec<Problem>,
 }
 
-/// Brings the courses up to date with their files.
+/// Brings the courses of a game up to date with their files.
 ///
-/// What is gone or cannot be read keeps its rows, and is a problem of the server.
+/// What is gone or cannot be read keeps its rows, and is a problem of the game.
 ///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
-    let root = app.config.courses_dir.clone();
-    let folder = root.clone();
-    // A game on this machine, or one with a shared disk, can use the same folder.
-    let mut game_folders = app.config.game_courses_dirs.clone();
-    game_folders.push(root.to_string_lossy().into_owned());
-    let known = app.db.read(move |conn| known_all(conn, &folder)).await?;
-    let read = blocking(move || Ok(read_all(&root, &known))).await?;
+pub async fn read_files(
+    app: &App,
+    _: &FilesLock,
+    game: &str,
+    folders: &Folders,
+) -> Result<Found, Error> {
+    let (of_game, folder) = (game.to_owned(), folders.clone());
+    let known = app
+        .db
+        .read(move |conn| known_all(conn, &of_game, &folder))
+        .await?;
+    let of_game = Place {
+        game: game.to_owned(),
+        folders: folders.clone(),
+    };
+    let read = blocking(move || Ok(read_all(&of_game, &known))).await?;
+    let game = game.to_owned();
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        small_files::set_problems(tx, PROBLEMS, &read.problems)?;
-        let mut paths = tx.prepare_cached("SELECT path FROM course")?;
-        let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
+        let mut paths = tx.prepare_cached("SELECT path FROM course WHERE game = ?")?;
+        let paths = paths.query_map([&game], |row| row.get::<_, String>(0))?;
         let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
         let gone = paths.filter(|path| !read.present.contains(path));
         let gone = gone.collect::<Vec<_>>();
@@ -142,27 +157,41 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
         for course in &read.changed {
             save(tx, course)?;
         }
-        save_hashes(tx, &game_folders)?;
-        Ok(Found::default())
+        save_hashes(tx)?;
+        Ok(Found {
+            game_problems: read.problems,
+            ..Found::default()
+        })
     };
     app.db.write(&Caller::server(), write).await
 }
 
 /// Writes the names under which the games keep the scores of the courses, if they are other ones than before.
-fn save_hashes(conn: &Connection, game_folders: &[String]) -> Result<(), Error> {
-    let pairs = |sql: &str| -> Result<Vec<(String, i64)>, Error> {
-        let mut rows = conn.prepare_cached(sql)?;
-        let rows = rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-        Ok(rows.collect::<Result<_, _>>()?)
-    };
+fn save_hashes(conn: &Connection) -> Result<(), Error> {
     let mut wanted = BTreeMap::new();
-    for (file, course) in pairs("SELECT file, id FROM course")? {
-        for folder in game_folders {
-            wanted.insert(score_hash(folder, &file), course);
+    for game in game::all(conn)? {
+        let mut folders = game.game_courses_directories.clone();
+        if let Ok(own) = game::folders_of(&game) {
+            // A game on this machine, or one with a shared disk, can use the same folder.
+            folders.push(own.courses.to_string_lossy().into_owned());
+        }
+        let sql = "SELECT file, id FROM course WHERE game = ?";
+        let mut courses = conn.prepare_cached(sql)?;
+        let courses = courses.query_map([&game.path], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        for course in courses {
+            let (file, course) = course?;
+            for folder in &folders {
+                // If two games say the same folder, the first one has it.
+                let hash = score_hash(folder, &file);
+                wanted.entry(hash).or_insert(course);
+            }
         }
     }
-    let saved = pairs("SELECT hash, course FROM course_hash")?;
-    if wanted == saved.into_iter().collect() {
+    let mut saved = conn.prepare_cached("SELECT hash, course FROM course_hash")?;
+    let saved = saved.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    if wanted == saved.collect::<Result<_, _>>()? {
         return Ok(());
     }
     conn.execute("DELETE FROM course_hash", [])?;
@@ -173,9 +202,16 @@ fn save_hashes(conn: &Connection, game_folders: &[String]) -> Result<(), Error> 
     Ok(())
 }
 
-fn read_all(root: &Path, known: &Known) -> Read {
+/// The game whose courses are read.
+struct Place {
+    game: String,
+    folders: Folders,
+}
+
+fn read_all(place: &Place, known: &Known) -> Read {
+    let root = &place.folders.courses;
     let mut read = Read::default();
-    read_folder(root, root, known, &mut read);
+    read_folder(root, place, known, &mut read);
     let (before, now) = (!known.is_empty(), !read.present.is_empty());
     if let Some(problem) = problems::nothing_left(root, "courses", before, now) {
         read.keep(root, known, problem);
@@ -193,7 +229,7 @@ impl Read {
 }
 
 /// Reads all `.crs` files in `folder` and below it, as DeadSync does.
-fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read) {
+fn read_folder(folder: &Path, place: &Place, known: &Known, read_so_far: &mut Read) {
     let files = match list(folder) {
         Ok(files) => files.unwrap_or_default(),
         Err(error) => {
@@ -204,7 +240,7 @@ fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read
     };
     for file in files {
         if file.is_dir() {
-            read_folder(&file, root, known, read_so_far);
+            read_folder(&file, place, known, read_so_far);
             continue;
         }
         let is_course = file
@@ -213,7 +249,7 @@ fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read
         if !is_course {
             continue;
         }
-        if let Err(what) = read_file(&file, root, known, read_so_far) {
+        if let Err(what) = read_file(&file, place, known, read_so_far) {
             let problem = problems::invalid_file(&file.display().to_string(), &what);
             read_so_far.problems.push(problem);
         }
@@ -222,12 +258,13 @@ fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read
 
 fn read_file(
     file: &Path,
-    root: &Path,
+    place: &Place,
     known: &Known,
     read_so_far: &mut Read,
 ) -> Result<(), String> {
+    let root = &place.folders.courses;
     let relative = relative_in(root, file).ok_or("has a name that is not UTF-8")?;
-    let path = path_of(&relative);
+    let path = path_of(&place.game, &relative);
     // Also if it cannot be read, because then nobody knows what is in it now.
     read_so_far.present.insert(path.clone());
     let cannot = |error: io::Error| format!("cannot be read: {error}");
@@ -240,7 +277,7 @@ fn read_file(
     if !same {
         read_so_far
             .changed
-            .push(load(file, root, path, relative).map_err(cannot)?);
+            .push(load(file, &place.game, &place.folders, relative).map_err(cannot)?);
     }
     Ok(())
 }
@@ -249,15 +286,17 @@ fn size_of(file: &fs::Metadata) -> i64 {
     i64::try_from(file.len()).unwrap_or(i64::MAX)
 }
 
-fn load(file: &Path, root: &Path, path: String, relative: String) -> io::Result<OnDisk> {
+fn load(file: &Path, game: &str, folders: &Folders, relative: String) -> io::Result<OnDisk> {
+    let root = &folders.courses;
     let bytes = fs::read(file)?;
     let metadata = fs::metadata(file)?;
     let (etag, course, banner, background) = parse_bytes(file, root, &bytes);
     Ok(OnDisk {
-        path,
+        path: path_of(game, &relative),
+        game: game.to_owned(),
         relative,
         file: file.to_owned(),
-        root: root.to_owned(),
+        folders: folders.clone(),
         file_size: size_of(&metadata),
         file_time: time::of_file(&metadata),
         etag,
@@ -301,9 +340,13 @@ fn parse_bytes(
 ///
 /// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be read.
 pub(crate) fn read_again(known: &OnDisk) -> Result<OnDisk, Error> {
-    let (path, relative) = (known.path.clone(), known.relative.clone());
-    load(&known.file, &known.root, path, relative)
-        .map_err(|error| wrong(&known.file, &known.path, &error))
+    load(
+        &known.file,
+        &known.game,
+        &known.folders,
+        known.relative.clone(),
+    )
+    .map_err(|error| wrong(&known.file, &known.path, &error))
 }
 
 fn wrong(file: &Path, path: &str, error: &io::Error) -> Error {
@@ -320,12 +363,15 @@ fn wrong(file: &Path, path: &str, error: &io::Error) -> Error {
 /// `ALREADY_EXISTS` if the file or the course is there, or `BLOCKED_BY_PROBLEM` if the folder cannot be written.
 pub(crate) fn create(
     files: &FilesLock,
-    root: &Path,
+    game: &str,
+    folders: &Folders,
     name: &str,
     bytes: &[u8],
 ) -> Result<OnDisk, Error> {
+    let root = &folders.courses;
+    folders.check_writable(root)?;
     let relative = format!("{name}.crs");
-    let path = path_of(&relative);
+    let path = path_of(game, &relative);
     let file = root.join(&relative);
     // It can be there for less than 30 seconds, and then the index does not have it.
     if file.exists() {
@@ -335,7 +381,7 @@ pub(crate) fn create(
         .create_dir(root)
         .and_then(|()| files.replace(&file, bytes))
         .map_err(|error| error::storage_failed(root, &error))?;
-    load(&file, root, path, relative).map_err(|error| error::storage_failed(root, &error))
+    load(&file, game, folders, relative).map_err(|error| error::storage_failed(root, &error))
 }
 
 /// Writes the bytes, if they are other ones, and reads the file again.
@@ -347,6 +393,7 @@ pub(crate) fn write(files: &FilesLock, current: OnDisk, bytes: &[u8]) -> Result<
     if etag(bytes) == current.etag {
         return Ok(current);
     }
+    check_writable(&current)?;
     files
         .replace(&current.file, bytes)
         .map_err(|error| wrong(&current.file, &current.path, &error))?;
@@ -359,10 +406,16 @@ pub(crate) fn write(files: &FilesLock, current: OnDisk, bytes: &[u8]) -> Result<
 ///
 /// `NOT_FOUND` if the file is gone, or `BLOCKED_BY_PROBLEM` if it cannot be deleted.
 pub(crate) fn delete(files: &FilesLock, current: OnDisk) -> Result<OnDisk, Error> {
+    check_writable(&current)?;
     files
         .delete(&current.file)
         .map_err(|error| wrong(&current.file, &current.path, &error))?;
     Ok(current)
+}
+
+fn check_writable(course: &OnDisk) -> Result<(), Error> {
+    let folder = course.file.parent().unwrap_or(&course.file);
+    Ok(course.folders.check_writable(folder)?)
 }
 
 fn invalid_course(file: &Path, what: &str) -> Course {
@@ -395,9 +448,9 @@ pub(crate) fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     let course = &found.course;
     let levels = serde_json::to_string(&course.levels).map_err(|error| error::internal(&error))?;
     let problems = problems::to_json(&course.problems)?;
-    let sql = "INSERT INTO course (path, file, file_size, file_time, etag, display_name, translit_title,
+    let sql = "INSERT INTO course (path, game, file, file_size, file_time, etag, display_name, translit_title,
             scripter, description, levels, life_count, endless, problems, banner, background, update_time)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?4)
+        VALUES (?1, ?16, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?4)
         ON CONFLICT (path) DO UPDATE SET file = ?2, file_size = ?3, file_time = ?4, etag = ?5,
             display_name = ?6, translit_title = ?7, scripter = ?8, description = ?9, levels = ?10,
             life_count = ?11, endless = ?12, problems = ?13, banner = ?14, background = ?15,
@@ -421,6 +474,7 @@ pub(crate) fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
             &problems,
             found.banner.as_deref(),
             found.background.as_deref(),
+            found.game,
         ],
         |row| row.get::<_, i64>(0),
     )?;

@@ -219,6 +219,21 @@ pub fn has_children(path: &str, children: &[Children]) -> Error {
     error
 }
 
+/// `PLAYER_IN_USE`: a user or a link to a site would be left without a player.
+#[must_use]
+pub fn player_in_use(path: &str) -> Error {
+    let mut error = Error::new(
+        ErrorCode::FailedPrecondition,
+        ErrorReason::PLAYER_IN_USE,
+        format!(
+            "Nothing was changed. This is the last profile of `{path}`, who has a user or `site_profiles`. Give the user \
+             another `player` with UpdateUserAccess, or take the `site_profiles` away with UpdatePlayer, and try again."
+        ),
+    );
+    error.0.metadata = vec![("path", path.to_owned())];
+    error
+}
+
 /// `LAST_ADMIN`: nobody could manage the server any more.
 #[must_use]
 pub fn last_admin(path: &str) -> Error {
@@ -550,6 +565,7 @@ mod tests {
                 vec!["required_role"],
             ),
             (blocked_by_problem(problem), vec![]),
+            (player_in_use("players/ann"), vec!["path"]),
             (read_only(Path::new("/packs")), vec!["directory"]),
             (file_changed(Path::new("/packs/a/song.sm")), vec!["file"]),
             (busy(Duration::from_secs(5)), vec![]),

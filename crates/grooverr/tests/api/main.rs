@@ -19,6 +19,8 @@ mod docs;
 mod downloads;
 mod existing_library;
 mod favorites;
+mod game_profiles;
+mod games;
 mod health;
 mod jobs;
 mod library;

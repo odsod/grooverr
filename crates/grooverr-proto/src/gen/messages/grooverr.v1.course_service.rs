@@ -217,6 +217,21 @@ pub struct ListCoursesRequest {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub page_token: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Which courses to list, as a CEL expression.
+    ///
+    /// Supported:
+    /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Path: `game`. With `==`, `!=`, `in` and `startsWith()`.
+    ///
+    /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+    /// supported.
+    ///
+    /// Example:
+    /// - The courses of a game: `game == "games/deadsync-dev-91c2aa"`
+    ///
+    /// Field 3: `filter`
+    #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
+    pub filter: ::core::option::Option<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -226,6 +241,7 @@ impl ::core::fmt::Debug for ListCoursesRequest {
         f.debug_struct("ListCoursesRequest")
             .field("max_page_size", &self.max_page_size)
             .field("page_token", &self.page_token)
+            .field("filter", &self.filter)
             .finish()
     }
 }
@@ -252,6 +268,16 @@ impl ListCoursesRequest {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.page_token = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::filter`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_filter(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.filter = Some(value.into());
         self
     }
 }
@@ -335,6 +361,9 @@ impl ::buffa::Message for ListCoursesRequest {
         if let Some(ref v) = self.page_token {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.filter {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -350,6 +379,9 @@ impl ::buffa::Message for ListCoursesRequest {
         }
         if let Some(ref v) = self.page_token {
             ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let Some(ref v) = self.filter {
+            ::buffa::types::put_string_field(3u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -385,6 +417,16 @@ impl ::buffa::Message for ListCoursesRequest {
                     buf,
                 )?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.filter.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -395,6 +437,7 @@ impl ::buffa::Message for ListCoursesRequest {
     fn clear(&mut self) {
         self.max_page_size = ::core::option::Option::None;
         self.page_token = ::core::option::Option::None;
+        self.filter = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

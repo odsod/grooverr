@@ -1,5 +1,6 @@
 //! What each call needs.
 
+mod games;
 mod order_series;
 
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
@@ -8,19 +9,20 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, JobServiceExt, LibraryServiceExt,
-    Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
-    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
-    SessionServiceExt, SitePlayServiceExt, SiteProfileServiceExt, SiteServiceExt, Song,
-    SongFolderServiceExt, SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
+    EventServiceExt, FavoriteServiceExt, GameProfileServiceExt, GameServiceExt,
+    HealthIssueServiceExt, JobServiceExt, LibraryServiceExt, Pack, PackServiceExt, PlayServiceExt,
+    PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt, PublicationSongServiceExt,
+    ReleaseServiceExt, SeriesServiceExt, SessionServiceExt, SitePlayServiceExt,
+    SiteProfileServiceExt, SiteServiceExt, Song, SongFolderServiceExt, SongServiceExt,
+    StepArtistServiceExt, UserServiceExt, job::Type,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, job, library,
+    chart, course, download, job, library,
     pack::{self, originals::Planned},
-    play, player, playlist, publication_song, release, series,
+    play, publication_song, release, series,
     server::{
         caller::Caller,
         config::Config,
@@ -35,6 +37,7 @@ use crate::{
     site, song, song_folder, step_artist,
 };
 
+pub(crate) use games::{forget_game, plays_changed};
 pub(crate) use order_series::order_series;
 
 /// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
@@ -160,6 +163,8 @@ impl App {
         router = DownloadServiceExt::register(Arc::clone(&app), router);
         router = EventServiceExt::register(Arc::clone(&app), router);
         router = FavoriteServiceExt::register(Arc::clone(&app), router);
+        router = GameServiceExt::register(Arc::clone(&app), router);
+        router = GameProfileServiceExt::register(Arc::clone(&app), router);
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
         router = JobServiceExt::register(Arc::clone(&app), router);
         router = LibraryServiceExt::register(Arc::clone(&app), router);
@@ -198,6 +203,7 @@ impl App {
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
         self.add_sites().await?;
+        self.delete_half_files().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
         self.db
@@ -269,37 +275,6 @@ impl App {
         workers
     }
 
-    /// Reads the files that the game and Grooverr share, now and not only after 30 seconds.
-    ///
-    /// # Errors
-    ///
-    /// If the database cannot be used.
-    pub async fn read_small_folders(&self) -> Result<(), Error> {
-        let files = self.files.lock().await;
-        let read = player::read_files(self, &files).await?;
-        // If the folder of the players is gone, so are all their files. That is no change, so none of them are looked for.
-        let players = match read {
-            Some(_) => Some(self.db.read(player::folders).await?),
-            None => None,
-        };
-        let players = players.as_deref();
-        let mut found = read.unwrap_or_default();
-        found.add(playlist::read_files(self, &files, players).await?);
-        found.add(course::read_files(self, &files).await?);
-        found.add(favorite::read_files(self, &files, players).await?);
-        found.add(favorite::read_conflict_copies(self, players).await?);
-        found.add(play::read_files(self, &files, players).await?);
-        let players_there = players.is_some();
-        let save = move |tx: &Transaction<'_>, _: &mut _| {
-            if players_there {
-                player::save_problems(tx, &found.player_problems)?;
-            }
-            Ok(())
-        };
-        self.db.write(&Caller::server(), save).await?;
-        Ok(())
-    }
-
     /// The file at `/media/{path}/{kind}`. Each module knows those of its resources.
     ///
     /// # Errors
@@ -310,13 +285,12 @@ impl App {
         if let Some(found) = release::preview::media_file(self, path, kind).await? {
             return Ok(found);
         }
-        let courses = self.config.courses_dir.clone();
         let (path, kind) = (path.to_owned(), kind.to_owned());
         let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {
             ["packs", _] => pack::media_file(conn, &path, &kind),
             ["packs", _, "songs", _] => song::media_file(conn, &path, &kind),
             ["series", _] => series::media_file(conn, &path, &kind),
-            ["courses", _] => course::media_file(conn, &courses, &path, &kind),
+            ["courses", _] => course::media_file(conn, &path, &kind),
             _ => Ok(None),
         };
         self.db.read(find).await?.ok_or(missing)

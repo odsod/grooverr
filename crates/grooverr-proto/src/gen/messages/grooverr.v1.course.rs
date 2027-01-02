@@ -13,7 +13,7 @@
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Course {
-    /// The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
+    /// The ID is made from the game, and the name and place of the file, such as `weekend-25014b`. It stays when
     /// `display_name` changes.
     ///
     /// Field 1: `path`
@@ -66,6 +66,12 @@ pub struct Course {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub problems: ::buffa::alloc::vec::Vec<Problem>,
+    /// The game that has the file. It is chosen in CreateCourse and stays. If not set there, it is the first one that is not read-only. An answer always
+    /// has it.
+    ///
+    /// Field 17: `game`
+    #[serde(rename = "game", skip_serializing_if = "::core::option::Option::is_none")]
+    pub game: ::core::option::Option<::buffa::alloc::string::String>,
     /// The name in Latin letters, if the file has it (`COURSETRANSLIT`).
     ///
     /// Field 7: `translit_title`
@@ -166,6 +172,7 @@ impl ::core::fmt::Debug for Course {
             .field("display_name", &self.display_name)
             .field("etag", &self.etag)
             .field("problems", &self.problems)
+            .field("game", &self.game)
             .field("translit_title", &self.translit_title)
             .field("scripter", &self.scripter)
             .field("description", &self.description)
@@ -215,6 +222,16 @@ impl Course {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.etag = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::game`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_game(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.game = Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -436,6 +453,9 @@ impl ::buffa::Message for Course {
         if let Some(v) = self.length_seconds {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.game {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -518,6 +538,9 @@ impl ::buffa::Message for Course {
         }
         if let Some(v) = self.length_seconds {
             ::buffa::types::put_int32_field(16u32, v, buf);
+        }
+        if let Some(ref v) = self.game {
+            ::buffa::types::put_string_field(17u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -709,6 +732,16 @@ impl ::buffa::Message for Course {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.game.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -733,6 +766,7 @@ impl ::buffa::Message for Course {
         self.background_url = ::core::option::Option::None;
         self.entries.clear();
         self.length_seconds = ::core::option::Option::None;
+        self.game = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

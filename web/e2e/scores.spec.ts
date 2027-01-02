@@ -23,7 +23,7 @@ async function addPlaysOf({ call, addFiles }: Grooverr, plays: ({ time: number; 
     if (!play) return [];
     const { time, file } = play;
     const hash = hashes[index] ?? "";
-    return [[`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")]];
+    return [[`save/profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")]];
   });
   await addFiles(Object.fromEntries(files));
 }
@@ -138,13 +138,12 @@ test("AC-22: a play that only a site has says when the site received it", async 
     sites: ["sites/arrowcloud"],
     passed: true,
     scorePercent: 97.25,
-    fromGame: false,
   };
   const both = {
     ...play,
     path: "players/alice/plays/2",
     playTime: new Date(2026, 11, 2, 20).toISOString(),
-    fromGame: true,
+    games: ["games/deadsync-1"],
   };
   await page.route("**/grooverr.v1.PlayService/ListPlays", (route) =>
     route.fulfill({ json: { results: [both, play], totalSize: 2 } }),

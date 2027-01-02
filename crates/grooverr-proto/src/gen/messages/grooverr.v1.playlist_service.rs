@@ -231,7 +231,7 @@ pub struct ListPlaylistsRequest {
     /// Supported:
     /// - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
     /// - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-    /// - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
+    /// - Paths: `player`, `game`. With `==`, `!=`, `in` and `startsWith()`. `player == null` finds those for everybody.
     /// - `has_song("packs/...")`: the song or a copy of it is on the playlist.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -787,7 +787,7 @@ pub const __LIST_PLAYLISTS_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEnt
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct CreatePlaylistRequest {
-    /// The playlist: `display_name`, and if wanted `player` and `sections`. Without a `player`, it is for everybody.
+    /// The playlist: `display_name`, and if wanted `player`, `game` and `sections`. Without a `player`, it is for everybody.
     ///
     /// Field 1: `playlist`
     #[serde(

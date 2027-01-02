@@ -282,8 +282,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others
-    /// for everybody.
+    /// Makes a playlist. Fails if the player has one with the same name in the same game. One for everybody is compared only
+    /// with others for everybody.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

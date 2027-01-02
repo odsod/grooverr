@@ -89,8 +89,8 @@ pub(crate) async fn order_series(
         })
         .await?;
     // The hearts follow. It is the same as every 30 seconds, so nothing is lost if it fails here.
-    let players = app.db.read(player::folders).await?;
-    favorite::read_files(app, &files, Some(&players)).await?;
+    let profiles = app.db.read(player::profiles).await?;
+    favorite::read_files(app, &files, &profiles).await?;
     Ok(answer)
 }
 

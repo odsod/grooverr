@@ -55,15 +55,15 @@ All of this must be so:
 
 ### What the play then says
 
-| Records               | `play_time` | `receive_time` | `from_game` | `sites`  | Values from             |
-| --------------------- | ----------- | -------------- | ----------- | -------- | ----------------------- |
-| File                  | Set         | Not set        | Yes         | None     | File                    |
-| File and site         | Set         | Set            | Yes         | The site | File                    |
-| Site                  | Not set     | Set            | No          | The site | Site                    |
-| Two sites             | Not set     | The first      | No          | Both     | The site of more weight |
-| Any of these, deleted | No play     |                |             |          |                         |
+| Records               | `play_time` | `receive_time` | `games`  | `sites`  | Values from             |
+| --------------------- | ----------- | -------------- | -------- | -------- | ----------------------- |
+| File                  | Set         | Not set        | The game | None     | File                    |
+| File and site         | Set         | Set            | The game | The site | File                    |
+| Site                  | Not set     | Set            | None     | The site | Site                    |
+| Two sites             | Not set     | The first      | None     | Both     | The site of more weight |
+| Any of these, deleted | No play     |                |          |          |                         |
 
-- **The file wins,** because it says the most. Between sites, the `priority` of the site decides. Values are never mixed.
+- **The file wins,** because it says the most. If several games have one, that of the first game by `position` does. Between sites, the `priority` of the site decides. Values are never mixed.
 - **The title is the one thing that comes from elsewhere.** The library has it for its songs. For others it is what a site says, because years of plays without a title help nobody.
 
 ### The ID
@@ -78,9 +78,9 @@ sequenceDiagram
   participant grooverr as Grooverr
   game->>site: the play, at once
   grooverr->>site: read new plays
-  Note over grooverr: a Play with receive_time, from_game = false
+  Note over grooverr: a Play with receive_time, without games
   game->>grooverr: the score file, when the sync brings it
-  Note over grooverr: the same Play with play_time and from_game = true, and the ID of the file
+  Note over grooverr: the same Play with play_time and the game, and the ID of the file
 ```
 
 ### When it is worked out
