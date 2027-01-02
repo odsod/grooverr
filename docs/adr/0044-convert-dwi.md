@@ -41,7 +41,8 @@ date: 2026-12-31
 
 ### Not now
 
-- `.sma`, background scripts, and a button in the web page.
+- `.sma`: it needs an `.ssc`, and the ones that we know are only for Pump It Up ([research](../research/sma.md)).
+- Background scripts, and a button in the web page.
 - A batch: ConvertPack has all songs of a pack already.
 
 ## Alternatives considered

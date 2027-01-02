@@ -38,6 +38,7 @@ interface ListSongsRequest {
    * - Time: `createTime`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Name of a value: `syncMeasurement.state`. With `==`, `!=` and `in`, such as `syncMeasurement.state == "OUT_OF_SYNC"`.
    * - Name of the format of the music: `audioFormat`. With `==`, `!=` and `in`. `null` finds those without music.
+   * - Name of the format of the simfile: `simfileFormat`. With `==`, `!=` and `in`.
    * - What was measured, as numbers: `syncMeasurement.biasSeconds` and `syncMeasurement.confidence`. Like the state, they find no song
    *   without a measurement.
    * - True or false: `hasLua`, `corrected`.
@@ -71,6 +72,7 @@ interface ListSongsRequest {
    *   `syncMeasurement.state == "OUT_OF_SYNC" && syncMeasurement.biasSeconds >= 0.005 && syncMeasurement.biasSeconds <= 0.013`
    * - Songs whose music is an MP3: `audioFormat == "MP3"`
    * - Those that can sound poor: `audioFormat == "MP3" && audioBitrateKbps < 128`
+   * - Songs that only an old game can read, and ConvertSong can help: `simfileFormat == "DWI"`
    * - Songs that Grooverr corrected: `corrected`
    * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
@@ -215,6 +217,11 @@ interface Song {
    * 0 or more.
    */
   readonly audioBitrateKbps?: number;
+  /**
+   * The format of the simfile that is read, by the name of the file, as DeadSync does it. The folder can have others too: an `.ssc` counts before an
+   * `.sm`, and both before a `.dwi` or `.sma`. Always set, also if the simfile cannot be read.
+   */
+  readonly simfileFormat?: SongSimfileFormat;
 }
 
 /**
@@ -274,6 +281,17 @@ type SongAudioFormat =
   | "FLAC"
   /** Ogg with Opus. */
   | "OPUS";
+
+/** How steps are stored in a file. */
+type SongSimfileFormat =
+  /** `.ssc`, the newest one, of StepMania 5. */
+  | "SSC"
+  /** `.sm`, of StepMania. Also one that Grooverr made of a `.dwi`. */
+  | "SM"
+  /** `.dwi`, of Dance With Intensity. DeadSync does not read it, but ConvertSong can make an `.sm` of it. */
+  | "DWI"
+  /** `.sma`, of StepMania AMX. DeadSync does not read it, and Grooverr cannot convert it. */
+  | "SMA";
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =

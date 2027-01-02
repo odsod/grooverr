@@ -4,6 +4,7 @@ import { PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
 import {
   type Song,
   Song_AudioFormat as AudioFormat,
+  Song_SimfileFormat as SimfileFormat,
   Song_SyncMeasurement_State as State,
   SongSchema,
 } from "@/gen/api/grooverr/v1/song_pb";
@@ -26,6 +27,7 @@ export function songWith(displayName: string, early: number, confidence = 0.9, o
     offsetSeconds,
     audioFormat: AudioFormat.OGG_VORBIS,
     audioBitrateKbps: 192,
+    simfileFormat: SimfileFormat.SSC,
     syncMeasurement: {
       state: confidence < 0.8 ? State.UNCERTAIN : clear,
       biasSeconds: early / 1000,

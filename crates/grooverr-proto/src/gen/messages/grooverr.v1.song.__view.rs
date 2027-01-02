@@ -173,6 +173,13 @@ pub struct SongView<'a> {
     ///
     /// Field 33: `audio_bitrate_kbps`
     pub audio_bitrate_kbps: ::core::option::Option<i32>,
+    /// The format of the simfile that is read, by the name of the file, as DeadSync does it. The folder can have others too: an `.ssc` counts before an
+    /// `.sm`, and both before a `.dwi` or `.sma`. Always set, also if the simfile cannot be read.
+    ///
+    /// Field 34: `simfile_format`
+    pub simfile_format: ::core::option::Option<
+        ::buffa::EnumValue<super::super::song::SimfileFormat>,
+    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
@@ -466,6 +473,15 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
                 )?;
                 view.audio_bitrate_kbps = Some(::buffa::types::decode_int32(&mut cur)?);
             }
+            34u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.simfile_format = Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
+                );
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -578,6 +594,7 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             play_count: self.play_count,
             audio_format: self.audio_format,
             audio_bitrate_kbps: self.audio_bitrate_kbps,
+            simfile_format: self.simfile_format,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -708,6 +725,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(v) = self.audio_bitrate_kbps {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.simfile_format {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -837,6 +857,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         }
         if let Some(v) = self.audio_bitrate_kbps {
             ::buffa::types::put_int32_field(33u32, v, buf);
+        }
+        if let Some(ref v) = self.simfile_format {
+            ::buffa::types::put_int32_field(34u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -976,6 +999,9 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
                     "audioBitrateKbps",
                     &::buffa::json_helpers::ProtoJson(&__v),
                 )?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.simfile_format {
+            __map.serialize_entry("simfileFormat", __v)?;
         }
         __map.end()
     }
@@ -1326,6 +1352,16 @@ impl SongOwnedView {
     #[must_use]
     pub fn audio_bitrate_kbps(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().audio_bitrate_kbps
+    }
+    /// The format of the simfile that is read, by the name of the file, as DeadSync does it. The folder can have others too: an `.ssc` counts before an
+    /// `.sm`, and both before a `.dwi` or `.sma`. Always set, also if the simfile cannot be read.
+    ///
+    /// Field 34: `simfile_format`
+    #[must_use]
+    pub fn simfile_format(
+        &self,
+    ) -> ::core::option::Option<::buffa::EnumValue<super::super::song::SimfileFormat>> {
+        self.0.reborrow().simfile_format
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<SongView<'static>>> for SongOwnedView {

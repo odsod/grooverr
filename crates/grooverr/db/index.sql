@@ -74,6 +74,14 @@ CREATE TABLE song (
   place TEXT NOT NULL,
   -- If these are the same as on disk, the song is not read again.
   simfile TEXT NOT NULL,
+  simfile_format TEXT NOT NULL GENERATED ALWAYS AS (
+    CASE
+      WHEN simfile LIKE '%.ssc' THEN 'SSC'
+      WHEN simfile LIKE '%.sm' THEN 'SM'
+      WHEN simfile LIKE '%.dwi' THEN 'DWI'
+      WHEN simfile LIKE '%.sma' THEN 'SMA'
+    END
+  ),
   simfile_size INTEGER NOT NULL,
   simfile_time TEXT NOT NULL,
   folder_time TEXT NOT NULL,

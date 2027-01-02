@@ -320,6 +320,17 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub audio_bitrate_kbps: ::core::option::Option<i32>,
+    /// The format of the simfile that is read, by the name of the file, as DeadSync does it. The folder can have others too: an `.ssc` counts before an
+    /// `.sm`, and both before a `.dwi` or `.sma`. Always set, also if the simfile cannot be read.
+    ///
+    /// Field 34: `simfile_format`
+    #[serde(
+        rename = "simfileFormat",
+        alias = "simfile_format",
+        with = "::buffa::json_helpers::opt_enum",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub simfile_format: ::core::option::Option<::buffa::EnumValue<song::SimfileFormat>>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -360,6 +371,7 @@ impl ::core::fmt::Debug for Song {
             .field("play_count", &self.play_count)
             .field("audio_format", &self.audio_format)
             .field("audio_bitrate_kbps", &self.audio_bitrate_kbps)
+            .field("simfile_format", &self.simfile_format)
             .finish()
     }
 }
@@ -627,6 +639,16 @@ impl Song {
         self.audio_bitrate_kbps = Some(value);
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::simfile_format`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_simfile_format(
+        mut self,
+        value: impl Into<::buffa::EnumValue<song::SimfileFormat>>,
+    ) -> Self {
+        self.simfile_format = Some(value.into());
+        self
+    }
 }
 ::buffa::impl_default_instance!(Song);
 impl ::buffa_descriptor::reflect::Reflectable for Song {
@@ -821,6 +843,9 @@ impl ::buffa::Message for Song {
         if let Some(v) = self.audio_bitrate_kbps {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.simfile_format {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -949,6 +974,9 @@ impl ::buffa::Message for Song {
         }
         if let Some(v) = self.audio_bitrate_kbps {
             ::buffa::types::put_int32_field(33u32, v, buf);
+        }
+        if let Some(ref v) = self.simfile_format {
+            ::buffa::types::put_int32_field(34u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1316,6 +1344,15 @@ impl ::buffa::Message for Song {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            34u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.simfile_format = ::core::option::Option::Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1357,6 +1394,7 @@ impl ::buffa::Message for Song {
         self.play_count = ::core::option::Option::None;
         self.audio_format = ::core::option::Option::None;
         self.audio_bitrate_kbps = ::core::option::Option::None;
+        self.simfile_format = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1580,6 +1618,177 @@ pub mod song {
                 Self::WAV,
                 Self::FLAC,
                 Self::OPUS,
+            ]
+        }
+    }
+    /// How steps are stored in a file.
+    #[allow(non_camel_case_types)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    #[repr(i32)]
+    pub enum SimfileFormat {
+        /// Never used.
+        SIMFILE_FORMAT_UNSPECIFIED = 0i32,
+        /// `.ssc`, the newest one, of StepMania 5.
+        SSC = 1i32,
+        /// `.sm`, of StepMania. Also one that Grooverr made of a `.dwi`.
+        SM = 2i32,
+        /// `.dwi`, of Dance With Intensity. DeadSync does not read it, but ConvertSong can make an `.sm` of it.
+        DWI = 3i32,
+        /// `.sma`, of StepMania AMX. DeadSync does not read it, and Grooverr cannot convert it.
+        SMA = 4i32,
+    }
+    impl SimfileFormat {
+        ///Idiomatic alias for [`Self::SIMFILE_FORMAT_UNSPECIFIED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const SimfileFormatUnspecified: Self = Self::SIMFILE_FORMAT_UNSPECIFIED;
+        ///Idiomatic alias for [`Self::SSC`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Ssc: Self = Self::SSC;
+        ///Idiomatic alias for [`Self::SM`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Sm: Self = Self::SM;
+        ///Idiomatic alias for [`Self::DWI`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Dwi: Self = Self::DWI;
+        ///Idiomatic alias for [`Self::SMA`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Sma: Self = Self::SMA;
+    }
+    impl ::core::default::Default for SimfileFormat {
+        fn default() -> Self {
+            Self::SIMFILE_FORMAT_UNSPECIFIED
+        }
+    }
+    impl ::serde::Serialize for SimfileFormat {
+        fn serialize<S: ::serde::Serializer>(
+            &self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            s.serialize_str(::buffa::Enumeration::proto_name(self))
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SimfileFormat {
+        fn deserialize<D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            struct _V;
+            impl ::serde::de::Visitor<'_> for _V {
+                type Value = SimfileFormat;
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str(
+                        concat!(
+                            "a string, integer, or null for ", stringify!(SimfileFormat)
+                        ),
+                    )
+                }
+                fn visit_str<E: ::serde::de::Error>(
+                    self,
+                    v: &str,
+                ) -> ::core::result::Result<SimfileFormat, E> {
+                    <SimfileFormat as ::buffa::Enumeration>::from_proto_name(v)
+                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+                }
+                fn visit_i64<E: ::serde::de::Error>(
+                    self,
+                    v: i64,
+                ) -> ::core::result::Result<SimfileFormat, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <SimfileFormat as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_u64<E: ::serde::de::Error>(
+                    self,
+                    v: u64,
+                ) -> ::core::result::Result<SimfileFormat, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <SimfileFormat as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_unit<E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<SimfileFormat, E> {
+                    ::core::result::Result::Ok(::core::default::Default::default())
+                }
+            }
+            d.deserialize_any(_V)
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for SimfileFormat {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    impl ::buffa::Enumeration for SimfileFormat {
+        fn from_i32(value: i32) -> ::core::option::Option<Self> {
+            match value {
+                0i32 => ::core::option::Option::Some(Self::SIMFILE_FORMAT_UNSPECIFIED),
+                1i32 => ::core::option::Option::Some(Self::SSC),
+                2i32 => ::core::option::Option::Some(Self::SM),
+                3i32 => ::core::option::Option::Some(Self::DWI),
+                4i32 => ::core::option::Option::Some(Self::SMA),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn to_i32(&self) -> i32 {
+            *self as i32
+        }
+        fn proto_name(&self) -> &'static str {
+            match self {
+                Self::SIMFILE_FORMAT_UNSPECIFIED => "SIMFILE_FORMAT_UNSPECIFIED",
+                Self::SSC => "SSC",
+                Self::SM => "SM",
+                Self::DWI => "DWI",
+                Self::SMA => "SMA",
+            }
+        }
+        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+            match name {
+                "SIMFILE_FORMAT_UNSPECIFIED" => {
+                    ::core::option::Option::Some(Self::SIMFILE_FORMAT_UNSPECIFIED)
+                }
+                "SSC" => ::core::option::Option::Some(Self::SSC),
+                "SM" => ::core::option::Option::Some(Self::SM),
+                "DWI" => ::core::option::Option::Some(Self::DWI),
+                "SMA" => ::core::option::Option::Some(Self::SMA),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn values() -> &'static [Self] {
+            &[
+                Self::SIMFILE_FORMAT_UNSPECIFIED,
+                Self::SSC,
+                Self::SM,
+                Self::DWI,
+                Self::SMA,
             ]
         }
     }

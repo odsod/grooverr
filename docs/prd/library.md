@@ -77,7 +77,7 @@ design:
 - A song shows the numbers of its charts, such as the average notes per second, as their range with a small bar for each difficulty. A
   full bar is the same number in all rows, so a person can compare songs. Point at the bars → the number of each difficulty. An edit
   counts in the range and has no bar.
-- The format and the bitrate of the music are two columns of the songs, and do not show at first.
+- The format and the bitrate of the music, and the format of the simfile, are three columns of the songs, and do not show at first.
 - There is no room for all columns → the last ones go to the line below the name, as a few words.
 
 ### Corrections
@@ -109,7 +109,9 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - Filter songs by "Out of sync", "In sync" or "Not sure" → only those are in the list.
 - Filter songs by the format of their music, or by its bitrate, such as MP3 and below 128 kbit/s → only those are in the list. They are two filters, because each is of use alone. A
   chart does not know its music or its sync, so with such a filter there are no charts.
-- Open "Details" of a song → the format of its music and its average bitrate, such as MP3 and 192 kbit/s, also if the file has the wrong name. So a person sees why the game does not play an MP3 that is named
+- Filter songs by the format of their simfile: SSC, SM, DWI or SMA → only those are in the list, so that a person sees how many old ones the library has. The game cannot read a DWI or
+  SMA, so those songs are there in each style, and say why they have no steps.
+- Open "Details" of a song → the format of its simfile, the format of its music and its average bitrate, such as MP3 and 192 kbit/s, also if the file has the wrong name. So a person sees why the game does not play an MP3 that is named
   `.ogg`. A song without music has neither, one whose length the game cannot read has no bitrate, and a format that Grooverr does not know says so.
 - Songs are being measured → the sign in the top bar and the page "Background work" say how many are done.
 - "Fix sync" on a pack → the songs that are out of sync, each with a tick. Agree → these songs get the measured offset, or none, and the pack says NULL. The other songs are
@@ -258,8 +260,10 @@ The page speaks of the arrows and the music, so that it is clear to a player who
     songs with MP3. The page shows it in "Details". _Check: system test, page flow._
 59. **AC-59** An MP3 with 128 kbit/s and an image of 1 MB in its tags → the song says 128 kbit/s. A list can be filtered and sorted by it. The page shows it in "Details". _Check: system
     test, page flow._
-60. **AC-60** Songs as MP3 and as WAV → the filters "Format" and "Bitrate" each find the right ones, and the columns "Format" and "Bitrate" show them when a person turns them on.
+60. **AC-60** Songs as MP3 and as WAV → the filters "Music" and "Bitrate" each find the right ones, and the columns "Music" and "Bitrate" show them when a person turns them on.
     _Check: page flow._
+61. **AC-61** Songs with an `.ssc` and an `.sm`, only an `.sm`, only a `.dwi` and only an `.sma` → each says the file that is read, also if it is broken, and a filter finds each. A
+    `.dwi` that was converted says SM. The page has the filter, a column and a line in "Details". _Check: system test, page flow._
 
 ## Boundaries
 

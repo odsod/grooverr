@@ -132,6 +132,11 @@ interface Song {
    * 0 or more.
    */
   readonly audioBitrateKbps?: number;
+  /**
+   * The format of the simfile that is read, by the name of the file, as DeadSync does it. The folder can have others too: an `.ssc` counts before an
+   * `.sm`, and both before a `.dwi` or `.sma`. Always set, also if the simfile cannot be read.
+   */
+  readonly simfileFormat?: SongSimfileFormat;
 }
 
 /**
@@ -191,6 +196,17 @@ type SongAudioFormat =
   | "FLAC"
   /** Ogg with Opus. */
   | "OPUS";
+
+/** How steps are stored in a file. */
+type SongSimfileFormat =
+  /** `.ssc`, the newest one, of StepMania 5. */
+  | "SSC"
+  /** `.sm`, of StepMania. Also one that Grooverr made of a `.dwi`. */
+  | "SM"
+  /** `.dwi`, of Dance With Intensity. DeadSync does not read it, but ConvertSong can make an `.sm` of it. */
+  | "DWI"
+  /** `.sma`, of StepMania AMX. DeadSync does not read it, and Grooverr cannot convert it. */
+  | "SMA";
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =

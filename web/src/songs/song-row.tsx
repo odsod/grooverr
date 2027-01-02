@@ -14,6 +14,7 @@ import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { bitrateText, formatText } from "@/songs/audio";
 import { isOpened } from "@/songs/open-search";
+import { simfileText } from "@/songs/simfile";
 import { statColumns } from "@/songs/song-stats";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
 import { firstOf, fits, type SongLine, useOpenSong } from "@/songs/use-open-song";
@@ -87,7 +88,7 @@ const COLUMNS = helper.columns([
   }),
   helper.accessor(({ song }) => formatText(song), {
     id: "audio_format",
-    header: "Format",
+    header: "Music",
     meta: { width: 6, isExtra: true, title: "The format of the music", words: ({ song }) => formatText(song) },
   }),
   helper.accessor(({ song }) => (song.audioBitrateKbps > 0 ? String(song.audioBitrateKbps) : UNKNOWN), {
@@ -100,6 +101,11 @@ const COLUMNS = helper.columns([
       title: "The kilobits in each second of the music, on average",
       words: ({ song }) => bitrateText(song),
     },
+  }),
+  helper.accessor(({ song }) => simfileText(song), {
+    id: "simfile_format",
+    header: "Simfile",
+    meta: { width: 4.5, isExtra: true, title: "The format of the simfile", words: ({ song }) => simfileText(song) },
   }),
   added(({ song }: SongLine) => song.createTime),
 ]);

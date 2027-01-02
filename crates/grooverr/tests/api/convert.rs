@@ -4,10 +4,11 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
 use deadsync_judge::NoteType;
 use grooverr_core::id;
+use grooverr_proto::v1::Song;
 use serde_json::{Value as Json, json};
 
 use crate::support::{
-    TestServer,
+    TestServer, assert_fits_rules,
     files::{Tree, files_under, get_download, stopped_link, tree, upload_good, wait_state},
     songs::{TestSong, zip_with},
 };
@@ -404,4 +405,45 @@ async fn a_download_into_a_pack_that_is_stopped_goes_on() {
             break;
         }
     }
+}
+
+#[tokio::test]
+async fn library_ac61_a_song_says_the_format_of_its_simfile() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    for (song, files) in [
+        ("Both", &["song.sm", "Song.SSC"][..]),
+        ("Broken", &["song.sm"]),
+        ("Sma", &["song.sma"]),
+    ] {
+        fs::create_dir_all(pack.join(song)).unwrap();
+        for file in files {
+            fs::write(pack.join(song).join(file), "not a simfile").unwrap();
+        }
+    }
+    write_old(&pack, "Old", DWI);
+    server.refresh().await;
+    let list = async |filter: &str| {
+        let request = json!({"parent": "packs/-", "filter": filter});
+        let songs = server.list("ListSongs", request).await;
+        let songs = songs.iter().inspect(|song| assert_fits_rules::<Song>(song));
+        let songs = songs.map(|song| json!([song["folderName"], song["simfileFormat"]]));
+        let mut songs = songs.collect::<Vec<_>>();
+        songs.sort_by_key(ToString::to_string);
+        songs
+    };
+    let all = [
+        json!(["Both", "SSC"]),
+        json!(["Broken", "SM"]),
+        json!(["Old", "DWI"]),
+        json!(["Sma", "SMA"]),
+    ];
+    assert_eq!(list("").await, all);
+    assert_eq!(list(r#"simfile_format == "DWI""#).await, all[2..3]);
+
+    call(&server, "ConvertSong", &song_path("Old")).await;
+    assert_eq!(
+        list(r#"simfile_format == "SM""#).await,
+        [json!(["Broken", "SM"]), json!(["Old", "SM"])]
+    );
 }
