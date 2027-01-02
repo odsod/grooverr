@@ -103,7 +103,10 @@ flowchart LR
 
 ### Changes
 
-- **Do it, and offer an undo.** A question comes only before what cannot be taken back.
+- **There is no undo.** Who can take back one change expects to take back all, and the game and other people change the files too ([ADR-0019](0019-domain-model.md#changes-that-can-be-taken-back)).
+  - A small change happens at once. To take it back, a person makes the opposite change.
+  - What is hard to make again asks first, such as a delete.
+  - The files of a pack or a song have "Restore original", at any time.
 - **A change shows at once,** before the server has answered. If it fails, the old state comes back with the reason.
 - **Changes happen in the order in which a person makes them,** each on top of the one before. So a page shows a change before the next press, and
   the calls go one after the other. If somebody else changed the same list meanwhile, the change is refused, and the page shows the list as it is now.
@@ -150,4 +153,4 @@ flowchart LR
 - A new kind of thing goes into one of the four places. A fifth place needs a reason, because a phone has room for five at most.
 - A change of a pattern changes all places at once.
 - The names of the places are only in the page. The API keeps `Playlist`, `Course`, `Favorite` and `Release`.
-- An undo of a delete does not exist in the API, so a delete asks first.
+- A song that was taken off a list by mistake comes back at the end, and a person moves it to its old place.

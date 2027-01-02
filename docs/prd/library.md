@@ -127,7 +127,7 @@ The page speaks of the arrows and the music, so that it is clear to a player who
 - The pack of that song does not say NULL → the page first says that the song will be 9 ms late in ITGmania, and offers to fix the whole pack. The person can still change only the
   song. The pack then keeps what it says, because another label would move all its songs.
 - Play the preview of a song → the arrows are as early or late as in its file, and after a fix they are in time with the music.
-- After a fix → an undo at once, and "Restore original" on the song, and in the menu of the pack, at any time. For the pack it asks first, because its name, series, year and banner go
+- After a fix → "Restore original" on the song, and in the menu of the pack, at any time. For the pack it asks first, because its name, series, year and banner go
   back too.
 - A corrected pack plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
 - An Admin turns the measuring off in Settings → it stops, and what was measured stays. Turn it on → only what is missing is measured. It is on at first.

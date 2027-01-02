@@ -111,7 +111,7 @@ async function openSong(page: Page, title: string, isMobile: boolean) {
   return details.getByRole("region", { name: "Sync" });
 }
 
-test("AC-49: each song of a pack gets its own offset, and an undo takes all back", async ({ page, grooverr }) => {
+test("AC-49: each song of a pack gets its own offset, and the originals can come back", async ({ page, grooverr }) => {
   const sync = await openPack(page, grooverr, { ...AMBER, ...COLD, ...GLASS, ...DRIFT });
   const before = await offsets(grooverr);
   await expect(sync).toContainText("3 of 4 songs out of sync");
@@ -127,7 +127,9 @@ test("AC-49: each song of a pack gets its own offset, and an undo takes all back
   expect(await labelOf(grooverr)).toBe("NULL_SYNC");
   await expect(sync).toContainText("3 songs fixed", { timeout: 15_000 });
 
-  await sync.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: `Menu of ${PACK}` }).click();
+  await page.getByRole("menuitem", { name: "Restore originals…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore", exact: true }).click();
   await expect(sync).toContainText("3 of 4 songs out of sync", { timeout: 15_000 });
   expect(await offsets(grooverr)).toEqual(before);
   expect(await labelOf(grooverr)).toBe("SYNC_UNKNOWN");

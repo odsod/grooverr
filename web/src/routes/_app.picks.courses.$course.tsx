@@ -2,13 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PencilIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useUndo } from "@/api/use-undo";
 import { OpenChart } from "@/charts/open-chart";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { UndoBar } from "@/components/undo-bar";
 import { CourseMenu } from "@/courses/course-menu";
 import { EntryEditor } from "@/courses/entry-editor";
 import { NewSurprise } from "@/courses/new-surprise";
@@ -26,7 +24,7 @@ export const Route = createFileRoute("/_app/picks/courses/$course")({
 
 function CoursePage() {
   const path = `courses/${Route.useParams().course}`;
-  // Another course starts without the undo of this one.
+  // Another course starts without the state of this one.
   return <CourseOf key={path} path={path} />;
 }
 
@@ -44,7 +42,6 @@ function CourseOf({ path }: { path: string }) {
   const write = useWriteEntries(path);
   const [isEditing, setIsEditing] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const { change, undo } = useUndo({ list: entries, etag: course.data?.etag, write });
   const error = write.error ?? course.error ?? charts.error;
   const isReady = course.data && !charts.isLoading && !charts.isLoadingError;
   return (
@@ -85,19 +82,23 @@ function CourseOf({ path }: { path: string }) {
           <StageBars rows={rows} />
           <ListBox>
             {isEditing ? (
-              <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={change} />
+              <EntryEditor
+                entries={entries}
+                rows={rows}
+                charts={charts.data ?? []}
+                onChange={(next) => write.mutate(next)}
+              />
             ) : (
               <StageTable stages={rows} open={opened.chart} onOpen={open} />
             )}
           </ListBox>
         </>
       )}
-      {undo && <UndoBar {...undo} />}
       <Dialog open={isAdding} onOpenChange={setIsAdding}>
         <NewSurprise
           onAdd={(entry) => {
             setIsAdding(false);
-            change([...entries, entry], "Added a surprise at the end");
+            write.mutate([...entries, entry]);
           }}
         />
       </Dialog>

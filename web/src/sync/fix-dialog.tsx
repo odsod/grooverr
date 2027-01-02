@@ -129,14 +129,14 @@ function Simple({ songs, off, isMarked, ...rest }: TicksProps & { off: Song[]; i
           ? "The songs of this pack are in time with the music."
           : "No song of this pack is known to be out of sync."}
         {!isMarked &&
-          " But ITGmania plays them 9 ms late, because the pack does not say that it is in sync. Grooverr can write that into the pack. No song changes, and you can undo it."}
+          " But ITGmania plays them 9 ms late, because the pack does not say that it is in sync. Grooverr can write that into the pack. No song changes, and you can restore the original later."}
       </p>
     );
   return (
     <>
       <p>
         Grooverr estimates that the arrows of {counted(off.length, "song")} are not in time with the music. It can move
-        them, and you can undo it.
+        them, and you can restore the originals later.
       </p>
       <TickList name="Out of sync" songs={off} {...rest} />
       {others.length > 0 && (

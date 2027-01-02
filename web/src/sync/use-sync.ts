@@ -14,7 +14,7 @@ import { useLibraryState } from "@/settings/use-library-state";
 /** A song is checked again some seconds after each change. */
 const CHECK_MS = 2000;
 
-/** What a person agreed to, with the songs and the pack as they were before, for an undo. */
+/** What a person agreed to. */
 export type Fix = {
   songs: { song: Song; offsetSeconds: number }[];
   /** The pack that will say that its songs are in sync. Not set if it stays as it is. */
@@ -70,7 +70,7 @@ const offsets = (songs: { path: string; offsetSeconds: number }[]) => ({
   })),
 });
 
-/** Writes a fix, takes it back, and restores what the makers wrote. All lists are read again after each. */
+/** Writes a fix, and restores what the makers wrote. All lists are read again after each. */
 export function useSyncChanges() {
   const { songs: songClient, packs: packClient } = useClients();
   const queryClient = useQueryClient();
@@ -99,31 +99,6 @@ export function useSyncChanges() {
     onSettled,
   });
 
-  const undo = useMutation({
-    mutationFn: async ({ songs, pack }: Fix) => {
-      if (pack && !pack.corrected) {
-        await packClient.restorePack({ path: pack.path });
-        return;
-      }
-      // First the pack, so that no song is right in a pack that says another thing.
-      if (pack) {
-        const { sync } = pack;
-        const isKnown = sync === Sync.NULL_SYNC || sync === Sync.ITG_SYNC;
-        await packClient.updatePack({
-          path: pack.path,
-          pack: isKnown ? { sync } : {},
-          updateMask: { paths: ["sync"] },
-        });
-      }
-      const all = songs.map(({ song }) => song);
-      const [changed, untouched] = [all.filter((song) => song.corrected), all.filter((song) => !song.corrected)];
-      if (changed.length > 0) await songClient.batchUpdateSongs(offsets(changed));
-      if (untouched.length > 0)
-        await songClient.batchRestoreSongs({ requests: untouched.map(({ path }) => ({ path })) });
-    },
-    onSettled,
-  });
-
   const restore = useMutation({
     mutationFn: async ({ of, force }: { of: Original; force: boolean }) => {
       if ("song" in of) await songClient.restoreSong({ path: of.song.path, force });
@@ -131,5 +106,5 @@ export function useSyncChanges() {
     },
     onSettled,
   });
-  return { fix, undo, restore };
+  return { fix, restore };
 }

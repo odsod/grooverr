@@ -63,7 +63,6 @@ test("a finger drags a line of a playlist", async ({ page, grooverr }) => {
   const first = String(songs[0]?.displayName);
   const last = String(songs.at(-1)?.displayName);
   await drag(page, move(page, first), move(page, last));
-  await expect(page.getByText(`Moved ${first}`)).toBeVisible();
   const handles = page.getByRole("button", { name: /^Move / });
   await expect(handles.last()).toHaveAttribute("aria-label", `Move ${first}`);
 });

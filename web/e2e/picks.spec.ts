@@ -129,7 +129,7 @@ test("a new playlist for everybody starts empty, and a name that is taken says s
   await expect(page.getByText("No songs yet")).toBeVisible();
 });
 
-test("change the order, the songs and the headings of a playlist, and take it back", async ({ page, grooverr }) => {
+test("change the order, the songs and the headings of a playlist", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await addPicks(grooverr);
   await page.goto("/picks");
@@ -152,7 +152,6 @@ test("change the order, the songs and the headings of a playlist, and take it ba
   await page.mouse.move(heading.x + 10, heading.y + 10, { steps: 5 });
   await expect(page.getByText("Now at line 2 of 4")).toBeAttached();
   await page.mouse.up();
-  await expect(page.getByText("Moved Glass Runner")).toBeVisible();
   await expect.poll(saved).toMatch(/Glass Runner.*Calm end/);
 
   // Again if the text did not get in: for 50 ms after a drop, the library of the list clears each selection. A person is slower.
@@ -163,13 +162,13 @@ test("change the order, the songs and the headings of a playlist, and take it ba
   }).toPass();
   await page.keyboard.press("Enter");
   await expect.poll(saved).toContain("Slow end");
-  // The line whose song is gone can go too, and come back as it was.
-  await page.getByRole("button", { name: "Remove Gone Pack/Gone Song" }).click();
-  await expect.poll(saved).not.toContain("Gone Song");
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect.poll(saved).toContain("Gone Pack/Gone Song");
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("rowgroup", { name: "Slow end" }).getByRole("row")).toHaveText(["Slow end", /Gone Song/]);
+
+  // The line whose song is gone can go too.
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Remove Gone Pack/Gone Song" }).click();
+  await expect.poll(saved).not.toContain("Gone Song");
 });
 
 test("rename a playlist, and delete it after a question", async ({ page, grooverr }) => {
@@ -251,21 +250,20 @@ test("a change of a course does not wait for a slow read, and all of them are ke
   await expect.poll(saved).toContain("minLevel");
   await page.getByRole("button", { name: "Remove Any song" }).click();
   await expect.poll(saved).not.toContain("minLevel");
-  await page.getByRole("button", { name: "Remove Paper Comet" }).click();
-  await expect.poll(saved).not.toContain("Paper Comet");
 
   // A new name while a change of the songs is on its way.
   await page.route("**/grooverr.v1.CourseService/UpdateCourse", async (route) => {
     await new Promise((done) => setTimeout(done, 500));
     await route.continue();
   });
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Remove Paper Comet" }).click();
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Name and lives" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Saturday");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect.poll(saved).toMatch(/Saturday.*Paper Comet/);
+  await expect.poll(saved).toContain("Saturday");
+  await expect.poll(saved).not.toContain("Paper Comet");
   await page.unroute(charts);
 });
 
@@ -307,15 +305,13 @@ test("change the order, the levels, the songs and the lives of a course", async 
 
   await page.getByRole("button", { name: "Remove Paper Comet" }).click();
   await expect.poll(saved).not.toContain("Paper Comet");
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect.poll(saved).toContain("Paper Comet");
   await page.getByRole("button", { name: "Done" }).click();
   await expect(
     page
       .getByRole("table", { name: "Songs" })
       .getByRole("row")
       .filter({ has: page.getByRole("cell") }),
-  ).toHaveText([/Neon Harbor/, /Paper Comet/, /6-9.*Any song/]);
+  ).toHaveText([/Neon Harbor/, /6-9.*Any song/]);
 
   const setLives = async (choice: string) => {
     await page.getByRole("button", { name: "More" }).click();
@@ -352,7 +348,7 @@ test("AC-8: a Member changes a playlist for everybody, and sees no tools for cou
 });
 
 for (const kind of ["playlist", "course"]) {
-  test(`two quick changes of a ${kind} both stay, and the undo takes back the last one`, async ({ page, grooverr }) => {
+  test(`two quick changes of a ${kind} both stay`, async ({ page, grooverr }) => {
     await grooverr.setUp();
     const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
     const entries = ["Paper Comet", "Neon Harbor", "Glass Runner"].map((name) => ({ song: find(songs, name).path }));
@@ -386,31 +382,8 @@ for (const kind of ["playlist", "course"]) {
     );
     await expect.poll(saved).toEqual(["Glass Runner"]);
     await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect.poll(saved).toEqual(["Neon Harbor", "Glass Runner"]);
   });
 }
-
-test("the undo goes away when somebody else changed the playlist", async ({ page, grooverr }) => {
-  await grooverr.setUp();
-  await addPicks(grooverr);
-  await page.clock.install();
-  await page.goto("/picks");
-  await logIn(page);
-  await page.getByRole("link", { name: "Warm-up" }).click();
-  await page.getByRole("button", { name: "Edit" }).click();
-  await page.getByRole("button", { name: "Remove Glass Runner" }).click();
-  const undo = page.getByRole("button", { name: "Undo" });
-  await expect(undo).toBeVisible();
-  const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
-  const path = `playlists/${new URL(page.url()).pathname.split("/").at(-1) ?? ""}`;
-  await grooverr.call("PlaylistService/AddPlaylistSong", { path, song: find(songs, "Neon Harbor").path });
-  // The page reads it again when the person comes back to it after some time.
-  await page.clock.fastForward("01:00");
-  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.getByRole("button", { name: "Remove Neon Harbor" })).toBeVisible();
-  await expect(undo).toBeHidden();
-});
 
 test("the keyboard moves a line and opens no song, and a heading keeps the focus with a new name", async ({
   page,
@@ -429,7 +402,8 @@ test("the keyboard moves a line and opens no song, and a heading keeps the focus
     await expect(page.getByText(/^Now at line [2-4] of 4/)).toBeAttached({ timeout: 200 });
   }).toPass();
   await page.keyboard.press("Space");
-  await expect(page.getByText("Moved Paper Comet")).toBeVisible();
+  const handles = page.getByRole("button", { name: /^Move / });
+  await expect(handles.first()).not.toHaveAttribute("aria-label", "Move Paper Comet");
   await expect(page).not.toHaveURL(/chart=/);
 
   await page.getByLabel("Heading Calm end").fill("Slow end");
